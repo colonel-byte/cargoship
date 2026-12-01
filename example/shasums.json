@@ -851,6 +851,18 @@
     ],
     "sha256": "e67973939fc36b5dc9e4a09c25c83dd0ffce8561b02878e622c161bbfb662255"
   },
+  "kubeadm-1.35.11-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubeadm-1.35.11-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "c0ded00adf1d56d6d981c4893bcdb7add5065d55b089b4727718af3654d5355c"
+  },
+  "kubeadm-1.35.11-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/x86_64/kubeadm-1.35.11-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "79b209f4c14d5e170af55caa69189b5fc931c19bdec8df35fe707ae8a9919ae0"
+  },
   "kubeadm-1.35.2-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubeadm-1.35.2-150500.1.1.aarch64.rpm"
@@ -1031,6 +1043,18 @@
     ],
     "sha256": "a67771b15794e860a5f974801d4bc285ae841e7b26357eb567f368cb00d6c0b7"
   },
+  "kubeadm-1.36.7-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubeadm-1.36.7-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "9a958be06fd7db801ac531d1c4d3619f070177d29eeaecbbf2087e2cf8b0dcba"
+  },
+  "kubeadm-1.36.7-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubeadm-1.36.7-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "edb80c907993bfe0250c1a553024ecd1eb0cef3db2157952f4f891f791e6bee5"
+  },
   "kubeadm-1.37.0-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubeadm-1.37.0-150500.1.1.aarch64.rpm"
@@ -1066,6 +1090,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubeadm-1.37.2-150500.1.1.x86_64.rpm"
     ],
     "sha256": "c5fa621c0174a41b6ece53693a97307babe15c93526a3e5413cb41f0dd411c26"
+  },
+  "kubeadm-1.37.3-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubeadm-1.37.3-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "7729f827523641212babb05f60bd1712628c74e979379b9002bc58a01ccb987a"
+  },
+  "kubeadm-1.37.3-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubeadm-1.37.3-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "88ccf54a81f5edb8c1ddd995145b8078947413a64188c991d92c38ca97ea50ee"
   },
   "kubeadm_1.32.0-1.1_amd64.deb": {
     "urls": [
@@ -1595,6 +1631,18 @@
     ],
     "sha256": "8b05fc264fb68a579f873e001100f555ed5bdbb9fb66bb7a3ae787a4396f414f"
   },
+  "kubeadm_1.35.11-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubeadm_1.35.11-1.1_amd64.deb"
+    ],
+    "sha256": "17a1fe4375b8c4deb907cd6076dc46056ce6cf737b39c70c0d3605e654750e3a"
+  },
+  "kubeadm_1.35.11-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/arm64/kubeadm_1.35.11-1.1_arm64.deb"
+    ],
+    "sha256": "eec9b8dc386cf1eee29ab35096805367878fafabd70009d3a9f284559211b6ed"
+  },
   "kubeadm_1.35.2-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubeadm_1.35.2-1.1_amd64.deb"
@@ -1775,6 +1823,18 @@
     ],
     "sha256": "0757d9046f8cf294fc215d60aba1c1895afbd17761e58a9e5bc0ab99b6c32342"
   },
+  "kubeadm_1.36.7-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubeadm_1.36.7-1.1_amd64.deb"
+    ],
+    "sha256": "7913227376d04cef8f5d3f79f9dbc2fc9715d158f238084fec3190b0f99d838c"
+  },
+  "kubeadm_1.36.7-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubeadm_1.36.7-1.1_arm64.deb"
+    ],
+    "sha256": "342c67c012876907fa13a53e71a74a2bcf63ae55e2c88e2c6e0e8c1ee41a363b"
+  },
   "kubeadm_1.37.0-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubeadm_1.37.0-1.1_amd64.deb"
@@ -1810,6 +1870,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubeadm_1.37.2-1.1_arm64.deb"
     ],
     "sha256": "20a237d3e4125980ccb9f806831c7982fc22d691be3da05c60df36daa52f8129"
+  },
+  "kubeadm_1.37.3-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubeadm_1.37.3-1.1_amd64.deb"
+    ],
+    "sha256": "6b13b8b3cc1cc29eea47300ebfc85cf358c0bc57fdc8faf4ca1b64d893874580"
+  },
+  "kubeadm_1.37.3-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubeadm_1.37.3-1.1_arm64.deb"
+    ],
+    "sha256": "8d9d2d2e56df3812581db4d1dfcd8bd2651e5f985a193f7fa187832914d1641a"
   },
   "kubectl-1.32.0-150500.1.1.aarch64.rpm": {
     "urls": [
@@ -2339,6 +2411,18 @@
     ],
     "sha256": "53a6ab5980686d6d736ade34df33bde952ae8e0e22a17f903c9b6a36dc7568da"
   },
+  "kubectl-1.35.11-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubectl-1.35.11-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "4e215119881c6d2e002eee9f1ad520cb7666fbfa51e69295ad009f35af9592b2"
+  },
+  "kubectl-1.35.11-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/x86_64/kubectl-1.35.11-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "3f7bc60e78d085c6b979631bd09444c3562d57013413028e4f7bd6ed084e049f"
+  },
   "kubectl-1.35.2-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubectl-1.35.2-150500.1.1.aarch64.rpm"
@@ -2519,6 +2603,18 @@
     ],
     "sha256": "f088a16a46a3bc3ea4ae75a0203072207137905c0dd1ac1cae8e6a9d5a2580fe"
   },
+  "kubectl-1.36.7-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubectl-1.36.7-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "b90095e3ad28bbb34eb93099cf52c1f377e3d9838d1fdcf832e487f737c9ce79"
+  },
+  "kubectl-1.36.7-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubectl-1.36.7-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "c39e73c4096e4bcf3680e972836ae75db03c87eb582e8fa6ccdca64df0f172e7"
+  },
   "kubectl-1.37.0-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubectl-1.37.0-150500.1.1.aarch64.rpm"
@@ -2554,6 +2650,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubectl-1.37.2-150500.1.1.x86_64.rpm"
     ],
     "sha256": "dbba14d962160c26c9526a90ffc4c98ea300d34083c286ca8ea4567f6275359e"
+  },
+  "kubectl-1.37.3-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubectl-1.37.3-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "3c2bf319f9ea62b25d96d53a43abcd3ae633d0d67d70d93fbbcc0e191d68253d"
+  },
+  "kubectl-1.37.3-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubectl-1.37.3-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "bc72d0d6a7eac9afad8fb1dc01f35388764c08a45eeb735d6a3194fddd57e733"
   },
   "kubectl_1.32.0-1.1_amd64.deb": {
     "urls": [
@@ -3083,6 +3191,18 @@
     ],
     "sha256": "e8a009c8f6077f2f69001df1d6cc864e730542f93b87f6c92d74d9520a930236"
   },
+  "kubectl_1.35.11-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubectl_1.35.11-1.1_amd64.deb"
+    ],
+    "sha256": "91ee64b049d04d4f209c42ea624dd23ad338ff22891ddf9c487f8d03a12a84c9"
+  },
+  "kubectl_1.35.11-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/arm64/kubectl_1.35.11-1.1_arm64.deb"
+    ],
+    "sha256": "3d3fc10c47261ddfec64060c999e3b7863c7fc734aeef84efda6dff58b72593c"
+  },
   "kubectl_1.35.2-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubectl_1.35.2-1.1_amd64.deb"
@@ -3263,6 +3383,18 @@
     ],
     "sha256": "71c608ad4b35fc13c1580af5513ea4afc0c4da44feee7df8b1f0b758eb523d17"
   },
+  "kubectl_1.36.7-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubectl_1.36.7-1.1_amd64.deb"
+    ],
+    "sha256": "256df369fc4195550453c9fa51ead426e4dace2cea2154e505d3f36df511b3f0"
+  },
+  "kubectl_1.36.7-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubectl_1.36.7-1.1_arm64.deb"
+    ],
+    "sha256": "1c0373f56aaf22fbd756eb4b4a49d9cf6b3af69c43407d38db0dc3e3036d96f0"
+  },
   "kubectl_1.37.0-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubectl_1.37.0-1.1_amd64.deb"
@@ -3298,6 +3430,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubectl_1.37.2-1.1_arm64.deb"
     ],
     "sha256": "e3554cd2c972636cd2bf40cded9204cc62ed36df2193d62d54f7840afe4e41df"
+  },
+  "kubectl_1.37.3-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubectl_1.37.3-1.1_amd64.deb"
+    ],
+    "sha256": "1d97113356bf6e19381ada7657bd588ad27d193a3f3084d1e7b77675063656ae"
+  },
+  "kubectl_1.37.3-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubectl_1.37.3-1.1_arm64.deb"
+    ],
+    "sha256": "ac252d01514b5b7c4e0fce2426a13eb0a45f2be369b4f80352f36b7e0ae436c8"
   },
   "kubelet-1.32.0-150500.1.1.aarch64.rpm": {
     "urls": [
@@ -3827,6 +3971,18 @@
     ],
     "sha256": "a1f6d423ae5ab207ff532f1890fc9c4ab46bdd395363a8cdef05aca0f1815683"
   },
+  "kubelet-1.35.11-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubelet-1.35.11-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "bb84839174c62dba040f6aacaef7200d5e3b35cc013552c13e0c25b7681c6717"
+  },
+  "kubelet-1.35.11-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/x86_64/kubelet-1.35.11-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "ce39c20dc7ec7763e879a98ee9ab48262a5c912aa6543df2a7f71acff733755d"
+  },
   "kubelet-1.35.2-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/rpm/aarch64/kubelet-1.35.2-150500.1.1.aarch64.rpm"
@@ -4007,6 +4163,18 @@
     ],
     "sha256": "7800b0753a05015545bf33d9175ac829081a9d202a9670c2eb8795765f209371"
   },
+  "kubelet-1.36.7-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubelet-1.36.7-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "812aa0cfb6e73f1e534bc486651d74c52288f624132d4690fcfd03ba9c554044"
+  },
+  "kubelet-1.36.7-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubelet-1.36.7-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "61854bb87b115ce5bf8e507241020c71bbf12f2ca50be101d00ba19c2c796bd1"
+  },
   "kubelet-1.37.0-150500.1.1.aarch64.rpm": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubelet-1.37.0-150500.1.1.aarch64.rpm"
@@ -4042,6 +4210,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubelet-1.37.2-150500.1.1.x86_64.rpm"
     ],
     "sha256": "914acd93199ccea3269f7340394f932de4307fb42cb8c3e162e928640359f1de"
+  },
+  "kubelet-1.37.3-150500.1.1.aarch64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/aarch64/kubelet-1.37.3-150500.1.1.aarch64.rpm"
+    ],
+    "sha256": "2323720bd13faf221504c570530d2e91a404b0e084276feb1ce189f2f67321e5"
+  },
+  "kubelet-1.37.3-150500.1.1.x86_64.rpm": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/x86_64/kubelet-1.37.3-150500.1.1.x86_64.rpm"
+    ],
+    "sha256": "50649928662cb25368b28d467a75e988946fbdc8f49c9c90d0aea8a0c221c2cc"
   },
   "kubelet_1.32.0-1.1_amd64.deb": {
     "urls": [
@@ -4571,6 +4751,18 @@
     ],
     "sha256": "a0c8e859d4e006df4c8b6e56486d6bdd3b32fc78f09db877156e3e354ea5ca6e"
   },
+  "kubelet_1.35.11-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubelet_1.35.11-1.1_amd64.deb"
+    ],
+    "sha256": "4383dfbd600dbbf46b71c79c3870954d5f8ced79b93a20bc117f9e3a61d3e1d2"
+  },
+  "kubelet_1.35.11-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.35/deb/arm64/kubelet_1.35.11-1.1_arm64.deb"
+    ],
+    "sha256": "786cdca2888d59c30579ad0f7c5890480028890a603124216b7059b99cfa36f4"
+  },
   "kubelet_1.35.2-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.35/deb/amd64/kubelet_1.35.2-1.1_amd64.deb"
@@ -4751,6 +4943,18 @@
     ],
     "sha256": "3bcb290c74e70068b782d8b4578fd3d64377c2f196d6ef50272c0e45c36934dc"
   },
+  "kubelet_1.36.7-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubelet_1.36.7-1.1_amd64.deb"
+    ],
+    "sha256": "b95df26f55f89fe2257f6db888a1131a9aa89cb8911a79febdb03b0d818f7b71"
+  },
+  "kubelet_1.36.7-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubelet_1.36.7-1.1_arm64.deb"
+    ],
+    "sha256": "b5efd95eb8354a17f08131164f4e09273777abc009f6a1da3d6f9751f75077f8"
+  },
   "kubelet_1.37.0-1.1_amd64.deb": {
     "urls": [
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubelet_1.37.0-1.1_amd64.deb"
@@ -4786,6 +4990,18 @@
       "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubelet_1.37.2-1.1_arm64.deb"
     ],
     "sha256": "33b3deb2cfc28acefe76ce3392777cc7568539c1e2d848e0a6dce14b7e0d432f"
+  },
+  "kubelet_1.37.3-1.1_amd64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/amd64/kubelet_1.37.3-1.1_amd64.deb"
+    ],
+    "sha256": "c1157454f35ba3302099f373917230667d084394f590c19693fecb651829e733"
+  },
+  "kubelet_1.37.3-1.1_arm64.deb": {
+    "urls": [
+      "https://pkgs.k8s.io/core:/stable:/v1.37/deb/arm64/kubelet_1.37.3-1.1_arm64.deb"
+    ],
+    "sha256": "0afedb7824dc33abdbe8e8483411165363c92583364c2014feed8026f6b86d65"
   },
   "kubernetes-cni-1.6.0-150500.1.1.aarch64.rpm": {
     "urls": [
