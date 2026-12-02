@@ -95,6 +95,10 @@ func Targets() []Target {
 					return "openSSH"
 				case "winrm":
 					return "winRM"
+				case "providerid":
+					// The json tag's spelling, which is what decodes; lowerCamelCase
+					// would publish providerId and reject every document the tag accepts.
+					return "providerID"
 				default:
 					return strcase.LowerCamelCase(s)
 				}

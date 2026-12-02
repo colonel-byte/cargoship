@@ -455,7 +455,7 @@
           "description": "maps Kubernetes node label keys to their values.",
           "type": "object"
         },
-        "providerId": {
+        "providerID": {
           "description": "is the cloud provider node identifier the kubelet registers the node with (kubelet --provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins.",
           "type": "string"
         },
