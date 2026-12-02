@@ -25,6 +25,7 @@ Rendered from `schema/ansible-hostvars-schema.json`.
 | `cargoship_private_interface`  | `string`                  | no       |         | Interface the cluster uses between nodes, when it is not the one cargoship would discover.                                                                                                                 |
 | `cargoship_profile`            | `string`                  | no       |         | Name of the profile this host selects. Defaults to the host's role, which is what makes the node-role.kubernetes.io/&lt;profile&gt; label say something.                                                   |
 | `cargoship_profile_spec`       | [Profiles](#profiles)     | no       |         | Body of the profile this host selects, declared beside the selection. A profile defined twice with different bodies is an error naming both sources.                                                       |
+| `cargoship_provider_id`        | `string`                  | no       |         | Cloud provider node identifier the kubelet registers this node with (kubelet --provider-id). The kubelet reads it only at registration, so it must be set before the node first joins.                     |
 
 </div>
 

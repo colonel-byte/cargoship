@@ -434,7 +434,7 @@
   "additionalProperties": true,
   "description": "is the set of Ansible variables cargoship reads for one host, as a type, so that a JSON Schema can be generated from it and an editor can complete and check a host_vars or group_vars file.",
   "patternProperties": {
-    "^cargoship_(?!bastion$|environment$|files$|host$|hostname$|node_labels$|node_taints$|private_address$|private_interface$|profile$|profile_spec$)": false
+    "^cargoship_(?!bastion$|environment$|files$|host$|hostname$|node_labels$|node_taints$|private_address$|private_interface$|profile$|profile_spec$|provider_id$)": false
   },
   "properties": {
     "ansible_host": {
@@ -515,6 +515,10 @@
     "cargoship_profile_spec": {
       "$ref": "#/$defs/Profiles",
       "description": "Body of the profile this host selects, declared beside the selection. A profile defined twice with different bodies is an error naming both sources."
+    },
+    "cargoship_provider_id": {
+      "description": "Cloud provider node identifier the kubelet registers this node with (kubelet --provider-id). The kubelet reads it only at registration, so it must be set before the node first joins.",
+      "type": "string"
     }
   },
   "type": "object"
