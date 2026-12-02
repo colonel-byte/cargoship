@@ -1,0 +1,288 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+kind: Distro
+metadata:
+  name: upstream-flannel
+  version: 1.36.7
+  architectures:
+    - amd64
+    - arm64
+spec:
+  version: 1.36.7
+  type: upstream
+  config:
+    # Upstream ships no CNI of its own, and a cluster without one comes up with every pod stuck
+    # at ContainerCreating. So the package carries one: the manifest below goes to the
+    # controllers, and spec.config.manifests is what tells cargoship to kubectl apply it from
+    # the leader once kubeadm has formed the cluster. The images it runs are in
+    # imageConfig.images further down, read out of this same manifest when it was rendered.
+    files:
+      - source: https://github.com/flannel-io/flannel/releases/download/v0.28.10/kube-flannel.yml
+        target: /etc/kubernetes/manifests-cni/kube-flannel.yml
+        shasum: 393bdbce53eb50c8eb97dd513b218518b7d6e7985dc7b889be956e112a711084
+        selector:
+          profile: controller
+    manifests:
+      - /etc/kubernetes/manifests-cni/kube-flannel.yml
+    engine:
+      config:
+        networking:
+          # flannel's manifest hardcodes this pod CIDR, so kubeadm is told the same one.
+          # Disagreeing here is not an error either side reports: the cluster forms and pod
+          # traffic silently does not route.
+          podSubnet: 10.244.0.0/16
+    os:
+      # fapolicyd allows execution only from paths it trusts, and an Enterprise Linux host runs it
+      # by default. The container runtime executes out of its own content store, so without these
+      # rules every sandbox creation fails with `runc create failed: unable to start container
+      # process: can't copy bootstrap data to pipe: write init-p: broken pipe` -- a message that
+      # names neither fapolicyd nor the directory it refused. Cargoship writes this block to
+      # /etc/fapolicyd/rules.d/31-cargoship.rules and restarts the service, on the hosts that run
+      # one; a host without fapolicyd is left alone.
+      fapolicyd: |
+        # Allow the kubeadm control plane and its container runtime to run what they stage.
+        allow perm=any all : dir=/opt/cni/
+        allow perm=any all : dir=/run/containerd/
+        allow perm=any all : dir=/var/lib/containerd/
+        allow perm=any all : dir=/var/lib/kubelet/
+        allow perm=any all : dir=/var/lib/kubernetes/
+      selinux:
+        # The SELinux settings upstream Kubernetes documentation recommends for a kubeadm host.
+        # Cargoship applies them only to hosts that report SELinux enforcing and have semodule
+        # installed; every other host is left alone. Check the type names against the policy
+        # version your hosts run - they come from container-selinux, not from the base policy -
+        # and drop any mapping whose type that release does not define.
+        #
+        # The mappings are spelled out here because upstream Kubernetes ships no policy of its
+        # own. The k3s and RKE2 packages stage a k3s-selinux or rke2-selinux RPM that labels
+        # these directories already, so they configure the boolean and nothing else.
+        booleans:
+          # The kubelet's containers manage their own cgroups, which this boolean permits.
+          container_manage_cgroup: true
+        fileContexts:
+          # The kubelet's working tree, which holds pod volumes and plugin sockets.
+          - path: /var/lib/kubelet(/.*)?
+            type: container_var_lib_t
+          # The container runtime's state. containerd is the default; a CRI-O host wants
+          # /var/lib/containers instead.
+          - path: /var/lib/containerd(/.*)?
+            type: container_var_lib_t
+          # etcd's data directory, labelled for the static pod that writes it.
+          - path: /var/lib/etcd(/.*)?
+            type: container_var_lib_t
+          # The CNI plugin binaries the runtime executes.
+          - path: /opt/cni/bin(/.*)?
+            type: bin_t
+        # A package can also carry policy of its own as CIL, which cargoship installs with
+        # semodule at the priority given here. Nothing upstream ships one, so this stays an
+        # example rather than a default:
+        #
+        # modules:
+        #   - name: cargoship-kubelet
+        #     priority: 400
+        #     cil: |
+        #       (allow kubelet_t self (capability (sys_admin)))
+      files:
+        # Every file this package installs is architecture specific, so each one is listed once per
+        # architecture with a selector saying which hosts it belongs to. A host receives only the
+        # entries its own architecture selects, and cargoship refuses a selector naming an
+        # architecture the package does not declare above. Each entry carries the sha256 its
+        # publisher lists for that file, so cargoship verifies what it downloads.
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/cri-tools_1.36.0-1.1_amd64.deb
+          target: /var/lib/kubernetes/deb/cri-tools_1.36.0-1.1_amd64.deb
+          shasum: 8cff9279de7767239e11bf9c21016579a4246e04e7da0c500c7a3f8491db986a
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubernetes-cni_1.9.1-1.1_amd64.deb
+          target: /var/lib/kubernetes/deb/kubernetes-cni_1.9.1-1.1_amd64.deb
+          shasum: 4cd72d8cef4499d3dc410874287b40e8b4241e0772938c5820cbee37986c1d93
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubeadm_1.36.7-1.1_amd64.deb
+          target: /var/lib/kubernetes/deb/kubeadm_1.36.7-1.1_amd64.deb
+          shasum: 7913227376d04cef8f5d3f79f9dbc2fc9715d158f238084fec3190b0f99d838c
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubelet_1.36.7-1.1_amd64.deb
+          target: /var/lib/kubernetes/deb/kubelet_1.36.7-1.1_amd64.deb
+          shasum: b95df26f55f89fe2257f6db888a1131a9aa89cb8911a79febdb03b0d818f7b71
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/amd64/kubectl_1.36.7-1.1_amd64.deb
+          target: /var/lib/kubernetes/deb/kubectl_1.36.7-1.1_amd64.deb
+          shasum: 256df369fc4195550453c9fa51ead426e4dace2cea2154e505d3f36df511b3f0
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/containerd.io_2.4.2-4~debian.13~trixie_amd64.deb
+          target: /var/lib/kubernetes/deb/containerd.io_2.4.2-4~debian.13~trixie_amd64.deb
+          shasum: a23e96d1dda8900cc46b96d4f41c73222c3a706a6a593e98f6095a916662bf02
+          selector:
+            package: apt
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/cri-tools_1.36.0-1.1_arm64.deb
+          target: /var/lib/kubernetes/deb/cri-tools_1.36.0-1.1_arm64.deb
+          shasum: ab8ff8eace53b18fb7316d17f3fa29a01f6fd92b885d3014db415ab7b84619cc
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubernetes-cni_1.9.1-1.1_arm64.deb
+          target: /var/lib/kubernetes/deb/kubernetes-cni_1.9.1-1.1_arm64.deb
+          shasum: fbe479bf9b303fc88bd7c61769687235efa36f684e8ec5e97d45d08669dd1d4d
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubeadm_1.36.7-1.1_arm64.deb
+          target: /var/lib/kubernetes/deb/kubeadm_1.36.7-1.1_arm64.deb
+          shasum: 342c67c012876907fa13a53e71a74a2bcf63ae55e2c88e2c6e0e8c1ee41a363b
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubelet_1.36.7-1.1_arm64.deb
+          target: /var/lib/kubernetes/deb/kubelet_1.36.7-1.1_arm64.deb
+          shasum: b5efd95eb8354a17f08131164f4e09273777abc009f6a1da3d6f9751f75077f8
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/deb/arm64/kubectl_1.36.7-1.1_arm64.deb
+          target: /var/lib/kubernetes/deb/kubectl_1.36.7-1.1_arm64.deb
+          shasum: 1c0373f56aaf22fbd756eb4b4a49d9cf6b3af69c43407d38db0dc3e3036d96f0
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/arm64/containerd.io_2.4.2-4~debian.13~trixie_arm64.deb
+          target: /var/lib/kubernetes/deb/containerd.io_2.4.2-4~debian.13~trixie_arm64.deb
+          shasum: 057450cec423651ad5343542247bb54604158930d6622d8a3c358bcb65d34b1a
+          selector:
+            package: apt
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/cri-tools-1.36.0-150500.1.1.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/cri-tools-1.36.0-150500.1.1.x86_64.rpm
+          shasum: e622a370e92664907b660c7bd7af73831d3d8132be5616be8ec11581a7443970
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubernetes-cni-1.9.1-150500.1.1.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/kubernetes-cni-1.9.1-150500.1.1.x86_64.rpm
+          shasum: a228e611f547cf3554873c383078a7ff9abf289e5b7ae315cd38c3811804e2f7
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubeadm-1.36.7-150500.1.1.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/kubeadm-1.36.7-150500.1.1.x86_64.rpm
+          shasum: edb80c907993bfe0250c1a553024ecd1eb0cef3db2157952f4f891f791e6bee5
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubelet-1.36.7-150500.1.1.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/kubelet-1.36.7-150500.1.1.x86_64.rpm
+          shasum: 61854bb87b115ce5bf8e507241020c71bbf12f2ca50be101d00ba19c2c796bd1
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/x86_64/kubectl-1.36.7-150500.1.1.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/kubectl-1.36.7-150500.1.1.x86_64.rpm
+          shasum: c39e73c4096e4bcf3680e972836ae75db03c87eb582e8fa6ccdca64df0f172e7
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://download.docker.com/linux/rhel/9/x86_64/stable/Packages/containerd.io-2.4.2-4.el9.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/containerd.io-2.4.2-4.el9.x86_64.rpm
+          shasum: b46a3016fb40e20235d73bd360a30946c1b1c75c0d9a74c333c4bc775e32cd62
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/cri-tools-1.36.0-150500.1.1.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/cri-tools-1.36.0-150500.1.1.aarch64.rpm
+          shasum: 98b0f3cfcde85047a22bb03ed1e330a71354a6a725e45b2086fd8a01dca8fce3
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubernetes-cni-1.9.1-150500.1.1.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/kubernetes-cni-1.9.1-150500.1.1.aarch64.rpm
+          shasum: 602a7f8a7b7552f934bc72eca0bef2dad8cd0ce82c263bca62db733d04dc3bfb
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubeadm-1.36.7-150500.1.1.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/kubeadm-1.36.7-150500.1.1.aarch64.rpm
+          shasum: 9a958be06fd7db801ac531d1c4d3619f070177d29eeaecbbf2087e2cf8b0dcba
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubelet-1.36.7-150500.1.1.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/kubelet-1.36.7-150500.1.1.aarch64.rpm
+          shasum: 812aa0cfb6e73f1e534bc486651d74c52288f624132d4690fcfd03ba9c554044
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://pkgs.k8s.io/core:/stable:/v1.36/rpm/aarch64/kubectl-1.36.7-150500.1.1.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/kubectl-1.36.7-150500.1.1.aarch64.rpm
+          shasum: b90095e3ad28bbb34eb93099cf52c1f377e3d9838d1fdcf832e487f737c9ce79
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://download.docker.com/linux/rhel/9/aarch64/stable/Packages/containerd.io-2.4.2-4.el9.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/containerd.io-2.4.2-4.el9.aarch64.rpm
+          shasum: 05a0e01b434c2a6aede7fb0f9628218cd91204d30bc0d3e85224bb96617a703d
+          selector:
+            package: rpm
+            arch:
+              - arm64
+    imageConfig:
+      compression: none
+      path: /etc/kubernetes/images
+      images:
+        - registry.k8s.io/kube-apiserver:v1.36.7
+        - registry.k8s.io/kube-controller-manager:v1.36.7
+        - registry.k8s.io/kube-scheduler:v1.36.7
+        - registry.k8s.io/kube-proxy:v1.36.7
+        - registry.k8s.io/coredns/coredns:v1.14.2
+        - registry.k8s.io/pause:3.10.2
+        - registry.k8s.io/etcd:3.6.8-0
+        # Everything above is what kubeadm pins for this release. Everything below is what the
+        # CNI manifest this package applies names, read out of the manifest itself, so the two
+        # cannot drift apart when the CNI adds a sidecar.
+        - ghcr.io/flannel-io/flannel:v0.28.10
+        - ghcr.io/flannel-io/flannel-cni-plugin:v1.9.1-flannel3
