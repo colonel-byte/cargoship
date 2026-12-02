@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-37df2036.js";
+            window.path_to_searchindex_js = "searchindex-c0c58d34.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-705bec50.js"></script>
+        <script src="toc-89fef80f.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -9987,6 +9987,17 @@ mage generate:updatePins            # refresh every line already pinned
 <p>Package signing keys (GPG for rpm/deb, a bare RSA key for apk) are written to <code>RUNNER_TEMP</code> - outside the checkout, so no <code>.goreleaser.yaml</code> glob can accidentally pick them up - and removed at the end regardless of outcome. A missing signing secret disables signing for that artifact type with a warning rather than failing the release.</p>
 <p>After GoReleaser runs, the job attests packages, images, and a generated AI-BOM (<code>.github/ai-bom.json</code>, stamped with the release version/commit/timestamp) via <code>actions/attest</code>, and uploads the resulting provenance bundles to the GitHub release.</p>
 <p>A second job, <strong>publish-example</strong>, runs after <code>goreleaser</code> completes (only for <code>v*</code> tags) and calls <code>publish-example.yaml</code> as a reusable workflow with <code>secrets: inherit</code>, so a fresh example package gets published against the release that was just cut. Its permissions are written to exactly match what the called workflow needs, since a caller’s grant is a ceiling that can only be narrowed downstream.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="renovate"><a class="header" href="#renovate">Renovate</a></h1>
+<p>Source: <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/workflows/renovate.yaml"><code>renovate.yaml</code></a>. Runs hourly on a cron, on a manual dispatch with a log level and a dry-run toggle, and when the Renovate config itself lands on <code>main</code>.</p>
+<p>This repository runs Renovate self-hosted rather than through the hosted app: the job mints an installation token from the same GitHub App release-please uses and runs <code>renovatebot/github-action</code> against this repository only, reading <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/renovate.json5"><code>renovate.json5</code></a>. The cron is the whole schedule - Renovate only looks at the repository when the workflow fires.</p>
+<p>Unlike the sibling repositories, Renovate here is scoped to a single pin: <code>enabledManagers</code> turns on only the custom regex manager, and the only annotated pin is the <code>ansible-core</code> RPM version in <code>containers/ansible/Dockerfile</code>. Everything else stays with Dependabot and the mage targets per <a href="https://github.com/colonel-byte/cargoship/blob/main/magefiles/AGENTS.md"><code>magefiles/AGENTS.md</code></a>.</p>
+<p>Two things are load-bearing:</p>
+<ul>
+<li><strong>The update signal is a proxy.</strong> repology does not index AlmaLinux 10, so the annotation tracks <code>centos_stream_10/ansible-core</code> - the same el10 package stream - and repology reports the bare upstream version without the RPM release suffix.</li>
+<li><strong><code>postUpgradeTasks</code> runs the pin’s real owner.</strong> On every Renovate branch, <code>mage dev:dnfPins</code> queries AlmaLinux 10 repodata and rewrites the full version-release into <code>containers/ansible/Dockerfile</code>, <code>containers/ubi/Dockerfile</code> and <code>.goreleaser.yaml</code>, replacing Renovate’s bare-version edit. If AlmaLinux has not yet shipped the Stream version that opened the branch, dnfPins reverts the edit and the empty branch is dropped. The command must stay allowlisted in <code>RENOVATE_ALLOWED_COMMANDS</code> in the workflow - Renovate refuses to read allowed commands from a repository file, and a command that stops matching is skipped with only a log warning.</li>
+</ul>
+<p>This overlaps <a href="#check-pinsyaml">check-pins</a>, which runs the same <code>dev:dnfPins</code> on its own cron and opens an issue with the diff; Renovate upgrades that notification to a pull request for the ansible-core pin.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="scan-lintyaml"><a class="header" href="#scan-lintyaml">scan-lint.yaml</a></h1>
 <p><strong>Triggers:</strong> pull requests, merge groups.</p>
