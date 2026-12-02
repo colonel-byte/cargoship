@@ -152,6 +152,7 @@
 - [refresh-examples](workflows/refresh-examples.md)
 - [release-please](workflows/release-please.md)
 - [release](workflows/release.md)
+- [renovate](workflows/renovate.md)
 - [scan-lint](workflows/scan-lint.md)
 - [scorecard](workflows/scorecard.md)
 - [test-build-containers](workflows/test-build-containers.md)

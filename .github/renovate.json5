@@ -1,0 +1,106 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+  ],
+
+  reviewers: [
+    "team:maintainers",
+  ],
+
+  // PR titles must pass the conventional-commit lint. config:recommended only auto-detects
+  // this from recent commit history, so state it: every Renovate PR title is `chore(deps): ...`.
+  semanticCommits: "enabled",
+
+  // Dependabot (.github/dependabot.yaml) already owns this repository's docker digests,
+  // gomod, github-actions, pre-commit and npm pins, and mage targets own the discovered
+  // pins. For now Renovate runs only the annotated-pin regex manager below - today that is
+  // just the ansible-core RPM pin - so the two never open competing pull requests. Widening
+  // Renovate's remit here means retiring the matching Dependabot ecosystem in the same
+  // change.
+  enabledManagers: [
+    "custom.regex",
+  ],
+
+  dependencyDashboard: {
+    "enabled": true,
+    "autoclose": false,
+    "title": "Dependency Dashboard",
+    "header": "This issue lists Renovate updates and detected dependencies.",
+    "osvVulnerabilitySummary": "unresolved",
+    "reportAbandonment": true,
+    "pinned": false,
+    "customize": {}
+  },
+
+  // Every update is reviewed and merged by a person.
+  automerge: false,
+
+  prConcurrentLimit: 0,
+  prHourlyLimit: 2,
+  branchConcurrentLimit: 5,
+
+  // Commit through the GitHub API rather than over git. Renovate recommends this when the
+  // token is a GitHub App installation token, which is what .github/workflows/renovate.yaml
+  // mints - it is also what gets the commits attributed to the app and signed by GitHub.
+  platformCommit: "enabled",
+
+  packageRules: [
+    {
+      matchDatasources: [
+        "repology",
+      ],
+      addLabels: [
+        "renovate/pin",
+      ],
+      matchPackageNames: [
+        "*",
+      ],
+    },
+  ],
+
+  // Renovate's regex replace writes repology's bare upstream version, without the RPM
+  // release suffix; this task then re-runs the pin's real owner, `mage dev:dnfPins`, which
+  // queries AlmaLinux 10 repodata and rewrites the full version-release into every file
+  // that pins it. If AlmaLinux has not yet shipped the CentOS Stream version that opened
+  // the branch, dnfPins reverts the edit and Renovate drops the empty branch.
+  //
+  // This is the self-hosted-only half of the mechanism: `allowedCommands` is a global
+  // option Renovate refuses to read from a repository config, so the command must also be
+  // allowlisted as RENOVATE_ALLOWED_COMMANDS in .github/workflows/renovate.yaml. A command
+  // that does not match it is skipped with a warning in the log - the failure mode is a
+  // pull request carrying the bare version, not an error here.
+  postUpgradeTasks: {
+    commands: [
+      "go run ./magefiles/core dev:dnfPins",
+    ],
+    fileFilters: [
+      "containers/ansible/Dockerfile",
+      "containers/ubi/Dockerfile",
+      ".goreleaser.yaml",
+    ],
+    executionMode: "branch",
+  },
+
+  customManagers: [
+    // Pins annotated `# renovate: datasource=... depName=...` on the line above the value.
+    // Today that is only ANSIBLE_CORE_VERSION in containers/ansible/Dockerfile: repology
+    // does not index AlmaLinux 10, so centos_stream_10 - the same el10 package stream - is
+    // the update signal, and the postUpgradeTasks run above supplies the real AlmaLinux
+    // version-release.
+    {
+      customType: "regex",
+      description: [
+        "Pins annotated in Dockerfiles",
+      ],
+      managerFilePatterns: [
+        "/(^|/)Dockerfile[^/]*$/",
+      ],
+      matchStrings: [
+        "(?m:(?:#|//) renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>[a-z-0-9]+?))?(?: extractVersion=(?<extractVersion>\\S+?))?\n.*?\"?v?(?<currentValue>\\d+(?:\\.\\d+)+(?:-[^\"\\s]+)?)\"?.*$)",
+      ],
+      datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
+      versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}",
+    },
+  ],
+}

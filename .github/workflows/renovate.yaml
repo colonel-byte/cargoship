@@ -1,0 +1,92 @@
+---
+name: Renovate
+
+on:
+  schedule:
+    # Self-hosted Renovate only looks at the repository when this fires, so this cron is
+    # the whole schedule - .github/renovate.json5 sets no `schedule` of its own. If one is
+    # added there, this has to fire at least as often as that window is open, or the window
+    # is a no-op outside the few minutes this workflow happens to run.
+    #
+    # Minute 15 rather than minute 0: GitHub delivers scheduled events best-effort and
+    # drops them under load, and the top of the hour is the most congested slot. An
+    # off-peak minute recovers most firings; it does not make delivery guaranteed.
+    - cron: "15 * * * *"
+  workflow_dispatch:
+    inputs:
+      logLevel:
+        description: Renovate log level
+        type: choice
+        default: info
+        options:
+          - info
+          - debug
+      dryRun:
+        description: Resolve updates and log them without opening anything
+        type: boolean
+        default: false
+  # Renovate re-reads its config and refreshes the dependency dashboard when the config
+  # itself lands, rather than waiting for the next scheduled run.
+  push:
+    branches:
+      - main
+    paths:
+      - .github/renovate.json5
+      - .github/workflows/renovate.yaml
+
+# No write anywhere: Renovate is handed the app token minted below and does every write
+# with that, so GITHUB_TOKEN is only along for the ride.
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      # The same app as release-please. Its installation token is what opens the branches
+      # and pull requests, so the app needs, at minimum: Contents write, Pull requests
+      # write, Issues write for the dependency dashboard, Commit statuses write, which
+      # Renovate uses to report a branch's artifact errors and without which the first
+      # branch whose artifacts fail aborts the whole run as "Repository has changed during
+      # renovation", and Checks read for the CI results that gate a rebase.
+      #
+      # This also changes who the author is. The hosted app opens pull requests as
+      # `renovate[bot]`; self-hosted under this app they are opened as the app's own bot,
+      # `${{ steps.app-token.outputs.app-slug }}[bot]`. Any workflow gating on the author
+      # has to be told that name, and fails by silently never running rather than erroring.
+      - name: Get Renovate token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_SECRET }}
+
+      # No package cache, unlike the sibling repositories: with only the custom regex
+      # manager enabled there is one repology lookup per run, so there is nothing worth
+      # caching. Restore the cache steps from cluster-api-provider-cargoship's workflow if
+      # the gomod manager is ever enabled here.
+      - name: Run Renovate
+        uses: renovatebot/github-action@1376d90bcd3a4d4e7393ae762eea56ac684aee38 # v48.0.0
+        with:
+          # Sets RENOVATE_TOKEN. An installation token is minted per run and expires in an
+          # hour, which is why this is a step rather than a long-lived secret.
+          token: ${{ steps.app-token.outputs.token }}
+          # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate versioning=docker
+          renovate-version: 45.4.0
+        env:
+          # This repository only. Autodiscovery would walk every repository the app is
+          # installed on, which is not what a per-repository workflow should do.
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun == true && 'full' || '' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          # The other half of `postUpgradeTasks` in .github/renovate.json5, which replaces
+          # Renovate's bare-version edit with the real AlmaLinux version-release that
+          # `mage dev:dnfPins` discovers. `allowedCommands` is global-only config - Renovate
+          # will not read it from a repository file, by design, since a repository could
+          # otherwise run anything on this runner. An anchored regex per command, so
+          # widening it is a deliberate edit here.
+          RENOVATE_ALLOWED_COMMANDS: '["^go run \\./magefiles/core dev:dnfPins$"]'
