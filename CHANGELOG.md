@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.45.0](https://github.com/colonel-byte/cargoship/compare/v0.44.0...v0.45.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** add per-node kubelet provider-id ([#1216](https://github.com/colonel-byte/cargoship/issues/1216))
+
+### Features
+
+* **config:** add per-node kubelet provider-id ([#1216](https://github.com/colonel-byte/cargoship/issues/1216)) ([01b510f](https://github.com/colonel-byte/cargoship/commit/01b510f184dcbadc71cab86995ae6ae2ab8b9e77))
+
+
+### Miscellaneous
+
+* **examples:** refresh generated examples ([#1215](https://github.com/colonel-byte/cargoship/issues/1215)) ([708b2a5](https://github.com/colonel-byte/cargoship/commit/708b2a5996d84ad6a705645f0cd2f0e34822d760))
+
+
+### Build
+
+* **deps:** bump chainguard/static from `54b5f14` to `599c3cd` in /containers/base ([#1198](https://github.com/colonel-byte/cargoship/issues/1198)) ([6bf5653](https://github.com/colonel-byte/cargoship/commit/6bf56533767bfe0f05c81010e4d80dc604f80d91))
+* **deps:** bump cloud.google.com/go/auth from 0.24.4 to 0.24.5 in the cloud-kms group ([#1210](https://github.com/colonel-byte/cargoship/issues/1210)) ([b97f40a](https://github.com/colonel-byte/cargoship/commit/b97f40a9ddccb6acefc5163eae8759c592e25092))
+* **deps:** bump github.com/docker/cli from 29.10.0+incompatible to 29.10.1+incompatible in the docker group ([#1208](https://github.com/colonel-byte/cargoship/issues/1208)) ([14c2f77](https://github.com/colonel-byte/cargoship/commit/14c2f77516f048d001b188227edfa1efe401071c))
+* **deps:** bump github.com/huandu/xstrings from 1.6.4 to 1.6.6 ([#1211](https://github.com/colonel-byte/cargoship/issues/1211)) ([97e73ed](https://github.com/colonel-byte/cargoship/commit/97e73ed7aaf7eeab779e69a83ed5fe184df31078))
+* **deps:** bump github.com/k0sproject/rig/v2 from 2.4.0 to 2.4.1 ([#1204](https://github.com/colonel-byte/cargoship/issues/1204)) ([dfe6f52](https://github.com/colonel-byte/cargoship/commit/dfe6f524bacb94735b5fd38dbe7da9e703150c11))
+* **deps:** bump github.com/minio/minlz from 1.3.0 to 1.3.1 ([#1214](https://github.com/colonel-byte/cargoship/issues/1214)) ([64acd71](https://github.com/colonel-byte/cargoship/commit/64acd71875003108184dd3d48ca1b16747d72fc0))
+* **deps:** bump github.com/sigstore/cosign/v3 from 3.1.4 to 3.1.5 in the sigstore group ([#1203](https://github.com/colonel-byte/cargoship/issues/1203)) ([8a33df1](https://github.com/colonel-byte/cargoship/commit/8a33df15a7aea51423be2c1cae062ce8f8108948))
+* **deps:** bump github.com/theupdateframework/go-tuf/v2 from 2.4.2 to 2.6.0 ([#1213](https://github.com/colonel-byte/cargoship/issues/1213)) ([a482e38](https://github.com/colonel-byte/cargoship/commit/a482e38fe2e634dec3779a5799f3d8c8b622b212))
+* **deps:** bump google.golang.org/api from 0.316.0 to 0.317.0 ([#1212](https://github.com/colonel-byte/cargoship/issues/1212)) ([741a952](https://github.com/colonel-byte/cargoship/commit/741a95242f89feec04adfb8be51eaeecb6538a43))
+* **deps:** bump j178/prek-action from 3.1.1 to 3.1.2 in the core group ([#1209](https://github.com/colonel-byte/cargoship/issues/1209)) ([1703e5b](https://github.com/colonel-byte/cargoship/commit/1703e5b7cfcc51b944627517dba19b0450ac0dd5))
+* **deps:** bump k8s.io/streaming from 0.37.2 to 0.37.3 in the k8s group ([#1200](https://github.com/colonel-byte/cargoship/issues/1200)) ([8227ab1](https://github.com/colonel-byte/cargoship/commit/8227ab192eadf100d70ad9842ce9251c045efc8f))
+* **deps:** bump library/debian from `a72b443` to `8aa5a7b` in /containers/deb ([#1202](https://github.com/colonel-byte/cargoship/issues/1202)) ([4cf092d](https://github.com/colonel-byte/cargoship/commit/4cf092d5a902402e83b302ed912b22647e611290))
+* **deps:** bump the core group with 5 updates ([#1205](https://github.com/colonel-byte/cargoship/issues/1205)) ([03b238d](https://github.com/colonel-byte/cargoship/commit/03b238df86413396b03c9c4b3304975b28754d1f))
+* **deps:** bump the k8s group with 2 updates ([#1206](https://github.com/colonel-byte/cargoship/issues/1206)) ([d587fba](https://github.com/colonel-byte/cargoship/commit/d587fbacfe11eefdf66426700e1234f882df0aca))
+* **deps:** bump the sigstore group with 2 updates ([#1207](https://github.com/colonel-byte/cargoship/issues/1207)) ([1429d29](https://github.com/colonel-byte/cargoship/commit/1429d298c8ba2582ec3811b73c50f3229f6e6bff))
+* **deps:** bump the sigstore group with 5 updates ([#1201](https://github.com/colonel-byte/cargoship/issues/1201)) ([fb361ea](https://github.com/colonel-byte/cargoship/commit/fb361eab99e89b2aea1dd1905705965663ce4b72))
+
 ## [0.44.0](https://github.com/colonel-byte/cargoship/compare/v0.43.1...v0.44.0) (2026-11-24)
 
 
