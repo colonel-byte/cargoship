@@ -294,6 +294,10 @@
           "description": "maps Kubernetes node label keys to their values.",
           "type": "object"
         },
+        "providerID": {
+          "description": "is the cloud provider node identifier the kubelet registers the node with (kubelet --provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins.",
+          "type": "string"
+        },
         "taints": {
           "description": "lists the Kubernetes node taints cargoship applies to the node.",
           "items": {

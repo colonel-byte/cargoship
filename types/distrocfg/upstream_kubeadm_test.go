@@ -213,6 +213,26 @@ func TestBuildJoinConfigurationController(t *testing.T) {
 	}
 }
 
+func TestNodeRegistrationProviderID(t *testing.T) {
+	nr := nodeRegistration(&cluster.Host{Hostname: "worker-1"})
+	if _, ok := nr["kubeletExtraArgs"]; ok {
+		t.Fatalf("kubeletExtraArgs = %v, want absent without a provider id", nr["kubeletExtraArgs"])
+	}
+
+	nr = nodeRegistration(&cluster.Host{
+		Hostname: "worker-1",
+		Engine:   cluster.HostEngine{ProviderID: "lxc:///worker-1"},
+	})
+	args, ok := nr["kubeletExtraArgs"].([]any)
+	if !ok || len(args) != 1 {
+		t.Fatalf("kubeletExtraArgs = %v, want one entry", nr["kubeletExtraArgs"])
+	}
+	arg, ok := args[0].(dig.Mapping)
+	if !ok || arg["name"] != "provider-id" || arg["value"] != "lxc:///worker-1" {
+		t.Fatalf("kubeletExtraArgs[0] = %v, want provider-id=lxc:///worker-1", args[0])
+	}
+}
+
 func TestBuildKubeletConfiguration(t *testing.T) {
 	kc := buildKubeletConfiguration()
 

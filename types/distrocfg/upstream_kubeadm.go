@@ -233,12 +233,18 @@ func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta) dig.Map
 }
 
 // nodeRegistration renders the nodeRegistration block InitConfiguration and JoinConfiguration
-// both carry: the name kubeadm registers the node under, and the CRI socket it talks to.
+// both carry: the name kubeadm registers the node under, and the CRI socket it talks to. A host
+// with a provider-id in the inventory passes it to the kubelet here, the kubeadm counterpart of
+// setProviderID's kubelet-arg entry for k3s/rke2.
 func nodeRegistration(host *cluster.Host) dig.Mapping {
-	return dig.Mapping{
+	nr := dig.Mapping{
 		"name":      host.Hostname,
 		"criSocket": containerdSocket,
 	}
+	if host.Engine.ProviderID != "" {
+		nr["kubeletExtraArgs"] = []any{extraArg("provider-id", host.Engine.ProviderID)}
+	}
+	return nr
 }
 
 // buildKubeletConfiguration renders kubelet's own component config. cgroupDriver must agree with

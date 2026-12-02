@@ -59,6 +59,28 @@ spec:
 	}
 }
 
+func TestParseHostEngineProviderID(t *testing.T) {
+	inventory := []byte(`apiVersion: colonel-byte.dev/v1alpha1
+kind: Cluster
+metadata:
+  name: test
+spec:
+  hosts:
+    - hostname: node1
+      role: worker
+      engine:
+        providerID: lxc:///node1
+`)
+
+	c, err := Parse(context.Background(), inventory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Spec.Hosts[0].Engine.ProviderID; got != "lxc:///node1" {
+		t.Fatalf("Engine.ProviderID = %q, want lxc:///node1", got)
+	}
+}
+
 func TestParseNoValues(t *testing.T) {
 	inventory := []byte(`apiVersion: colonel-byte.dev/v1alpha1
 kind: Cluster
