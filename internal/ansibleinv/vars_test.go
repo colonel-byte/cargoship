@@ -172,6 +172,7 @@ func TestHostFromVarsStructuredValues(t *testing.T) {
 		VarEnvironment:      map[string]any{"HTTPS_PROXY": "http://proxy:3128"},
 		VarPrivateAddress:   "10.9.0.4",
 		VarPrivateInterface: "eth1",
+		VarProviderID:       "lxc:///kc01",
 		VarHost: map[string]any{
 			"ports": []any{map[string]any{"port": "6443", "protocol": "tcp"}},
 		},
@@ -190,6 +191,7 @@ func TestHostFromVarsStructuredValues(t *testing.T) {
 	require.Equal(t, "http://proxy:3128", host.Environment["HTTPS_PROXY"])
 	require.Equal(t, "10.9.0.4", host.PrivateAddress)
 	require.Equal(t, "eth1", host.PrivateInterface)
+	require.Equal(t, "lxc:///kc01", host.Engine.ProviderID)
 
 	require.Len(t, host.Host.Ports, 1)
 	require.Equal(t, "6443", host.Host.Ports[0].Port)

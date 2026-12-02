@@ -83,6 +83,7 @@ Connection details come from the Ansible variables you already set. Everything c
 | `privateInterface` | `cargoship_private_interface`  | unset                  |
 | `engine.labels`    | `cargoship_node_labels`        | unset                  |
 | `engine.taints`    | `cargoship_node_taints`        | unset                  |
+| `engine.providerID`| `cargoship_provider_id`        | unset                  |
 | `host`             | `cargoship_host`               | unset                  |
 | `environment`      | `cargoship_environment`        | unset                  |
 | `files`            | `cargoship_files`              | unset                  |
