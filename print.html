@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-84e85fa3.js";
+            window.path_to_searchindex_js = "searchindex-e1a65f81.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-705bec50.js"></script>
@@ -1162,6 +1162,7 @@ cargoship validate ./inventory.yaml
 <tr><td><code>privateInterface</code></td><td><code>cargoship_private_interface</code></td><td>unset</td></tr>
 <tr><td><code>engine.labels</code></td><td><code>cargoship_node_labels</code></td><td>unset</td></tr>
 <tr><td><code>engine.taints</code></td><td><code>cargoship_node_taints</code></td><td>unset</td></tr>
+<tr><td><code>engine.providerID</code></td><td><code>cargoship_provider_id</code></td><td>unset</td></tr>
 <tr><td><code>host</code></td><td><code>cargoship_host</code></td><td>unset</td></tr>
 <tr><td><code>environment</code></td><td><code>cargoship_environment</code></td><td>unset</td></tr>
 <tr><td><code>files</code></td><td><code>cargoship_files</code></td><td>unset</td></tr>
@@ -5723,6 +5724,7 @@ $ cargoship version -o json
 <tr><td><code>cargoship_private_interface</code></td><td><code>string</code></td><td>no</td><td></td><td>Interface the cluster uses between nodes, when it is not the one cargoship would discover.</td></tr>
 <tr><td><code>cargoship_profile</code></td><td><code>string</code></td><td>no</td><td></td><td>Name of the profile this host selects. Defaults to the host’s role, which is what makes the node-role.kubernetes.io/&lt;profile&gt; label say something.</td></tr>
 <tr><td><code>cargoship_profile_spec</code></td><td><a href="#profiles">Profiles</a></td><td>no</td><td></td><td>Body of the profile this host selects, declared beside the selection. A profile defined twice with different bodies is an error naming both sources.</td></tr>
+<tr><td><code>cargoship_provider_id</code></td><td><code>string</code></td><td>no</td><td></td><td>Cloud provider node identifier the kubelet registers this node with (kubelet –provider-id). The kubelet reads it only at registration, so it must be set before the node first joins.</td></tr>
 </tbody>
 </table>
 </div>
@@ -5864,6 +5866,7 @@ $ cargoship version -o json
 </thead>
 <tbody>
 <tr><td><code>labels</code></td><td>map[string]<code>string</code></td><td>no</td><td></td><td>maps Kubernetes node label keys to their values.</td></tr>
+<tr><td><code>providerID</code></td><td><code>string</code></td><td>no</td><td></td><td>is the cloud provider node identifier the kubelet registers the node with (kubelet –provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins.</td></tr>
 <tr><td><code>taints</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the Kubernetes node taints cargoship applies to the node.</td></tr>
 </tbody>
 </table>
@@ -6161,6 +6164,7 @@ $ cargoship version -o json
 </thead>
 <tbody>
 <tr><td><code>labels</code></td><td>map[string]<code>string</code></td><td>no</td><td></td><td>maps Kubernetes node label keys to their values.</td></tr>
+<tr><td><code>providerID</code></td><td><code>string</code></td><td>no</td><td></td><td>is the cloud provider node identifier the kubelet registers the node with (kubelet –provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins.</td></tr>
 <tr><td><code>taints</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the Kubernetes node taints cargoship applies to the node.</td></tr>
 </tbody>
 </table>
