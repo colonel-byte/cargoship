@@ -194,10 +194,11 @@ defines configuration options for node-level metadata, specifically Kubernetes n
 
 <div class="schema-table">
 
-| Property | Type                | Required | Default | Description                                                     |
-| -------- | ------------------- | -------- | ------- | --------------------------------------------------------------- |
-| `labels` | map[string]`string` | no       |         | maps Kubernetes node label keys to their values.                |
-| `taints` | array of `string`   | no       |         | lists the Kubernetes node taints cargoship applies to the node. |
+| Property     | Type                | Required | Default | Description                                                                                                                                                                                                                                   |
+| ------------ | ------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `labels`     | map[string]`string` | no       |         | maps Kubernetes node label keys to their values.                                                                                                                                                                                              |
+| `providerID` | `string`            | no       |         | is the cloud provider node identifier the kubelet registers the node with (kubelet --provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins. |
+| `taints`     | array of `string`   | no       |         | lists the Kubernetes node taints cargoship applies to the node.                                                                                                                                                                               |
 
 </div>
 

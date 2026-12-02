@@ -174,9 +174,12 @@ type HostEngine struct {
 	NodeLabels map[string]string `json:"labels,omitempty"`
 	// NodeTaints lists the Kubernetes node taints cargoship applies to the node.
 	NodeTaints []string `json:"taints,omitempty"`
+	// ProviderID is the cloud provider node identifier the kubelet registers the node with (kubelet --provider-id). Per-node: setting it in a profile has no effect. The kubelet reads it only at registration, so it must be set before the node first joins.
+	ProviderID string `json:"providerID,omitempty"`
 }
 
 // Merge copies NodeLabels and NodeTaints from update into c, for whichever of those fields are empty in c.
+// ProviderID is deliberately not merged: it is a per-node identity, and a profile would stamp one value onto every host.
 func (c *HostEngine) Merge(update HostEngine) {
 	if len(c.NodeLabels) == 0 && len(update.NodeLabels) > 0 {
 		c.NodeLabels = make(map[string]string)

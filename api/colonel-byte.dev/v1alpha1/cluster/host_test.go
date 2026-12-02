@@ -45,3 +45,16 @@ Host example.com
 	require.Equal(t, 2222, sshCfg.Port)
 	require.Equal(t, "~/.ssh/control-%C-%l-%h", sshCfg.ControlPath)
 }
+
+func TestHostEngineMergeExcludesProviderID(t *testing.T) {
+	// A provider-id is a per-node identity: a profile carrying one must not
+	// stamp it onto every host that inherits the profile.
+	c := HostEngine{}
+	c.Merge(HostEngine{
+		NodeLabels: map[string]string{"tier": "base"},
+		ProviderID: "lxc:///shared",
+	})
+
+	require.Equal(t, map[string]string{"tier": "base"}, c.NodeLabels)
+	require.Empty(t, c.ProviderID)
+}

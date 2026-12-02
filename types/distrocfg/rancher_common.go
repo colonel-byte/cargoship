@@ -130,6 +130,8 @@ const (
 	keyKubeConMan = "kube-controller-manager-arg"
 	// keyKubeScheduler passes flags through to the scheduler. Controllers only.
 	keyKubeScheduler = "kube-scheduler-arg"
+	// keyKubeletArg passes flags through to the kubelet.
+	keyKubeletArg = "kubelet-arg"
 	// keyMetadata is the metadata of a manifest cargoship writes: its name and namespace.
 	keyMetadata = "metadata"
 	// keyMirrors is the registries.yaml section mapping a registry name to where pulls for it
@@ -198,6 +200,7 @@ func (d *RancherCommon) ConfigureEngine(ctx context.Context, host *cluster.Host,
 	if len(host.Engine.NodeTaints) > 0 {
 		nodeConfig.DigMapping(config.EngineConfig)[keyNodeTaint] = host.Engine.NodeTaints
 	}
+	setProviderID(nodeConfig.DigMapping(config.EngineConfig), host)
 
 	if host.IsController() {
 		nodeConfig.DigMapping(config.EngineConfig)[keyTLS] = run.ControllerTLS
@@ -836,6 +839,38 @@ func setNodeIP(cfg dig.Mapping, host *cluster.Host) {
 		return
 	}
 	cfg[keyNodeIP] = []string{host.PrivateAddress}
+}
+
+// setProviderID appends provider-id=<id> to the kubelet-arg list when the host's inventory
+// carries one. The package's kubelet-arg entries are kept -- this appends rather than assigns,
+// unlike node-label and node-taint above, because the key carries unrelated flags too. An
+// operator who already wrote a provider-id entry in the package has said something specific
+// about the node's identity, so that value wins, the same contract setNodeIP keeps for node-ip.
+// The engine accepts the key spelled as a bare string as well as a list, so both are read, the
+// same way disabledCharts reads the disable key.
+func setProviderID(cfg dig.Mapping, host *cluster.Host) {
+	if host.Engine.ProviderID == "" {
+		return
+	}
+	var args []string
+	switch v := cfg[keyKubeletArg].(type) {
+	case string:
+		args = []string{v}
+	case []string:
+		args = v
+	case []any:
+		for _, a := range v {
+			if s, ok := a.(string); ok {
+				args = append(args, s)
+			}
+		}
+	}
+	for _, a := range args {
+		if strings.HasPrefix(a, "provider-id=") {
+			return
+		}
+	}
+	cfg[keyKubeletArg] = append(args, "provider-id="+host.Engine.ProviderID)
 }
 
 // DistroCmdf returns a string that can be used to execute commands on the core engine binary

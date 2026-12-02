@@ -80,6 +80,8 @@ type HostVars struct {
 	Profile string `json:"cargoship_profile,omitempty"`
 	// Body of the profile this host selects, declared beside the selection. A profile defined twice with different bodies is an error naming both sources.
 	ProfileSpec *cluster.Profiles `json:"cargoship_profile_spec,omitempty"`
+	// Cloud provider node identifier the kubelet registers this node with (kubelet --provider-id). The kubelet reads it only at registration, so it must be set before the node first joins.
+	ProviderID string `json:"cargoship_provider_id,omitempty"`
 }
 
 // JSONSchemaExtend makes the generated schema describe a real host_vars file rather than a

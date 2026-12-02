@@ -53,6 +53,7 @@ const (
 	VarPrivateInterface = Prefix + "private_interface"
 	VarProfile          = Prefix + "profile"
 	VarProfileSpec      = Prefix + "profile_spec"
+	VarProviderID       = Prefix + "provider_id"
 )
 
 // The Ansible connection variables cargoship reads. Everything else under ansible_ is ignored:
@@ -78,6 +79,7 @@ var known = []string{
 	VarPrivateInterface,
 	VarProfile,
 	VarProfileSpec,
+	VarProviderID,
 }
 
 // hostFromVars builds one Host from the variables Ansible resolved for it.
@@ -173,6 +175,9 @@ func hostFromVars(a assignment, vars map[string]any) (*cluster.Host, error) {
 		return nil, err
 	}
 	if err := decodeVar(a.Host, vars, VarNodeTaints, &host.Engine.NodeTaints); err != nil {
+		return nil, err
+	}
+	if host.Engine.ProviderID, err = stringVar(a.Host, vars, VarProviderID); err != nil {
 		return nil, err
 	}
 	return host, nil

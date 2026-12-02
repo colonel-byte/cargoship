@@ -155,6 +155,60 @@ func TestValidateEngineConfigSkipsAddonCheckOnAgents(t *testing.T) {
 	require.NotContains(t, buf.String(), "does not package")
 }
 
+func TestSetProviderID(t *testing.T) {
+	tests := []struct {
+		name       string
+		providerID string
+		existing   any
+		want       any
+	}{
+		{
+			name:       "empty provider id leaves the key alone",
+			providerID: "",
+			existing:   nil,
+			want:       nil,
+		},
+		{
+			name:       "no existing kubelet args",
+			providerID: "lxc:///node1",
+			existing:   nil,
+			want:       []string{"provider-id=lxc:///node1"},
+		},
+		{
+			name:       "appends to the package's list",
+			providerID: "lxc:///node1",
+			existing:   []any{"anonymous-auth=false"},
+			want:       []string{"anonymous-auth=false", "provider-id=lxc:///node1"},
+		},
+		{
+			name:       "appends to a bare string entry",
+			providerID: "lxc:///node1",
+			existing:   "anonymous-auth=false",
+			want:       []string{"anonymous-auth=false", "provider-id=lxc:///node1"},
+		},
+		{
+			name:       "an operator-set provider-id wins",
+			providerID: "lxc:///node1",
+			existing:   []any{"provider-id=operator://pinned"},
+			want:       []any{"provider-id=operator://pinned"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := dig.Mapping{}
+			if tt.existing != nil {
+				cfg[keyKubeletArg] = tt.existing
+			}
+			host := &cluster.Host{Engine: cluster.HostEngine{ProviderID: tt.providerID}}
+
+			setProviderID(cfg, host)
+
+			require.Equal(t, tt.want, cfg[keyKubeletArg])
+		})
+	}
+}
+
 func TestBuildRegistriesConfigNoAuth(t *testing.T) {
 	registries := []cluster.Registries{
 		{
