@@ -319,6 +319,8 @@ func TestMain(m *testing.M) {
 
 	code := m.Run()
 
+	stopHostMonitor(code != 0)
+
 	if err := os.RemoveAll(kubeDir); err != nil {
 		log.Print(err)
 	}
@@ -347,6 +349,7 @@ func requireCluster(t *testing.T) {
 		if testClusterErr = writeInventories(inv); testClusterErr != nil {
 			return
 		}
+		watchHosts(t, inv)
 
 		// Both backends regenerate each host's SSH host key every time they create it, so a
 		// known-hosts entry is wrong by construction. Ignore host key checking for the
@@ -374,7 +377,10 @@ func requireJoinMachine(t *testing.T) {
 			joinErr = err
 			return
 		}
-		joinErr = writeInventories(inv)
+		if joinErr = writeInventories(inv); joinErr != nil {
+			return
+		}
+		watchHosts(t, inv)
 	})
 	require.NoError(t, joinErr)
 }
