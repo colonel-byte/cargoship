@@ -72,7 +72,10 @@ func ClusterDefinition(ctx context.Context, configPath string, _ ClusterOptions)
 }
 
 func validateCluster(ctx context.Context, c v1alpha1.Cluster, path string) error {
-	if err := v1alpha1.ValidateTrustedSources(c.Spec.Config.TrustedSources); err != nil {
+	if err := v1alpha1.ValidateTrustedSources(c.Spec.Config.Trust.Sources); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	if err := v1alpha1.ValidateTrustedInterfaces(c.Spec.Config.Trust.Interfaces); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	if err := v1alpha1.ValidateRegistries(c.Spec.Config.Registries); err != nil {

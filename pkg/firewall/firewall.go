@@ -38,9 +38,13 @@ type Plan struct {
 	// trusts all traffic from these blocks.
 	ClusterCIDRs []string
 	// TrustedCIDRs lists the CIDR blocks every node trusts for node-to-node communication, on
-	// top of the two above. It is the cluster's `.config.trustedSources`, with any inclusive
+	// top of the two above. It is the cluster's `.config.trust.sources`, with any inclusive
 	// range already expanded to CIDRs.
 	TrustedCIDRs []string
+	// TrustedInterfaces lists interface names every node trusts all traffic from, the
+	// cluster's `.config.trust.interfaces`. A trailing `+` matches a name prefix on firewalld
+	// and nftables; ufw cannot match a prefix and skips such entries.
+	TrustedInterfaces []string
 	// Ports lists the ports the node exposes publicly, from the inventory's `.host.ports`.
 	Ports []cluster.HostPort
 	// Rules lists the backend-neutral rules from the inventory's `.host.firewall.rules`.
@@ -55,6 +59,7 @@ func (p Plan) IsEmpty() bool {
 	return len(p.NodeAddresses) == 0 &&
 		len(p.ClusterCIDRs) == 0 &&
 		len(p.TrustedCIDRs) == 0 &&
+		len(p.TrustedInterfaces) == 0 &&
 		len(p.Ports) == 0 &&
 		len(p.Rules) == 0 &&
 		len(p.Policies) == 0

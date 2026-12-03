@@ -72,9 +72,11 @@ func Inventory(f Fleet) apicluster.Cluster {
 				// This is the microvm inventory and not the bootloose one because a container
 				// runs no firewall, so the phase correctly skips there and an assertion over
 				// these would never execute.
-				TrustedSources: []string{
-					"192.0.2.0/24",
-					"198.51.100.10-198.51.100.12",
+				Trust: apicluster.Trust{
+					Sources: []string{
+						"192.0.2.0/24",
+						"198.51.100.10-198.51.100.12",
+					},
 				},
 			},
 			Hosts: hosts,

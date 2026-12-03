@@ -2,29 +2,49 @@
 
 Cargoship configures the firewall on every node that runs one. It picks the firewall per node, from the node's operating system and from what is running on it, so a single inventory can target a mix of Enterprise Linux hosts running firewalld, Debian or Ubuntu hosts running ufw, and hosts that manage nftables directly. Firewall management is opt-in: it only runs when `cargoship apply` is given the `--firewall` flag.
 
-Every node cargoship manages gets three things: the private address of every other node in the cluster is trusted, the engine's pod and service CIDR blocks are trusted, and the ports listed in `.host.ports` are opened. Anything beyond that comes from `.config.trustedSources` and from the rules in `.host.firewall.rules`.
+Every node cargoship manages gets three things: the private address of every other node in the cluster is trusted, the engine's pod and service CIDR blocks are trusted, and the ports listed in `.host.ports` are opened. Anything beyond that comes from `.config.trust` and from the rules in `.host.firewall.rules`.
 
 ## Trusting addresses cargoship cannot discover
 
-The node addresses above are the ones cargoship found on the hosts in the inventory, which is every node a fixed-address fleet has. A cloud or DHCP fleet is the case that breaks: a node's address is not known when the cluster is written down, and a node that scales up after `apply` has run was never in the inventory to discover. `.config.trustedSources` covers that gap by trusting a block rather than an address. Each entry is a CIDR block or an inclusive range, and both forms reach every backend as CIDRs:
+The node addresses above are the ones cargoship found on the hosts in the inventory, which is every node a fixed-address fleet has. A cloud or DHCP fleet is the case that breaks: a node's address is not known when the cluster is written down, and a node that scales up after `apply` has run was never in the inventory to discover. `.config.trust.sources` covers that gap by trusting a block rather than an address. Each entry is a CIDR block or an inclusive range, and both forms reach every backend as CIDRs:
 
 ```yaml
 spec:
   config:
-    trustedSources:
-      - 10.0.0.0/16
-      - 10.1.2.2-10.1.2.150
+    trust:
+      sources:
+        - 10.0.0.0/16
+        - 10.1.2.2-10.1.2.150
 ```
 
 An entry is trusted as fully as a node is - all traffic, every port - so keep the blocks as narrow as the fleet allows. `10.0.0.0/8` trusts the whole of that private range, which is rarely what is meant.
 
+## Trusting interfaces
+
+Source trust is not enough for traffic the CNI routes through the host, because firewalld classifies a packet's egress zone by the interface it leaves on, never by address. The case that surfaces this is Cilium with `enable-host-legacy-routing: "true"`: external NodePort or LoadBalancer traffic arrives on the public interface, is DNAT'd to a local pod address, and is handed to the host's forward path on its way to `cilium_host` and a pod's `lxc*` device. Those interfaces sit in no zone, so a `public -> trusted` policy never matches and firewalld silently drops the connection, while clients inside `trust.sources` connect fine. `.config.trust.interfaces` is the fix - it puts the named interfaces in the trusted zone:
+
+```yaml
+spec:
+  config:
+    trust:
+      sources:
+        - 192.0.2.0/24
+      interfaces:
+        - cilium_host
+        - lxc+
+```
+
+A trailing `+` matches an interface-name prefix, firewalld's own wildcard syntax; the nftables backend translates it to its `*` equivalent. ufw has no interface wildcards, so it applies the exact names and skips wildcard entries.
+
+The same warning applies as for sources, more so: all traffic arriving on a listed interface reaches the host unfiltered, and on a CNI's pod interfaces that means every pod on the node. List only interfaces the cluster's own workloads sit behind.
+
 ## Backends
 
-| Backend     | Used when                                                                                                                                 | Notes                                                                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `firewalld` | the `firewalld` service is running                                                                                                        | Cluster trust is applied with ipsets in the `trusted` zone; ports become a `distro-exposed-ports` service on the `public` zone                       |
-| `ufw`       | `ufw` is installed and `ufw status` reports `active`                                                                                      | Cluster trust and rules are applied with `ufw` commands; ports become a `cargoship-ports` application profile in `/etc/ufw/applications.d/cargoship` |
-| `nftables`  | `nft` is installed and either the `nftables` service is running or the host has an `/etc/nftables.conf` or `/etc/sysconfig/nftables.conf` | Everything cargoship writes lives in one table, `inet cargoship`, rendered to `/etc/cargoship/nftables.nft` and loaded in a single transaction       |
+| Backend     | Used when                                                                                                                                 | Notes                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `firewalld` | the `firewalld` service is running                                                                                                        | Cluster trust is applied with ipsets in the `trusted` zone, and trusted interfaces are bound to it; ports become a `distro-exposed-ports` service on the `public` zone              |
+| `ufw`       | `ufw` is installed and `ufw status` reports `active`                                                                                      | Cluster trust, trusted interfaces, and rules are applied with `ufw` commands; ports become a `cargoship-ports` application profile in `/etc/ufw/applications.d/cargoship`           |
+| `nftables`  | `nft` is installed and either the `nftables` service is running or the host has an `/etc/nftables.conf` or `/etc/sysconfig/nftables.conf` | Everything cargoship writes, trusted-interface accepts included, lives in one table, `inet cargoship`, rendered to `/etc/cargoship/nftables.nft` and loaded in a single transaction |
 
 Cargoship never runs `ufw enable`. A node whose ufw is inactive is left alone, because bringing up a default-deny firewall from a remote phase would cut the SSH connection cargoship is running over. Enable ufw yourself, with a rule that keeps SSH reachable, before pointing cargoship at the node.
 
@@ -156,7 +176,7 @@ Because `ingress` and `egress` name zones on firewalld and interfaces on the oth
 
 ## Idempotency
 
-Every backend can be applied repeatedly without accumulating rules. On firewalld, cargoship writes the same ipset, service, and policy files each run and lets `firewall-cmd` skip what is already present. On ufw, cargoship records the rules it applied in `/var/lib/cargoship/ufw.rules`; on the next run, any rule in that file that the current inventory no longer asks for is deleted from ufw before the current rules are applied. Rules cargoship owns are tagged with a `cargoship:` comment, visible in `ufw status`, so they can be told apart from rules added by hand. Rules added by hand are never touched.
+Every backend can be applied repeatedly without accumulating rules. On firewalld, cargoship writes the same ipset, service, and policy files each run and lets `firewall-cmd` skip what is already present. One asymmetry to know: like the trusted-zone source bindings, a trusted interface is added but not removed when it leaves the configuration - drop one by hand with `firewall-cmd --permanent --zone=trusted --remove-interface=<name>`. The ufw and nftables backends remove dropped entries themselves. On ufw, cargoship records the rules it applied in `/var/lib/cargoship/ufw.rules`; on the next run, any rule in that file that the current inventory no longer asks for is deleted from ufw before the current rules are applied. Rules cargoship owns are tagged with a `cargoship:` comment, visible in `ufw status`, so they can be told apart from rules added by hand. Rules added by hand are never touched.
 
 On nftables, idempotency needs no state file: the rendered ruleset is cargoship's whole desired state, and it is loaded with an `add table`, `delete table`, and redefinition of `inet cargoship` in one transaction, so a rule the current inventory dropped is gone once the transaction commits. The `add` before the `delete` is what keeps the script working on a node cargoship has not configured before.
 
@@ -189,6 +209,8 @@ spec:
               - port: "80"
                 protocol: tcp
 ```
+
+A policy whose `egress` names the `trusted` zone only matches forwarded traffic when the packet's egress interface is bound to that zone - firewalld classifies egress by interface, not by destination address - so a policy like the one above needs the CNI's interfaces in `.config.trust.interfaces`; see [Trusting interfaces](#trusting-interfaces).
 
 Prefer a `direction: forward` rule under `.host.firewall.rules` for new configuration; it does the same thing on firewalld and also works on ufw and nftables hosts.
 

@@ -113,8 +113,8 @@ type Config struct {
 	LoadBalancer string `json:"loadbalancer" jsonschema:"format=hostname"`
 	// TLSSan lists extra names and addresses to put on the controllers' API server certificate, on top of the loadbalancer and each controller's short and long hostname, which cargoship adds itself. Either a name or an IP address is accepted. This is what a cluster reached through a VIP or a proxy needs: `loadbalancer` is one address, and any other name a client dials -- the VIP's address where `loadbalancer` is a name, an external DNS alias, a bastion -- fails certificate verification unless it is listed here.
 	TLSSan []string `json:"tlsSan,omitempty"`
-	// TrustedSources lists the addresses every node's firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster's pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, `10.0.0.0/16`, or an inclusive range, `10.1.2.2-10.1.2.150`. This is what a cloud or DHCP fleet needs, where a node's address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.
-	TrustedSources []string `json:"trustedSources,omitempty" jsonschema:"example=10.0.0.0/16,example=10.1.2.2-10.1.2.150"`
+	// Trust groups what every node's firewall trusts, on top of the discovered node addresses and the cluster's pod and service CIDRs that cargoship trusts itself.
+	Trust Trust `json:"trust,omitempty"`
 	// Registries lists the container registries the cluster uses.
 	Registries []Registries `json:"registries,omitempty"`
 	// Profiles maps a profile name to host and engine overrides that a host can select.
@@ -124,6 +124,14 @@ type Config struct {
 	// must still satisfy the package's values schema. Keys the package does not
 	// define are kept, so a cluster can carry values a later package version reads.
 	Values map[string]any `json:"values,omitempty"`
+}
+
+// Trust holds the sources and interfaces every node's firewall trusts fully.
+type Trust struct {
+	// Sources lists the addresses every node's firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster's pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, `10.0.0.0/16`, or an inclusive range, `10.1.2.2-10.1.2.150`. This is what a cloud or DHCP fleet needs, where a node's address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.
+	Sources []string `json:"sources,omitempty" jsonschema:"example=10.0.0.0/16,example=10.1.2.2-10.1.2.150"`
+	// Interfaces lists network interface names every node's firewall trusts fully, typically a CNI's host devices, `cilium_host` and `lxc+`, so traffic a CNI forwards through the host, such as NodePort and LoadBalancer traffic DNAT'd toward local pods, is classified as trusted on its way out. A trailing `+` matches an interface-name prefix on firewalld and nftables; ufw cannot match a prefix and skips such entries. All traffic arriving on a listed interface reaches the host unfiltered, so list only interfaces the cluster's own workloads sit behind.
+	Interfaces []string `json:"interfaces,omitempty" jsonschema:"example=cilium_host,example=lxc+"`
 }
 
 // Profiles holds the host and engine overrides for one profile.
@@ -582,6 +590,22 @@ func ValidateTrustedSources(sources []string) error {
 	return err
 }
 
+// trustedInterfacePattern matches a Linux interface name (IFNAMSIZ caps it at 15 visible
+// characters) with an optional trailing `+`, firewalld's prefix wildcard. Anything else is
+// rejected: the names are interpolated into shell commands run as root on the target hosts.
+var trustedInterfacePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,15}\+?$`)
+
+// ValidateTrustedInterfaces validates that every entry in interfaces is a plain interface name,
+// optionally ending in `+` to match a name prefix.
+func ValidateTrustedInterfaces(interfaces []string) error {
+	for _, entry := range interfaces {
+		if !trustedInterfacePattern.MatchString(entry) {
+			return fmt.Errorf("trust.interfaces: invalid interface name %q", entry)
+		}
+	}
+	return nil
+}
+
 // ExpandTrustedSources parses each entry in sources (a CIDR block like "10.0.0.0/16" or an
 // inclusive IP range like "10.1.2.2-10.1.2.150") and returns the equivalent list of CIDR strings.
 func ExpandTrustedSources(sources []string) ([]string, error) {
@@ -595,24 +619,24 @@ func ExpandTrustedSources(sources []string) ([]string, error) {
 			startStr, endStr, _ := strings.Cut(entry, "-")
 			start, err := netip.ParseAddr(strings.TrimSpace(startStr))
 			if err != nil {
-				return nil, fmt.Errorf("trustedSources: invalid range %q: %w", entry, err)
+				return nil, fmt.Errorf("trust.sources: invalid range %q: %w", entry, err)
 			}
 			end, err := netip.ParseAddr(strings.TrimSpace(endStr))
 			if err != nil {
-				return nil, fmt.Errorf("trustedSources: invalid range %q: %w", entry, err)
+				return nil, fmt.Errorf("trust.sources: invalid range %q: %w", entry, err)
 			}
 			if start.Is4() != end.Is4() {
-				return nil, fmt.Errorf("trustedSources: range %q mixes IPv4 and IPv6 addresses", entry)
+				return nil, fmt.Errorf("trust.sources: range %q mixes IPv4 and IPv6 addresses", entry)
 			}
 			if start.Compare(end) > 0 {
-				return nil, fmt.Errorf("trustedSources: range %q has start after end", entry)
+				return nil, fmt.Errorf("trust.sources: range %q has start after end", entry)
 			}
 			out = append(out, ipRangeToCIDRs(start, end)...)
 			continue
 		}
 
 		if _, err := netip.ParsePrefix(entry); err != nil {
-			return nil, fmt.Errorf("trustedSources: invalid CIDR %q: %w", entry, err)
+			return nil, fmt.Errorf("trust.sources: invalid CIDR %q: %w", entry, err)
 		}
 		out = append(out, entry)
 	}

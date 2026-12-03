@@ -269,6 +269,14 @@ func nftChainRules(p Plan) (map[string][]string, error) {
 			fmt.Sprintf("ip6 saddr @%s accept comment %q", nftClusterSetV6, nftComment+":cluster"))
 	}
 
+	// A trusted interface covers both hooks, matching firewalld's trusted-zone classification:
+	// input for traffic to the host, forward for traffic a CNI routes through it toward pods.
+	for _, iface := range p.TrustedInterfaces {
+		rule := fmt.Sprintf("iifname %q accept comment %q", nftIfname(iface), nftComment+":trusted-interface")
+		chains["input"] = append(chains["input"], rule)
+		chains["forward"] = append(chains["forward"], rule)
+	}
+
 	for _, proto := range nftSortedProtocols(p.Ports) {
 		chains["input"] = append(chains["input"],
 			fmt.Sprintf("%s dport @%s accept comment %q", proto, nftPortSet(proto), nftComment+":ports"))
@@ -283,6 +291,15 @@ func nftChainRules(p Plan) (map[string][]string, error) {
 	}
 
 	return chains, nil
+}
+
+// nftIfname converts firewalld's trailing-+ prefix wildcard to nftables' *, so one
+// `.config.trust.interfaces` entry means the same thing on both backends.
+func nftIfname(name string) string {
+	if suffix, ok := strings.CutSuffix(name, "+"); ok {
+		return suffix + "*"
+	}
+	return name
 }
 
 // nftRule renders a single neutral rule, returning the base chain it belongs in along with
