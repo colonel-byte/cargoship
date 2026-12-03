@@ -120,9 +120,10 @@ func TestNftRule(t *testing.T) {
 
 func TestNftRuleset(t *testing.T) {
 	plan := Plan{
-		NodeAddresses: []string{"10.0.0.5", "10.0.0.6", "fd00::5"},
-		ClusterCIDRs:  []string{"10.42.0.0/16", "10.43.0.0/16"},
-		TrustedCIDRs:  []string{"10.123.0.0/16"},
+		NodeAddresses:     []string{"10.0.0.5", "10.0.0.6", "fd00::5"},
+		ClusterCIDRs:      []string{"10.42.0.0/16", "10.43.0.0/16"},
+		TrustedCIDRs:      []string{"10.123.0.0/16"},
+		TrustedInterfaces: []string{"cilium_host", "lxc+"},
 		Ports: []cluster.HostPort{
 			{Port: "6443", Protocol: "tcp"},
 			{Port: "8472", Protocol: "udp"},
@@ -167,12 +168,16 @@ table inet cargoship {
 		type filter hook input priority filter; policy accept;
 		ip saddr @cluster_v4 accept comment "cargoship:cluster"
 		ip6 saddr @cluster_v6 accept comment "cargoship:cluster"
+		iifname "cilium_host" accept comment "cargoship:trusted-interface"
+		iifname "lxc*" accept comment "cargoship:trusted-interface"
 		tcp dport @ports_tcp accept comment "cargoship:ports"
 		udp dport @ports_udp accept comment "cargoship:ports"
 		ip saddr 10.0.0.0/8 tcp dport 9100 accept comment "cargoship:metrics"
 	}
 	chain forward {
 		type filter hook forward priority filter; policy accept;
+		iifname "cilium_host" accept comment "cargoship:trusted-interface"
+		iifname "lxc*" accept comment "cargoship:trusted-interface"
 		iifname "eth0" oifname "cni0" accept comment "cargoship:ingress-http"
 	}
 	chain output {

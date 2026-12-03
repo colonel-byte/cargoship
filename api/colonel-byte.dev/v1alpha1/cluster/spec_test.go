@@ -498,6 +498,54 @@ dGhpcyBpcyBub3QgYSByZWFsIGNlcnRpZmljYXRl
 	}
 }
 
+func TestValidateTrustedInterfaces(t *testing.T) {
+	cases := map[string]struct {
+		interfaces []string
+		wantErr    string
+	}{
+		"empty": {
+			interfaces: nil,
+		},
+		"plain names": {
+			interfaces: []string{"cilium_host", "eth0", "br-ex", "vlan.100"},
+		},
+		"trailing plus wildcard": {
+			interfaces: []string{"lxc+"},
+		},
+		"empty entry": {
+			interfaces: []string{""},
+			wantErr:    `trust.interfaces: invalid interface name ""`,
+		},
+		"whitespace": {
+			interfaces: []string{"eth0; rm -rf /"},
+			wantErr:    `trust.interfaces: invalid interface name "eth0; rm -rf /"`,
+		},
+		"glob star": {
+			interfaces: []string{"lxc*"},
+			wantErr:    `trust.interfaces: invalid interface name "lxc*"`,
+		},
+		"plus in the middle": {
+			interfaces: []string{"lxc+0"},
+			wantErr:    `trust.interfaces: invalid interface name "lxc+0"`,
+		},
+		"name over ifnamsiz": {
+			interfaces: []string{"abcdefghijklmnop"},
+			wantErr:    `trust.interfaces: invalid interface name "abcdefghijklmnop"`,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			err := ValidateTrustedInterfaces(tc.interfaces)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.EqualError(t, err, tc.wantErr)
+		})
+	}
+}
+
 func TestValidateTrustedSources(t *testing.T) {
 	cases := map[string]struct {
 		cidrs   []string
@@ -536,19 +584,19 @@ func TestValidateTrustedSources(t *testing.T) {
 		},
 		"bare ip without prefix": {
 			cidrs:   []string{"10.123.0.1"},
-			wantErr: `trustedSources: invalid CIDR "10.123.0.1": netip.ParsePrefix("10.123.0.1"): no '/'`,
+			wantErr: `trust.sources: invalid CIDR "10.123.0.1": netip.ParsePrefix("10.123.0.1"): no '/'`,
 		},
 		"invalid cidr": {
 			cidrs:   []string{"10.123.0.0/33"},
-			wantErr: `trustedSources: invalid CIDR "10.123.0.0/33": netip.ParsePrefix("10.123.0.0/33"): prefix length out of range`,
+			wantErr: `trust.sources: invalid CIDR "10.123.0.0/33": netip.ParsePrefix("10.123.0.0/33"): prefix length out of range`,
 		},
 		"reversed range": {
 			cidrs:   []string{"10.1.2.150-10.1.2.2"},
-			wantErr: `trustedSources: range "10.1.2.150-10.1.2.2" has start after end`,
+			wantErr: `trust.sources: range "10.1.2.150-10.1.2.2" has start after end`,
 		},
 		"mixed family range": {
 			cidrs:   []string{"10.1.2.2-fd00::1"},
-			wantErr: `trustedSources: range "10.1.2.2-fd00::1" mixes IPv4 and IPv6 addresses`,
+			wantErr: `trust.sources: range "10.1.2.2-fd00::1" mixes IPv4 and IPv6 addresses`,
 		},
 	}
 

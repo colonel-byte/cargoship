@@ -44,7 +44,7 @@ var firewallDump = map[string]string{ //nolint:gochecknoglobals
 // node running no firewall is not a failure -- the phase is meant to skip it -- so the test
 // asserts the gate matches what the hosts run and stops there when none do.
 //
-// The cluster's `.config.trustedSources` is checked the same way, against the same dump: it is
+// The cluster's `.config.trust.sources` is checked the same way, against the same dump: it is
 // the one trust source cargoship does not discover, so nothing but the inventory says whether
 // it arrived.
 //
@@ -96,8 +96,8 @@ func (s *phaseWalk) configureFirewall() {
 		// expanded CIDRs, so an inventory carrying none asserts nothing here and one carrying
 		// a range is checked against what the expansion produced rather than against the
 		// range as written, which no backend ever sees.
-		expanded, err := apicluster.ExpandTrustedSources(s.harness.manager.Config.Spec.Config.TrustedSources)
-		s.Require().NoError(err, "the inventory's trustedSources do not expand")
+		expanded, err := apicluster.ExpandTrustedSources(s.harness.manager.Config.Spec.Config.Trust.Sources)
+		s.Require().NoError(err, "the inventory's trust.sources do not expand")
 		for _, cidr := range expanded {
 			s.Require().Containsf(rules, cidr,
 				"%s: %s does not trust the configured source %s", host, backend.Name(), cidr)

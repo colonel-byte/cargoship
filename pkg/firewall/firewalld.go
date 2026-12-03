@@ -148,6 +148,15 @@ func (f *Firewalld) applyClusterTrust(h *cluster.Host, p Plan) error {
 		}
 	}
 
+	// A trailing + is firewalld's own prefix wildcard and passes through as-is. Like the zone
+	// source bindings above, an interface is added and never removed when it leaves the plan.
+	for _, iface := range p.TrustedInterfaces {
+		cmd := fmt.Sprintf("firewall-cmd --permanent --zone=trusted --add-interface=%s", iface)
+		if err := h.Sudo().Exec(cmd); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 

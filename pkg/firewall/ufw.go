@@ -214,6 +214,13 @@ func ufwRules(p Plan) ([]string, error) {
 		rules = append(rules, fmt.Sprintf("allow from %s comment '%s:cluster'", addr, ufwComment))
 	}
 
+	for _, iface := range p.TrustedInterfaces {
+		if strings.HasSuffix(iface, "+") {
+			continue // shortcut: ufw has no interface wildcards; a `+` entry is firewalld/nftables-only
+		}
+		rules = append(rules, fmt.Sprintf("allow in on %s comment '%s:cluster'", iface, ufwComment))
+	}
+
 	for _, rule := range p.Rules {
 		line, err := ufwRule(rule)
 		if err != nil {
