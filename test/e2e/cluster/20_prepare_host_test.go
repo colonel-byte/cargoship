@@ -16,6 +16,7 @@ package cluster
 
 import (
 	"regexp"
+	"time"
 
 	"github.com/colonel-byte/cargoship/pkg/phase"
 )
@@ -40,7 +41,12 @@ const sysctlConfPath = "/etc/sysctl.d/99-cargoship.conf"
 func (s *phaseWalk) prepareHosts() {
 	s.T().Helper()
 
+	// The sysctl apply in this phase is known to drop CNI traffic on some hosts until the
+	// network settles, so what the hosts logged during the phase is captured and reported --
+	// see logCNIEvidence.
+	since := time.Now()
 	s.runPhase(&phase.PrepareHosts{})
+	s.logCNIEvidence(since, time.Now())
 
 	sysctls := s.harness.manager.Distro.Spec.Config.OS.Sysctl
 	if len(sysctls) == 0 {

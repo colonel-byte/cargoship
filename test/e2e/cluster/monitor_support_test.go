@@ -1,0 +1,136 @@
+// Copyright 2026 colonel-byte
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cluster
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"testing"
+	"time"
+
+	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/colonel-byte/cargoship/test"
+)
+
+// keepHostLogsEnvVar keeps the host log captures after a run that passed. A failed run keeps
+// them regardless, because they are the evidence the failure left behind; a passing run
+// removes them by default so local runs do not accumulate capture directories.
+const keepHostLogsEnvVar = "CARGOSHIP_E2E_KEEP_HOST_LOGS"
+
+// keepHostLogs reports whether a passing run was asked to keep its captures anyway.
+func keepHostLogs() bool {
+	on, err := strconv.ParseBool(os.Getenv(keepHostLogsEnvVar))
+	return err == nil && on
+}
+
+var (
+	// hostMonitor streams each provisioned host's journal into e2e-logs/<ts>/ for the whole
+	// run, so a transient host-side event -- a CNI settling after a sysctl apply, a service
+	// flapping during a join -- leaves evidence a phase's own output does not carry.
+	hostMonitor *test.Monitor //nolint:gochecknoglobals
+
+	// watchedHosts remembers which hosts already have a stream, because provision runs again
+	// for the join walk with the join host added and the others unchanged.
+	watchedHosts = map[string]bool{} //nolint:gochecknoglobals
+)
+
+// monitorName is the capture-file name for a host: the inventory hostname where there is
+// one, the connection's address otherwise (an external inventory may leave Hostname unset).
+func monitorName(h *apicluster.Host) string {
+	if h.Hostname != "" {
+		return h.Hostname
+	}
+	return h.String()
+}
+
+// watchHosts starts a journal stream for every host in the inventory that does not have one
+// yet. Monitoring is evidence, not a capability under test, so a host that cannot be watched
+// is logged and skipped rather than failing the run.
+func watchHosts(t *testing.T, inv apicluster.Cluster) {
+	t.Helper()
+
+	if hostMonitor == nil {
+		dir := filepath.Join(rootDir, "e2e-logs", strconv.FormatInt(time.Now().Unix(), 10))
+		m, err := test.StartMonitor(dir)
+		if err != nil {
+			t.Logf("host monitoring disabled: %v", err)
+			return
+		}
+		hostMonitor = m
+	}
+
+	for _, h := range inv.Spec.Hosts {
+		name := monitorName(h)
+		if watchedHosts[name] {
+			continue
+		}
+		if err := hostMonitor.WatchHost(context.Background(), name, h); err != nil {
+			t.Logf("not watching %s: %v", name, err)
+			continue
+		}
+		watchedHosts[name] = true
+	}
+}
+
+// cniSignature matches journal lines that look like the pod network reacting to a host
+// change: CNI components logging, conntrack churn, kernel link events. It is deliberately
+// broad -- the lines it finds are reported, not asserted on.
+var cniSignature = regexp.MustCompile( //nolint:gochecknoglobals
+	`(?i)flannel|cni|kube-proxy|conntrack|vxlan|no route to host|connection (refused|reset)|NetworkNotReady|link.*(down|up)|carrier`)
+
+// logCNIEvidence reports what the pod network logged inside a time window.
+//
+// It exists for the known issue where applying sysctls (sysctl --system in phase 20) drops
+// CNI traffic until the network settles. The drop is environment-dependent, so its presence
+// and its absence are both normal -- which is why this logs matches rather than asserting
+// either way. The hard assertions stay where they are: the phase succeeded, and the cluster
+// health checks after it still pass.
+func (s *phaseWalk) logCNIEvidence(since, until time.Time) {
+	s.T().Helper()
+	if hostMonitor == nil {
+		return
+	}
+	for _, h := range s.harness.hosts() {
+		matches, err := hostMonitor.Grep(monitorName(h), since, until, cniSignature)
+		if err != nil {
+			s.T().Logf("reading %s's captures: %v", monitorName(h), err)
+			continue
+		}
+		for _, line := range matches {
+			s.T().Logf("CNI evidence on %s: %s", monitorName(h), line)
+		}
+	}
+}
+
+// stopHostMonitor ends the streams and decides the capture directory's fate: kept when the
+// run failed or when asked to, removed otherwise. Called from TestMain after the run, where
+// there is no *testing.T, hence the package log.
+func stopHostMonitor(failed bool) {
+	if hostMonitor == nil {
+		return
+	}
+	hostMonitor.Stop()
+	if failed || keepHostLogs() {
+		log.Printf("host log captures kept in %s", hostMonitor.Dir)
+		return
+	}
+	if err := os.RemoveAll(hostMonitor.Dir); err != nil {
+		log.Print(err)
+	}
+}
