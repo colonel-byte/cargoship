@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c0c58d34.js";
+            window.path_to_searchindex_js = "../searchindex-bad3669c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-89fef80f.js"></script>
@@ -231,7 +231,7 @@
 <tr><td><code>profiles</code></td><td>map[string]<a href="#profiles">Profiles</a></td><td>no</td><td></td><td>maps a profile name to host and engine overrides that a host can select.</td></tr>
 <tr><td><code>registries</code></td><td>array of <a href="#registries">Registries</a></td><td>no</td><td></td><td>lists the container registries the cluster uses.</td></tr>
 <tr><td><code>tlsSan</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists extra names and addresses to put on the controllers’ API server certificate, on top of the loadbalancer and each controller’s short and long hostname, which cargoship adds itself. Either a name or an IP address is accepted. This is what a cluster reached through a VIP or a proxy needs: <code>loadbalancer</code> is one address, and any other name a client dials – the VIP’s address where <code>loadbalancer</code> is a name, an external DNS alias, a bastion – fails certificate verification unless it is listed here.</td></tr>
-<tr><td><code>trustedSources</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the addresses every node’s firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster’s pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, <code>10.0.0.0/16</code>, or an inclusive range, <code>10.1.2.2-10.1.2.150</code>. This is what a cloud or DHCP fleet needs, where a node’s address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.</td></tr>
+<tr><td><code>trust</code></td><td><a href="#trust">Trust</a></td><td>no</td><td></td><td>groups what every node’s firewall trusts, on top of the discovered node addresses and the cluster’s pod and service CIDRs that cargoship trusts itself.</td></tr>
 <tr><td><code>values</code></td><td>object</td><td>no</td><td></td><td>overrides the values the distro package was built with. It is the same<br>nested structure the package ships, addressed by the same dotted paths, and it<br>must still satisfy the package’s values schema. Keys the package does not<br>define are kept, so a cluster can carry values a later package version reads.</td></tr>
 </tbody>
 </table>
@@ -597,6 +597,22 @@
 <tbody>
 <tr><td><code>config</code></td><td><a href="#config">Config</a></td><td>yes</td><td></td><td>holds the cluster-wide configuration.</td></tr>
 <tr><td><code>hosts</code></td><td><a href="#hosts">Hosts</a></td><td>yes</td><td></td><td>lists the hosts that make up the cluster.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h3 id="trust"><a class="header" href="#trust">Trust</a></h3>
+<p>holds the sources and interfaces every node’s firewall trusts fully.</p>
+<div class="schema-table">
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>interfaces</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists network interface names every node’s firewall trusts fully, typically a CNI’s host devices, <code>cilium_host</code> and <code>lxc+</code>, so traffic a CNI forwards through the host, such as NodePort and LoadBalancer traffic DNAT’d toward local pods, is classified as trusted on its way out. A trailing <code>+</code> matches an interface-name prefix on firewalld and nftables; ufw cannot match a prefix and skips such entries. All traffic arriving on a listed interface reaches the host unfiltered, so list only interfaces the cluster’s own workloads sit behind.</td></tr>
+<tr><td><code>sources</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the addresses every node’s firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster’s pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, <code>10.0.0.0/16</code>, or an inclusive range, <code>10.1.2.2-10.1.2.150</code>. This is what a cloud or DHCP fleet needs, where a node’s address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.</td></tr>
 </tbody>
 </table>
 </div>
