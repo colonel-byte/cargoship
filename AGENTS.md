@@ -77,19 +77,20 @@ Which is the practical rule: **the cost of a dependency is what it links, not wh
 
 Note the units. These are **MiB** - what `ls`, `du` and `ls -la | awk '{$5/1048576}'` report - not decimal megabytes. The difference is about 5% at this size, which is enough to argue past each other over.
 
-### The cluster suite runs on three backends, and they cover different things
+### The cluster suite runs on four backends, and they cover different things
 
-`mage test:endToEndCluster` provisions privileged containers with bootloose. `CARGOSHIP_E2E_BACKEND=microvm` provisions Rocky virtual machines instead, and is the only way the SELinux, fapolicyd and firewalld phases run as the paths they are rather than as gates that correctly do nothing. `CARGOSHIP_E2E_BACKEND=inventory` runs against hosts that already exist and provisions nothing.
+`mage test:endToEndCluster` provisions privileged containers with bootloose. `CARGOSHIP_E2E_BACKEND=microvm` provisions Rocky virtual machines, which run the SELinux, fapolicyd and firewalld phases as the paths they are rather than as gates that correctly do nothing. `CARGOSHIP_E2E_BACKEND=incus` provisions mixed-family virtual machines on an Incus daemon, local or named by `INCUS_REMOTE` - real VMs and both OS families at once. `CARGOSHIP_E2E_BACKEND=inventory` runs against hosts that already exist and provisions nothing.
 
 They are not interchangeable, and a walk that passed on one says less than it looks about the others:
 
 - the **container** backend carries several OS families, so it is what exercises the family-routed branches, and it reports no SELinux, runs no fapolicyd and has no firewall of its own
 - the **VM** backend runs one distribution and cannot reach the cluster API from the host, so every step that talks to Kubernetes skips there
+- the **incus** backend covers both of those gaps, and on a remote daemon everything depends on this machine routing to the fleet's bridge addresses; it also has no upload-only musl node
 - the **external** backend provisions nothing, so the join walk is skipped rather than failed
 
 A result is only as good as the backend that produced it. Before reporting a suite run, check which steps **skipped** rather than only which failed - a skip on this suite usually means a capability the backend does not have, and reading a run with fifteen of them as a pass is the mistake this section exists to prevent. [`test/AGENTS.md`](test/AGENTS.md) has the per-backend detail and the gaps each one leaves.
 
-None of them need elevation, and neither does inspecting one. The suite brings its fleet up and tears it down itself, and a whole run logs no `sudo`, no polkit and no `modprobe` - so read the run's own log to tell whether it is healthy. In particular **do not reach for `virsh`**: `virsh -c qemu:///system` goes through polkit and interrupts whoever is at the keyboard with an authentication prompt, to answer a question the log already answers. A fleet a killed run left behind comes down with `mage dev:vmDown -fleet=<name>`, which needs no prompt either.
+None of them need elevation, and neither does inspecting one. The suite brings its fleet up and tears it down itself, and a whole run logs no `sudo`, no polkit and no `modprobe` - so read the run's own log to tell whether it is healthy. In particular **do not reach for `virsh`**: `virsh -c qemu:///system` goes through polkit and interrupts whoever is at the keyboard with an authentication prompt, to answer a question the log already answers. A fleet a killed run left behind comes down with `mage dev:vmDown -fleet=<name>` (`mage dev:incusDown` for an Incus one), which needs no prompt either.
 
 ### Measuring binary size means building the way a release does
 
