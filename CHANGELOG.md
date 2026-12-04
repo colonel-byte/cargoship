@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.46.0](https://github.com/colonel-byte/cargoship/compare/v0.45.0...v0.46.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** group firewall trust under spec.config.trust and add trusted interfaces ([#1224](https://github.com/colonel-byte/cargoship/issues/1224))
+
+### Features
+
+* **config:** group firewall trust under spec.config.trust and add trusted interfaces ([#1224](https://github.com/colonel-byte/cargoship/issues/1224)) ([2ca762d](https://github.com/colonel-byte/cargoship/commit/2ca762d047c3f38efa5732d311ac16be556e0c45))
+
+
+### CI/CD
+
+* **renovate:** add workflow and config scoped to the ansible-core rpm pin ([#1217](https://github.com/colonel-byte/cargoship/issues/1217)) ([4cccf03](https://github.com/colonel-byte/cargoship/commit/4cccf0319440c8b59348686fb41581ca7909e95b))
+
+
+### Build
+
+* **deps:** bump github.com/go-openapi/spec from 1.0.1 to 1.0.2 in the openapi group ([#1220](https://github.com/colonel-byte/cargoship/issues/1220)) ([e3ab49f](https://github.com/colonel-byte/cargoship/commit/e3ab49f6de7bd7c086199398c96ce549e6227b83))
+* **deps:** bump github.com/spf13/afero from 1.15.0 to 1.16.0 ([#1221](https://github.com/colonel-byte/cargoship/issues/1221)) ([61a899d](https://github.com/colonel-byte/cargoship/commit/61a899d05b6027f5e1887e2875f7799c87ec6435))
+* **deps:** bump github.com/ulikunitz/xz from 0.5.17 to 0.5.18 ([#1222](https://github.com/colonel-byte/cargoship/issues/1222)) ([154eea4](https://github.com/colonel-byte/cargoship/commit/154eea44d0e8e4ac2cffecbc6d38a9703f57c565))
+* **deps:** bump renovatebot/github-action from 48.0.0 to 48.0.1 in the core group ([#1223](https://github.com/colonel-byte/cargoship/issues/1223)) ([6660842](https://github.com/colonel-byte/cargoship/commit/6660842ce1403e3af327e4b874961ebbfa5481f1))
+
 ## [0.45.0](https://github.com/colonel-byte/cargoship/compare/v0.44.0...v0.45.0) (2026-12-02)
 
 
