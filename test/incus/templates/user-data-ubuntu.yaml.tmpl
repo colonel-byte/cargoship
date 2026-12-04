@@ -1,0 +1,13 @@
+#cloud-config
+hostname: {{.Name}}
+ssh_pwauth: false
+disable_root: false
+users:
+  - name: root
+    ssh_authorized_keys:
+      - {{.PublicKey}}
+packages:
+  - ufw
+runcmd:
+  - [ufw, allow, "22/tcp"]
+  - [ufw, --force, enable]

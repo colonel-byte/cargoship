@@ -1,0 +1,15 @@
+#cloud-config
+hostname: {{.Name}}
+ssh_pwauth: false
+disable_root: false
+users:
+  - name: root
+    ssh_authorized_keys:
+      - {{.PublicKey}}
+packages:
+  - firewalld
+  - fapolicyd
+  - python3-dnf-plugin-versionlock
+runcmd:
+  - [systemctl, enable, --now, firewalld]
+  - [systemctl, enable, --now, fapolicyd]
