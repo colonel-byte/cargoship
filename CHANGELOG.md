@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.1](https://github.com/colonel-byte/cargoship/compare/v0.46.0...v0.46.1) (2026-12-04)
+
+
+### Build
+
+* **deps:** bump chainguard/static from `599c3cd` to `218b3cb` in /containers/base ([#1229](https://github.com/colonel-byte/cargoship/issues/1229)) ([28646d3](https://github.com/colonel-byte/cargoship/commit/28646d3c82529fbc515128ffc0c8d97f5411abda))
+
 ## [0.46.0](https://github.com/colonel-byte/cargoship/compare/v0.45.0...v0.46.0) (2026-12-04)
 
 
