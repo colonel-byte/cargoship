@@ -26,6 +26,7 @@ import (
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/pkg/packager/load"
+	"github.com/colonel-byte/cargoship/test/incus"
 	"github.com/colonel-byte/cargoship/test/microvm"
 	"github.com/stretchr/testify/require"
 )
@@ -57,7 +58,16 @@ const (
 	// backendInventory provisions nothing and runs against hosts that already exist, named by
 	// an inventory the operator supplies. See inventoryEnvVar.
 	backendInventory = "inventory"
+	// backendIncus provisions them as virtual machines on an Incus daemon, local or remote.
+	// It is the one backend that is both real VMs and mixed OS families, so the SELinux,
+	// fapolicyd and firewalld paths run for real on hosts that also exercise the dnf/apt and
+	// firewalld/ufw splits. See docs/dev/e2e-incus.md.
+	backendIncus = "incus"
 )
+
+// incusRemoteEnvVar names the Incus remote the incus backend creates its fleet on. Unset
+// means the local daemon.
+const incusRemoteEnvVar = "INCUS_REMOTE"
 
 // inventoryEnvVar names the Cluster document backendInventory runs against.
 //
@@ -96,9 +106,11 @@ func backend() (string, error) {
 		return backendMicroVM, nil
 	case backendInventory:
 		return backendInventory, nil
+	case backendIncus:
+		return backendIncus, nil
 	default:
-		return "", fmt.Errorf("%s=%q is not a backend; it is %s, %s or %s",
-			backendEnvVar, v, backendBootloose, backendMicroVM, backendInventory)
+		return "", fmt.Errorf("%s=%q is not a backend; it is %s, %s, %s or %s",
+			backendEnvVar, v, backendBootloose, backendMicroVM, backendInventory, backendIncus)
 	}
 }
 
@@ -153,8 +165,47 @@ func microvmSpec(f fleetSpec) microvm.Spec {
 	}
 }
 
+// incusOS is the fleet the incus backend provisions: a Rocky controller, an Ubuntu worker,
+// and a Rocky worker -- last, so the join machine withJoinMachine adds extends that group
+// and the node joining late comes through the SELinux, fapolicyd and dnf branches on its
+// own. The Ubuntu group states its role because no suite prefix claims "uw".
+//
+// There is no upload-only node: like the microvm fleet, both families here are engine
+// hosts, and the BIN upload path keeps its coverage from the container fleets.
+var incusOS = fleetSpec{ //nolint:gochecknoglobals
+	name: "cargoship-e2e",
+	machines: []machineSpec{
+		{nameTemplate: bootKC, osID: "rocky", count: 1},
+		{nameTemplate: "uw%d", osID: "ubuntu", role: apicluster.RoleWorker, count: 1},
+		{nameTemplate: bootKW, osID: "rocky", count: 1},
+	},
+}
+
+// incusSpec is the fleet spec as the incus backend wants it: the suite's spec is the
+// authority on the role and family counts, the rest is the backend's default.
+func incusSpec(f fleetSpec) incus.Spec {
+	s := incus.Spec{
+		Fleet:  f.name,
+		Remote: os.Getenv(incusRemoteEnvVar),
+	}
+	for _, m := range f.machines {
+		switch {
+		case m.roleOf() == apicluster.RoleController:
+			s.Controllers += m.count
+		case m.osID == "ubuntu":
+			s.UbuntuWorkers += m.count
+		default:
+			s.Workers += m.count
+		}
+	}
+	return s
+}
+
 // vmFleet is the fleet the microvm backend brought up, kept so that teardown can reach it.
 var vmFleet *microvm.Fleet //nolint:gochecknoglobals
+
+// incusFleet is the fleet the incus backend brought up, kept so that teardown can reach it.
+var incusFleet *incus.Fleet //nolint:gochecknoglobals
 
 // provision brings the run's hosts up and renders them as an inventory. It is the one place
 // the two backends differ, and everything downstream of the returned inventory is identical
@@ -196,6 +247,19 @@ func provision(ctx context.Context, spec fleetSpec) (apicluster.Cluster, error) 
 		}
 		return hostsNamedBy(microvm.Inventory(*vmFleet), spec), nil
 
+	case backendIncus:
+		// Up once at the join walk's size and narrow per walk, exactly as the microvm case
+		// above: incus.Up refuses a fleet that is already up for the same reason.
+		if incusFleet == nil {
+			fleet, err := incus.Up(ctx, incusSpec(clusterConfig().withJoinMachine()))
+			if err != nil {
+				return apicluster.Cluster{}, err
+			}
+			incusFleet = &fleet
+			watchIncusOOB(ctx, fleet)
+		}
+		return hostsNamedBy(incus.Inventory(*incusFleet), spec), nil
+
 	default:
 		cluster, err := setup(spec)
 		if err != nil {
@@ -224,6 +288,12 @@ func teardown() error {
 			return nil
 		}
 		return microvm.Down(vmFleet.Name, "")
+	case backendIncus:
+		if incusFleet == nil {
+			return nil
+		}
+		saveIncusConsoles(*incusFleet)
+		return incus.Down(incusFleet.Name, incusFleet.Remote, incusFleet.Dir)
 	default:
 		if testCluster == nil {
 			return nil

@@ -1,0 +1,142 @@
+// Copyright 2026 colonel-byte
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package incus
+
+import (
+	"strings"
+	"testing"
+
+	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/stretchr/testify/require"
+)
+
+// TestNodes covers the derivation the backend's fleet spec and join walk lean on: the names,
+// their order, and that the Rocky workers come last -- the suite extends the last worker
+// group with the join machine, and the node joining late is the one that has to come through
+// the SELinux and fapolicyd branches on its own.
+func TestNodes(t *testing.T) {
+	nodes, err := Spec{
+		Controllers:   1,
+		Workers:       2,
+		UbuntuWorkers: 1,
+	}.Nodes()
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		names = append(names, n.Name)
+	}
+	require.Equal(t, []string{"kc0", "uw0", "kw0", "kw1"}, names)
+
+	require.Equal(t, apicluster.RoleController, nodes[0].Role)
+	require.Equal(t, "rocky", nodes[0].OSID)
+	require.Equal(t, "ubuntu", nodes[1].OSID)
+	require.Equal(t, apicluster.RoleWorker, nodes[1].Role)
+	require.Equal(t, "rocky", nodes[3].OSID)
+}
+
+func TestNormalizeRejects(t *testing.T) {
+	tests := []struct {
+		name string
+		spec Spec
+	}{
+		{
+			name: "no controller",
+			spec: Spec{Workers: 2},
+		},
+		{
+			name: "negative workers",
+			spec: Spec{Controllers: 1, Workers: -1},
+		},
+		{
+			name: "over the node cap",
+			spec: Spec{Controllers: 1, Workers: maxNodes},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tc.spec.Normalize()
+			require.Error(t, err)
+		})
+	}
+}
+
+// TestInventory covers the rendering the suite consumes: the leader as load balancer, the
+// firewall-expansion sources, and each host reachable at its own real address with no
+// PrivateInterface override.
+func TestInventory(t *testing.T) {
+	f := Fleet{
+		Name:    "cargoship-e2e",
+		KeyPath: "/tmp/key",
+		Nodes: []Node{
+			{
+				Name:    "kc0",
+				OSID:    "rocky",
+				Role:    apicluster.RoleController,
+				Profile: apicluster.RoleController,
+				Address: "10.158.0.10",
+			},
+			{
+				Name:    "uw0",
+				OSID:    "ubuntu",
+				Role:    apicluster.RoleWorker,
+				Profile: apicluster.RoleWorker,
+				Address: "10.158.0.11",
+			},
+		},
+	}
+
+	inv := Inventory(f)
+	require.Equal(t, "10.158.0.10", inv.Spec.Config.LoadBalancer)
+	require.Equal(t, []string{"192.0.2.0/24", "198.51.100.10-198.51.100.12"}, inv.Spec.Config.TrustedSources)
+	require.Len(t, inv.Spec.Hosts, 2)
+
+	worker := inv.Spec.Hosts[1]
+	require.Equal(t, "uw0", worker.Hostname)
+	require.Equal(t, "10.158.0.11", worker.PrivateAddress)
+	require.Empty(t, worker.PrivateInterface)
+	require.Equal(t, apicluster.RoleWorker, worker.Role)
+	require.Equal(t, "10.158.0.11", worker.ConnectionConfig.SSH.Address)
+	require.Equal(t, "root", worker.ConnectionConfig.SSH.User)
+	require.Equal(t, "/tmp/key", *worker.ConnectionConfig.SSH.KeyPath)
+}
+
+// TestUserData covers the seeding decisions: the key authorized for root, the services the
+// gated phases need running, and -- on Ubuntu -- SSH allowed before ufw comes up, because
+// enabling a default-deny firewall first locks the node out before the key is ever used.
+func TestUserData(t *testing.T) {
+	rocky, err := userData(Node{Name: "kc0", OSID: "rocky"}, "ssh-ed25519 AAAA test")
+	require.NoError(t, err)
+	require.Contains(t, rocky, "ssh-ed25519 AAAA test")
+	require.Contains(t, rocky, "hostname: kc0")
+	require.Contains(t, rocky, "fapolicyd")
+	require.Contains(t, rocky, "firewalld")
+	require.Contains(t, rocky, "python3-dnf-plugin-versionlock")
+
+	ubuntu, err := userData(Node{Name: "uw0", OSID: "ubuntu"}, "ssh-ed25519 AAAA test")
+	require.NoError(t, err)
+	require.Contains(t, ubuntu, "ssh-ed25519 AAAA test")
+	allow := strings.Index(ubuntu, `[ufw, allow, "22/tcp"]`)
+	enable := strings.Index(ubuntu, "[ufw, --force, enable]")
+	require.GreaterOrEqual(t, allow, 0)
+	require.Greater(t, enable, allow, "ufw must allow SSH before it is enabled")
+}
+
+// TestInstanceName covers the remote qualification every CLI call goes through.
+func TestInstanceName(t *testing.T) {
+	n := Node{Name: "kc0"}
+	require.Equal(t, "cargoship-e2e-kc0", Fleet{Name: "cargoship-e2e"}.instanceName(n))
+	require.Equal(t, "lab:cargoship-e2e-kc0", Fleet{Name: "cargoship-e2e", Remote: "lab"}.instanceName(n))
+}

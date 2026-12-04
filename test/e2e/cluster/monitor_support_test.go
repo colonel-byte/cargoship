@@ -16,6 +16,7 @@ package cluster
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -26,6 +27,7 @@ import (
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/test"
+	"github.com/colonel-byte/cargoship/test/incus"
 )
 
 // keepHostLogsEnvVar keeps the host log captures after a run that passed. A failed run keeps
@@ -59,20 +61,30 @@ func monitorName(h *apicluster.Host) string {
 	return h.String()
 }
 
+// ensureHostMonitor returns the run's monitor, creating it on first use. A nil return means
+// monitoring is off for the run (the directory could not be created), which every caller
+// treats as evidence unavailable rather than a failure.
+func ensureHostMonitor() (*test.Monitor, error) {
+	if hostMonitor == nil {
+		dir := filepath.Join(rootDir, "e2e-logs", strconv.FormatInt(time.Now().Unix(), 10))
+		m, err := test.StartMonitor(dir)
+		if err != nil {
+			return nil, err
+		}
+		hostMonitor = m
+	}
+	return hostMonitor, nil
+}
+
 // watchHosts starts a journal stream for every host in the inventory that does not have one
 // yet. Monitoring is evidence, not a capability under test, so a host that cannot be watched
 // is logged and skipped rather than failing the run.
 func watchHosts(t *testing.T, inv apicluster.Cluster) {
 	t.Helper()
 
-	if hostMonitor == nil {
-		dir := filepath.Join(rootDir, "e2e-logs", strconv.FormatInt(time.Now().Unix(), 10))
-		m, err := test.StartMonitor(dir)
-		if err != nil {
-			t.Logf("host monitoring disabled: %v", err)
-			return
-		}
-		hostMonitor = m
+	if _, err := ensureHostMonitor(); err != nil {
+		t.Logf("host monitoring disabled: %v", err)
+		return
 	}
 
 	for _, h := range inv.Spec.Hosts {
@@ -114,6 +126,45 @@ func (s *phaseWalk) logCNIEvidence(since, until time.Time) {
 		}
 		for _, line := range matches {
 			s.T().Logf("CNI evidence on %s: %s", monitorName(h), line)
+		}
+	}
+}
+
+// watchIncusOOB starts the out-of-band journal stream for every node of an incus fleet. The
+// stream rides the Incus guest agent (vsock) rather than the guest's network, so it keeps
+// recording through the events that kill the SSH-borne stream watchHosts adds -- a firewall
+// coming up, the network settling after a sysctl apply. Best-effort, like all monitoring: a
+// node that cannot be watched is reported on stderr and skipped, because provision has no
+// *testing.T to log through.
+func watchIncusOOB(ctx context.Context, f incus.Fleet) {
+	m, err := ensureHostMonitor()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "host monitoring disabled: %v\n", err)
+		return
+	}
+	for _, n := range f.Nodes {
+		if err := m.WatchCmd(n.Name, "oob-journal", incus.JournalCmd(ctx, f, n)); err != nil {
+			fmt.Fprintf(os.Stderr, "not watching %s out of band: %v\n", n.Name, err)
+		}
+	}
+}
+
+// saveIncusConsoles copies each node's serial console into the capture directory before the
+// fleet is deleted: the kernel-message backstop for anything journald rate-limited or never
+// got to write.
+func saveIncusConsoles(f incus.Fleet) {
+	if hostMonitor == nil {
+		return
+	}
+	for _, n := range f.Nodes {
+		out, err := incus.ConsoleLog(context.Background(), f, n)
+		if err != nil {
+			log.Printf("no console log for %s: %v", n.Name, err)
+			continue
+		}
+		path := filepath.Join(hostMonitor.Dir, n.Name+".console.log")
+		if err := os.WriteFile(path, out, 0o644); err != nil {
+			log.Printf("writing %s: %v", path, err)
 		}
 	}
 }

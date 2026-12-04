@@ -65,7 +65,11 @@ $ go test -mod=vendor -count=1 -v -run '^TestCargoshipSign$/^re-signing_requires
 
 *   **`CARGOSHIP_E2E_TMPDIR`** - parent directory for the temp dirs the harness creates, one per `e2e.Cargoship` call, plus the shared minimal package. Unset means the system temp directory. Point it at `build/tmp` to keep all test scratch inside the repo, which makes it easy to see what a run left behind: `CARGOSHIP_E2E_TMPDIR=$PWD/build/tmp TMPDIR=$PWD/build/tmp go test ...`.
 *   **`TMPDIR`** - respected by the binary itself for anything it does not put under its own staging directory. Worth setting alongside the above for the same reason.
-*   **`CARGOSHIP_E2E_BACKEND`** - what provisions the cluster suite's hosts: `bootloose` (the default) for privileged containers, `microvm` for local Rocky 10 virtual machines, or `inventory` for hosts that already exist. The VM backend is the only way the SELinux, fapolicyd and firewalld phases run as the paths they are rather than as gates that correctly do nothing, and it needs KVM. It is additional coverage rather than a replacement, since it runs one distribution; see [microvm](microvm.md).
+*   **`CARGOSHIP_E2E_BACKEND`** - what provisions the cluster suite's hosts: `bootloose` (the default) for privileged containers, `microvm` for local Rocky 10 virtual machines, `incus` for mixed-family virtual machines on an Incus daemon, or `inventory` for hosts that already exist. The VM backends are the only way the SELinux, fapolicyd and firewalld phases run as the paths they are rather than as gates that correctly do nothing; `microvm` needs KVM and runs one distribution, `incus` needs a reachable Incus daemon and carries both families. See [microvm](microvm.md) and [e2e-incus](e2e-incus.md).
+
+*   **`INCUS_REMOTE`** - with `CARGOSHIP_E2E_BACKEND=incus`, the Incus remote to create the fleet on. Unset means the local daemon; see [e2e-incus](e2e-incus.md).
+
+*   **`CARGOSHIP_E2E_KEEP_HOST_LOGS`** - set to a truthy value to keep the cluster suite's per-host journal captures under `e2e-logs/<timestamp>/` after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.
 
 *   **`CARGOSHIP_E2E_VM_MEMORY`** - with `CARGOSHIP_E2E_BACKEND=microvm`, the per-node memory in MiB. The suite brings its fleet up at the size the join walk needs rather than the size the apply walk uses, so the default of 4096 asks for 16GiB at once and the bring-up refuses rather than letting the OOM killer choose which process dies. A value that is not a positive number is ignored; see [microvm](microvm.md).
 

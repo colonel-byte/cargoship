@@ -180,6 +180,8 @@ func clusterConfig() fleetSpec {
 		return spec
 	case name == backendMicroVM:
 		return vmOS
+	case name == backendIncus:
+		return incusOS
 	}
 	if stageOnly() {
 		return stageOS

@@ -22,6 +22,7 @@ import (
 	"fmt"
 
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/dnfpins"
+	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/incusrun"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/microvmrun"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/osv"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/util"
@@ -224,6 +225,57 @@ func (Dev) VMShell(
 	fleet *string,
 ) error {
 	return microvmrun.SSH(ctx, stringOr(fleet, ""), node)
+}
+
+// IncusUp brings up a mixed-family VM fleet on an Incus daemon - local, or named with
+// -remote - and writes a Cluster inventory pointing at it. It is the fleet that is both real
+// VMs (SELinux, fapolicyd, firewalld) and mixed OS families. See docs/dev/e2e-incus.md.
+// Note that rke2 cannot run on the Ubuntu worker; point k3s or upstream packages at it.
+func (Dev) IncusUp(
+	ctx context.Context,
+	// Incus remote to create the fleet on (default the local daemon)
+	remote *string,
+	// Rocky control-plane nodes (default 1)
+	control *int,
+	// Rocky worker nodes (default 1)
+	worker *int,
+	// Ubuntu worker nodes (default 1)
+	ubuntuWorker *int,
+	// memory per node in Incus syntax (default 4GiB)
+	memory *string,
+	// vCPUs per node (default 2)
+	cpus *int,
+) error {
+	return incusrun.Up(ctx, incusrun.Options{
+		Remote:        stringOr(remote, ""),
+		Controllers:   intOr(control, 1),
+		Workers:       intOr(worker, 1),
+		UbuntuWorkers: intOr(ubuntuWorker, 1),
+		Memory:        stringOr(memory, ""),
+		CPUs:          intOr(cpus, 0),
+	})
+}
+
+// IncusDown tears an Incus fleet down and removes its local state. The fleet name matters
+// when the e2e suite has been run: CARGOSHIP_E2E_BACKEND=incus brings up the default
+// "cargoship-e2e" fleet, which is also what this removes by default.
+func (Dev) IncusDown(
+	// Incus remote the fleet is on (default the local daemon)
+	remote *string,
+	// fleet to tear down (default cargoship-e2e)
+	fleet *string,
+) error {
+	return incusrun.Down(stringOr(fleet, ""), stringOr(remote, ""))
+}
+
+// IncusList prints an Incus fleet's instances and their states.
+func (Dev) IncusList(
+	// Incus remote the fleet is on (default the local daemon)
+	remote *string,
+	// fleet to list (default cargoship-e2e)
+	fleet *string,
+) error {
+	return incusrun.List(stringOr(fleet, ""), stringOr(remote, ""))
 }
 
 // WriteOSVOverrides writes every override into vendor/.
