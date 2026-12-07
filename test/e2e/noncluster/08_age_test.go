@@ -277,7 +277,7 @@ func TestCargoshipAgeKeygen(t *testing.T) {
 
 		contents, err := os.ReadFile(identityFile)
 		require.NoError(t, err)
-		require.Contains(t, string(contents), "AGE-SECRET-KEY-1")
+		require.Contains(t, string(contents), "AGE-SECRET-KEY-PQ-1")
 	})
 
 	// Overwriting an identity file destroys the only copy of a key, and every value encrypted to it
@@ -305,7 +305,7 @@ func TestCargoshipAgeKeygen(t *testing.T) {
 
 		stdout, _, err := e2e.Cargoship(t, "vault", "keygen")
 		require.NoError(t, err)
-		require.Contains(t, stdout, "AGE-SECRET-KEY-1")
+		require.Contains(t, stdout, "AGE-SECRET-KEY-PQ-1")
 
 		// And what it wrote is an identity file, not just something that looks like one.
 		identityFile := filepath.Join(t.TempDir(), "key.txt")
