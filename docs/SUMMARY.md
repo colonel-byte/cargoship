@@ -141,7 +141,6 @@
 - [check-pins](workflows/check-pins.md)
 - [codeql](workflows/codeql.md)
 - [commitlint](workflows/commitlint.md)
-- [dependabot-validate](workflows/dependabot-validate.md)
 - [deploy-book](workflows/deploy-book.md)
 - [e2e-cluster](workflows/e2e-cluster.md)
 - [e2e](workflows/e2e.md)

@@ -1,10 +1,12 @@
 ---
 name: Fix vendored osv-scanner overrides
 
-# Dependabot re-runs `go mod vendor` for every gomod update. That deletes and recreates
+# Renovate re-runs `go mod vendor` for every gomod update. That deletes and recreates
 # vendor/, which takes the four generated osv-scanner.toml files with it, and check-go-mod's
 # dev:verifyVendor step then fails a pull request nobody can fix without a manual commit. See
-# PRs #464 and #465, where that commit was made by hand. This job makes it instead.
+# PRs #464 and #465, where that commit was made by hand. Renovate's `postUpgradeTasks` in
+# .github/renovate.json5 writes the overrides on its own branches; this job is the backstop
+# for when that task is skipped (an allowlist mismatch logs a warning and nothing else).
 on:
   pull_request_target:
     types:
@@ -28,9 +30,11 @@ concurrency:
 
 jobs:
   regenerate:
-    # Dependabot branches live in this repository, so the app token can push to them. A fork
-    # cannot be pushed to at all, and no other actor re-vendors on a schedule.
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # Bot branches live in this repository, so the app token can push to them. A fork
+    # cannot be pushed to at all, and no other actor re-vendors on a schedule. Matched on
+    # the `[bot]` suffix rather than a name - self-hosted Renovate opens pull requests as
+    # whichever GitHub App minted its token, so the name is not knowable from here.
+    if: endsWith(github.event.pull_request.user.login, '[bot]')
     runs-on: ubuntu-latest
     steps:
       - name: Get token
@@ -70,7 +74,7 @@ jobs:
           set -euo pipefail
 
           # The head sha is read now rather than taken from the event payload, so the commit
-          # is parented on what the branch actually points at. If dependabot pushes again
+          # is parented on what the branch actually points at. If the bot pushes again
           # while this runs, the ref update below is no longer a fast-forward and fails loudly
           # instead of overwriting the newer commit.
           head_sha="$(gh api "repos/${REPO}/git/ref/heads/${HEAD_REF}" --jq '.object.sha')"

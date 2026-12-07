@@ -57,7 +57,7 @@ Three consequences are worth internalizing:
 
 All four Dockerfiles live under `containers/` - `containers/base/Dockerfile`, `containers/ubi/Dockerfile`, `containers/deb/Dockerfile`, and `containers/ansible/Dockerfile` - and each is named explicitly by its `dockers_v2` entry's `dockerfile:` key. None compiles anything: GoReleaser has already built the binaries and packages by the time they run. The static image copies the binary; the UBI and Ansible images install the RPM, while the Debian image installs the DEB. Adding a *compiling* stage to any of them would duplicate that work and break the guarantee described under [Binary Identity](#binary-identity).
 
-The directory name is deliberately generic: `containers/base/` is the plain-binary image whatever base it happens to sit on, so a future base swap does not force another rename. If it is ever renamed anyway, three other files have to move with it in the same commit - the `dockerfile:` key in `.goreleaser.yaml`, the lint matrix in `.github/workflows/scan-lint.yaml`, and the `directories:` list of the `docker` ecosystem in `.github/dependabot.yaml`.
+The directory name is deliberately generic: `containers/base/` is the plain-binary image whatever base it happens to sit on, so a future base swap does not force another rename. If it is ever renamed anyway, three other files have to move with it in the same commit - the `dockerfile:` key in `.goreleaser.yaml`, and the lint matrix in `.github/workflows/scan-lint.yaml` (Renovate's docker manager discovers Dockerfiles by pattern, so it needs no edit).
 
 `dockers_v2` hands the Dockerfile a temporary context laid out one directory per platform, which is why the binary is copied from `$TARGETPLATFORM` rather than the context root:
 
@@ -97,15 +97,15 @@ The tag stays in the reference for readability; the digest is what actually reso
 docker buildx imagetools inspect cgr.dev/chainguard/static:latest --format '{{ .Manifest.Digest }}'
 ```
 
-One convention here exists to keep dependabot working, and it looks redundant until you know why:
+One convention here exists to keep the dependency updater working, and it looks redundant until you know why:
 
-*   **The reference is repeated on every `FROM`** rather than hoisted into an `ARG`. Dependabot's Dockerfile parser reads literal `FROM` lines only - it has no `ARG` resolution, so `FROM ${BASE_IMAGE}` is invisible to it and the pin would never be refreshed. It is also not stage-aware, so aliasing (`FROM alpine@sha256:... AS base` then `FROM base`) is no better: the bare stage reference parses as an image and produces a spurious `base:latest` dependency.
+*   **The reference is repeated on every `FROM`** rather than hoisted into an `ARG`. Literal `FROM` lines are what every Dockerfile parser in the pipeline - Renovate's docker manager, hadolint - reads reliably; `FROM ${BASE_IMAGE}` and stage aliasing (`FROM alpine@sha256:... AS base` then `FROM base`) each hide the pinned reference from at least one of them, and a pin nothing sees is a pin nothing refreshes.
 
 The images carry no `LABEL` instructions of their own. Every `org.opencontainers.image.*` label, `base.name` and `base.digest` included, is set by `.goreleaser.yaml` from the `{{ .BaseImage }}` and `{{ .BaseImageDigest }}` templates goreleaser resolves at build time. That is why there is nothing here to drift and no check for it: a hand-written label could disagree with the `FROM` it describes, and a templated one cannot.
 
 One base needs more care than the others. **`cgr.dev/chainguard/static` publishes `:latest` and nothing else** on Chainguard's free tier, and old digests are garbage-collected as the tag moves. A stale pin there does not merely go out of date - it eventually stops resolving, and the build fails with `manifest unknown`. That is the failure to expect if this image breaks without the Dockerfile changing; refresh the digest with the command above.
 
-`.github/dependabot.yaml` tracks all four Dockerfile directories - `/containers/ansible`, `/containers/base`, `/containers/deb`, `/containers/ubi` - under its `docker` ecosystem, on the same daily schedule as the other ecosystems, which is what keeps that pin inside the retention window.
+Renovate's `docker` manager tracks every `containers/*/Dockerfile` (see `.github/renovate.json5`), opening one pull request per image on its hourly schedule, which is what keeps that pin inside the retention window.
 
 ### Linting
 

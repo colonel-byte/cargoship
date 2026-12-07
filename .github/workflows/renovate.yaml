@@ -8,6 +8,14 @@ on:
     # added there, this has to fire at least as often as that window is open, or the window
     # is a no-op outside the few minutes this workflow happens to run.
     #
+    # Hourly rather than every four hours, which only pays off with the package cache
+    # restored below: an uncached run re-resolves every module in the vendored tree and
+    # takes upwards of twenty minutes, and the `renovate` concurrency group below makes a
+    # run that outlasts its interval queue the next one rather than overlap it. The
+    # per-hour pull request ceiling is `prHourlyLimit` in the config, not this cron -
+    # firing more often shortens the wait for an update to be noticed, it does not open
+    # more of them.
+    #
     # Minute 15 rather than minute 0: GitHub delivers scheduled events best-effort and
     # drops them under load, and the top of the hour is the most congested slot. An
     # off-peak minute recovers most firings; it does not make delivery guaranteed.
@@ -49,7 +57,9 @@ jobs:
     steps:
       # The same app as release-please. Its installation token is what opens the branches
       # and pull requests, so the app needs, at minimum: Contents write, Pull requests
-      # write, Issues write for the dependency dashboard, Commit statuses write, which
+      # write, Issues write for the dependency dashboard, Workflows write - without it
+      # GitHub refuses any change to a file under .github/workflows/, so every action-pin
+      # update fails while every other update succeeds - Commit statuses write, which
       # Renovate uses to report a branch's artifact errors and without which the first
       # branch whose artifacts fail aborts the whole run as "Repository has changed during
       # renovation", and Checks read for the CI results that gate a rebase.
@@ -65,10 +75,29 @@ jobs:
           client-id: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_SECRET }}
 
-      # No package cache, unlike the sibling repositories: with only the custom regex
-      # manager enabled there is one repology lookup per run, so there is nothing worth
-      # caching. Restore the cache steps from cluster-api-provider-cargoship's workflow if
-      # the gomod manager is ever enabled here.
+      # Renovate re-resolves every dependency from scratch on a cold cache, which on a
+      # vendored tree is the bulk of the run. The cache holds resolved versions and
+      # changelogs, not credentials. `github.run_id` in the key makes every run write a
+      # fresh entry and `restore-keys` take the newest previous one, which is the documented
+      # way to keep a cache that is updated rather than written once - a fixed key would be
+      # immutable after its first write and go stale immediately.
+      - name: Restore Renovate cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/renovate/cache
+          key: renovate-cache-${{ github.run_id }}
+          restore-keys: |
+            renovate-cache-
+
+      # actions/cache restores as the runner (uid 1001) but the Renovate container runs as
+      # uid 12021 with /tmp bind-mounted, so it inherits a base dir it cannot write to and
+      # dies on `mkdir /tmp/renovate/repos`. An uncached run is unaffected, so without this
+      # step the first run passes and every one after it fails.
+      - name: Make the restored cache writable by the container user
+        run: |
+          mkdir -p /tmp/renovate
+          sudo chmod -R a+rwX /tmp/renovate
+
       - name: Run Renovate
         uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
         with:
@@ -82,11 +111,33 @@ jobs:
           # installed on, which is not what a per-repository workflow should do.
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_DRY_RUN: ${{ inputs.dryRun == true && 'full' || '' }}
+          # The cache restored above holds two separate things: the package cache (resolved
+          # versions and changelogs - the bulk of the size and the whole speedup), and the
+          # repository cache (cached branch SHAs and pull request state). The package cache
+          # works regardless of this setting. The repository cache has to stay disabled: a
+          # run that restores PR state from before a Renovate PR merged sees it "merge
+          # during the run" and aborts with "Repository has changed during renovation", and
+          # because an aborted run still saves its cache, the stale state propagates to
+          # every following run.
+          RENOVATE_REPOSITORY_CACHE: disabled
+          # Must agree with the cached path above: the action sets RENOVATE_BASE_DIR to
+          # /tmp/renovate, and the cache lives under it.
+          RENOVATE_BASE_DIR: /tmp/renovate
+          # Authenticated Docker Hub lookups for the container base-image digests, the same
+          # credentials .github/dependabot.yaml used before Renovate took the docker
+          # manager over. Unauthenticated pulls share one rate limit per runner IP, which
+          # hourly digest lookups across four Dockerfiles can exhaust.
+          RENOVATE_HOST_RULES: >-
+            [{"matchHost": "docker.io",
+              "username": "${{ secrets.DOCKER_HUB_USER }}",
+              "password": "${{ secrets.DOCKER_HUB_TOKEN }}"}]
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
-          # The other half of `postUpgradeTasks` in .github/renovate.json5, which replaces
-          # Renovate's bare-version edit with the real AlmaLinux version-release that
-          # `mage dev:dnfPins` discovers. `allowedCommands` is global-only config - Renovate
-          # will not read it from a repository file, by design, since a repository could
-          # otherwise run anything on this runner. An anchored regex per command, so
-          # widening it is a deliberate edit here.
-          RENOVATE_ALLOWED_COMMANDS: '["^go run \\./magefiles/core dev:dnfPins$"]'
+          # The other half of `postUpgradeTasks` in .github/renovate.json5: replacing
+          # Renovate's bare-version edit on the ansible-core RPM pin with the real AlmaLinux
+          # version-release that `mage dev:dnfPins` discovers, and re-writing the generated
+          # osv-scanner.toml files that Renovate's own `go mod vendor` deletes.
+          # `allowedCommands` is global-only config - Renovate will not read it from a
+          # repository file, by design, since a repository could otherwise run anything on
+          # this runner. An anchored regex per command, so widening it is a deliberate edit
+          # here.
+          RENOVATE_ALLOWED_COMMANDS: '["^sh -c ''command -v go >/dev/null 2>&1 \\|\\| exit 0; exec go run \\./magefiles/core dev:dnfPins''$", "^sh -c ''command -v go >/dev/null 2>&1 \\|\\| exit 0; exec go run \\./magefiles/core dev:writeOSVOverrides''$"]'

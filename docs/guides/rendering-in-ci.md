@@ -262,7 +262,7 @@ Two things upstream does that will bite a workflow that skips step 2's filtering
 If the definitions repository publishes an [OpenSSF Scorecard](https://securityscorecards.dev), the workflow above is already written to its rules. Keep them when editing it:
 
 - **`permissions: contents: read` at the top of the file**, with each write granted on the job that needs it. A top-level `contents: write` takes Token-Permissions to zero; the same grant on a job costs nothing. A job-level block replaces the top-level one rather than merging, so a job that gains a write restates the reads it still uses.
-- **Every `uses:` pinned to a full commit SHA**, with the tag in a trailing comment. The comment is what Dependabot reads to offer the bump, so keep it accurate when the SHA moves.
+- **Every `uses:` pinned to a full commit SHA**, with the tag in a trailing comment. The comment is what Renovate reads to offer the bump, so keep it accurate when the SHA moves.
 - **Untrusted values bound through `env:`**, never interpolated into a `run:` block. `${{ github.event.* }}` spliced into a shell is attacker-controlled text in a script.
 - **No `ref:` taken from the event payload**, which is why the workflow above is triggered by `push` and `schedule` rather than by `pull_request_target`.
 

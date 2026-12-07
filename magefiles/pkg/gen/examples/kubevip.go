@@ -23,7 +23,7 @@ const (
 	// kubeVipVersion is the kube-vip release the kube-vip flavors carry.
 	//
 	// Moving it is a hand edit here followed by mage generate:examples, the way
-	// upstreamFlannelVersion and upstreamCanalVersion are moved. Neither Dependabot nor a
+	// upstreamFlannelVersion and upstreamCanalVersion are moved. Neither Renovate nor a
 	// mage target owns it: the value is a Go constant in a file no updater reads, and the
 	// image it names is resolved from the registry when a package is built rather than
 	// hashed here, so there is no checksum to re-derive either. What to check when moving it:
