@@ -22,6 +22,7 @@ ARG TARGETPLATFORM
 # because repology does not index AlmaLinux 10.
 # renovate: datasource=repology depName=centos_stream_10/ansible-core versioning=rpm extractVersion=^(?:\d+:)?(?<version>.+)$
 ARG ANSIBLE_CORE_VERSION="2.16.19-2.el10"
+# renovate: datasource=repology depName=centos_stream_10/bash-completion versioning=rpm extractVersion=^(?:\d+:)?(?<version>.+)$
 ARG BASH_COMPLETION_VERSION="2.11-16.el10"
 
 # hadolint ignore=DL3040
