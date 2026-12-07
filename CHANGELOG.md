@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.47.0](https://github.com/colonel-byte/cargoship/compare/v0.46.0...v0.47.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** update module github.com/avast/retry-go/v4 to v5 ([#1277](https://github.com/colonel-byte/cargoship/issues/1277))
+* **deps:** update module filippo.io/age to v1.4.0 ([#1274](https://github.com/colonel-byte/cargoship/issues/1274))
+* convert dependency updates from Dependabot to Renovate ([#1246](https://github.com/colonel-byte/cargoship/issues/1246))
+
+### Bug Fixes
+
+* **deps:** update golang ([#1273](https://github.com/colonel-byte/cargoship/issues/1273)) ([0a9ddb1](https://github.com/colonel-byte/cargoship/commit/0a9ddb1ff5172e4c637679c04a83328a816a5d22))
+* **deps:** update module filippo.io/age to v1.4.0 ([#1274](https://github.com/colonel-byte/cargoship/issues/1274)) ([7d47197](https://github.com/colonel-byte/cargoship/commit/7d47197e76107d0709b073928f5d070a105d4b27))
+* **deps:** update module github.com/avast/retry-go/v4 to v5 ([#1277](https://github.com/colonel-byte/cargoship/issues/1277)) ([3fa6ff9](https://github.com/colonel-byte/cargoship/commit/3fa6ff92a5a9950321717cac9ab2755fb0f85531))
+* **deps:** update module github.com/nao1215/markdown to v1.3.0 ([#1275](https://github.com/colonel-byte/cargoship/issues/1275)) ([3168e5a](https://github.com/colonel-byte/cargoship/commit/3168e5adfb1ab8fa99659bf2fa9eec8c00a2b5db))
+* **deps:** update module github.com/zarf-dev/zarf to v1.1.0 ([#1276](https://github.com/colonel-byte/cargoship/issues/1276)) ([a0ace52](https://github.com/colonel-byte/cargoship/commit/a0ace527025bb26611017923b02a3734952238ee))
+* **deps:** update sigstore ([#1257](https://github.com/colonel-byte/cargoship/issues/1257)) ([7f371dd](https://github.com/colonel-byte/cargoship/commit/7f371dd2ab9f2ed58998ad2515c5402f89d29d19))
+* **renovate:** strip the RPM epoch from the ansible-core update signal ([#1280](https://github.com/colonel-byte/cargoship/issues/1280)) ([55af7f3](https://github.com/colonel-byte/cargoship/commit/55af7f3c50d1464426f640ad033a437deeeacf2a))
+
+
+### Miscellaneous
+
+* **deps:** update all-actions ([#1258](https://github.com/colonel-byte/cargoship/issues/1258)) ([3ba4944](https://github.com/colonel-byte/cargoship/commit/3ba4944c8ff1f62b0befa4b21c2c0c4d7fed1cd9))
+* **deps:** update cgr.dev/chainguard/static:latest docker digest to 9616212 ([#1248](https://github.com/colonel-byte/cargoship/issues/1248)) ([396ec58](https://github.com/colonel-byte/cargoship/commit/396ec5894129fe2888947777152198d566febdfc))
+* **deps:** update commitlint to v21.3.0 ([#1265](https://github.com/colonel-byte/cargoship/issues/1265)) ([1f6603b](https://github.com/colonel-byte/cargoship/commit/1f6603bb116bb7c483bed1d72d91e2ce7ba4bd9a))
+* **deps:** update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 ([#1281](https://github.com/colonel-byte/cargoship/issues/1281)) ([d4df6f1](https://github.com/colonel-byte/cargoship/commit/d4df6f1a0b4fbce5a8c8230dfae5fe8e6d10c210))
+* **deps:** update ghcr.io/renovatebot/renovate docker tag to v45.20.1 ([#1266](https://github.com/colonel-byte/cargoship/issues/1266)) ([9e0ab41](https://github.com/colonel-byte/cargoship/commit/9e0ab41bd414452590c3231eb38758586ee20623))
+* **deps:** update github.com/azure/go-ansiterm digest to 51075c6 ([#1249](https://github.com/colonel-byte/cargoship/issues/1249)) ([dd69c03](https://github.com/colonel-byte/cargoship/commit/dd69c0350477198f930a7257deacb282a19cd1d9))
+* **deps:** update github.com/azure/go-ntlmssp digest to 10cf083 ([#1279](https://github.com/colonel-byte/cargoship/issues/1279)) ([d6fbf65](https://github.com/colonel-byte/cargoship/commit/d6fbf65e8e9ec946ff642a50a7cae0b2a94bdaec))
+* **deps:** update github.com/cyberphone/json-canonicalization digest to 32a4819 ([#1250](https://github.com/colonel-byte/cargoship/issues/1250)) ([3f90eb7](https://github.com/colonel-byte/cargoship/commit/3f90eb7af1e0ef6aa6b5d8dfb38db93cf113ffbb))
+* **deps:** update github.com/digitorus/pkcs7 digest to 7cfcfa4 ([#1251](https://github.com/colonel-byte/cargoship/issues/1251)) ([c001fa7](https://github.com/colonel-byte/cargoship/commit/c001fa7ea0bfa4248f6d52cf82ad77c1949e7bd8))
+* **deps:** update github.com/digitorus/timestamp digest to b4b58b9 ([#1252](https://github.com/colonel-byte/cargoship/issues/1252)) ([747afe1](https://github.com/colonel-byte/cargoship/commit/747afe167b6ce6f60b778b4133916351ff11b71a))
+* **deps:** update github.com/masterzen/winrm digest to da935e8 ([#1253](https://github.com/colonel-byte/cargoship/issues/1253)) ([33d3761](https://github.com/colonel-byte/cargoship/commit/33d3761ee2789fc44a5ca38c9d7c436b68a6cb51))
+* **deps:** update go4.org digest to ed6929a ([#1254](https://github.com/colonel-byte/cargoship/issues/1254)) ([3d519a4](https://github.com/colonel-byte/cargoship/commit/3d519a4642917814d20cdc06cd237e46000b809d))
+* **deps:** update google to 22e8acf ([#1255](https://github.com/colonel-byte/cargoship/issues/1255)) ([f26b81c](https://github.com/colonel-byte/cargoship/commit/f26b81c1654e9edede999319967b496c32ec9003))
+* **deps:** update k8s ([#1256](https://github.com/colonel-byte/cargoship/issues/1256)) ([64c60d8](https://github.com/colonel-byte/cargoship/commit/64c60d82ff7cc036aeb73935df1ab35d55dbbed7))
+* **deps:** update module github.com/coreos/go-oidc/v3 to v3.22.0 ([#1267](https://github.com/colonel-byte/cargoship/issues/1267)) ([8f79729](https://github.com/colonel-byte/cargoship/commit/8f79729d0e9e3d98325227e188346d9675ccf3a0))
+* **deps:** update module github.com/go-git/go-git/v5 to v5.19.4 ([#1259](https://github.com/colonel-byte/cargoship/issues/1259)) ([8f05290](https://github.com/colonel-byte/cargoship/commit/8f05290313a6c465c5ad25aaf422e7af4ddecb4d))
+* **deps:** update module github.com/huandu/xstrings to v1.6.7 ([#1260](https://github.com/colonel-byte/cargoship/issues/1260)) ([fa0065f](https://github.com/colonel-byte/cargoship/commit/fa0065fc9912f77454d7df8f219391d58550906f))
+* **deps:** update module github.com/jedisct1/go-minisign to v0.3.1 ([#1268](https://github.com/colonel-byte/cargoship/issues/1268)) ([4782345](https://github.com/colonel-byte/cargoship/commit/47823453a27037ecc5346589f41485e96f83c9ff))
+* **deps:** update module github.com/jedisct1/go-minisign to v0.3.2 ([#1278](https://github.com/colonel-byte/cargoship/issues/1278)) ([f351437](https://github.com/colonel-byte/cargoship/commit/f351437f101150d9fd790b288dca5a0a882c8744))
+* **deps:** update module github.com/minio/minlz to v1.3.2 ([#1261](https://github.com/colonel-byte/cargoship/issues/1261)) ([976e6a9](https://github.com/colonel-byte/cargoship/commit/976e6a9e132a90eac452801a345e63d6291e342d))
+* **deps:** update module github.com/pierrec/lz4/v4 to v4.1.35 ([#1262](https://github.com/colonel-byte/cargoship/issues/1262)) ([93cf147](https://github.com/colonel-byte/cargoship/commit/93cf1479d3541d1503b8135fe3003cfabf154cee))
+* **deps:** update module github.com/pjbgf/sha1cd to v0.8.0 ([#1269](https://github.com/colonel-byte/cargoship/issues/1269)) ([029d18c](https://github.com/colonel-byte/cargoship/commit/029d18cd491d7d097bbc24d03f123399b679bca0))
+* **deps:** update module github.com/sassoftware/relic/v8 to v8.3.0 ([#1270](https://github.com/colonel-byte/cargoship/issues/1270)) ([0298e9f](https://github.com/colonel-byte/cargoship/commit/0298e9f993f8001c249d0858215450967ff3dac6))
+* **deps:** update module github.com/spf13/afero to v1.16.1 ([#1263](https://github.com/colonel-byte/cargoship/issues/1263)) ([c90d5d1](https://github.com/colonel-byte/cargoship/commit/c90d5d1bd6d9af12f7b0a69ba19d4e389376910a))
+* **deps:** update module github.com/zeebo/xxh3 to v1.2.0 ([#1271](https://github.com/colonel-byte/cargoship/issues/1271)) ([097701b](https://github.com/colonel-byte/cargoship/commit/097701bd599f56f61afc507e4821dc20bc8947a6))
+* **deps:** update openapi ([#1264](https://github.com/colonel-byte/cargoship/issues/1264)) ([c4a1100](https://github.com/colonel-byte/cargoship/commit/c4a1100ff0af8ddeb4eee57fedfb450a419793cc))
+* **deps:** update opentelemetry ([#1272](https://github.com/colonel-byte/cargoship/issues/1272)) ([639b18a](https://github.com/colonel-byte/cargoship/commit/639b18ae5baa61e2644618d87c2b6933e5ed59cd))
+* **examples:** refresh generated examples ([#1247](https://github.com/colonel-byte/cargoship/issues/1247)) ([fbe2378](https://github.com/colonel-byte/cargoship/commit/fbe237888e3c65c3076a4fe6356d9349d68c6a9b))
+
+
+### CI/CD
+
+* convert dependency updates from Dependabot to Renovate ([#1246](https://github.com/colonel-byte/cargoship/issues/1246)) ([edadcf7](https://github.com/colonel-byte/cargoship/commit/edadcf710c218219dba29d75be9016260ab50d3b))
+
+
+### Build
+
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the core group ([#1235](https://github.com/colonel-byte/cargoship/issues/1235)) ([c2c3ccf](https://github.com/colonel-byte/cargoship/commit/c2c3ccf66548483abb5fe733da284a10147d642a))
+* **deps:** bump chainguard/static from `599c3cd` to `218b3cb` in /containers/base ([#1229](https://github.com/colonel-byte/cargoship/issues/1229)) ([28646d3](https://github.com/colonel-byte/cargoship/commit/28646d3c82529fbc515128ffc0c8d97f5411abda))
+* **deps:** bump library/alpine from 3.24 to 3.25 in /containers/base ([#1233](https://github.com/colonel-byte/cargoship/issues/1233)) ([16d8aec](https://github.com/colonel-byte/cargoship/commit/16d8aec494ad558f68aa38684c26726044462070))
+
 ## [0.46.0](https://github.com/colonel-byte/cargoship/compare/v0.45.0...v0.46.0) (2026-12-04)
 
 
