@@ -39,8 +39,8 @@ filippo.io/hpke/crypto/ecdh
 filippo.io/hpke/internal/byteorder
 # github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0
 ## explicit; go 1.26.0
-# github.com/Azure/go-ansiterm v0.0.0-20261006220739-8c912ac31dd4
-## explicit; go 1.17
+# github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc
+## explicit; go 1.25.0
 github.com/Azure/go-ansiterm
 github.com/Azure/go-ansiterm/winterm
 # github.com/Azure/go-ntlmssp v0.1.1
