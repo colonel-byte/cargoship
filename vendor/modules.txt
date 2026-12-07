@@ -39,7 +39,7 @@ filippo.io/hpke/internal/byteorder
 ## explicit; go 1.25.0
 github.com/Azure/go-ansiterm
 github.com/Azure/go-ansiterm/winterm
-# github.com/Azure/go-ntlmssp v0.1.2-0.20261111092545-5846b35b583b
+# github.com/Azure/go-ntlmssp v0.1.2-0.20261130054541-10cf0837dbae
 ## explicit; go 1.24
 github.com/Azure/go-ntlmssp
 github.com/Azure/go-ntlmssp/internal/md4
