@@ -20,7 +20,7 @@ ARG TARGETPLATFORM
 # The real value is written by `mage dev:dnfPins` from AlmaLinux 10 repodata; the annotation
 # is only Renovate's update signal, via CentOS Stream 10 (the same el10 package stream),
 # because repology does not index AlmaLinux 10.
-# renovate: datasource=repology depName=centos_stream_10/ansible-core versioning=rpm
+# renovate: datasource=repology depName=centos_stream_10/ansible-core versioning=rpm extractVersion=^(?:\d+:)?(?<version>.+)$
 ARG ANSIBLE_CORE_VERSION="2.16.19-2.el10"
 ARG BASH_COMPLETION_VERSION="2.11-16.el10"
 
