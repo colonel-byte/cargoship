@@ -235,7 +235,7 @@ github.com/davecgh/go-spew/spew
 # github.com/davidmz/go-pageant v1.1.0
 ## explicit; go 1.26.0
 github.com/davidmz/go-pageant
-# github.com/digitorus/pkcs7 v0.0.0-20260821105541-05f79448fa77
+# github.com/digitorus/pkcs7 v0.0.0-20261207145846-7cfcfa4eef35
 ## explicit; go 1.27
 github.com/digitorus/pkcs7
 # github.com/digitorus/timestamp v0.0.0-20250524132541-c45532741eea
