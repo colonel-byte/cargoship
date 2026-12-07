@@ -791,7 +791,7 @@ github.com/mholt/archives
 # github.com/mikelolasagasti/xz v1.0.1
 ## explicit; go 1.15
 github.com/mikelolasagasti/xz
-# github.com/minio/minlz v1.3.1
+# github.com/minio/minlz v1.3.2
 ## explicit; go 1.25.0
 github.com/minio/minlz
 github.com/minio/minlz/internal/cpu
@@ -1212,7 +1212,7 @@ github.com/zarf-dev/zarf/src/pkg/utils/exec
 github.com/zarf-dev/zarf/src/pkg/value
 github.com/zarf-dev/zarf/src/pkg/variables
 github.com/zarf-dev/zarf/src/types
-# github.com/zeebo/xxh3 v1.1.1-0.20261118193009-e05079abbd7d
+# github.com/zeebo/xxh3 v1.1.1-0.20261202184556-c6fdb4dbc380
 ## explicit; go 1.22
 github.com/zeebo/xxh3
 # go.opentelemetry.io/auto/sdk v1.2.2
