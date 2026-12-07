@@ -2,6 +2,10 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
     "config:recommended",
+    // Pin GitHub Actions to a commit SHA with the tag in a trailing comment. That is the
+    // only immutable form and what OpenSSF Scorecard's Pinned-Dependencies counts; see
+    // .github/AGENTS.md. Without this, Renovate rewrites a pinned `uses:` back to a tag.
+    "helpers:pinGitHubActionDigests",
   ],
 
   reviewers: [
@@ -12,14 +16,21 @@
   // this from recent commit history, so state it: every Renovate PR title is `chore(deps): ...`.
   semanticCommits: "enabled",
 
-  // Dependabot (.github/dependabot.yaml) already owns this repository's docker digests,
-  // gomod, github-actions, pre-commit and npm pins, and mage targets own the discovered
-  // pins. For now Renovate runs only the annotated-pin regex manager below - today that is
-  // just the ansible-core RPM pin - so the two never open competing pull requests. Widening
-  // Renovate's remit here means retiring the matching Dependabot ecosystem in the same
-  // change.
-  enabledManagers: [
-    "custom.regex",
+  // config:recommended ships an ignorePaths that includes `**/test/**` and `**/tests/**`,
+  // which would silently hide any module or manifest that ever lands under the test tree,
+  // so it is restated without them. `**/vendor/**` stays: a vendored module's own go.mod is
+  // upstream's, not ours to bump, and rewriting one would make the next `go mod vendor`
+  // look like a change nobody made. `example/**` and `thirdparty-src/**` are this
+  // repository's generated and mirrored trees - their pins are owned by mage targets, and a
+  // Renovate edit there would be overwritten by the next generate run. The rest are carried
+  // over from the preset unchanged.
+  ignorePaths: [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/__fixtures__/**",
+    "example/**",
+    "thirdparty-src/**",
   ],
 
   dependencyDashboard: {
@@ -33,7 +44,10 @@
     "customize": {}
   },
 
-  // Every update is reviewed and merged by a person.
+  // Every update is reviewed and merged by a person. Stated rather than left to the default,
+  // so a preset added to `extends` above cannot quietly turn it on - `config:recommended`
+  // does not, but several of the `:automergeX` presets do, and the grouped rules below would
+  // then merge a whole family of modules on one green run.
   automerge: false,
 
   prConcurrentLimit: 0,
@@ -46,45 +60,298 @@
   platformCommit: "enabled",
 
   packageRules: [
+    // Container images (Dockerfile bases, workflow runner images) move separately from the
+    // annotated release pins: an image digest bump and a tool-version bump are reviewed by
+    // different evidence. No groupName on purpose - each image gets its own branch, so one
+    // image's digest bump is reviewed and reverted on its own.
     {
       matchDatasources: [
-        "repology",
+        "docker",
       ],
       addLabels: [
-        "renovate/pin",
+        "renovate/oci",
       ],
       matchPackageNames: [
         "*",
       ],
     },
+    // The annotated pins - everything the custom regex managers below surface. repology is
+    // the ansible-core RPM pin, whose real owner is the dnfPins post-upgrade task below.
+    {
+      matchDatasources: [
+        "regex",
+        "repology",
+        "git-tags",
+        "github-releases",
+      ],
+      addLabels: [
+        "renovate/pin",
+      ],
+      groupName: "release pins",
+      groupSlug: "release-pins",
+      matchPackageNames: [
+        "*",
+      ],
+    },
+    {
+      matchManagers: ["github-actions"],
+      addLabels: [
+        "renovate/action",
+      ],
+      groupName: "all-actions",
+      groupSlug: "all-actions",
+      matchPackageNames: [
+        "*",
+      ],
+    },
+    {
+      matchManagers: ["gomod"],
+      addLabels: [
+        "renovate/gomod",
+      ],
+      groupName: "go direct",
+      groupSlug: "gomod-direct",
+      matchPackageNames: [
+        "*",
+      ],
+    },
+    // gomod leaves `// indirect` requirements alone by default; opt them in so the grouped
+    // go-modules PRs carry them too.
+    {
+      matchManagers: ["gomod"],
+      matchDepTypes: ["indirect"],
+      enabled: true,
+    },
+    {
+      matchManagers: ["pre-commit"],
+      addLabels: [
+        "renovate/pre-commit",
+      ],
+      groupName: "pre-commit hooks",
+      groupSlug: "all-pre-commit",
+    },
+    // The only npm in the tree is the pinned commitlint CLI that the PR Title Check workflow
+    // installs with `npm ci`. Grouped so its packages, which share a version, move together
+    // rather than as pull requests that each fail until the other lands.
+    {
+      matchManagers: ["npm"],
+      addLabels: [
+        "renovate/npm",
+      ],
+      groupName: "commitlint",
+      groupSlug: "commitlint",
+    },
+    // The `go` directive and the toolchain line are a decision about the language version,
+    // not a dependency update, so they are not Renovate's to move.
+    {
+      matchDepTypes: ["golang"],
+      enabled: false,
+    },
+    // Indirect majors are not upgrade decisions, and Renovate's are mostly not real: it
+    // resolves a major by probing `module/vN`, and where that path does not exist it falls
+    // back to the repository's git tags, which invents majors and outright downgrades.
+    // Nothing in this module imports an indirect requirement, so its major is not ours to
+    // pick - it arrives when a direct dependency asks for it. Disabling them also avoids
+    // Renovate skipping `go mod tidy` on major branches (it only tidies majors when
+    // `gomodUpdateImportPaths` is set, which is deliberately absent below), which
+    // check-go-mod.yaml would then fail on the tidy diff. A direct major still reaches us,
+    // and still needs tidy by hand.
+    {
+      matchManagers: ["gomod"],
+      matchDepTypes: ["indirect"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+    // Ungroup gomod by default: a branch per module, named `renovate/<module>-<major>.x`.
+    // The rules above keep applying their labels and enablement - `groupName: null` removes
+    // only the grouping. The family rules below this one win over it (rules apply in order,
+    // last match wins), so a member of a named family rides its family PR and everything
+    // else stays one PR per module, throttled by the limits at the top of this file.
+    {
+      matchManagers: ["gomod"],
+      groupName: null,
+    },
+    // Named families, re-grouped out of the per-module default above. Each is a vendor
+    // whose modules version together, so one PR per family is one vendored diff and one CI
+    // run instead of a dozen. These carry over the groups .github/dependabot.yaml used to
+    // define, and must stay below the ungrouping rule or it dissolves them.
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "k8s.io/**",
+        "sigs.k8s.io/**",
+      ],
+      groupName: "k8s",
+      groupSlug: "k8s",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "golang.org/x/**",
+      ],
+      groupName: "golang",
+      groupSlug: "golang",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "github.com/go-openapi/**",
+      ],
+      groupName: "openapi",
+      groupSlug: "openapi",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "github.com/Azure/**",
+        "github.com/AzureAD/**",
+      ],
+      groupName: "azure",
+      groupSlug: "azure",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "cloud.google.com/go/**",
+        "github.com/GoogleCloudPlatform/**",
+        "github.com/google/**",
+        "github.com/googleapis/**",
+        "google.golang.org/**",
+      ],
+      groupName: "google",
+      groupSlug: "google",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "github.com/sigstore/**",
+        "github.com/spiffe/**",
+        "github.com/theupdateframework/**",
+        "github.com/transparency-dev/**",
+      ],
+      groupName: "sigstore",
+      groupSlug: "sigstore",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: ["github.com/hashicorp/**"],
+      groupName: "hashicorp",
+      groupSlug: "hashicorp",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: ["go.opentelemetry.io/**"],
+      groupName: "opentelemetry",
+      groupSlug: "opentelemetry",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: [
+        "github.com/containerd/**",
+        "github.com/docker/**",
+        "github.com/moby/**",
+        "github.com/opencontainers/**",
+      ],
+      groupName: "containers",
+      groupSlug: "containers",
+    },
+    // gobwas/glob v1.0.0 removed the Glob interface type; open-policy-agent/opa used it,
+    // transitively via sigstore/cosign's rego policy evaluation.
+    //
+    // Dormant: nothing requires glob since cosign's CLI command structs stopped being
+    // linked. Kept because the path back is live - issue #848 may restore keyless
+    // verification, and doing that through those structs relinks opa.
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: ["github.com/gobwas/glob"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+    // crypto11 is stuck at v1.2.5: the upstream repo was renamed twice, and every tag after
+    // v1.2.5 declares a different module path, so nothing newer resolves under this path
+    // until cosign re-imports the renamed module.
+    //
+    // Dormant: nothing requires crypto11 since cosign's CLI command structs stopped being
+    // linked - it arrived with their PKCS#11 (--sk) support. Kept deliberately rather than
+    // deleted because issue #848 may relink those structs; a rule that matches nothing
+    // costs less than the mismatched-path branches it prevents. See
+    // docs/agent/choice-crypto11-rename.md before touching this.
+    {
+      matchManagers: ["gomod"],
+      matchPackageNames: ["github.com/ThalesIgnite/crypto11"],
+      enabled: false,
+    },
   ],
 
-  // Renovate's regex replace writes repology's bare upstream version, without the RPM
-  // release suffix; this task then re-runs the pin's real owner, `mage dev:dnfPins`, which
-  // queries AlmaLinux 10 repodata and rewrites the full version-release into every file
-  // that pins it. If AlmaLinux has not yet shipped the CentOS Stream version that opened
-  // the branch, dnfPins reverts the edit and Renovate drops the empty branch.
+  // A vendored tree has to be regenerated in the same commit, or the branch does not build.
+  // `gomodUpdateImportPaths` is deliberately absent: the import-path rewriter loads the
+  // package graph, which a vendored tree forces into -mod=vendor against a vendor/ that has
+  // not been regenerated yet, so every grouped PR carrying a major bump would fail its
+  // artifact step and land as a bare go.mod edit. The majors that reach the grouped PRs are
+  // all indirect - nothing here imports them, so there is no path to rewrite. A direct
+  // major bump gets its import paths rewritten by hand.
+  postUpdateOptions: [
+    "gomodTidy",
+  ],
+
+  // Two repairs, run once per branch after all of its updates:
+  //
+  // The first replaces Renovate's bare-version edit on the ansible-core RPM pin:
+  // `mage dev:dnfPins` queries AlmaLinux 10 repodata and rewrites the full version-release
+  // into every file that pins it. Renovate's regex manager writes repology's bare upstream
+  // version, without the RPM release suffix; if AlmaLinux has not yet shipped the CentOS
+  // Stream version that opened the branch, dnfPins reverts the edit and Renovate drops the
+  // empty branch. It is idempotent on branches that did not touch the pin.
+  //
+  // The second re-writes the generated osv-scanner.toml files under vendor/ that Renovate's
+  // own `go mod vendor` deletes - without it every gomod bump would arrive with the vendor
+  // check red; .github/workflows/fix-vendor-osv.yaml closes the same gap as a backstop. See
+  // docs/agent/choice-osv-vendor-overrides.md.
+  //
+  // Both commands are guarded with `command -v go` because `postUpgradeTasks` runs on every
+  // branch regardless of manager, while Renovate only installs `go` into its container on
+  // demand when `gomod` updates a branch; a non-gomod branch (such as a docker digest bump)
+  // processed before any `gomod` branch would otherwise fail with `spawn go ENOENT`.
   //
   // This is the self-hosted-only half of the mechanism: `allowedCommands` is a global
-  // option Renovate refuses to read from a repository config, so the command must also be
+  // option Renovate refuses to read from a repository config, so the commands must also be
   // allowlisted as RENOVATE_ALLOWED_COMMANDS in .github/workflows/renovate.yaml. A command
   // that does not match it is skipped with a warning in the log - the failure mode is a
-  // pull request carrying the bare version, not an error here.
+  // red pull request, not an error here. `fileFilters` is what lets Renovate commit the
+  // result: files a post-upgrade task writes are discarded unless they match.
   postUpgradeTasks: {
     commands: [
-      "go run ./magefiles/core dev:dnfPins",
+      "sh -c 'command -v go >/dev/null 2>&1 || exit 0; exec go run ./magefiles/core dev:dnfPins'",
+      "sh -c 'command -v go >/dev/null 2>&1 || exit 0; exec go run ./magefiles/core dev:writeOSVOverrides'",
     ],
     fileFilters: [
       "containers/ansible/Dockerfile",
       "containers/ubi/Dockerfile",
       ".goreleaser.yaml",
+      "**/osv-scanner.toml",
     ],
     executionMode: "branch",
   },
 
   customManagers: [
+    // Pins annotated `# renovate: datasource=... depName=...` on the line above the value,
+    // in YAML - today that is the renovate-version pin in .github/workflows/renovate.yaml.
+    {
+      customType: "regex",
+      description: [
+        "Pins annotated in YAML files",
+      ],
+      managerFilePatterns: [
+        "/(^|/).+\\.ya?ml$/",
+      ],
+      matchStrings: [
+        "(?m:# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>[a-z-0-9]+?))?( repository=(?<registryUrl>\\S+))?\n.+?: ?\"?(?<currentValue>[^\"\\s]+)\"?$)",
+      ],
+      datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
+      versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}",
+    },
     // Pins annotated `# renovate: datasource=... depName=...` on the line above the value.
-    // Today that is only ANSIBLE_CORE_VERSION in containers/ansible/Dockerfile: repology
+    // In Dockerfiles that is ANSIBLE_CORE_VERSION in containers/ansible/Dockerfile: repology
     // does not index AlmaLinux 10, so centos_stream_10 - the same el10 package stream - is
     // the update signal, and the postUpgradeTasks run above supplies the real AlmaLinux
     // version-release.

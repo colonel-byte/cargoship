@@ -1,0 +1,22 @@
+# The config for bot pull request titles (any `*[bot]` author), selected by author in
+# .github/workflows/commitlint.yaml.
+#
+# A bot cannot shorten a module path. Several modules in go.mod produce a
+# `chore(deps): update <module> to vX` title over 100 characters - the longest,
+# go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc, is 76 characters
+# on its own - so header-max-length is off here and left on everywhere else. Every other rule
+# still applies, so a malformed type or subject fails the same way it would on a human's title.
+# See docs/agent/choice-dependabot-title-length.md.
+#
+# Rules other than header-max-length must match .commitlintrc.yaml. There is no shared base
+# because commitlint cannot extend a YAML sibling.
+extends:
+  - "@commitlint/config-conventional"
+rules:
+  header-max-length:
+    - 0
+  subject-case:
+    - 0
+    - always
+    - - "lower-case"
+      - "sentence-case"

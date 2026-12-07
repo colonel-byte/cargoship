@@ -1,8 +1,9 @@
 ---
 name: Test build containers
 
-# Dependabot's docker ecosystem entries in .github/dependabot.yaml bump one FROM line (or
-# package pin) per PR, and GitHub auto-labels every docker-ecosystem PR "docker".
+# Renovate's docker manager bumps one image's FROM lines per PR (its config deliberately
+# leaves docker-datasource updates ungrouped), and .github/renovate.json5 labels every one
+# of them "renovate/oci".
 # scan-lint.yaml's hadolint job checks syntax only and never builds the image, so a bump
 # that breaks the build isn't caught until release.
 #
@@ -34,10 +35,10 @@ concurrency:
 
 jobs:
   build:
-    # `labeled` is in `types` because Dependabot's `docker` label lands after the PR is
-    # opened -- without it this `if` is evaluated (and fails) on the `opened` event before
-    # the label exists, and nothing re-runs it once the label is added.
-    if: contains(github.event.pull_request.labels.*.name, 'docker')
+    # `labeled` is in `types` because Renovate's `renovate/oci` label can land after the PR
+    # is opened -- without it this `if` is evaluated (and fails) on the `opened` event
+    # before the label exists, and nothing re-runs it once the label is added.
+    if: contains(github.event.pull_request.labels.*.name, 'renovate/oci')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

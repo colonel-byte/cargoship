@@ -1,5 +1,7 @@
 # Why Dependabot's pull request titles are exempt from `header-max-length`
 
+> **Partly superseded.** Dependabot was retired in favor of self-hosted Renovate (see `.github/renovate.json5`), and the exemption it argued for was generalized rather than removed: `.commitlintrc.dependabot.yaml` is now `.commitlintrc.bot.yaml`, selected for any `*[bot]` author because a self-hosted Renovate's bot name depends on which GitHub App minted its token. The reasoning below - why the rule cannot be satisfied by a bot, why skipping the required check is worse, and why the config cannot `extends` its YAML sibling - still holds and still constrains that file. Read the Dependabot specifics as history.
+
 `PR Title Check` lints a pull request's title with commitlint, because release-please squash-merges and the title becomes the final commit message. `@commitlint/config-conventional` caps a header at 100 characters, and ten of the modules in `go.mod` cannot produce a `build(deps): bump <module> from X to Y` title that fits. Dependabot has no way to shorten a module path, so every bump of one of those ten failed a required status check until somebody edited the title by hand. `.github/commitlint/.commitlintrc.dependabot.yaml` turns that one rule off for Dependabot and leaves it on for everybody else. This document records why the exemption is scoped that narrowly, and why the two changes that look like the obvious fix both make things worse.
 
 ## What forced it
@@ -31,7 +33,7 @@ None of them is a direct dependency. All six arrive through the vendored otel tr
 
 ## Grouping lengthens the title it was supposed to shorten
 
-The gomod entry in [`.github/dependabot.yaml`](../../.github/dependabot.yaml) had seven groups until `934972b78` removed them, and re-adding one looks like it would collapse these titles to `build(deps): bump the opentelemetry group with N updates`. It would, on a day when the group has more than one member. On a day when it has exactly one, Dependabot keeps the full module name and appends the group instead:
+The gomod entry in `.github/dependabot.yaml` (since removed with Dependabot itself) had seven groups until `934972b78` removed them, and re-adding one looks like it would collapse these titles to `build(deps): bump the opentelemetry group with N updates`. It would, on a day when the group has more than one member. On a day when it has exactly one, Dependabot keeps the full module name and appends the group instead:
 
 ```
 build(deps): bump k8s.io/streaming from 0.37.0 to 0.37.1 in the k8s group
