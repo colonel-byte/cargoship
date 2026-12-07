@@ -1203,7 +1203,7 @@ github.com/zarf-dev/zarf/src/pkg/utils/exec
 github.com/zarf-dev/zarf/src/pkg/value
 github.com/zarf-dev/zarf/src/pkg/variables
 github.com/zarf-dev/zarf/src/types
-# github.com/zeebo/xxh3 v1.1.1-0.20261118193009-e05079abbd7d
+# github.com/zeebo/xxh3 v1.2.0
 ## explicit; go 1.22
 github.com/zeebo/xxh3
 # go.opentelemetry.io/auto/sdk v1.2.2
