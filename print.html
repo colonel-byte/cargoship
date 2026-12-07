@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0e2b755e.js";
+            window.path_to_searchindex_js = "searchindex-c8f74058.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-99b73355.js"></script>
@@ -648,8 +648,9 @@ cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:&lt;tag&gt;
 <p>Cargoship makes a key pair itself, so the <a href="https://github.com/FiloSottile/age"><code>age</code></a> distribution is not something you have to install first:</p>
 <pre><code>cargoship vault keygen --output ~/.age/cargoship.key
 </code></pre>
-<p>It writes the identity – the private key, <code>AGE-SECRET-KEY-1...</code> – to the file with mode <code>0600</code>, and prints the recipient – the public key, <code>age1...</code> – to stderr. It will not overwrite a file that already exists: replacing an identity makes every value encrypted to the old key unreadable, by anyone, permanently. Move the old file aside if you mean to replace it.</p>
+<p>It writes the identity – the private key, <code>AGE-SECRET-KEY-PQ-1...</code> – to the file with mode <code>0600</code>, and prints the recipient – the public key, <code>age1pq1...</code> – to stderr. It will not overwrite a file that already exists: replacing an identity makes every value encrypted to the old key unreadable, by anyone, permanently. Move the old file aside if you mean to replace it.</p>
 <p><code>age-keygen -o ~/.age/cargoship.key</code> does the same thing and writes the same file. The format is age’s, not Cargoship’s, which is the point: the key stays usable with <code>age --decrypt</code> and anything else that speaks it.</p>
+<p>Generated keys are post-quantum hybrid keys, matching what <code>age-keygen</code> writes since age v1.4.0. Older X25519 keys – the shorter <code>age1...</code> recipients and <code>AGE-SECRET-KEY-1...</code> identities – keep working everywhere: values encrypted to them still decrypt, and <code>--age-recipient</code> still accepts them. Encrypting to one prints a warning, though, because <a href="https://age-encryption.org/pq-warning">X25519 is not quantum-resistant</a>. To move off a legacy key, generate a new one with <code>cargoship vault keygen</code> and re-encrypt existing values to it with <code>cargoship vault rekey</code>.</p>
 <p>The public key is also in the file, on a <code># public key:</code> comment line, so you can recover it later:</p>
 <pre><code>cargoship vault keygen --public-key ~/.age/cargoship.key
 </code></pre>
@@ -5561,7 +5562,7 @@ $ cargoship vault encrypt my-registry-password --age-recipients-file ./recipient
 <h2 id="cargoship-vault-keygen"><a class="header" href="#cargoship-vault-keygen">cargoship vault keygen</a></h2>
 <p>Generates an age key pair, or prints the public key of one you already hold</p>
 <h3 id="synopsis-29"><a class="header" href="#synopsis-29">Synopsis</a></h3>
-<p>Generates an age key pair in the format age-keygen writes, so that the age distribution is not a prerequisite for encrypting a configuration with age, and the file stays readable by ‘age –decrypt’ and anything else that speaks the format. The identity – the private key, AGE-SECRET-KEY-1… – goes to –output, or to stdout when that is omitted; the recipient – the public key, age1… – goes to stderr, so that the file holds the private key alone and the public key can be copied straight into a recipients file. With –public-key it generates nothing and instead prints the public keys held in IDENTITY_FILE, or in stdin when no file is given, which is how a recipient is recovered from a private key you still have. A key pair is not registered anywhere: pass the public key to ‘cargoship vault encrypt’ as –age-recipient, and the file back as –age-identity-file to read those values again.</p>
+<p>Generates an age key pair in the format age-keygen writes, so that the age distribution is not a prerequisite for encrypting a configuration with age, and the file stays readable by ‘age –decrypt’ and anything else that speaks the format. The identity – the private key, AGE-SECRET-KEY-PQ-1… – goes to –output, or to stdout when that is omitted; the recipient – the public key, age1pq1… – goes to stderr, so that the file holds the private key alone and the public key can be copied straight into a recipients file. With –public-key it generates nothing and instead prints the public keys held in IDENTITY_FILE, or in stdin when no file is given, which is how a recipient is recovered from a private key you still have. A key pair is not registered anywhere: pass the public key to ‘cargoship vault encrypt’ as –age-recipient, and the file back as –age-identity-file to read those values again.</p>
 <pre><code>cargoship vault keygen [IDENTITY_FILE] [flags]
 </code></pre>
 <h3 id="examples-26"><a class="header" href="#examples-26">Examples</a></h3>
