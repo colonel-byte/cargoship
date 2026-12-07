@@ -46,11 +46,12 @@ type ageKey struct {
 }
 
 // newAgeKey generates a key pair and writes it out the way age-keygen does, so the commands under
-// test are reading the file format an operator actually has.
+// test are reading the file format an operator actually has. Deliberately an X25519 key: existing
+// operators hold these, so the legacy path is the one this suite keeps honest end to end.
 func newAgeKey(t *testing.T) ageKey {
 	t.Helper()
 
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // legacy keys must keep working
 	require.NoError(t, err)
 
 	dir := t.TempDir()
