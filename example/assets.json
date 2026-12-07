@@ -39,6 +39,16 @@
     "docker.io/rancher/mirrored-metrics-server:v0.9.0",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.35.11%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261106",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.37",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.7.19",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
   "https://github.com/k3s-io/k3s/releases/download/v1.35.2%2Bk3s1/k3s-images.txt": [
     "docker.io/rancher/klipper-helm:v0.9.14-build20260210",
     "docker.io/rancher/klipper-lb:v0.4.14",
@@ -189,6 +199,16 @@
     "docker.io/rancher/mirrored-metrics-server:v0.9.0",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261106",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.37",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.7.19",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
   "https://github.com/k3s-io/k3s/releases/download/v1.37.0%2Bk3s1/k3s-images.txt": [
     "docker.io/rancher/klipper-helm:v0.13.3-build20260727",
     "docker.io/rancher/klipper-lb:v0.4.17",
@@ -217,6 +237,16 @@
     "docker.io/rancher/mirrored-library-busybox:1.37.0",
     "docker.io/rancher/mirrored-library-traefik:3.7.15",
     "docker.io/rancher/mirrored-metrics-server:v0.9.0",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261106",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.37",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.7.19",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
   "https://github.com/rancher/rke2/releases/download/v1.35.0%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
@@ -398,6 +428,52 @@
     "docker.io/rancher/mirrored-sig-storage-csi-attacher:v4.9.0",
     "docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1",
     "docker.io/rancher/hardened-csi-snapshotter:v8.6.0-build20261012"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126",
+    "docker.io/rancher/hardened-calico:v3.33.1-build20261130",
+    "docker.io/rancher/hardened-flannel:v0.28.11-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2-images-cilium.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cilium-certgen:v0.4.14",
+    "docker.io/rancher/mirrored-cilium-cilium:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359",
+    "docker.io/rancher/mirrored-cilium-clustermesh-apiserver:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-relay:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-ui:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-hubble-ui-backend:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-operator-aws:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-azure:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-generic:v1.20.5",
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2-images-core.linux-amd64.txt": [
+    "docker.io/rancher/rke2-runtime:v1.35.11-rke2r1",
+    "docker.io/rancher/hardened-kubernetes:v1.35.11-rke2r1-build20261125",
+    "docker.io/rancher/hardened-coredns:v1.14.7-build20261126",
+    "docker.io/rancher/hardened-cluster-autoscaler:v1.11.0-build20261126",
+    "docker.io/rancher/hardened-dns-node-cache:1.27.2-r1-build20261127",
+    "docker.io/rancher/hardened-etcd:v3.6.14-k3s3-build20261127",
+    "docker.io/rancher/hardened-k8s-metrics-server:v0.9.1-build20261126",
+    "docker.io/rancher/hardened-addon-resizer:1.8.24-build20261127",
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261117",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/mirrored-pause:3.10.2",
+    "docker.io/rancher/kube-webhook-certgen:v1.14.5-hardened2",
+    "docker.io/rancher/nginx-ingress-controller:v1.14.5-hardened2",
+    "docker.io/rancher/rke2-cloud-provider:v1.35-r2-build20261130",
+    "docker.io/rancher/hardened-snapshot-controller:v8.7.0-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2-images-vsphere.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cloud-provider-vsphere:v1.35.1",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-driver:v3.8.0",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-syncer:v3.8.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-node-driver-registrar:v2.14.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-resizer:v2.0.0",
+    "docker.io/rancher/mirrored-sig-storage-livenessprobe:v2.17.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-attacher:v4.10.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1",
+    "docker.io/rancher/hardened-csi-snapshotter:v8.6.0-build20261026"
   ],
   "https://github.com/rancher/rke2/releases/download/v1.35.2%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
     "docker.io/rancher/hardened-calico:v3.31.3-build20260206",
@@ -1201,6 +1277,51 @@
     "docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1",
     "docker.io/rancher/hardened-csi-snapshotter:v8.6.0-build20261012"
   ],
+  "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126",
+    "docker.io/rancher/hardened-calico:v3.33.1-build20261130",
+    "docker.io/rancher/hardened-flannel:v0.28.11-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2-images-cilium.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cilium-certgen:v0.4.14",
+    "docker.io/rancher/mirrored-cilium-cilium:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359",
+    "docker.io/rancher/mirrored-cilium-clustermesh-apiserver:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-relay:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-ui:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-hubble-ui-backend:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-operator-aws:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-azure:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-generic:v1.20.5",
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2-images-core.linux-amd64.txt": [
+    "docker.io/rancher/rke2-runtime:v1.36.7-rke2r1",
+    "docker.io/rancher/hardened-kubernetes:v1.36.7-rke2r1-build20261125",
+    "docker.io/rancher/hardened-coredns:v1.14.7-build20261126",
+    "docker.io/rancher/hardened-cluster-autoscaler:v1.11.0-build20261126",
+    "docker.io/rancher/hardened-dns-node-cache:1.27.2-r1-build20261127",
+    "docker.io/rancher/hardened-etcd:v3.6.14-k3s3-build20261127",
+    "docker.io/rancher/hardened-k8s-metrics-server:v0.9.1-build20261126",
+    "docker.io/rancher/hardened-addon-resizer:1.8.24-build20261127",
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261117",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/mirrored-pause:3.10.2",
+    "docker.io/rancher/rke2-cloud-provider:v1.36-r2-build20261130",
+    "docker.io/rancher/hardened-snapshot-controller:v8.7.0-build20261126",
+    "docker.io/rancher/hardened-traefik:v3.7.20-build20261125"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2-images-vsphere.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cloud-provider-vsphere:v1.36.0",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-driver:v3.8.0",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-syncer:v3.8.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-node-driver-registrar:v2.14.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-resizer:v2.0.0",
+    "docker.io/rancher/mirrored-sig-storage-livenessprobe:v2.17.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-attacher:v4.10.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1",
+    "docker.io/rancher/hardened-csi-snapshotter:v8.6.0-build20261026"
+  ],
   "https://github.com/rancher/rke2/releases/download/v1.37.0%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
     "docker.io/rancher/hardened-calico:v3.32.2-build20260909",
     "docker.io/rancher/hardened-flannel:v0.28.9-build20260909"
@@ -1326,6 +1447,52 @@
     "docker.io/rancher/hardened-traefik:v3.7.16-build20261028"
   ],
   "https://github.com/rancher/rke2/releases/download/v1.37.2%2Brke2r1/rke2-images-vsphere.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cloud-provider-vsphere:v1.37.0",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-driver:v3.8.0",
+    "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-syncer:v3.8.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-node-driver-registrar:v2.14.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-resizer:v2.0.0",
+    "docker.io/rancher/mirrored-sig-storage-livenessprobe:v2.17.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-attacher:v4.10.0",
+    "docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1",
+    "docker.io/rancher/hardened-csi-snapshotter:v8.6.0-build20261026"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2-images-canal.linux-amd64.txt": [
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126",
+    "docker.io/rancher/hardened-calico:v3.33.1-build20261130",
+    "docker.io/rancher/hardened-flannel:v0.28.11-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2-images-cilium.linux-amd64.txt": [
+    "docker.io/rancher/mirrored-cilium-certgen:v0.4.14",
+    "docker.io/rancher/mirrored-cilium-cilium:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359",
+    "docker.io/rancher/mirrored-cilium-clustermesh-apiserver:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-relay:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-hubble-ui:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-hubble-ui-backend:v0.13.6",
+    "docker.io/rancher/mirrored-cilium-operator-aws:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-azure:v1.20.5",
+    "docker.io/rancher/mirrored-cilium-operator-generic:v1.20.5",
+    "docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2-images-core.linux-amd64.txt": [
+    "docker.io/rancher/rke2-runtime:v1.37.3-rke2r1",
+    "docker.io/rancher/hardened-kubernetes:v1.37.3-rke2r1-build20261125",
+    "docker.io/rancher/hardened-coredns:v1.14.7-build20261126",
+    "docker.io/rancher/hardened-cluster-autoscaler:v1.11.0-build20261126",
+    "docker.io/rancher/hardened-dns-node-cache:1.27.2-r1-build20261127",
+    "docker.io/rancher/hardened-etcd:v3.7.1-k3s3-build20261126",
+    "docker.io/rancher/hardened-k8s-metrics-server:v0.9.1-build20261126",
+    "docker.io/rancher/hardened-addon-resizer:1.8.24-build20261127",
+    "docker.io/rancher/klipper-helm:v0.14.0-build20261117",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/mirrored-pause:3.10.2",
+    "docker.io/rancher/rke2-cloud-provider:v1.37-r2-build20261130",
+    "docker.io/rancher/rke2-security-responder:v0.1.10",
+    "docker.io/rancher/hardened-snapshot-controller:v8.7.0-build20261126",
+    "docker.io/rancher/hardened-traefik:v3.7.20-build20261125"
+  ],
+  "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2-images-vsphere.linux-amd64.txt": [
     "docker.io/rancher/mirrored-cloud-provider-vsphere:v1.37.0",
     "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-driver:v3.8.0",
     "docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-syncer:v3.8.0",
