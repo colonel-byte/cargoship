@@ -1063,7 +1063,7 @@ github.com/sorairolake/lzip-go
 # github.com/sosedoff/ansible-vault-go v0.2.0
 ## explicit; go 1.20
 github.com/sosedoff/ansible-vault-go
-# github.com/spf13/afero v1.16.0
+# github.com/spf13/afero v1.16.1
 ## explicit; go 1.26.0
 github.com/spf13/afero
 github.com/spf13/afero/internal/common
