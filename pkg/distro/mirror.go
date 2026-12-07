@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avast/retry-go/v4"
+	"github.com/avast/retry-go/v5"
 	v1alpha1 "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	distroapi "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
@@ -400,7 +400,7 @@ func pushArtifact(ctx context.Context, repo *orasRemote.Repository, a artifact, 
 // one half of its work on a link the other half would have ridden out.
 func withRetry(ctx context.Context, attempts int, what, ref string, op func() error) error {
 	l := logger.From(ctx)
-	return retry.Do(op,
+	return retry.New(
 		retry.Attempts(uint(attempts)),
 		retry.Delay(zconfig.ZarfDefaultRetryDelay),
 		retry.MaxDelay(zconfig.ZarfDefaultRetryMaxDelay),
@@ -412,7 +412,7 @@ func withRetry(ctx context.Context, attempts int, what, ref string, op func() er
 				l.Warn("retrying push", "what", what, "ref", ref, "attempt", n+1, "maxAttempts", attempts, "error", err)
 			}
 		}),
-	)
+	).Do(op)
 }
 
 // describeFile hashes the file at path without holding it in memory, and returns its descriptor

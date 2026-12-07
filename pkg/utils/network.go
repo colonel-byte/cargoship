@@ -36,7 +36,7 @@ import (
 	"strings"
 	"time"
 
-	retry "github.com/avast/retry-go/v4"
+	retry "github.com/avast/retry-go/v5"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	zconfig "github.com/zarf-dev/zarf/src/config"
@@ -107,21 +107,11 @@ func DownloadToFileWithChecksum(ctx context.Context, src, dst, checksum, cacheBa
 		}
 	}
 
-	err = retry.Do(
-		func() error {
-			// Create the file
-			file, createErr := os.Create(dst)
-			if createErr != nil {
-				return retry.Unrecoverable(fmt.Errorf(lang.ErrWritingFile, dst, createErr))
-			}
-			getErr := httpGetFile(ctx, src, file)
-			closeErr := file.Close()
-			return errors.Join(getErr, closeErr)
-		},
+	err = retry.New(
 		retry.Attempts(uint(zconfig.ZarfDefaultRetries)),
 		retry.Delay(zconfig.ZarfDefaultRetryDelay),
 		retry.MaxDelay(zconfig.ZarfDefaultRetryMaxDelay),
-		retry.DelayType(func(n uint, err error, rc *retry.Config) time.Duration {
+		retry.DelayType(func(n uint, err error, rc retry.DelayContext) time.Duration {
 			var rlErr retryAfterDuration
 			if errors.As(err, &rlErr) {
 				return time.Duration(rlErr)
@@ -140,6 +130,17 @@ func DownloadToFileWithChecksum(ctx context.Context, src, dst, checksum, cacheBa
 				)
 			}
 		}),
+	).Do(
+		func() error {
+			// Create the file
+			file, createErr := os.Create(dst)
+			if createErr != nil {
+				return retry.Unrecoverable(fmt.Errorf(lang.ErrWritingFile, dst, createErr))
+			}
+			getErr := httpGetFile(ctx, src, file)
+			closeErr := file.Close()
+			return errors.Join(getErr, closeErr)
+		},
 	)
 	if err != nil {
 		return err
