@@ -51,8 +51,8 @@
   automerge: false,
 
   prConcurrentLimit: 0,
-  prHourlyLimit: 2,
-  branchConcurrentLimit: 5,
+  prHourlyLimit: 0,
+  branchConcurrentLimit: 0,
 
   // Commit through the GitHub API rather than over git. Renovate recommends this when the
   // token is a GitHub App installation token, which is what .github/workflows/renovate.yaml
