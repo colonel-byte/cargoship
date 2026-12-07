@@ -680,7 +680,7 @@ github.com/jcmturner/gokrb5/v8/types
 ## explicit; go 1.13
 github.com/jcmturner/rpc/v2/mstypes
 github.com/jcmturner/rpc/v2/ndr
-# github.com/jedisct1/go-minisign v0.3.1
+# github.com/jedisct1/go-minisign v0.3.2
 ## explicit; go 1.25.0
 github.com/jedisct1/go-minisign
 github.com/jedisct1/go-minisign/internal/slhdsa
