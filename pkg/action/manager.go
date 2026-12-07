@@ -139,6 +139,11 @@ func NewManager(ctx context.Context, opts ManagerOptions) (*phase.Manager, error
 			return nil, err
 		}
 
+		// After ApplyValues, so a values-toggled embedded-registry is seen.
+		if err := phase.ValidateImagesControllersOnly(&opts.Cluster, &opts.Layout.Distro); err != nil {
+			return nil, err
+		}
+
 		manager.Distro = &opts.Layout.Distro
 		manager.Values = values
 		manager.DistroID = opts.Layout.Distro.Spec.Type

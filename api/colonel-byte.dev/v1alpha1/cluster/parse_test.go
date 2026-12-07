@@ -20,6 +20,31 @@ import (
 	"testing"
 )
 
+func TestParseImagesControllersOnly(t *testing.T) {
+	inventory := []byte(`apiVersion: colonel-byte.dev/v1alpha1
+kind: Cluster
+metadata:
+  name: test
+spec:
+  config:
+    loadbalancer: lb.example.com
+    images:
+      controllersOnly: true
+  hosts:
+    - hostname: node1
+      role: controller
+`)
+
+	c, err := Parse(context.Background(), inventory)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !c.Spec.Config.Images.ControllersOnly {
+		t.Fatal("spec.config.images.controllersOnly did not parse as true")
+	}
+}
+
 func TestParseValues(t *testing.T) {
 	inventory := []byte(`apiVersion: colonel-byte.dev/v1alpha1
 kind: Cluster
