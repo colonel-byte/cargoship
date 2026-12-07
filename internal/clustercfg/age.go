@@ -106,13 +106,13 @@ func explainNoIdentityMatch(err error) error {
 	return fmt.Errorf("none of the configured age identities can decrypt this value; it is encrypted to %s recipients", strings.Join(noMatch.StanzaTypes, ", "))
 }
 
-// GenerateAgeIdentity returns a new X25519 key pair.
+// GenerateAgeIdentity returns a new post-quantum hybrid key pair.
 //
-// X25519 rather than a choice of algorithms because it is the one age generates: the post-quantum
-// recipient type cargoship accepts on the encryption side comes from somewhere else, and there is
-// nothing to pick between here.
-func GenerateAgeIdentity() (*age.X25519Identity, error) {
-	id, err := age.GenerateX25519Identity()
+// Hybrid rather than a choice of algorithms because it is the one age-keygen generates: since age
+// v1.4.0 X25519 keys are deprecated as not post-quantum, and there is nothing to pick between
+// here. Existing X25519 identities still decrypt; only generation moved.
+func GenerateAgeIdentity() (*age.HybridIdentity, error) {
+	id, err := age.GenerateHybridIdentity()
 	if err != nil {
 		return nil, fmt.Errorf("generating an age key pair: %w", err)
 	}
@@ -129,7 +129,7 @@ func GenerateAgeIdentity() (*age.X25519Identity, error) {
 //
 // The public key is written as a comment beside the private one because it is the only copy an
 // operator has once the terminal output is gone, and 'keygen -y' reads it back from here.
-func WriteAgeIdentity(w io.Writer, id *age.X25519Identity) error {
+func WriteAgeIdentity(w io.Writer, id *age.HybridIdentity) error {
 	_, err := fmt.Fprintf(w, "# created: %s\n# public key: %s\n%s\n",
 		time.Now().Format(time.RFC3339), id.Recipient(), id)
 	if err != nil {
@@ -140,7 +140,7 @@ func WriteAgeIdentity(w io.Writer, id *age.X25519Identity) error {
 
 // AgeRecipientsIn reads an identity file and returns the public keys of the identities it holds.
 //
-// An identity that is not an X25519 key is an error rather than a line quietly passed over. The
+// An identity that is not a native age key is an error rather than a line quietly passed over. The
 // answer this is asked for is "who can read the values encrypted to this key", and a short answer
 // to that question is worse than no answer: the operator acts on it.
 //
@@ -166,12 +166,15 @@ func AgeRecipientsIn(r io.Reader) ([]string, error) {
 
 	recipients := make([]string, 0, len(identities))
 	for _, identity := range identities {
-		x25519, ok := identity.(*age.X25519Identity)
-		if !ok {
+		switch id := identity.(type) {
+		case *age.X25519Identity:
+			recipients = append(recipients, id.Recipient().String())
+		case *age.HybridIdentity:
+			recipients = append(recipients, id.Recipient().String())
+		default:
 			return nil, fmt.Errorf("age identity %d of %d is a %T, which has no public key to print",
 				len(recipients)+1, len(identities), identity)
 		}
-		recipients = append(recipients, x25519.Recipient().String())
 	}
 	return recipients, nil
 }

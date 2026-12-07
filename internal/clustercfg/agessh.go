@@ -71,9 +71,11 @@ func ParseRecipient(key string) (age.Recipient, error) {
 	}
 
 	// age.ParseRecipients dispatches on the age1/age1pq1 prefixes itself, and is the only exported
-	// way in to either parser, so a single-line reader is how one native key is parsed.
+	// way in to either parser, so a single-line reader is how one native key is parsed. Its
+	// post-quantum replacement rejects X25519 recipients, which every existing configuration
+	// holds, so the deprecated parser is the upgrade path rather than a leftover.
 	if strings.HasPrefix(key, "age1") {
-		recipients, err := age.ParseRecipients(strings.NewReader(key))
+		recipients, err := age.ParseRecipients(strings.NewReader(key)) //nolint:staticcheck // legacy recipients stay accepted; see above
 		if err != nil {
 			return nil, err
 		}
@@ -81,8 +83,9 @@ func ParseRecipient(key string) (age.Recipient, error) {
 	}
 
 	// agessh.ParseRecipient is ssh.ParseAuthorizedKey underneath, so an authorized_keys line
-	// carrying options or a trailing comment parses without any handling here.
-	return agessh.ParseRecipient(key)
+	// carrying options or a trailing comment parses without any handling here. SSH keys have no
+	// post-quantum form in age, so the deprecated parser is the only one that accepts them.
+	return agessh.ParseRecipient(key) //nolint:staticcheck // SSH recipients stay accepted; see above
 }
 
 // ParseRecipients reads a file of public keys, one per line, ignoring blank lines and lines that

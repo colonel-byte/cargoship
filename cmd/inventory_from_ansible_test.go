@@ -22,6 +22,7 @@ import (
 	"strings"
 	"testing"
 
+	"filippo.io/age"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/require"
@@ -74,7 +75,9 @@ func decodeInventory(t *testing.T, doc string) *cluster.Cluster {
 }
 
 func TestInventoryFromAnsibleEncryptsWithAge(t *testing.T) {
-	pubKey := "age1wjqegc62gpyvp4yfdqfk4vclfgdh3awlv03rgthcje398a860p7qpglp6w"
+	id, err := age.GenerateHybridIdentity()
+	require.NoError(t, err)
+	pubKey := id.Recipient().String()
 	inv := `{
 		"groups": {"controller": ["kc01"]},
 		"cluster": {

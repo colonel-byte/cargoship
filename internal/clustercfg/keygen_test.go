@@ -77,9 +77,9 @@ func TestWriteAgeIdentityParsesBackAsAnIdentity(t *testing.T) {
 		t.Fatalf("age.ParseIdentities() returned %d identities, want 1", len(identities))
 	}
 
-	parsed, ok := identities[0].(*age.X25519Identity)
+	parsed, ok := identities[0].(*age.HybridIdentity)
 	if !ok {
-		t.Fatalf("age.ParseIdentities() returned a %T, want *age.X25519Identity", identities[0])
+		t.Fatalf("age.ParseIdentities() returned a %T, want *age.HybridIdentity", identities[0])
 	}
 	if parsed.String() != id.String() {
 		t.Error("the parsed identity is not the one that was written")

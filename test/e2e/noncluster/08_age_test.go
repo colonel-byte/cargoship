@@ -46,11 +46,12 @@ type ageKey struct {
 }
 
 // newAgeKey generates a key pair and writes it out the way age-keygen does, so the commands under
-// test are reading the file format an operator actually has.
+// test are reading the file format an operator actually has. Deliberately an X25519 key: existing
+// operators hold these, so the legacy path is the one this suite keeps honest end to end.
 func newAgeKey(t *testing.T) ageKey {
 	t.Helper()
 
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // legacy keys must keep working
 	require.NoError(t, err)
 
 	dir := t.TempDir()
@@ -276,7 +277,7 @@ func TestCargoshipAgeKeygen(t *testing.T) {
 
 		contents, err := os.ReadFile(identityFile)
 		require.NoError(t, err)
-		require.Contains(t, string(contents), "AGE-SECRET-KEY-1")
+		require.Contains(t, string(contents), "AGE-SECRET-KEY-PQ-1")
 	})
 
 	// Overwriting an identity file destroys the only copy of a key, and every value encrypted to it
@@ -304,7 +305,7 @@ func TestCargoshipAgeKeygen(t *testing.T) {
 
 		stdout, _, err := e2e.Cargoship(t, "vault", "keygen")
 		require.NoError(t, err)
-		require.Contains(t, stdout, "AGE-SECRET-KEY-1")
+		require.Contains(t, stdout, "AGE-SECRET-KEY-PQ-1")
 
 		// And what it wrote is an identity file, not just something that looks like one.
 		identityFile := filepath.Join(t.TempDir(), "key.txt")

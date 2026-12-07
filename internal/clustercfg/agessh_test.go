@@ -165,7 +165,7 @@ func TestSSHRSAKeyRoundTrips(t *testing.T) {
 // TestParseRecipientsMixesNativeAndSSHKeys covers the reason this package parses recipients itself
 // rather than calling age.ParseRecipients: that function fails the whole file on the SSH line.
 func TestParseRecipientsMixesNativeAndSSHKeys(t *testing.T) {
-	native, err := age.GenerateX25519Identity()
+	native, err := age.GenerateX25519Identity() //nolint:staticcheck // legacy keys must keep parsing
 	if err != nil {
 		t.Fatalf("GenerateX25519Identity() error = %v", err)
 	}
@@ -247,7 +247,7 @@ func TestParseRecipientsFailsTheFileOnAnUnusableKey(t *testing.T) {
 // own parser omits the argument for exactly this reason; agessh's does not, so this package checks
 // before handing anything to it.
 func TestParseRecipientDoesNotEchoPrivateKeys(t *testing.T) {
-	native, err := age.GenerateX25519Identity()
+	native, err := age.GenerateX25519Identity() //nolint:staticcheck // legacy keys must keep parsing
 	if err != nil {
 		t.Fatalf("GenerateX25519Identity() error = %v", err)
 	}
