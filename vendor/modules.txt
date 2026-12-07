@@ -14,8 +14,6 @@ atomicgo.dev/keyboard/keys
 atomicgo.dev/schedule
 # cloud.google.com/go/auth v0.24.5
 ## explicit; go 1.26.0
-# cloud.google.com/go/kms v1.37.0
-## explicit; go 1.26.0
 # dario.cat/mergo v1.0.2
 ## explicit; go 1.13
 dario.cat/mergo
@@ -37,8 +35,6 @@ filippo.io/hpke
 filippo.io/hpke/crypto
 filippo.io/hpke/crypto/ecdh
 filippo.io/hpke/internal/byteorder
-# github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0
-## explicit; go 1.26.0
 # github.com/Azure/go-ansiterm v0.0.0-20261013165250-51075c6ea6bc
 ## explicit; go 1.25.0
 github.com/Azure/go-ansiterm
@@ -916,8 +912,8 @@ github.com/russross/blackfriday/v2
 ## explicit; go 1.23.0
 github.com/sagikazarmark/locafero
 github.com/sagikazarmark/locafero/internal/queue
-# github.com/sassoftware/relic/v8 v8.2.0
-## explicit; go 1.22.0
+# github.com/sassoftware/relic/v8 v8.3.0
+## explicit; go 1.26.0
 github.com/sassoftware/relic/v8/lib/pkcs7
 github.com/sassoftware/relic/v8/lib/x509tools
 github.com/sassoftware/relic/v8/signers/sigerrors
