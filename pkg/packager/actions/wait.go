@@ -38,7 +38,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avast/retry-go/v4"
+	"github.com/avast/retry-go/v5"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -72,17 +72,7 @@ func waitForNetwork(
 		condition = "success"
 	}
 
-	err := retry.Do(func() error {
-		ok, err := probe(timeoutCtx, protocol, address, condition, waitInterval)
-		if err != nil {
-			l.Debug(err.Error())
-			return err
-		}
-		if !ok {
-			return errNetworkNotReady
-		}
-		return nil
-	},
+	err := retry.New(
 		retry.Attempts(0),
 		retry.Delay(waitInterval),
 		retry.DelayType(retry.FixedDelay),
@@ -93,7 +83,17 @@ func waitForNetwork(
 				l.Debug("retrying network wait", "err", err)
 			}
 		}),
-	)
+	).Do(func() error {
+		ok, err := probe(timeoutCtx, protocol, address, condition, waitInterval)
+		if err != nil {
+			l.Debug(err.Error())
+			return err
+		}
+		if !ok {
+			return errNetworkNotReady
+		}
+		return nil
+	})
 	if err == nil {
 		return nil
 	}

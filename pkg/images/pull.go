@@ -33,7 +33,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/avast/retry-go/v4"
+	"github.com/avast/retry-go/v5"
 	"github.com/zarf-dev/zarf/src/config"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	"github.com/zarf-dev/zarf/src/pkg/utils"
@@ -415,15 +415,7 @@ func orasSave(ctx context.Context, imageInfo imagePullInfo, opts PullOptions, ds
 	}
 	l.Info("saving image", saveArgs...)
 	var desc ocispec.Descriptor
-	err = retry.Do(
-		func() error {
-			trackedDst := NewTrackedTarget(dst, imageInfo.byteSize, DefaultReport(l, "image pull in progress", imageInfo.registryOverrideRef))
-			trackedDst.StartReporting(ctx)
-			defer trackedDst.StopReporting()
-			var copyErr error
-			desc, copyErr = oras.Copy(ctx, pullSrc, imageInfo.registryOverrideRef, trackedDst, imageInfo.ref, copyOpts)
-			return copyErr
-		},
+	err = retry.New(
 		retry.Attempts(uint(config.ZarfDefaultRetries)),
 		retry.Delay(config.ZarfDefaultRetryDelay),
 		retry.MaxDelay(config.ZarfDefaultRetryMaxDelay),
@@ -440,6 +432,15 @@ func orasSave(ctx context.Context, imageInfo imagePullInfo, opts PullOptions, ds
 				)
 			}
 		}),
+	).Do(
+		func() error {
+			trackedDst := NewTrackedTarget(dst, imageInfo.byteSize, DefaultReport(l, "image pull in progress", imageInfo.registryOverrideRef))
+			trackedDst.StartReporting(ctx)
+			defer trackedDst.StopReporting()
+			var copyErr error
+			desc, copyErr = oras.Copy(ctx, pullSrc, imageInfo.registryOverrideRef, trackedDst, imageInfo.ref, copyOpts)
+			return copyErr
+		},
 	)
 	if err != nil {
 		return ocispec.Descriptor{}, fmt.Errorf("failed to copy: %w", err)

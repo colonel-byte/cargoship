@@ -28,7 +28,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/avast/retry-go/v4"
+	"github.com/avast/retry-go/v5"
 	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
@@ -81,7 +81,24 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 	totalSize := disLayout.TotalSize()
 
 	var publishedDesc ocispec.Descriptor
-	err = retry.Do(
+	err = retry.New(
+		retry.Attempts(uint(opts.Retries)),
+		retry.Delay(defaultDelayTime),
+		retry.MaxDelay(defaultMaxDelayTime),
+		retry.DelayType(retry.BackOffDelay), // exponential backoff
+		retry.LastErrorOnly(true),
+		retry.Context(ctx),
+		retry.OnRetry(func(n uint, err error) {
+			// Only log retry if retries are enabled and this is not the last attempt
+			if opts.Retries > 1 && n+1 < uint(opts.Retries) {
+				l.Warn("retrying package push",
+					"attempt", n+1,
+					"maxAttempts", opts.Retries,
+					"error", err,
+				)
+			}
+		}),
+	).Do(
 		func() error {
 			l.Info("pushing package to registry", "destination", r.Repo().Reference.String(),
 				"architectures", api.FormatArches(arches), "size", utils.ByteFormat(float64(totalSize), 2))
@@ -102,22 +119,6 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 
 			return r.updateIndexForArches(ctx, r.Repo().Reference.Reference, publishedDesc, arches)
 		},
-		retry.Attempts(uint(opts.Retries)),
-		retry.Delay(defaultDelayTime),
-		retry.MaxDelay(defaultMaxDelayTime),
-		retry.DelayType(retry.BackOffDelay), // exponential backoff
-		retry.LastErrorOnly(true),
-		retry.Context(ctx),
-		retry.OnRetry(func(n uint, err error) {
-			// Only log retry if retries are enabled and this is not the last attempt
-			if opts.Retries > 1 && n+1 < uint(opts.Retries) {
-				l.Warn("retrying package push",
-					"attempt", n+1,
-					"maxAttempts", opts.Retries,
-					"error", err,
-				)
-			}
-		}),
 	)
 	if err != nil {
 		return ocispec.Descriptor{}, fmt.Errorf("publish failed: %w", err)

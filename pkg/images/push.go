@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avast/retry-go/v4"
+	"github.com/avast/retry-go/v5"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/zarf-dev/zarf/src/config"
@@ -200,14 +200,7 @@ func pushImage(ctx context.Context, src *oci.ReadOnlyStore, img transform.Image,
 	copyOpts := oras.DefaultCopyOptions
 	copyOpts.Concurrency = opts.OCIConcurrency
 
-	return retry.Do(
-		func() error {
-			tracked := NewTrackedTarget(repo, size, DefaultReport(l, "image push in progress", dstRef))
-			tracked.StartReporting(ctx)
-			defer tracked.StopReporting()
-			_, copyErr := oras.Copy(ctx, src, img.Reference, tracked, dstRef, copyOpts)
-			return copyErr
-		},
+	return retry.New(
 		retry.Attempts(uint(opts.Retries)),
 		retry.Delay(config.ZarfDefaultRetryDelay),
 		retry.MaxDelay(config.ZarfDefaultRetryMaxDelay),
@@ -219,6 +212,14 @@ func pushImage(ctx context.Context, src *oci.ReadOnlyStore, img transform.Image,
 				l.Warn("retrying image push", "attempt", n+1, "maxAttempts", opts.Retries, "image", dstRef, "error", err)
 			}
 		}),
+	).Do(
+		func() error {
+			tracked := NewTrackedTarget(repo, size, DefaultReport(l, "image push in progress", dstRef))
+			tracked.StartReporting(ctx)
+			defer tracked.StopReporting()
+			_, copyErr := oras.Copy(ctx, src, img.Reference, tracked, dstRef, copyOpts)
+			return copyErr
+		},
 	)
 }
 
