@@ -19,7 +19,7 @@ atomicgo.dev/schedule
 # dario.cat/mergo v1.0.2
 ## explicit; go 1.13
 dario.cat/mergo
-# filippo.io/age v1.3.2
+# filippo.io/age v1.4.0
 ## explicit; go 1.25.0
 filippo.io/age
 filippo.io/age/agessh
