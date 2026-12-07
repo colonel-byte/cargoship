@@ -43,7 +43,7 @@ filippo.io/hpke/internal/byteorder
 ## explicit; go 1.25.0
 github.com/Azure/go-ansiterm
 github.com/Azure/go-ansiterm/winterm
-# github.com/Azure/go-ntlmssp v0.1.1
+# github.com/Azure/go-ntlmssp v0.1.2-0.20261111092545-5846b35b583b
 ## explicit; go 1.24
 github.com/Azure/go-ntlmssp
 github.com/Azure/go-ntlmssp/internal/md4
@@ -129,10 +129,6 @@ github.com/avast/retry-go/v4
 # github.com/bahlo/generic-list-go v0.2.0
 ## explicit; go 1.18
 github.com/bahlo/generic-list-go
-# github.com/bodgit/ntlmssp v0.0.0-20240506230425-31973bb52d9b
-## explicit; go 1.18
-github.com/bodgit/ntlmssp
-github.com/bodgit/ntlmssp/http
 # github.com/bodgit/plumbing v1.3.0
 ## explicit; go 1.13
 github.com/bodgit/plumbing
@@ -594,9 +590,6 @@ github.com/grpc-ecosystem/grpc-gateway/v2/internal/httprule
 github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options
 github.com/grpc-ecosystem/grpc-gateway/v2/runtime
 github.com/grpc-ecosystem/grpc-gateway/v2/utilities
-# github.com/hashicorp/go-cleanhttp v0.5.2
-## explicit; go 1.13
-github.com/hashicorp/go-cleanhttp
 # github.com/hashicorp/go-uuid v1.0.4
 ## explicit; go 1.25.13
 github.com/hashicorp/go-uuid
@@ -771,8 +764,8 @@ github.com/magefile/mage/sh
 # github.com/masterzen/simplexml v0.0.0-20190410153822-31eea3082786
 ## explicit
 github.com/masterzen/simplexml/dom
-# github.com/masterzen/winrm v0.0.0-20260407182533-5570be7f80cf
-## explicit; go 1.21
+# github.com/masterzen/winrm v0.0.0-20261203182748-da935e8e1142
+## explicit; go 1.24.0
 github.com/masterzen/winrm
 github.com/masterzen/winrm/soap
 # github.com/mattn/go-colorable v0.1.16
@@ -1142,9 +1135,6 @@ github.com/theupdateframework/go-tuf/v2/metadata/config
 github.com/theupdateframework/go-tuf/v2/metadata/fetcher
 github.com/theupdateframework/go-tuf/v2/metadata/trustedmetadata
 github.com/theupdateframework/go-tuf/v2/metadata/updater
-# github.com/tidwall/transform v0.0.0-20201103190739-32f242e2dbde
-## explicit
-github.com/tidwall/transform
 # github.com/transparency-dev/formats v0.1.1
 ## explicit; go 1.25.0
 github.com/transparency-dev/formats/log
