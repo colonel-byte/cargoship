@@ -1,0 +1,380 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# This file is generated in magefiles/templates/rke2-distro.yaml.tmpl, versions may need to updated over time.
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+apiVersion: colonel-byte.dev/v1alpha1
+kind: Distro
+metadata:
+  name: rancher-rke2-multi-cni-canal
+  version: 1.37.3-rke2r1
+  architectures:
+    - amd64
+    - arm64
+spec:
+  type: rke2
+  version: 1.37.3-rke2r1
+  # The values a cluster may override in its inventory file, under spec.config.values,
+  # or on the command line with --values. Every flavor exposes the bundled charts rke2
+  # installs; the cilium flavors also expose the chart's own settings, so the same
+  # package installs with or without encryption, hubble ui, and the rest, without being
+  # rebuilt.
+  values:
+    files:
+      - values.yaml
+    schema: values.schema.json
+    mappings:
+      # A mapping copies the value as it stands, list included, so the charts a cluster
+      # names under addons.disabled become the engine's own disable list.
+      - source: .addons.disabled
+        target: .config.disable
+      - source: .podSecurity.defaults.enforce
+        target: .podSecurity.plugins[0].configuration.defaults.enforce
+      - source: .podSecurity.defaults.audit
+        target: .podSecurity.plugins[0].configuration.defaults.audit
+      - source: .podSecurity.defaults.warn
+        target: .podSecurity.plugins[0].configuration.defaults.warn
+      - source: .podSecurity.exemptions.usernames
+        target: .podSecurity.plugins[0].configuration.exemptions.usernames
+      - source: .podSecurity.exemptions.runtimeClasses
+        target: .podSecurity.plugins[0].configuration.exemptions.runtimeClasses
+      - source: .podSecurity.exemptions.namespaces
+        target: .podSecurity.plugins[0].configuration.exemptions.namespaces
+  config:
+    engine:
+      config:
+        cluster-cidr: 10.42.0.0/16
+        cluster-domain: cluster.local
+        cni:
+          - canal
+        disable-cloud-controller: true
+        # There is no disable list here: .addons.disabled supplies it, and this package's
+        # own values.yaml carries the entry that used to be written in this file.
+        embedded-registry: false
+        etcd-arg:
+          - "quota-backend-bytes=8589934592" # 8GB
+          - "auto-compaction-retention=1h"
+        kube-apiserver-arg:
+          - anonymous-auth=false
+          - audit-log-mode=blocking-strict
+          - audit-log-maxage=30
+          - authorization-mode=RBAC,Node
+          - "tls-min-version=VersionTLS12"
+          - "service-account-extend-token-expiration=false"
+          - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        kube-controller-manager-arg:
+          - "tls-min-version=VersionTLS12"
+          - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+          - bind-address=127.0.0.1
+          - use-service-account-credentials=true
+        kube-proxy-arg:
+          - "ipvs-strict-arp=true"
+        kube-scheduler-arg:
+          - "tls-min-version=VersionTLS12"
+          - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        kubelet-arg:
+          - authorization-mode=Webhook
+          - anonymous-auth=false
+          - streaming-connection-idle-timeout=5m
+          - read-only-port=0
+        profile: cis
+        protect-kernel-defaults: true
+        selinux: true
+        service-cidr: 10.43.0.0/16
+        write-kubeconfig-mode: "0600"
+      audit:
+        rules:
+          - level: None
+      podSecurity:
+        plugins:
+          - name: PodSecurity
+            configuration:
+              apiVersion: pod-security.admission.config.k8s.io/v1beta1
+              kind: PodSecurityConfiguration
+              defaults:
+                enforce: "restricted"
+                enforce-version: "latest"
+                audit: "restricted"
+                audit-version: "latest"
+                warn: "restricted"
+                warn-version: "latest"
+              exemptions:
+                usernames: []
+                runtimeClasses: []
+                namespaces:
+                  - kube-system
+                  - rook-ceph
+                  - zarf
+    # Files that are not part of an install method. Phase 50 uploads these to every host the
+    # selector matches, and no later phase renames or installs them, so a tool here is in place
+    # as soon as the upload finishes.
+    files:
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.1/etcd-v3.7.1-linux-amd64.tar.gz
+        extractPath: etcd-v3.7.1-linux-amd64/etcdctl
+        target: /usr/local/bin/etcdctl
+        executable: true
+        shasum: ef161d78fbf2941e9d0e8ba4cc474b0ea2263c57cad8ee653730796e8f15f768
+        selector:
+          profile: controller
+          when: .tools.etcdctl.enabled
+          arch:
+            - amd64
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.1/etcd-v3.7.1-linux-arm64.tar.gz
+        extractPath: etcd-v3.7.1-linux-arm64/etcdctl
+        target: /usr/local/bin/etcdctl
+        executable: true
+        shasum: a1fe34bce459d21caf7f291084c159a70b11b9570f9b00e4bd1cc0ee4ae9c47c
+        selector:
+          profile: controller
+          when: .tools.etcdctl.enabled
+          arch:
+            - arm64
+    os:
+      env:
+        CRI_CONFIG_FILE: |-
+          /var/lib/rancher/rke2/agent/etc/crictl.yaml
+        KUBECONFIG: |-
+          /etc/rancher/rke2/rke2.yaml
+        RKE2_CONFIG_FILE: |-
+          /etc/rancher/rke2/config.yaml
+      sysctl:
+        # Istio related sysctl overrides
+        "fs.inotify.max_user_watches": 11048576
+        "fs.inotify.max_user_instances": 8192
+        # Misc performance
+        "vm.max_map_count": 262144
+        "fs.file-max": 2097152
+        # Network tuning
+        "net.core.somaxconn": 32768
+        "net.ipv4.tcp_max_syn_backlog": 8192
+        "net.core.netdev_max_backlog": 16384
+        # NFTABLES
+        "net.netfilter.nf_conntrack_max": 1000000
+        "net.netfilter.nf_conntrack_buckets": 250000
+        "net.netfilter.nf_conntrack_tcp_timeout_established": 86400
+        "net.netfilter.nf_conntrack_tcp_timeout_close_wait": 3600
+        # Network
+        "net.ipv4.ip_forward": 1
+        "net.ipv6.conf.all.forwarding": 1
+        "net.bridge.bridge-nf-call-iptables": 1
+        "net.bridge.bridge-nf-call-ip6tables": 1
+        # RKE2 related sysctl overrides
+        "vm.panic_on_oom": 0
+        "vm.overcommit_memory": 1
+        "kernel.panic": 10
+        "kernel.panic_on_oops": 1
+      fapolicyd: |
+        # Allow RKE2 to function
+        allow perm=any all : dir=/opt/cni/
+        allow perm=any all : dir=/run/k3s/
+        allow perm=any all : dir=/var/lib/kubelet/
+        allow perm=any all : dir=/var/lib/rancher/
+      selinux:
+        # Applied only to hosts reporting SELinux enforcing; every other host is left alone.
+        #
+        # There are deliberately no fileContexts here. The staged rke2-selinux RPM already ships a
+        # policy module that labels /var/lib/rancher, /var/lib/kubelet and /opt/cni, so a mapping
+        # for those paths would add a local override on top of the policy that owns them - and a
+        # local override wins, which means a package would quietly be deciding the labels RKE2
+        # itself maintains. Add a mapping here for a path the RPM does not cover, such as a
+        # storage mount, rather than for one it does.
+        booleans:
+          # A boolean is the part the RPM cannot do: a policy module can declare one but not set
+          # it persistently. This one lets the kubelet's containers manage their own cgroups.
+          container_manage_cgroup: true
+      files:
+        # One set of RPMs and one tarball per architecture, each landing at the same target.
+        # The selector decides which set a host receives; an entry without an arch selector
+        # goes to every host.
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-common-1.37.3~rke2r1-0.el9.x86_64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-common-1.37.3~rke2r1-0.el9.x86_64.rpm
+          shasum: e9f1bedab7c4a8e5b3e421ab1fa20a7901d9667c117e55bf2cb6e5c588d69f42
+          selector:
+            package: rpm
+            arch:
+              - amd64
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-common-1.37.3~rke2r1-0.el9.aarch64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-common-1.37.3~rke2r1-0.el9.aarch64.rpm
+          shasum: 567bb9bbfabc7a9fac9b5c99dbacfa931aa47609844437cfcf7c923869588617
+          selector:
+            package: rpm
+            arch:
+              - arm64
+        - source: https://rpm.rancher.io/rke2/latest/common/centos/9/noarch/rke2-selinux-0.22-1.el9.noarch.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-selinux-0.22-1.el9.noarch.rpm
+          shasum: cb05b41bc3c3032392aec81258478a54fd121c563dfd2688153d5b2b925d69fc
+          selector:
+            package: rpm
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-server-1.37.3~rke2r1-0.el9.x86_64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-server-1.37.3~rke2r1-0.el9.x86_64.rpm
+          shasum: ca4cef2ecb5d1568bfa0dd923b9ea1f1d499c889e4c2805157fd11cbc80c29dc
+          selector:
+            package: rpm
+            profile: controller
+            arch:
+              - amd64
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-server-1.37.3~rke2r1-0.el9.aarch64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-server-1.37.3~rke2r1-0.el9.aarch64.rpm
+          shasum: 292fab6ac931f19fb25f0be73b17347e2b372a3ce7c7e35978bbf88a38b1ac87
+          selector:
+            package: rpm
+            profile: controller
+            arch:
+              - arm64
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-agent-1.37.3~rke2r1-0.el9.x86_64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-agent-1.37.3~rke2r1-0.el9.x86_64.rpm
+          shasum: 10cfb1ce7f14f3692daab32e5e1a654def8a87ab2db90d5f55bcf481439d87e7
+          selector:
+            package: rpm
+            profile: worker
+            arch:
+              - amd64
+        - source: https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-agent-1.37.3~rke2r1-0.el9.aarch64.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-agent-1.37.3~rke2r1-0.el9.aarch64.rpm
+          shasum: 83232850ce0b99f25ac41d3a6f107d6430959896b4bb3274745ed94c11687a53
+          selector:
+            package: rpm
+            profile: worker
+            arch:
+              - arm64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz
+          extractPath: bin/rke2
+          target: /usr/local/bin/rke2
+          executable: true
+          shasum: 46f8d6c7513f8fd99dddd3fb2d46831d195770419c62cdc51dcc8c0b1000d984
+          selector:
+            package: binary
+            arch:
+              - amd64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz
+          extractPath: bin/rke2
+          target: /usr/local/bin/rke2
+          executable: true
+          shasum: 42ef566ee78298f4a3f7a5a1ae131c6960dc1675d15f802c12058d404c7098ad
+          selector:
+            package: binary
+            arch:
+              - arm64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz
+          extractPath: bin/rke2-killall.sh
+          target: /usr/local/bin/rke2-killall.sh
+          executable: true
+          shasum: b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6
+          selector:
+            package: binary
+            arch:
+              - amd64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz
+          extractPath: bin/rke2-killall.sh
+          target: /usr/local/bin/rke2-killall.sh
+          executable: true
+          shasum: b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6
+          selector:
+            package: binary
+            arch:
+              - arm64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz
+          extractPath: bin/rke2-uninstall.sh
+          target: /usr/local/bin/rke2-uninstall.sh
+          executable: true
+          shasum: e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5
+          selector:
+            package: binary
+            arch:
+              - amd64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz
+          extractPath: bin/rke2-uninstall.sh
+          target: /usr/local/bin/rke2-uninstall.sh
+          executable: true
+          shasum: e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5
+          selector:
+            package: binary
+            arch:
+              - arm64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz
+          extractPath: lib/systemd/system/rke2-server.service
+          target: /etc/systemd/system/rke2-server.service
+          shasum: 30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1
+          symlinks:
+            - /etc/systemd/system/multi-user.target.wants/rke2-server.service
+          selector:
+            package: binary
+            profile: controller
+            arch:
+              - amd64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz
+          extractPath: lib/systemd/system/rke2-server.service
+          target: /etc/systemd/system/rke2-server.service
+          shasum: 30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1
+          symlinks:
+            - /etc/systemd/system/multi-user.target.wants/rke2-server.service
+          selector:
+            package: binary
+            profile: controller
+            arch:
+              - arm64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz
+          extractPath: lib/systemd/system/rke2-agent.service
+          target: /etc/systemd/system/rke2-agent.service
+          shasum: 7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608
+          symlinks:
+            - /etc/systemd/system/multi-user.target.wants/rke2-agent.service
+          selector:
+            package: binary
+            profile: worker
+            arch:
+              - amd64
+        - source: https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz
+          extractPath: lib/systemd/system/rke2-agent.service
+          target: /etc/systemd/system/rke2-agent.service
+          shasum: 7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608
+          symlinks:
+            - /etc/systemd/system/multi-user.target.wants/rke2-agent.service
+          selector:
+            package: binary
+            profile: worker
+            arch:
+              - arm64
+        - source: https://rpm.rancher.io/rke2/latest/common/centos/9/noarch/rke2-selinux-0.22-1.el9.noarch.rpm
+          target: /var/lib/rancher/rke2/rpm/rke2-selinux-0.22-1.el9.noarch.rpm
+          shasum: cb05b41bc3c3032392aec81258478a54fd121c563dfd2688153d5b2b925d69fc
+          selector:
+            package: binary
+    imageConfig:
+      path: /var/lib/rancher/rke2/agent/images
+      compression: none
+      images:
+        - docker.io/rancher/rke2-runtime:v1.37.3-rke2r1
+        - docker.io/rancher/hardened-kubernetes:v1.37.3-rke2r1-build20261125
+        - docker.io/rancher/hardened-coredns:v1.14.7-build20261126
+        - docker.io/rancher/hardened-cluster-autoscaler:v1.11.0-build20261126
+        - docker.io/rancher/hardened-dns-node-cache:1.27.2-r1-build20261127
+        - docker.io/rancher/hardened-etcd:v3.7.1-k3s3-build20261126
+        - docker.io/rancher/hardened-k8s-metrics-server:v0.9.1-build20261126
+        - docker.io/rancher/hardened-addon-resizer:1.8.24-build20261127
+        - docker.io/rancher/klipper-helm:v0.14.0-build20261117
+        - docker.io/rancher/klipper-lb:v0.4.18
+        - docker.io/rancher/mirrored-pause:3.10.2
+        - docker.io/rancher/rke2-cloud-provider:v1.37-r2-build20261130
+        - docker.io/rancher/rke2-security-responder:v0.1.10
+        - docker.io/rancher/hardened-snapshot-controller:v8.7.0-build20261126
+        - docker.io/rancher/hardened-traefik:v3.7.20-build20261125
+        # canal cni and add-on images. A CNI configured through a chart manifest keeps
+        # its images with that chart instead, so that disabling the chart stops them being
+        # uploaded; these are the ones no chart entry claims.
+        - docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261126
+        - docker.io/rancher/hardened-calico:v3.33.1-build20261130
+        - docker.io/rancher/hardened-flannel:v0.28.11-build20261126

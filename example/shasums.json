@@ -5137,6 +5137,12 @@
     ],
     "sha256": "8262ca99a558dca0c0437443421986480b2359f9118f2371359f88a41514522f"
   },
+  "oci://docker.io/rancher/k3s:v1.35.11-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.35.11-k3s1"
+    ],
+    "sha256": "3bbeca94f0c61095d6426f42985d54f0d287bdacb24234041df12533a2ce133e"
+  },
   "oci://docker.io/rancher/k3s:v1.35.2-k3s1": {
     "urls": [
       "oci://docker.io/rancher/k3s:v1.35.2-k3s1"
@@ -5227,6 +5233,12 @@
     ],
     "sha256": "88d3fac10eb4a429d3c5275f4868fe4b13620f6bbca5bdb5dca0627ac76ae2a0"
   },
+  "oci://docker.io/rancher/k3s:v1.36.7-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.36.7-k3s1"
+    ],
+    "sha256": "554a006738a9a290295ac4bcd3c14ec850e75da3bec7b112da4131d5f9ab202f"
+  },
   "oci://docker.io/rancher/k3s:v1.37.0-k3s1": {
     "urls": [
       "oci://docker.io/rancher/k3s:v1.37.0-k3s1"
@@ -5244,6 +5256,12 @@
       "oci://docker.io/rancher/k3s:v1.37.2-k3s1"
     ],
     "sha256": "21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
+  },
+  "oci://docker.io/rancher/k3s:v1.37.3-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.37.3-k3s1"
+    ],
+    "sha256": "80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"
   },
   "oci://ghcr.io/prometheus-community/charts/prometheus-node-exporter:4.13.1": {
     "urls": [
@@ -5869,6 +5887,18 @@
     ],
     "sha256": "01180f7486a95b7c784b386b87a20102c58237c406ce8170806bb186a7b45ecf"
   },
+  "rke2-agent-1.35.11~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-agent-1.35.11~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "de5ea009dde4f3230a2f05e9f11d4518dcb93e3b118f2c3d692701ab4965381c"
+  },
+  "rke2-agent-1.35.11~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/x86_64/rke2-agent-1.35.11~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "19a96647ac399cf0aba1db73f75ba467a8982186b59b7efe9f29c559d721b47f"
+  },
   "rke2-agent-1.35.1~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-agent-1.35.1~rke2r1-0.el9.aarch64.rpm"
@@ -6097,6 +6127,18 @@
     ],
     "sha256": "ff7890733db38383895481b4b0f6429821f9acc8cb00aa3136e928ceeaa726c7"
   },
+  "rke2-agent-1.36.7~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/aarch64/rke2-agent-1.36.7~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "95e64c4e95f3ac337f77628a6aecfb66a4904ec210fc6681e212ebf94e90af4a"
+  },
+  "rke2-agent-1.36.7~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-agent-1.36.7~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "9a0431b3862443f01a0f0e172fe65cf41b31748162abc02b8f3f88f9deac363e"
+  },
   "rke2-agent-1.37.0~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-agent-1.37.0~rke2r1-0.el9.aarch64.rpm"
@@ -6132,6 +6174,18 @@
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-agent-1.37.2~rke2r1-0.el9.x86_64.rpm"
     ],
     "sha256": "776a973276c5185a9c6006a6a40a13bfb7b7b1a8ba3cffbbf20a44b477ceb4be"
+  },
+  "rke2-agent-1.37.3~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-agent-1.37.3~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "83232850ce0b99f25ac41d3a6f107d6430959896b4bb3274745ed94c11687a53"
+  },
+  "rke2-agent-1.37.3~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-agent-1.37.3~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "10cfb1ce7f14f3692daab32e5e1a654def8a87ab2db90d5f55bcf481439d87e7"
   },
   "rke2-common-1.31.14~rke2r1-0.el9.x86_64.rpm": {
     "urls": [
@@ -6751,6 +6805,18 @@
     ],
     "sha256": "4adc4be1830a7d20de7df3d010748dc9fd8b3c84c07c26fda08ffd45f5b6bdd2"
   },
+  "rke2-common-1.35.11~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-common-1.35.11~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "6db21aea3fdb92b51da5d56699a4e4a5727f6a8857cf48d2b52aef86f755dba8"
+  },
+  "rke2-common-1.35.11~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/x86_64/rke2-common-1.35.11~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "92b8ed91eb7b54e7c2004e52535ba1503842c114de1d2c1e0f9855b40500ed9d"
+  },
   "rke2-common-1.35.1~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-common-1.35.1~rke2r1-0.el9.aarch64.rpm"
@@ -6979,6 +7045,18 @@
     ],
     "sha256": "28c0795b18e642115762107254a232f949e7cf48bc8c8f550e3ab74d3518cfd6"
   },
+  "rke2-common-1.36.7~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/aarch64/rke2-common-1.36.7~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "7adfb8c1cf519f4f2d74d2b45dedf3e1697c15c9f344c0a5db3b722f98160a97"
+  },
+  "rke2-common-1.36.7~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-common-1.36.7~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "8a7aeb818518bfef1ffa7d9afb10c1bd284b3e48e6a3a69d91ea8cae54ddd6c4"
+  },
   "rke2-common-1.37.0~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-common-1.37.0~rke2r1-0.el9.aarch64.rpm"
@@ -7014,6 +7092,18 @@
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-common-1.37.2~rke2r1-0.el9.x86_64.rpm"
     ],
     "sha256": "635e2e571821ea2ee90c6540a2fe4437521be59130d9201b415e5eb4b9a89cec"
+  },
+  "rke2-common-1.37.3~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-common-1.37.3~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "567bb9bbfabc7a9fac9b5c99dbacfa931aa47609844437cfcf7c923869588617"
+  },
+  "rke2-common-1.37.3~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-common-1.37.3~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "e9f1bedab7c4a8e5b3e421ab1fa20a7901d9667c117e55bf2cb6e5c588d69f42"
   },
   "rke2-selinux-0.22-1.el9.noarch.rpm": {
     "urls": [
@@ -7639,6 +7729,18 @@
     ],
     "sha256": "daacfaa92d70b9fd13ba4aa25dfbef28c48dc5a5a7eeca8c801684f654159e01"
   },
+  "rke2-server-1.35.11~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-server-1.35.11~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "b7621527df364ae526ea52bc8c2299200a26acbe6b0f18ddd78839fc46ae5af5"
+  },
+  "rke2-server-1.35.11~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.35/centos/9/x86_64/rke2-server-1.35.11~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "27c475d65b2fec21b97f902e06621220d7005186bac9163c1b015e6cd9ef6f08"
+  },
   "rke2-server-1.35.1~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.35/centos/9/aarch64/rke2-server-1.35.1~rke2r1-0.el9.aarch64.rpm"
@@ -7867,6 +7969,18 @@
     ],
     "sha256": "df08f2a8571a574010f86043988fdc1a2f1b1c3b22ec50acd3c81bea550da744"
   },
+  "rke2-server-1.36.7~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/aarch64/rke2-server-1.36.7~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "12abf90febeeb5188a52724a786c86debc17166a0b23e450562f9fe3d1fc6b95"
+  },
+  "rke2-server-1.36.7~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-server-1.36.7~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "72831ffafe7c4f6d8a981414699442b4d48318e1c3eac9b82a7187b78821eec3"
+  },
   "rke2-server-1.37.0~rke2r1-0.el9.aarch64.rpm": {
     "urls": [
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-server-1.37.0~rke2r1-0.el9.aarch64.rpm"
@@ -7902,6 +8016,18 @@
       "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-server-1.37.2~rke2r1-0.el9.x86_64.rpm"
     ],
     "sha256": "3875e214748696a96061aea82348005dd77ff59abc720d9c05ba5d71d83f7083"
+  },
+  "rke2-server-1.37.3~rke2r1-0.el9.aarch64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/aarch64/rke2-server-1.37.3~rke2r1-0.el9.aarch64.rpm"
+    ],
+    "sha256": "292fab6ac931f19fb25f0be73b17347e2b372a3ce7c7e35978bbf88a38b1ac87"
+  },
+  "rke2-server-1.37.3~rke2r1-0.el9.x86_64.rpm": {
+    "urls": [
+      "https://rpm.rancher.io/rke2/latest/1.37/centos/9/x86_64/rke2-server-1.37.3~rke2r1-0.el9.x86_64.rpm"
+    ],
+    "sha256": "ca4cef2ecb5d1568bfa0dd923b9ea1f1d499c889e4c2805157fd11cbc80c29dc"
   },
   "rke2.linux-amd64.tar.gz": {
     "urls": [
@@ -11125,6 +11251,90 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.35.11%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.35.11%2Bk3s1/k3s"
+    ],
+    "sha256": "d8f79c8c5773ba5ac5709f20e2ad79019f2e61c9674a3a5d60b366f597cb5e97"
+  },
+  "v1.35.11%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.35.11%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "089e966dccae8165de3903b19e794b6fa64e5a23a8d9c891d2ad871c7d0daf09"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "3320f9e52a1a59489b93bc555c89905b1d94e8b44f4679efc8904ffcbb3b557b"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "efbb3d7b01237ee314822fae52b8136188ae10eba869a638ad476b85823ad553"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "67f3629087134bb0a9be866ad862e468ce529ea1fa507bbcfd77c7e3aa21a71b"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "b661fb683744bf76c4ca7ca8cf2c0fe7633f034612c012d7e8c2b4d4dcbf3049"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.35.11%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
   "v1.35.2%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.35.2%2Bk3s1/k3s"
@@ -12601,6 +12811,90 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.36.7%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/k3s"
+    ],
+    "sha256": "4fb5ac92de0e3a374e84120d2b4b593aa70e2b48a15a5f75fe5b609bf056122f"
+  },
+  "v1.36.7%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "07c1f431b6fb6a809092a530fe3050215592b6a853f1918b8273dcfc9406b21b"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "0248a218604ad73efc65fe76563abc80e4dde4283164a3e20d2af5a78b363bbf"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "36d39d58b5a2876c1b0b0e90ecac2472e5e61016cccac0cd9a1caa6b2469d3c8"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "ff73f9f7fa84632aa6875c4917222901ff58b3270b6ffba8361a3dc48594c44d"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "bce431a544d9f9ed6f5806b11831cc39326b38425c337e7919c3a725605ca8be"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.36.7%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
   "v1.37.0%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.37.0%2Bk3s1/k3s"
@@ -12850,6 +13144,90 @@
   "v1.37.2%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-server.service": {
     "urls": [
       "https://github.com/rancher/rke2/releases/download/v1.37.2%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.37.3%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s"
+    ],
+    "sha256": "08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c"
+  },
+  "v1.37.3%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "7bbdc4f00188922273a26ab6309a9faa5ae197bd9665a2c30f9449a51693af84"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "500f3c7721f56b9a7765de6936995138e230022b94dee3b52fd2bec5eaa4eb51"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "46f8d6c7513f8fd99dddd3fb2d46831d195770419c62cdc51dcc8c0b1000d984"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-amd64.tar.gz"
+    ],
+    "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "35d46007bdcffe84a8ecfacce02cf15a133e91a594951168065c248fbe7ed460"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "42ef566ee78298f4a3f7a5a1ae131c6960dc1675d15f802c12058d404c7098ad"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-killall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "b69be516ea28d5632323d0d53e870bbd0f30ef06b73f6cd244bef8a9536580e6"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz!bin/rke2-uninstall.sh": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "e1c684381e6f734ef9d41376e7f7082dfa10dfffe5cb67e463d323140da18bc5"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-agent.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
+    ],
+    "sha256": "7c574199fc688205f313c451255fffcc139b8092326de8c706d50e2d3058c608"
+  },
+  "v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz!lib/systemd/system/rke2-server.service": {
+    "urls": [
+      "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
