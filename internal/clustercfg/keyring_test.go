@@ -658,3 +658,28 @@ func TestRekeyTargetCarriesRecipientStrings(t *testing.T) {
 		t.Errorf("RecipientStrings() = %q on the target, want %q", got, from.RecipientStrings())
 	}
 }
+
+// TestKeyringLegacyRecipients covers the detection behind the post-quantum warning: X25519 and SSH
+// recipients are legacy, hybrid age1pq1 recipients are not, whichever way they were given.
+func TestKeyringLegacyRecipients(t *testing.T) {
+	clearKeyEnv(t)
+	legacy := newAgeIdentity(t)
+	hybrid, err := age.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatalf("age.GenerateHybridIdentity() error = %v", err)
+	}
+
+	k, err := ResolveKeyring(KeyOptions{
+		AgeRecipients:     []string{hybrid.Recipient().String()},
+		AgeRecipientFiles: []string{writeFile(t, "recipients.txt", legacy.Recipient().String()+"\n")},
+	})
+	if err != nil {
+		t.Fatalf("ResolveKeyring() error = %v", err)
+	}
+
+	got := k.LegacyRecipients()
+	want := []string{legacy.Recipient().String()}
+	if !slices.Equal(got, want) {
+		t.Errorf("LegacyRecipients() = %v, want %v", got, want)
+	}
+}

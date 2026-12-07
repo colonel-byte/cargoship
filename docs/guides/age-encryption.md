@@ -39,9 +39,11 @@ Cargoship makes a key pair itself, so the [`age`](https://github.com/FiloSottile
 cargoship vault keygen --output ~/.age/cargoship.key
 ```
 
-It writes the identity -- the private key, `AGE-SECRET-KEY-1...` -- to the file with mode `0600`, and prints the recipient -- the public key, `age1...` -- to stderr. It will not overwrite a file that already exists: replacing an identity makes every value encrypted to the old key unreadable, by anyone, permanently. Move the old file aside if you mean to replace it.
+It writes the identity -- the private key, `AGE-SECRET-KEY-PQ-1...` -- to the file with mode `0600`, and prints the recipient -- the public key, `age1pq1...` -- to stderr. It will not overwrite a file that already exists: replacing an identity makes every value encrypted to the old key unreadable, by anyone, permanently. Move the old file aside if you mean to replace it.
 
 `age-keygen -o ~/.age/cargoship.key` does the same thing and writes the same file. The format is age's, not Cargoship's, which is the point: the key stays usable with `age --decrypt` and anything else that speaks it.
+
+Generated keys are post-quantum hybrid keys, matching what `age-keygen` writes since age v1.4.0. Older X25519 keys -- the shorter `age1...` recipients and `AGE-SECRET-KEY-1...` identities -- keep working everywhere: values encrypted to them still decrypt, and `--age-recipient` still accepts them. Encrypting to one prints a warning, though, because [X25519 is not quantum-resistant](https://age-encryption.org/pq-warning). To move off a legacy key, generate a new one with `cargoship vault keygen` and re-encrypt existing values to it with `cargoship vault rekey`.
 
 The public key is also in the file, on a `# public key:` comment line, so you can recover it later:
 

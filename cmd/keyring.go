@@ -107,7 +107,25 @@ func sshPassphraseFunc(cmd *cobra.Command) clustercfg.PassphraseFunc {
 // An apply is the caller for that: a configuration holding no encrypted credential needs no key,
 // and demanding one would break every plaintext configuration that works today.
 func (f *keyFlags) resolveKeyring(cmd *cobra.Command) (*clustercfg.Keyring, error) {
-	return clustercfg.ResolveKeyring(f.keyOptions(cmd))
+	keyring, err := clustercfg.ResolveKeyring(f.keyOptions(cmd))
+	if err != nil {
+		return nil, err
+	}
+	warnLegacyRecipients(cmd, keyring)
+	return keyring, nil
+}
+
+// warnLegacyRecipients says so, once, when any configured age recipient is not post-quantum,
+// mirroring the warning the age CLI prints since v1.4.0. Decrypting with a legacy identity stays
+// silent: the value is already written, and the fix is to rekey, which this names.
+func warnLegacyRecipients(cmd *cobra.Command, keyring *clustercfg.Keyring) {
+	legacy := keyring.LegacyRecipients()
+	if len(legacy) == 0 {
+		return
+	}
+	fmt.Fprintf(cmd.ErrOrStderr(),
+		"Warning: %d age recipient(s) are not post-quantum (X25519 or SSH keys), and values encrypted to them may become decryptable in the future. Generate a new key with 'cargoship vault keygen' and move existing values to it with 'cargoship vault rekey'. See https://age-encryption.org/pq-warning.\n",
+		len(legacy))
 }
 
 // requireKeyring reads every key the flags name, treating the absence of all of them as an error

@@ -114,7 +114,7 @@ func (o *vaultKeygenOptions) generate(cmd *cobra.Command) error {
 // Replacing an identity file destroys the only copy of a key, and any value in a committed
 // configuration that was encrypted to it becomes unreadable by anyone, permanently. O_EXCL makes
 // the check part of the create, so there is no window between asking and writing.
-func writeAgeIdentityFile(path string, id *age.X25519Identity) error {
+func writeAgeIdentityFile(path string, id *age.HybridIdentity) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		if errors.Is(err, os.ErrExist) {

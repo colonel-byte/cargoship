@@ -96,6 +96,10 @@ type Keyring struct {
 	recipientStrings []string
 	// ageExplicit records the same thing as vaultExplicit, for the recipients.
 	ageExplicit bool
+	// legacyRecipients holds the text of each recipient that is not post-quantum -- an X25519 or
+	// SSH key -- so the commands can warn once that values encrypted to it are not
+	// quantum-resistant. Captured at parse time for the reason recipientStrings is.
+	legacyRecipients []string
 
 	// sshPassphrase is how an encrypted SSH identity asks for its passphrase. It is held rather
 	// than called at resolve time because the ask is deferred until a stanza matches the key.
@@ -220,6 +224,7 @@ func (k *Keyring) loadRecipients(keys, files []string) error {
 		}
 		k.recipients = append(k.recipients, parsed)
 		k.recordRecipientString(key)
+		k.recordLegacyRecipient(parsed, key)
 	}
 
 	for _, path := range files {
@@ -239,11 +244,33 @@ func (k *Keyring) loadRecipients(keys, files []string) error {
 			return fmt.Errorf("age recipients file %s holds no recipients", path)
 		}
 		k.recipients = append(k.recipients, parsed...)
-		for _, line := range lines {
+		for i, line := range lines {
 			k.recordRecipientString(line)
+			k.recordLegacyRecipient(parsed[i], line)
 		}
 	}
 	return nil
+}
+
+// recordLegacyRecipient notes a recipient that is not post-quantum, keyed by the text it was given
+// as, so that LegacyRecipients can name it. Only the hybrid age1pq1 type is post-quantum; X25519
+// and SSH recipients are both legacy in this sense.
+func (k *Keyring) recordLegacyRecipient(parsed age.Recipient, key string) {
+	if _, pq := parsed.(*age.HybridRecipient); pq {
+		return
+	}
+	k.legacyRecipients = append(k.legacyRecipients, strings.TrimSpace(key))
+}
+
+// LegacyRecipients returns the text of every configured age recipient that is not post-quantum,
+// for the commands to warn about. Like RecipientStrings, these are public keys, not key material.
+func (k *Keyring) LegacyRecipients() []string {
+	if k == nil || len(k.legacyRecipients) == 0 {
+		return nil
+	}
+	out := make([]string, len(k.legacyRecipients))
+	copy(out, k.legacyRecipients)
+	return out
 }
 
 // recordRecipientString adds key to the list the document record is written from, trimmed, unless

@@ -24,10 +24,11 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
-// newAgeIdentity returns a fresh key pair for a test that needs one.
+// newAgeIdentity returns a fresh key pair for a test that needs one. Deliberately an X25519 key:
+// existing configurations are encrypted to these, so the legacy path must keep round-tripping.
 func newAgeIdentity(t *testing.T) *age.X25519Identity {
 	t.Helper()
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // legacy keys must keep working
 	if err != nil {
 		t.Fatalf("age.GenerateX25519Identity() error = %v", err)
 	}
