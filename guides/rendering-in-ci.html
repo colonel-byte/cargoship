@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -414,7 +414,7 @@ jobs:
 <p>If the definitions repository publishes an <a href="https://securityscorecards.dev">OpenSSF Scorecard</a>, the workflow above is already written to its rules. Keep them when editing it:</p>
 <ul>
 <li><strong><code>permissions: contents: read</code> at the top of the file</strong>, with each write granted on the job that needs it. A top-level <code>contents: write</code> takes Token-Permissions to zero; the same grant on a job costs nothing. A job-level block replaces the top-level one rather than merging, so a job that gains a write restates the reads it still uses.</li>
-<li><strong>Every <code>uses:</code> pinned to a full commit SHA</strong>, with the tag in a trailing comment. The comment is what Dependabot reads to offer the bump, so keep it accurate when the SHA moves.</li>
+<li><strong>Every <code>uses:</code> pinned to a full commit SHA</strong>, with the tag in a trailing comment. The comment is what Renovate reads to offer the bump, so keep it accurate when the SHA moves.</li>
 <li><strong>Untrusted values bound through <code>env:</code></strong>, never interpolated into a <code>run:</code> block. <code>${{ github.event.* }}</code> spliced into a shell is attacker-controlled text in a script.</li>
 <li><strong>No <code>ref:</code> taken from the event payload</strong>, which is why the workflow above is triggered by <code>push</code> and <code>schedule</code> rather than by <code>pull_request_target</code>.</li>
 </ul>

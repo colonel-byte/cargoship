@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,6 +183,9 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="why-dependabots-pull-request-titles-are-exempt-from-header-max-length"><a class="header" href="#why-dependabots-pull-request-titles-are-exempt-from-header-max-length">Why Dependabot’s pull request titles are exempt from <code>header-max-length</code></a></h1>
+<blockquote>
+<p><strong>Partly superseded.</strong> Dependabot was retired in favor of self-hosted Renovate (see <code>.github/renovate.json5</code>), and the exemption it argued for was generalized rather than removed: <code>.commitlintrc.dependabot.yaml</code> is now <code>.commitlintrc.bot.yaml</code>, selected for any <code>*[bot]</code> author because a self-hosted Renovate’s bot name depends on which GitHub App minted its token. The reasoning below - why the rule cannot be satisfied by a bot, why skipping the required check is worse, and why the config cannot <code>extends</code> its YAML sibling - still holds and still constrains that file. Read the Dependabot specifics as history.</p>
+</blockquote>
 <p><code>PR Title Check</code> lints a pull request’s title with commitlint, because release-please squash-merges and the title becomes the final commit message. <code>@commitlint/config-conventional</code> caps a header at 100 characters, and ten of the modules in <code>go.mod</code> cannot produce a <code>build(deps): bump &lt;module&gt; from X to Y</code> title that fits. Dependabot has no way to shorten a module path, so every bump of one of those ten failed a required status check until somebody edited the title by hand. <code>.github/commitlint/.commitlintrc.dependabot.yaml</code> turns that one rule off for Dependabot and leaves it on for everybody else. This document records why the exemption is scoped that narrowly, and why the two changes that look like the obvious fix both make things worse.</p>
 <h2 id="what-forced-it"><a class="header" href="#what-forced-it">What forced it</a></h2>
 <p><a href="https://github.com/colonel-byte/cargoship/actions/runs/38300320379">Run 38300320379</a>, on the branch that became <a href="https://github.com/colonel-byte/cargoship/pull/722">#722</a>, reports one problem:</p>
@@ -210,7 +213,7 @@ build(deps): bump github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding 
 </div>
 <p>None of them is a direct dependency. All six arrive through the vendored otel tree, so there is no import to rewrite and no module to drop: the names are what they are.</p>
 <h2 id="grouping-lengthens-the-title-it-was-supposed-to-shorten"><a class="header" href="#grouping-lengthens-the-title-it-was-supposed-to-shorten">Grouping lengthens the title it was supposed to shorten</a></h2>
-<p>The gomod entry in <a href="../../.github/dependabot.yaml"><code>.github/dependabot.yaml</code></a> had seven groups until <code>934972b78</code> removed them, and re-adding one looks like it would collapse these titles to <code>build(deps): bump the opentelemetry group with N updates</code>. It would, on a day when the group has more than one member. On a day when it has exactly one, Dependabot keeps the full module name and appends the group instead:</p>
+<p>The gomod entry in <code>.github/dependabot.yaml</code> (since removed with Dependabot itself) had seven groups until <code>934972b78</code> removed them, and re-adding one looks like it would collapse these titles to <code>build(deps): bump the opentelemetry group with N updates</code>. It would, on a day when the group has more than one member. On a day when it has exactly one, Dependabot keeps the full module name and appends the group instead:</p>
 <pre><code>build(deps): bump k8s.io/streaming from 0.37.0 to 0.37.1 in the k8s group
 build(deps): bump github.com/ulikunitz/xz from 0.5.16 to 0.5.17 in the misc group
 </code></pre>

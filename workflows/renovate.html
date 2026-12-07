@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,11 +185,12 @@
                         <h1 id="renovate"><a class="header" href="#renovate">Renovate</a></h1>
 <p>Source: <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/workflows/renovate.yaml"><code>renovate.yaml</code></a>. Runs hourly on a cron, on a manual dispatch with a log level and a dry-run toggle, and when the Renovate config itself lands on <code>main</code>.</p>
 <p>This repository runs Renovate self-hosted rather than through the hosted app: the job mints an installation token from the same GitHub App release-please uses and runs <code>renovatebot/github-action</code> against this repository only, reading <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/renovate.json5"><code>renovate.json5</code></a>. The cron is the whole schedule - Renovate only looks at the repository when the workflow fires.</p>
-<p>Unlike the sibling repositories, Renovate here is scoped to a single pin: <code>enabledManagers</code> turns on only the custom regex manager, and the only annotated pin is the <code>ansible-core</code> RPM version in <code>containers/ansible/Dockerfile</code>. Everything else stays with Dependabot and the mage targets per <a href="https://github.com/colonel-byte/cargoship/blob/main/magefiles/AGENTS.md"><code>magefiles/AGENTS.md</code></a>.</p>
-<p>Two things are load-bearing:</p>
+<p>Renovate owns every updater Dependabot used to run here - <code>gomod</code> (with the vendored tree re-vendored per branch), the <code>docker</code> digests in <code>containers/*/Dockerfile</code>, <code>github-actions</code> pins, <code>pre-commit</code> hook revs, the commitlint <code>npm</code> lockfile - plus the annotated custom-regex pins, of which the load-bearing one is the <code>ansible-core</code> RPM version in <code>containers/ansible/Dockerfile</code>. Discovered pins (distro tags, image checksums) stay with the mage targets per <a href="https://github.com/colonel-byte/cargoship/blob/main/magefiles/AGENTS.md"><code>magefiles/AGENTS.md</code></a>.</p>
+<p>Three things are load-bearing:</p>
 <ul>
-<li><strong>The update signal is a proxy.</strong> repology does not index AlmaLinux 10, so the annotation tracks <code>centos_stream_10/ansible-core</code> - the same el10 package stream - and repology reports the bare upstream version without the RPM release suffix.</li>
-<li><strong><code>postUpgradeTasks</code> runs the pin’s real owner.</strong> On every Renovate branch, <code>mage dev:dnfPins</code> queries AlmaLinux 10 repodata and rewrites the full version-release into <code>containers/ansible/Dockerfile</code>, <code>containers/ubi/Dockerfile</code> and <code>.goreleaser.yaml</code>, replacing Renovate’s bare-version edit. If AlmaLinux has not yet shipped the Stream version that opened the branch, dnfPins reverts the edit and the empty branch is dropped. The command must stay allowlisted in <code>RENOVATE_ALLOWED_COMMANDS</code> in the workflow - Renovate refuses to read allowed commands from a repository file, and a command that stops matching is skipped with only a log warning.</li>
+<li><strong>The ansible-core update signal is a proxy.</strong> repology does not index AlmaLinux 10, so the annotation tracks <code>centos_stream_10/ansible-core</code> - the same el10 package stream - and repology reports the bare upstream version without the RPM release suffix.</li>
+<li><strong><code>postUpgradeTasks</code> runs each pin’s real owner.</strong> On every Renovate branch, <code>mage dev:dnfPins</code> queries AlmaLinux 10 repodata and rewrites the full version-release into <code>containers/ansible/Dockerfile</code>, <code>containers/ubi/Dockerfile</code> and <code>.goreleaser.yaml</code>, replacing Renovate’s bare-version edit (if AlmaLinux has not yet shipped the Stream version that opened the branch, dnfPins reverts the edit and the empty branch is dropped), and <code>mage dev:writeOSVOverrides</code> re-writes the generated <code>osv-scanner.toml</code> files that Renovate’s own <code>go mod vendor</code> deletes. The commands must stay allowlisted in <code>RENOVATE_ALLOWED_COMMANDS</code> in the workflow - Renovate refuses to read allowed commands from a repository file, and a command that stops matching is skipped with only a log warning; <a href="fix-vendor-osv.html">fix-vendor-osv</a> backstops the osv half of that failure.</li>
+<li><strong>The GitHub App needs Workflows write.</strong> Without it GitHub refuses any change to a file under <code>.github/workflows/</code>, so every action-pin update fails while every other update succeeds.</li>
 </ul>
 <p>This overlaps <a href="check-pins.html">check-pins</a>, which runs the same <code>dev:dnfPins</code> on its own cron and opens an issue with the diff; Renovate upgrades that notification to a pull request for the ansible-core pin.</p>
 

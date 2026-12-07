@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -186,7 +186,7 @@
 <p><strong>Triggers:</strong> <code>pull_request_target</code> (opened/reopened/synchronize) touching <code>vendor/**</code>, dependabot PRs only.</p>
 <p>Dependabot re-runs <code>go mod vendor</code> on every dependency bump, which deletes and recreates <code>vendor/</code> - taking the four generated <code>osv-scanner.toml</code> override files with it (see <code>check-go-mod.yaml</code>). This workflow regenerates those files from the <strong>base branch</strong> (via <code>mage dev:writeOSVOverrides</code>) and commits them back onto the dependabot branch through the git data API.</p>
 <p>Uses <code>pull_request_target</code> deliberately so the job runs against the base branch with a write-capable token, without ever checking out the PR’s own tree - avoiding the classic <code>pull_request_target</code> vulnerability of running a write-privileged job against untrusted code. Overrides are generated purely from <code>magefiles/pkg/devtools/osv/osv.go</code>, which no dependency bump touches, so the base branch produces the exact bytes the check wants.</p>
-<p>Only runs for <code>dependabot[bot]</code>-authored PRs, since those branches live in this repo and can be pushed to with an app token; forks can’t be pushed to, and nothing else re-vendors on a schedule.</p>
+<p>Only runs for <code>*[bot]</code>-authored PRs (matched on the suffix, since a self-hosted Renovate’s bot name depends on which GitHub App minted its token), since those branches live in this repo and can be pushed to with an app token; forks can’t be pushed to, and nothing else re-vendors on a schedule. Renovate’s own <code>postUpgradeTasks</code> normally write the overrides before the PR opens; this workflow is the backstop for when that task is skipped.</p>
 
                     </main>
 

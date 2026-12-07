@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -223,7 +223,7 @@
 <p><code>dockers_v2</code> is still flagged experimental upstream and prints a warning on every run. It becomes plain <code>dockers</code> in GoReleaser v3.</p>
 <h3 id="the-dockerfile-contract"><a class="header" href="#the-dockerfile-contract">The Dockerfile Contract</a></h3>
 <p>All four Dockerfiles live under <code>containers/</code> - <code>containers/base/Dockerfile</code>, <code>containers/ubi/Dockerfile</code>, <code>containers/deb/Dockerfile</code>, and <code>containers/ansible/Dockerfile</code> - and each is named explicitly by its <code>dockers_v2</code> entry’s <code>dockerfile:</code> key. None compiles anything: GoReleaser has already built the binaries and packages by the time they run. The static image copies the binary; the UBI and Ansible images install the RPM, while the Debian image installs the DEB. Adding a <em>compiling</em> stage to any of them would duplicate that work and break the guarantee described under <a href="#binary-identity">Binary Identity</a>.</p>
-<p>The directory name is deliberately generic: <code>containers/base/</code> is the plain-binary image whatever base it happens to sit on, so a future base swap does not force another rename. If it is ever renamed anyway, three other files have to move with it in the same commit - the <code>dockerfile:</code> key in <code>.goreleaser.yaml</code>, the lint matrix in <code>.github/workflows/scan-lint.yaml</code>, and the <code>directories:</code> list of the <code>docker</code> ecosystem in <code>.github/dependabot.yaml</code>.</p>
+<p>The directory name is deliberately generic: <code>containers/base/</code> is the plain-binary image whatever base it happens to sit on, so a future base swap does not force another rename. If it is ever renamed anyway, three other files have to move with it in the same commit - the <code>dockerfile:</code> key in <code>.goreleaser.yaml</code>, and the lint matrix in <code>.github/workflows/scan-lint.yaml</code> (Renovate’s docker manager discovers Dockerfiles by pattern, so it needs no edit).</p>
 <p><code>dockers_v2</code> hands the Dockerfile a temporary context laid out one directory per platform, which is why the binary is copied from <code>$TARGETPLATFORM</code> rather than the context root:</p>
 <pre><code>&lt;context&gt;/Dockerfile
 &lt;context&gt;/linux/amd64/cargoship
@@ -244,13 +244,13 @@
 <p>The tag stays in the reference for readability; the digest is what actually resolves. Keep the digest a <strong>manifest-list (index) digest</strong>, not a per-platform one, or the <code>linux/arm64</code> build will fail to find its platform:</p>
 <pre><code class="language-sh">docker buildx imagetools inspect cgr.dev/chainguard/static:latest --format '{{ .Manifest.Digest }}'
 </code></pre>
-<p>One convention here exists to keep dependabot working, and it looks redundant until you know why:</p>
+<p>One convention here exists to keep the dependency updater working, and it looks redundant until you know why:</p>
 <ul>
-<li><strong>The reference is repeated on every <code>FROM</code></strong> rather than hoisted into an <code>ARG</code>. Dependabot’s Dockerfile parser reads literal <code>FROM</code> lines only - it has no <code>ARG</code> resolution, so <code>FROM ${BASE_IMAGE}</code> is invisible to it and the pin would never be refreshed. It is also not stage-aware, so aliasing (<code>FROM alpine@sha256:... AS base</code> then <code>FROM base</code>) is no better: the bare stage reference parses as an image and produces a spurious <code>base:latest</code> dependency.</li>
+<li><strong>The reference is repeated on every <code>FROM</code></strong> rather than hoisted into an <code>ARG</code>. Literal <code>FROM</code> lines are what every Dockerfile parser in the pipeline - Renovate’s docker manager, hadolint - reads reliably; <code>FROM ${BASE_IMAGE}</code> and stage aliasing (<code>FROM alpine@sha256:... AS base</code> then <code>FROM base</code>) each hide the pinned reference from at least one of them, and a pin nothing sees is a pin nothing refreshes.</li>
 </ul>
 <p>The images carry no <code>LABEL</code> instructions of their own. Every <code>org.opencontainers.image.*</code> label, <code>base.name</code> and <code>base.digest</code> included, is set by <code>.goreleaser.yaml</code> from the <code>{{ .BaseImage }}</code> and <code>{{ .BaseImageDigest }}</code> templates goreleaser resolves at build time. That is why there is nothing here to drift and no check for it: a hand-written label could disagree with the <code>FROM</code> it describes, and a templated one cannot.</p>
 <p>One base needs more care than the others. <strong><code>cgr.dev/chainguard/static</code> publishes <code>:latest</code> and nothing else</strong> on Chainguard’s free tier, and old digests are garbage-collected as the tag moves. A stale pin there does not merely go out of date - it eventually stops resolving, and the build fails with <code>manifest unknown</code>. That is the failure to expect if this image breaks without the Dockerfile changing; refresh the digest with the command above.</p>
-<p><code>.github/dependabot.yaml</code> tracks all four Dockerfile directories - <code>/containers/ansible</code>, <code>/containers/base</code>, <code>/containers/deb</code>, <code>/containers/ubi</code> - under its <code>docker</code> ecosystem, on the same daily schedule as the other ecosystems, which is what keeps that pin inside the retention window.</p>
+<p>Renovate’s <code>docker</code> manager tracks every <code>containers/*/Dockerfile</code> (see <code>.github/renovate.json5</code>), opening one pull request per image on its hourly schedule, which is what keeps that pin inside the retention window.</p>
 <h3 id="linting"><a class="header" href="#linting">Linting</a></h3>
 <p>Dockerfiles are linted by <a href="https://github.com/hadolint/hadolint">hadolint</a> in two places:</p>
 <ul>

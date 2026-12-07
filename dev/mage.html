@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-598a2cf6.js";
+            window.path_to_searchindex_js = "../searchindex-ce8176fd.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-89fef80f.js"></script>
+        <script src="../toc-99b73355.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,7 +214,7 @@ mage                                     # same as `mage build:all` -- it is the
 <li><code>Clean</code> - Deletes local compilation artifacts and cleans the <code>build/</code> directory.</li>
 <li><code>Tidy</code> - Runs <code>go mod tidy</code> inside the workspace.</li>
 <li><code>Vendor</code> - Runs <code>Tidy</code>, then <code>go mod vendor</code>, then <code>WriteOSVOverrides</code>. Use this rather than a bare <code>go mod vendor</code> after changing dependencies: <code>go.mod</code>, <code>go.sum</code>, and <code>vendor/</code> are updated in one step, and the generated <code>osv-scanner.toml</code> files that <code>go mod vendor</code> deletes are put back.</li>
-<li><code>WriteOSVOverrides</code> - Writes those generated <code>osv-scanner.toml</code> files into <code>vendor/</code>. <code>Vendor</code> calls it, so run it on its own only to repair a tree that was vendored some other way - usually a Dependabot branch, since Dependabot re-vendors without going through mage.</li>
+<li><code>WriteOSVOverrides</code> - Writes those generated <code>osv-scanner.toml</code> files into <code>vendor/</code>. <code>Vendor</code> calls it, so run it on its own only to repair a tree that was vendored some other way - usually a Renovate branch, since Renovate re-vendors without going through mage (its <code>postUpgradeTasks</code> run this target for that reason).</li>
 <li><code>VerifyVendor</code> - Checks that every declared override is present and still matches the generator, and that <code>vendor/</code> holds no non-Go dependency manifest without an entry covering it. <code>.github/workflows/check-go-mod.yaml</code> runs it on every pull request. <a href="../agent/choice-osv-vendor-overrides.html">Why vendor/ carries four generated osv-scanner.toml files</a> explains what the files are for.</li>
 <li><code>VMImage</code> - Fetches and verifies a base image the VM fleet runs, without starting anything. <code>-image=all</code> fetches every guest the fleet knows; they are several hundred megabytes each, so the default is the one a fleet uses.</li>
 <li><code>VMUp</code> - Brings up a local VM fleet and writes an inventory pointing at it, so the phases a container cannot exercise - SELinux, fapolicyd, firewalld, the <code>*-selinux</code> RPM scriptlets - run against a real kernel. The fleet is Rocky unless asked otherwise; <code>-ubuntuControllers</code>/<code>-ubuntuWorkers</code> reach the branches a single-distribution fleet cannot, though rke2 cannot run on an Ubuntu node at all. See <a href="microvm.html">microvm</a>.</li>
