@@ -672,8 +672,8 @@ github.com/shopspring/decimal v1.6.0 h1:DcTwjCj4tJPLuGZYsR9W0hyX9pQwMIkdo26Ig1T9
 github.com/shopspring/decimal v1.6.0/go.mod h1:gawqmDU56v4yIKSwfBSFip1HdCCXN8/+DMd9qYNcwME=
 github.com/sigstore/cosign/v3 v3.1.6 h1:8RiFff6JGIysokSck6pZo7uuuiYoYPZq31CRCVBOUDc=
 github.com/sigstore/cosign/v3 v3.1.6/go.mod h1:GQ2p2NnG28Smla9U0UyF4NYbP73PjrWCcpR7HYsUFSw=
-github.com/sigstore/protobuf-specs v0.5.3-0.20261203203448-755809c7f712 h1:O5oP52q3JhwTPqGB4fwRFPnQueXxnAPuorQQ0PIKS3Y=
-github.com/sigstore/protobuf-specs v0.5.3-0.20261203203448-755809c7f712/go.mod h1:1QTwiRx4i1dbHGub43GV+0G/Y1rZdlyJDxPmJ+6RUOk=
+github.com/sigstore/protobuf-specs v0.5.3-0.20261208155605-835da66e062c h1:A7Hz7kWQZqDaU1bTXhb3VI0MpudQV5I7cO7lIACol3M=
+github.com/sigstore/protobuf-specs v0.5.3-0.20261208155605-835da66e062c/go.mod h1:1QTwiRx4i1dbHGub43GV+0G/Y1rZdlyJDxPmJ+6RUOk=
 github.com/sigstore/rekor v1.6.5 h1:kGFQOB4lHKkkrzKp04iXHbuMDKwoeyRxE9UDdhys5mI=
 github.com/sigstore/rekor v1.6.5/go.mod h1:EDA4HB8gRb+kSeOOwM7vBsL/00TLCT4CnZzmYGhBRBo=
 github.com/sigstore/rekor-tiles/v2 v2.4.9 h1:6fLsofwWwpbceuCT3elMKgL3bMr67JZ8NSKK3JnPjPc=
