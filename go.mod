@@ -31,7 +31,7 @@ require (
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
 	github.com/pterm/pterm v0.12.84
 	github.com/sigstore/cosign/v3 v3.1.6
-	github.com/sigstore/protobuf-specs v0.5.3-0.20261203203448-755809c7f712
+	github.com/sigstore/protobuf-specs v0.5.3-0.20261208155605-835da66e062c
 	github.com/sigstore/sigstore v1.11.4
 	github.com/sigstore/sigstore-go v1.4.1
 	github.com/sosedoff/ansible-vault-go v0.2.0
