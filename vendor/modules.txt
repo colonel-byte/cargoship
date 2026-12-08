@@ -750,8 +750,8 @@ github.com/klauspost/cpuid/v2/topology
 # github.com/klauspost/pgzip v1.3.0
 ## explicit; go 1.25
 github.com/klauspost/pgzip
-# github.com/lithammer/fuzzysearch v1.1.8
-## explicit; go 1.15
+# github.com/lithammer/fuzzysearch v1.1.9
+## explicit; go 1.26.0
 github.com/lithammer/fuzzysearch/fuzzy
 # github.com/magefile/mage v1.17.2
 ## explicit; go 1.18
