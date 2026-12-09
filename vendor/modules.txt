@@ -1574,7 +1574,7 @@ gopkg.in/yaml.v2
 gopkg.in/yaml.v3
 # gotest.tools/v3 v3.5.2
 ## explicit; go 1.17
-# k8s.io/apimachinery v0.37.3
+# k8s.io/apimachinery v0.37.4
 ## explicit; go 1.26.0
 k8s.io/apimachinery/pkg/api/errors
 k8s.io/apimachinery/pkg/api/meta
@@ -1617,7 +1617,7 @@ k8s.io/apimachinery/pkg/util/yaml
 k8s.io/apimachinery/pkg/version
 k8s.io/apimachinery/pkg/watch
 k8s.io/apimachinery/third_party/forked/golang/reflect
-# k8s.io/client-go v0.37.3
+# k8s.io/client-go v0.37.4
 ## explicit; go 1.26.0
 k8s.io/client-go/dynamic
 k8s.io/client-go/features
@@ -1658,12 +1658,12 @@ k8s.io/klog/v2/textlogger
 # k8s.io/kube-openapi v0.0.0-20261124193638-7c5f465a2be7
 ## explicit; go 1.27.0
 k8s.io/kube-openapi/pkg/util
-# k8s.io/streaming v0.37.3
+# k8s.io/streaming v0.37.4
 ## explicit; go 1.26.0
 k8s.io/streaming/pkg/httpstream
 k8s.io/streaming/pkg/httpstream/wsstream
 k8s.io/streaming/pkg/runtime
-# k8s.io/utils v0.0.0-20261203222508-229abab9d2c4
+# k8s.io/utils v0.0.0-20261209134722-0fdc4ec4e9cd
 ## explicit; go 1.26
 k8s.io/utils/clock
 k8s.io/utils/dump
