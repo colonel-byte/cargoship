@@ -915,7 +915,7 @@ github.com/russross/blackfriday/v2
 ## explicit; go 1.23.0
 github.com/sagikazarmark/locafero
 github.com/sagikazarmark/locafero/internal/queue
-# github.com/sassoftware/relic/v8 v8.3.0
+# github.com/sassoftware/relic/v8 v8.3.1
 ## explicit; go 1.26.0
 github.com/sassoftware/relic/v8/lib/pkcs7
 github.com/sassoftware/relic/v8/lib/x509tools
