@@ -81,8 +81,12 @@ func (l *Linux) PreferredFirewall() string {
 // ApplySysctl loads the sysctl settings in the file at path into the running kernel, and only
 // that file. `sysctl --system` would replay every file the host has, and on a hardened host
 // those set forwarding off: replaying them under a running cluster drops pod traffic.
+//
+// -e skips keys the kernel does not have yet, which is net.bridge.* until br_netfilter loads --
+// and the kernel modules phase runs after this one. They are not lost: systemd's udev rule
+// applies /net/bridge from sysctl.d when the module loads, and boot applies the whole file.
 func (l *Linux) ApplySysctl(h Host, path string) error {
-	return h.Sudo().Exec("sysctl -p " + sh.Quote(path))
+	return h.Sudo().Exec("sysctl -e -p " + sh.Quote(path))
 }
 
 // Hostname resolves the short hostname
