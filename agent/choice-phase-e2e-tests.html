@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-6681094c.js";
+            window.path_to_searchindex_js = "../searchindex-cd48a240.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-99b73355.js"></script>
@@ -206,7 +206,7 @@
 <p>A phase that returns <code>nil</code> has not necessarily done anything. Every assertion in the suite reads the host back over SSH and checks the thing an operator would check:</p>
 <ul>
 <li>every host’s detected <code>os-release</code> ID matching the image its machine was built from, and every family the bootloose config provisions being present</li>
-<li>the rendered <code>/etc/sysctl.d/99-cargoship.conf</code> naming every setting the package carries, at the value it carries</li>
+<li>the rendered <code>/etc/sysctl.d/zz-cargoship.conf</code> naming every setting the package carries, at the value it carries</li>
 <li>every peer’s private address, long hostname and short hostname in every host’s <code>/etc/hosts</code>, plus <code>getent hosts &lt;peer&gt;</code> resolving to the right address – the full matrix, because a broken loop that writes only the first peer passes any spot check</li>
 <li>the firewall’s own dump (<code>firewall-cmd --list-all</code>, <code>ufw status verbose</code>, <code>nft list ruleset</code>) naming each peer, rather than the phase’s idea of what it wrote</li>
 <li>every path the upload manifest claims present on the host, or staged beside it under the temporary name the install hook will move</li>
@@ -216,7 +216,7 @@
 <li>the kubeconfig parsed with <code>clientcmd</code>, checking the context name, the server URL and that the embedded CA and client material are non-empty</li>
 </ul>
 <p>Reading through SSH rather than through the phase’s own state is deliberate: a phase that records success in <code>Metadata</code> without touching the host would otherwise pass.</p>
-<p>The sysctl test is the one place where the artifact is the file and not the effect. The nodes are containers sharing the host kernel, and the settings the phase writes are not namespaced, so <code>sysctl -n</code> there reports whatever the machine running the tests is set to: asserting on it would fail a correct phase and pass a broken one whenever the host already matched. The phase still runs <code>sysctl --system</code> itself, and a failure there fails the phase.</p>
+<p>The sysctl test is the one place where the artifact is the file and not the effect. The nodes are containers sharing the host kernel, and the settings the phase writes are not namespaced, so <code>sysctl -n</code> there reports whatever the machine running the tests is set to: asserting on it would fail a correct phase and pass a broken one whenever the host already matched. The phase still runs <code>sysctl -p</code> on the file itself, and a failure there fails the phase.</p>
 <h2 id="phases-that-legitimately-do-nothing-assert-the-gate"><a class="header" href="#phases-that-legitimately-do-nothing-assert-the-gate">Phases that legitimately do nothing assert the gate</a></h2>
 <p>Several phases are expected to skip on this cluster: SELinux and fapolicyd where neither is active, and later the config-sync phases when nothing has drifted. Asserting nothing there would be a test that cannot fail.</p>
 <p>Instead those tests compute what the hosts report – how many have SELinux enabled, how many run fapolicyd, whether the package carries a rule set – and assert that <code>ran(p)</code> matches. That tests the routing logic, which is the part most likely to break, and it keeps working when the cluster changes: adding an image with SELinux enabled turns the same assertion into a check that the phase fires and installs <code>container-selinux</code>.</p>
