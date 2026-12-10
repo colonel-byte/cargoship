@@ -66,6 +66,11 @@ func (f *fileFS) WriteFile(path string, data []byte, _ fs.FileMode) error {
 	return nil
 }
 
+func (f *fileFS) Remove(path string) error {
+	delete(f.files, path)
+	return nil
+}
+
 // statFileInfo is the fs.FileInfo fileFS.Stat returns. Only Mode is read by drift detection, so
 // everything else answers with a zero value.
 type statFileInfo struct {

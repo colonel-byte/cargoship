@@ -21,7 +21,7 @@ import (
 )
 
 // sysctlConfPath is where phase/20_prepare_host.go renders the distro's sysctl settings.
-const sysctlConfPath = "/etc/sysctl.d/99-cargoship.conf"
+const sysctlConfPath = "/etc/sysctl.d/zz-cargoship.conf"
 
 // prepareHosts covers phase/20_prepare_host.go. It pushes the distro's environment and sysctl
 // settings onto each node, so the assertion is that the rendered file is on every host and
@@ -34,7 +34,7 @@ const sysctlConfPath = "/etc/sysctl.d/99-cargoship.conf"
 // kernel rather than on anything the phase did -- it fails on a correct phase and passes on a
 // broken one whenever the host happens to already match. What the phase controls, and all it
 // controls from inside a container, is the file, so that is what is checked. The phase still
-// runs `sysctl --system` itself, and a failure there fails the phase and so fails runPhase.
+// runs `sysctl -p` on the file itself, and a failure there fails the phase and so fails runPhase.
 //
 // Both walks that run this phase assert the same thing, so the body is shared: see phaseWalk.
 func (s *phaseWalk) prepareHosts() {

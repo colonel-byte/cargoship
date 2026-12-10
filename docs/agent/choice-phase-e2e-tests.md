@@ -43,7 +43,7 @@ The assertion bodies live on `phaseWalk`, an unexported type `ApplyPhaseSuite` e
 A phase that returns `nil` has not necessarily done anything. Every assertion in the suite reads the host back over SSH and checks the thing an operator would check:
 
 - every host's detected `os-release` ID matching the image its machine was built from, and every family the bootloose config provisions being present
-- the rendered `/etc/sysctl.d/99-cargoship.conf` naming every setting the package carries, at the value it carries
+- the rendered `/etc/sysctl.d/zz-cargoship.conf` naming every setting the package carries, at the value it carries
 - every peer's private address, long hostname and short hostname in every host's `/etc/hosts`, plus `getent hosts <peer>` resolving to the right address -- the full matrix, because a broken loop that writes only the first peer passes any spot check
 - the firewall's own dump (`firewall-cmd --list-all`, `ufw status verbose`, `nft list ruleset`) naming each peer, rather than the phase's idea of what it wrote
 - every path the upload manifest claims present on the host, or staged beside it under the temporary name the install hook will move
@@ -54,7 +54,7 @@ A phase that returns `nil` has not necessarily done anything. Every assertion in
 
 Reading through SSH rather than through the phase's own state is deliberate: a phase that records success in `Metadata` without touching the host would otherwise pass.
 
-The sysctl test is the one place where the artifact is the file and not the effect. The nodes are containers sharing the host kernel, and the settings the phase writes are not namespaced, so `sysctl -n` there reports whatever the machine running the tests is set to: asserting on it would fail a correct phase and pass a broken one whenever the host already matched. The phase still runs `sysctl --system` itself, and a failure there fails the phase.
+The sysctl test is the one place where the artifact is the file and not the effect. The nodes are containers sharing the host kernel, and the settings the phase writes are not namespaced, so `sysctl -n` there reports whatever the machine running the tests is set to: asserting on it would fail a correct phase and pass a broken one whenever the host already matched. The phase still runs `sysctl -p` on the file itself, and a failure there fails the phase.
 
 ## Phases that legitimately do nothing assert the gate
 

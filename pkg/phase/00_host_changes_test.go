@@ -83,7 +83,7 @@ func TestHostChangesIsSafeUnderTheParallelHelpers(t *testing.T) {
 			defer wg.Done()
 			h := hostWithAddress(address)
 			c.observed(h)
-			c.changedFile(h, "/etc/sysctl.d/99-cargoship.conf", reasonOutOfSync, "")
+			c.changedFile(h, "/etc/sysctl.d/zz-cargoship.conf", reasonOutOfSync, "")
 		}()
 	}
 	wg.Wait()
