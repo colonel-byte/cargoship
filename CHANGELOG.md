@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.47.1](https://github.com/colonel-byte/cargoship/compare/v0.47.0...v0.47.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/sigstore/protobuf-specs digest to 835da66 ([#1284](https://github.com/colonel-byte/cargoship/issues/1284)) ([d84dc67](https://github.com/colonel-byte/cargoship/commit/d84dc6777e28e21cfedc906616540bb52ac1f9fc))
+* **deps:** update golang ([#1302](https://github.com/colonel-byte/cargoship/issues/1302)) ([d5521ec](https://github.com/colonel-byte/cargoship/commit/d5521ecd12f5509ebde09f72ff05332c74123528))
+* **deps:** update k8s ([#1300](https://github.com/colonel-byte/cargoship/issues/1300)) ([2188030](https://github.com/colonel-byte/cargoship/commit/218803001a58e9561905685b5dacb4ae2b7e5236))
+* **deps:** update module oras.land/oras-go/v2 to v2.7.1 ([#1286](https://github.com/colonel-byte/cargoship/issues/1286)) ([04d3201](https://github.com/colonel-byte/cargoship/commit/04d32012f18221cb25b854f7154caa9cb6fd76b1))
+* **prepare:** apply only cargoship's sysctl file, and only when it changes ([#1306](https://github.com/colonel-byte/cargoship/issues/1306)) ([f152a08](https://github.com/colonel-byte/cargoship/commit/f152a0882142f4da3b08cfbcb61e38ad8e4e9d95))
+
+
+### Miscellaneous
+
+* **deps:** update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 ([#1290](https://github.com/colonel-byte/cargoship/issues/1290)) ([14266a5](https://github.com/colonel-byte/cargoship/commit/14266a54614310c5b5ac13c42b583c546a745344))
+* **deps:** update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 ([#1295](https://github.com/colonel-byte/cargoship/issues/1295)) ([6f8bc84](https://github.com/colonel-byte/cargoship/commit/6f8bc845853e83598e76c24e420ab4f94bc4cc02))
+* **deps:** update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 ([#1303](https://github.com/colonel-byte/cargoship/issues/1303)) ([da0e1ff](https://github.com/colonel-byte/cargoship/commit/da0e1ff2cfb1729402508d7502a5fd43e6b4dade))
+* **deps:** update github/codeql-action action to v4.39.6 ([#1296](https://github.com/colonel-byte/cargoship/issues/1296)) ([d1d84a8](https://github.com/colonel-byte/cargoship/commit/d1d84a84fd82ba83742f9c8e17db96bd7c632f9e))
+* **deps:** update google ([#1287](https://github.com/colonel-byte/cargoship/issues/1287)) ([db9fd5a](https://github.com/colonel-byte/cargoship/commit/db9fd5a7b6e030012d07b9d188035e1c54693ed5))
+* **deps:** update googleapis/release-please-action action to v5.0.1 ([#1282](https://github.com/colonel-byte/cargoship/issues/1282)) ([8f34800](https://github.com/colonel-byte/cargoship/commit/8f34800ee61a4040fc7ccd0c476c33b213e9fe1e))
+* **deps:** update googleapis/release-please-action action to v5.0.2 ([#1304](https://github.com/colonel-byte/cargoship/issues/1304)) ([27d5d15](https://github.com/colonel-byte/cargoship/commit/27d5d1533b811a64741b1af4fc591b08095f3006))
+* **deps:** update module github.com/docker/docker-credential-helpers to v0.9.14 ([#1297](https://github.com/colonel-byte/cargoship/issues/1297)) ([1fbe83e](https://github.com/colonel-byte/cargoship/commit/1fbe83ebaff8c4f3fcef96d4cfc4a7a72a75a94f))
+* **deps:** update module github.com/huandu/xstrings to v1.6.8 ([#1285](https://github.com/colonel-byte/cargoship/issues/1285)) ([bc9b96f](https://github.com/colonel-byte/cargoship/commit/bc9b96f0a23c918b6902bd7910d1e8b488864da3))
+* **deps:** update module github.com/lithammer/fuzzysearch to v1.1.9 ([#1291](https://github.com/colonel-byte/cargoship/issues/1291)) ([733c834](https://github.com/colonel-byte/cargoship/commit/733c834d5d2b8898a9333c29cc0bc2ff160f82cf))
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.32 ([#1292](https://github.com/colonel-byte/cargoship/issues/1292)) ([b403bfc](https://github.com/colonel-byte/cargoship/commit/b403bfca33d9a847588c0fc491d6619e9479bdff))
+* **deps:** update module github.com/sassoftware/relic/v8 to v8.3.1 ([#1298](https://github.com/colonel-byte/cargoship/issues/1298)) ([f2e51bb](https://github.com/colonel-byte/cargoship/commit/f2e51bb3b004652cebe5160f93020fb5cbfd8328))
+* **deps:** update module go.opentelemetry.io/proto/otlp to v1.12.0 ([#1301](https://github.com/colonel-byte/cargoship/issues/1301)) ([e9e5b90](https://github.com/colonel-byte/cargoship/commit/e9e5b90641251e4e83e788126c21dce3fda20202))
+* **deps:** update module golang.org/x/net to v0.64.0 ([#1293](https://github.com/colonel-byte/cargoship/issues/1293)) ([a30dd67](https://github.com/colonel-byte/cargoship/commit/a30dd67d088b1b3a604eee626a5a47f2bc6c6008))
+* **deps:** update module golang.org/x/tools to v0.54.0 ([#1305](https://github.com/colonel-byte/cargoship/issues/1305)) ([0b1cfd9](https://github.com/colonel-byte/cargoship/commit/0b1cfd9e3bc3b8aa3540a4e084ef659b07da8f9f))
+* **deps:** update module google.golang.org/grpc to v1.85.1 ([#1299](https://github.com/colonel-byte/cargoship/issues/1299)) ([cbb07fd](https://github.com/colonel-byte/cargoship/commit/cbb07fd9d034ede1004454cff14dcea69253c455))
+
+
+### CI/CD
+
+* **renovate:** remove pinning version ([#1289](https://github.com/colonel-byte/cargoship/issues/1289)) ([66a1c8f](https://github.com/colonel-byte/cargoship/commit/66a1c8fd3b2a702e0e2ed8590d07d2ce698a6fcd))
+
 ## [0.47.0](https://github.com/colonel-byte/cargoship/compare/v0.46.0...v0.47.0) (2026-12-07)
 
 
