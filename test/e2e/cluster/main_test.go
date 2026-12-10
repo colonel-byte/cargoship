@@ -123,15 +123,13 @@ var (
 // Every machine is privileged, which is what lets the engine run in a container at all: the
 // engine mounts filesystems, loads kernel modules and runs its own containerd, none of which an
 // unprivileged container is allowed to do. It is also what lets the prepare phase finish. That
-// phase runs `sysctl --system`, which applies every file in the image's own sysctl.d directories
-// as well as the one cargoship writes, and the Fedora image ships defaults for keys that are not
-// network namespaced -- vm.max_map_count, kernel.pid_max, fs.protected_symlinks. Unprivileged,
-// /proc/sys is mounted read only, those keys are refused, and sysctl exits 1 even though the file
-// cargoship wrote applied cleanly.
+// phase runs `sysctl -p` on the file cargoship writes, and the example package carries keys that
+// are not network namespaced -- vm.max_map_count, fs.file-max, kernel.panic. Unprivileged,
+// /proc/sys is mounted read only, those keys are refused, and sysctl exits 1.
 //
 // The cost is that the settings land on the kernel of whatever machine runs the tests, because
 // those keys are shared with the host. That is the same bargain every engine-in-Docker test
-// harness makes, and the values are the distro defaults the nodes would set anyway.
+// harness makes.
 //
 // See engineData for the volume every machine gets.
 func stageMachine(name, image string) *config.Machine {

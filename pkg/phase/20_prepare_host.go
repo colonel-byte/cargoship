@@ -37,17 +37,23 @@ import (
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
-// sysctlConfPath is where the distro's sysctl settings are rendered on each host. It is under
-// /etc/sysctl.d and numbered 99 so that it is the last file the host reads, and so wins over
-// whatever the OS itself sets.
-const sysctlConfPath = "/etc/sysctl.d/99-cargoship.conf"
+// sysctlConfPath is where the distro's sysctl settings are rendered on each host. The zz prefix
+// sorts after every numbered file in the sysctl.d directories, including 99-sysctl.conf -- the
+// symlink to /etc/sysctl.conf on Enterprise Linux, where hardening profiles put forwarding = 0
+// -- so it is the last file systemd-sysctl reads at boot and its values win.
+//
+// shortcut: procps `sysctl --system` reads /etc/sysctl.conf itself after every sysctl.d file,
+// so a tool that runs it still ends on that file's values; no file name beats that. Upgrade
+// to checking the host for conflicting keys if that shows up.
+const sysctlConfPath = "/etc/sysctl.d/zz-cargoship.conf"
+
+// legacySysctlConfPath is where the file lived before it was renamed to sort last. It is removed
+// so that a setting dropped from the package does not live on in it.
+const legacySysctlConfPath = "/etc/sysctl.d/99-cargoship.conf"
 
 // PrepareHosts installs required packages and so on on the hosts.
 type PrepareHosts struct {
 	GenericPhase
-	// hostChanges carries Changed and HostsChanged. The sysctl file is rendered and written
-	// without reading what was there, so a change here is reported without a diff -- see the
-	// package note on HostChangeDetail.Diff.
 	hostChanges
 	d *distro.Distro
 }
@@ -99,12 +105,17 @@ func (p *PrepareHosts) prepareHost(ctx context.Context, h *cluster.Host) error {
 	}
 
 	if len(p.manager.Distro.Spec.Config.OS.Sysctl) > 0 {
-		logger.From(ctx).Info("updating sysctls", "host", h)
-		if err := p.updateSysctlConfig(ctx, h); err != nil {
+		changed, err := p.updateSysctlConfig(ctx, h)
+		if err != nil {
 			return fmt.Errorf("failed to create sysctls config: %w", err)
 		}
-		if err := h.Configurer.ApplySysctl(h, sysctlConfPath); err != nil {
-			return fmt.Errorf("failed apply the new sysctls: %w", err)
+		if changed {
+			logger.From(ctx).Info("updating sysctls", "host", h)
+			if err := h.Configurer.ApplySysctl(h, sysctlConfPath); err != nil {
+				// An unchanged file skips the apply, so one left behind here would turn the
+				// next run into a success with nothing loaded. Remove it so that run retries.
+				return fmt.Errorf("failed apply the new sysctls: %w", errors.Join(err, h.DeleteFile(sysctlConfPath)))
+			}
 		}
 	}
 
@@ -138,7 +149,7 @@ func (p *PrepareHosts) updateEnvironment(ctx context.Context, h *cluster.Host, e
 	})
 }
 
-func (p *PrepareHosts) updateSysctlConfig(ctx context.Context, h *cluster.Host) error {
+func (p *PrepareHosts) updateSysctlConfig(ctx context.Context, h *cluster.Host) (bool, error) {
 	var sb strings.Builder
 
 	keys := make([]string, 0, len(p.GetDistro().Spec.Config.OS.Sysctl))
@@ -156,9 +167,31 @@ func (p *PrepareHosts) updateSysctlConfig(ctx context.Context, h *cluster.Host) 
 		logger.From(ctx).Warn("failed to render sysctl tables")
 	}
 
-	if err := h.WriteFile(sysctlConfPath, sb.String(), "0644"); err != nil {
-		return err
+	if h.FileExist(legacySysctlConfPath) {
+		if err := h.DeleteFile(legacySysctlConfPath); err != nil {
+			return false, err
+		}
 	}
-	p.changedFile(h, sysctlConfPath, reasonOutOfSync, "")
-	return nil
+
+	desired := sb.String()
+	current := ""
+	reason := reasonMissing
+	if h.FileExist(sysctlConfPath) {
+		var err error
+		current, err = h.ReadFile(sysctlConfPath)
+		if err != nil {
+			return false, err
+		}
+		if current == desired {
+			p.observed(h)
+			return false, nil
+		}
+		reason = reasonOutOfSync
+	}
+
+	if err := h.WriteFile(sysctlConfPath, desired, "0644"); err != nil {
+		return false, err
+	}
+	p.changedFile(h, sysctlConfPath, reason, unifiedDiff(sysctlConfPath, current, desired))
+	return true, nil
 }

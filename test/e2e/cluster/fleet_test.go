@@ -120,7 +120,7 @@ func TestBootlooseConfigMirrorsTheSpec(t *testing.T) {
 		require.Equal(t, stageOS.machines[i].count, m.Count)
 		require.Equal(t, stageOS.machines[i].nameTemplate, m.Spec.Name)
 		require.Equal(t, stageOS.machines[i].image, m.Spec.Image)
-		require.True(t, m.Spec.Privileged, "the prepare phase's sysctl --system needs it")
+		require.True(t, m.Spec.Privileged, "the prepare phase's sysctl -p needs it")
 		require.NotEmpty(t, m.Spec.Volumes, "the engine's data directory needs a volume, see engineData")
 	}
 }

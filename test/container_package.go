@@ -33,11 +33,12 @@ import (
 // same EPERM and refuses to start the machine at all.
 //
 // The distinction that matters is what happens next, because it is not the same on every
-// image. `sysctl --system` reports the refusal either way, but the procps in the Fedora image
-// exits 1 for it and the one in the Ubuntu image exits 0, so the prepare phase fails on the
-// Fedora nodes and passes on the Ubuntu ones with the same two settings unapplied. Leaving
-// them in the package would mean the suite could never get past prepare, and would say
-// nothing about cargoship while it failed.
+// image. sysctl reports the refusal either way, but the procps in the Fedora image exits 1
+// for it and the one in the Ubuntu image exits 0 -- measured when the phase ran
+// `sysctl --system`, not re-measured for the `sysctl -p` it runs now -- so the prepare phase
+// fails on the Fedora nodes and passes on the Ubuntu ones with the same two settings
+// unapplied. Leaving them in the package would mean the suite could never get past prepare,
+// and would say nothing about cargoship while it failed.
 //
 // Nothing else is removed. The other twenty settings the example carries do apply inside a
 // privileged container -- see the Privileged field on the machines in main_test.go -- so the
