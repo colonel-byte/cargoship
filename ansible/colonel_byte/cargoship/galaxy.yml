@@ -1,6 +1,6 @@
 namespace: colonel_byte
 name: cargoship
-version: 0.47.1
+version: 0.47.2
 readme: README.md
 authors:
   - Allen Conlon <software@conlon.dev>
