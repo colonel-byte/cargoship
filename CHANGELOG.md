@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.47.2](https://github.com/colonel-byte/cargoship/compare/v0.47.1...v0.47.2) (2026-12-12)
+
+
+### Miscellaneous
+
+* **deps:** update golang ([#1310](https://github.com/colonel-byte/cargoship/issues/1310)) ([907564b](https://github.com/colonel-byte/cargoship/commit/907564b9ada41bf921eb61f3adf48fa34acaf92a))
+* **deps:** update google ([#1307](https://github.com/colonel-byte/cargoship/issues/1307)) ([d94607f](https://github.com/colonel-byte/cargoship/commit/d94607f166ead8f7451dbba40c1c259f546a9288))
+* **deps:** update marocchino/sticky-pull-request-comment action to v4 ([#1311](https://github.com/colonel-byte/cargoship/issues/1311)) ([0750fba](https://github.com/colonel-byte/cargoship/commit/0750fba134c2cbd726924d9e6d5a5310cd92a0b5))
+* **deps:** update module github.com/docker/cli to v29.10.2+incompatible ([#1308](https://github.com/colonel-byte/cargoship/issues/1308)) ([d7a36da](https://github.com/colonel-byte/cargoship/commit/d7a36dad7b07bfd95b0f220e2e00e52c60ee1516))
+* **deps:** update module github.com/go-openapi/jsonreference to v1.0.4 ([#1317](https://github.com/colonel-byte/cargoship/issues/1317)) ([50ab67d](https://github.com/colonel-byte/cargoship/commit/50ab67d4387fa998702b01ab9241b20fedb3d7c1))
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.33 ([#1312](https://github.com/colonel-byte/cargoship/issues/1312)) ([85ef0e4](https://github.com/colonel-byte/cargoship/commit/85ef0e42db66b12b3fbe7cd4db1dd180430c50c1))
+* **deps:** update module github.com/minio/minlz to v1.3.3 ([#1313](https://github.com/colonel-byte/cargoship/issues/1313)) ([d2db344](https://github.com/colonel-byte/cargoship/commit/d2db344837400be36f3c097b2c64a1ff6d81a4df))
+* **deps:** update module github.com/olekukonko/ll to v0.1.10 ([#1314](https://github.com/colonel-byte/cargoship/issues/1314)) ([7368627](https://github.com/colonel-byte/cargoship/commit/736862776b7017451a710e93c1e9a4d96a2d61f2))
+* **deps:** update module github.com/sigstore/rekor-tiles/v2 to v2.4.10 ([#1309](https://github.com/colonel-byte/cargoship/issues/1309)) ([16970c4](https://github.com/colonel-byte/cargoship/commit/16970c4c0b4b37199e23f23f72c97fb27dc1c56c))
+
 ## [0.47.1](https://github.com/colonel-byte/cargoship/compare/v0.47.0...v0.47.1) (2026-12-10)
 
 
