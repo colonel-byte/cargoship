@@ -130,12 +130,10 @@ jobs:
               "username": "${{ secrets.DOCKER_HUB_USER }}",
               "password": "${{ secrets.DOCKER_HUB_TOKEN }}"}]
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
-          # The other half of `postUpgradeTasks` in .github/renovate.json5: replacing
-          # Renovate's bare-version edit on the ansible-core RPM pin with the real AlmaLinux
-          # version-release that `mage dev:dnfPins` discovers, and re-writing the generated
-          # osv-scanner.toml files that Renovate's own `go mod vendor` deletes.
+          # The other half of `postUpgradeTasks` in .github/renovate.json5: re-writing the
+          # generated osv-scanner.toml files that Renovate's own `go mod vendor` deletes.
           # `allowedCommands` is global-only config - Renovate will not read it from a
           # repository file, by design, since a repository could otherwise run anything on
           # this runner. An anchored regex per command, so widening it is a deliberate edit
           # here.
-          RENOVATE_ALLOWED_COMMANDS: '["^sh -c ''command -v go >/dev/null 2>&1 \\|\\| exit 0; exec go run \\./magefiles/core dev:dnfPins''$", "^sh -c ''command -v go >/dev/null 2>&1 \\|\\| exit 0; exec go run \\./magefiles/core dev:writeOSVOverrides''$"]'
+          RENOVATE_ALLOWED_COMMANDS: '["^sh -c ''command -v go >/dev/null 2>&1 \\|\\| exit 0; exec go run \\./magefiles/core dev:writeOSVOverrides''$"]'

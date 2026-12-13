@@ -83,7 +83,8 @@ func UpdateGoreleaserDnfPins(path string, pins *AlmaLinuxPins) error {
 	text = reUbiBlock.ReplaceAllString(text, fmt.Sprintf("${1}${2}%s", pins.BashCompletion))
 
 	// Replace under cargoship-ansible: ANSIBLE_CORE_VERSION and BASH_COMPLETION_VERSION
-	reAnsibleBlock := regexp.MustCompile(`(?s)(- id: cargoship-ansible.*?build_args:.*?\n)(\s+ANSIBLE_CORE_VERSION:\s*)[^\n]+(\n\s+BASH_COMPLETION_VERSION:\s*)[^\n]+`)
+	// The optional comment line is the Renovate annotation above BASH_COMPLETION_VERSION.
+	reAnsibleBlock := regexp.MustCompile(`(?s)(- id: cargoship-ansible.*?build_args:.*?\n)(\s+ANSIBLE_CORE_VERSION:\s*)[^\n]+((?:\n\s*#[^\n]*)?\n\s+BASH_COMPLETION_VERSION:\s*)[^\n]+`)
 	if !reAnsibleBlock.MatchString(text) {
 		return fmt.Errorf("did not find cargoship-ansible build_args in %s", path)
 	}

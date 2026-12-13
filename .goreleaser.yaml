@@ -203,6 +203,7 @@ dockers_v2:
     flags:
       - "--pull"
     build_args:
+      # renovate: datasource=rpm depName=bash-completion versioning=rpm
       BASH_COMPLETION_VERSION: 2.11-16.el10
     labels:
       <<: *labels
@@ -244,7 +245,9 @@ dockers_v2:
     flags:
       - "--pull"
     build_args:
+      # renovate: datasource=rpm depName=ansible-core versioning=rpm
       ANSIBLE_CORE_VERSION: 2.16.19-2.el10
+      # renovate: datasource=rpm depName=bash-completion versioning=rpm
       BASH_COMPLETION_VERSION: 2.11-16.el10
     labels:
       "org.opencontainers.image.description": |-
