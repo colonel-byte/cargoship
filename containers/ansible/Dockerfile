@@ -17,12 +17,11 @@
 FROM ghcr.io/almalinux/10-base:10.3@sha256:677055c28c1b3f2d31f7f83e0d7be802519b9632ce1362a2bf2f0070c176c8fd
 
 ARG TARGETPLATFORM
-# The real value is written by `mage dev:dnfPins` from AlmaLinux 10 repodata; the annotation
-# is only Renovate's update signal, via CentOS Stream 10 (the same el10 package stream),
-# because repology does not index AlmaLinux 10.
-# renovate: datasource=repology depName=centos_stream_10/ansible-core versioning=rpm extractVersion=^(?:\d+:)?(?<version>.+)$
+# Renovate reads AlmaLinux 10 repodata for these (the `rpm` registryUrls in
+# .github/renovate.json5); `mage dev:dnfPins` reads the same repodata by hand.
+# renovate: datasource=rpm depName=ansible-core versioning=rpm
 ARG ANSIBLE_CORE_VERSION="2.16.19-2.el10"
-# renovate: datasource=repology depName=centos_stream_10/bash-completion versioning=rpm extractVersion=^(?:\d+:)?(?<version>.+)$
+# renovate: datasource=rpm depName=bash-completion versioning=rpm
 ARG BASH_COMPLETION_VERSION="2.11-16.el10"
 
 # hadolint ignore=DL3040
