@@ -905,7 +905,7 @@ github.com/pmezard/go-difflib/difflib
 ## explicit; go 1.26.0
 # github.com/prometheus/procfs v0.23.0
 ## explicit; go 1.26.0
-# github.com/pterm/pterm v0.12.84
+# github.com/pterm/pterm v0.12.85
 ## explicit; go 1.26.0
 github.com/pterm/pterm
 github.com/pterm/pterm/internal
