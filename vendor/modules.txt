@@ -4,7 +4,7 @@ al.essio.dev/pkg/shellescape
 # atomicgo.dev/cursor v0.2.0
 ## explicit; go 1.15
 atomicgo.dev/cursor
-# atomicgo.dev/keyboard v0.2.10
+# atomicgo.dev/keyboard v0.2.11
 ## explicit; go 1.25.0
 atomicgo.dev/keyboard
 atomicgo.dev/keyboard/internal
