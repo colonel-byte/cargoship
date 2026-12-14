@@ -1,3 +1,10 @@
+# Legal
+
+- All contributions to this repository must be compatible with the Apache 2.0 license.
+- Specifically (but not limited to), contributions cannot include code licensed under the terms of the GPL, AGPL or LGPL licenses.
+- Only human beings are allowed to sign the Developer Certificate of Ownership (DCO / Signed-off-by).
+- Only human beings can ever be credited within commit messages.
+
 # Working in this repository
 
 Cargoship is a Go CLI for building offline Kubernetes distro packages (K3s, RKE2) and for running the whole cluster lifecycle - `prepare`, `apply`, `kube-config`, `reset` - against target hosts over SSH. It also ships as an Ansible collection, `colonel_byte.cargoship`, so the same phases run as playbook tasks. See [`README.md`](README.md) for the full pitch, and [`docs/dev/e2e-tests.md`](docs/dev/e2e-tests.md) / [`docs/dev/e2e-phase-tests.md`](docs/dev/e2e-phase-tests.md) for how the phase model is exercised end to end. An OpenTofu provider drives the same phases from [`colonel-byte/terraform-provider-cargoship`](https://github.com/colonel-byte/terraform-provider-cargoship), which consumes this module as a library; see [`docs/agent/choice-tofu-provider-removal.md`](docs/agent/choice-tofu-provider-removal.md) for what moved and what stayed.
@@ -276,17 +283,17 @@ Use `-` (hyphen), not `—` (em dash), wherever a hyphen reads fine.
 
 ## Commit messages
 
-Keep commit messages to a short title only - no body paragraph explaining the change. End with a `Co-Authored-By` trailer.
+Keep commit messages to a short title only - no body paragraph explaining the change.
 
 ```
 test(fuzz): add fuzz targets for cfg, clustercfg, and identify source
-
-Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 ```
 
 ## Pull requests
 
 Before creating or updating a pull request description, read [`.github/pull_request_template.md`](.github/pull_request_template.md) and follow the format rules in [`.github/AGENTS.md`](.github/AGENTS.md#writing-a-pull-request-description).
+
+Follow that template to the letter - its headings, in its order, with nothing added. Do NOT include the `🤖 Generated with [Claude Code](https://claude.com/claude-code)` footer, or any other generated-by attribution, in a pull request description.
 
 ### Generated examples go in a pull request of their own
 
