@@ -5,6 +5,10 @@
 - Only human beings are allowed to sign the Developer Certificate of Ownership (DCO / Signed-off-by).
 - Only human beings can ever be credited within commit messages.
 
+# Formatting
+
+- Code comments should be no longer than one line, unless they are required to cover complex unintuitive logic.
+
 # Working in this repository
 
 Cargoship is a Go CLI for building offline Kubernetes distro packages (K3s, RKE2) and for running the whole cluster lifecycle - `prepare`, `apply`, `kube-config`, `reset` - against target hosts over SSH. It also ships as an Ansible collection, `colonel_byte.cargoship`, so the same phases run as playbook tasks. See [`README.md`](README.md) for the full pitch, and [`docs/dev/e2e-tests.md`](docs/dev/e2e-tests.md) / [`docs/dev/e2e-phase-tests.md`](docs/dev/e2e-phase-tests.md) for how the phase model is exercised end to end. An OpenTofu provider drives the same phases from [`colonel-byte/terraform-provider-cargoship`](https://github.com/colonel-byte/terraform-provider-cargoship), which consumes this module as a library; see [`docs/agent/choice-tofu-provider-removal.md`](docs/agent/choice-tofu-provider-removal.md) for what moved and what stayed.
