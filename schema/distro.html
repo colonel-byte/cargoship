@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-260061a7.js";
+            window.path_to_searchindex_js = "../searchindex-ac11e3a4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-99b73355.js"></script>
@@ -451,6 +451,7 @@
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
+<tr><td><code>create</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists directories cargoship creates if missing, mode 0755, and labels. It needs fileType all or dir.</td></tr>
 <tr><td><code>fileType</code></td><td><code>string</code></td><td>no</td><td><code>all</code></td><td>restricts the mapping to one kind of filesystem object. One of <code>all</code>, <code>file</code>, <code>dir</code>, <code>symlink</code>, <code>pipe</code>, <code>socket</code>, <code>block</code>, <code>char</code>.</td></tr>
 <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td></td><td>holds the path regular expression the mapping applies to.</td></tr>
 <tr><td><code>type</code></td><td><code>string</code></td><td>yes</td><td></td><td>names the SELinux type the matching paths are labeled with.</td></tr>

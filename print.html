@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-260061a7.js";
+            window.path_to_searchindex_js = "searchindex-ac11e3a4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-99b73355.js"></script>
@@ -6828,6 +6828,7 @@ $ cargoship version -o json
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
+<tr><td><code>create</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists directories cargoship creates if missing, mode 0755, and labels. It needs fileType all or dir.</td></tr>
 <tr><td><code>fileType</code></td><td><code>string</code></td><td>no</td><td><code>all</code></td><td>restricts the mapping to one kind of filesystem object. One of <code>all</code>, <code>file</code>, <code>dir</code>, <code>symlink</code>, <code>pipe</code>, <code>socket</code>, <code>block</code>, <code>char</code>.</td></tr>
 <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td></td><td>holds the path regular expression the mapping applies to.</td></tr>
 <tr><td><code>type</code></td><td><code>string</code></td><td>yes</td><td></td><td>names the SELinux type the matching paths are labeled with.</td></tr>
@@ -7522,7 +7523,7 @@ $ cargoship version -o json
 </li>
 <li>Prepare hosts - Enterprise Linux support - SELinux policy
 <ul>
-<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
+<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -7812,7 +7813,7 @@ $ cargoship version -o json
 </li>
 <li>Prepare hosts - Enterprise Linux support - SELinux policy
 <ul>
-<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
+<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -11270,6 +11271,11 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <p><code>apply</code> and <code>prepare</code> used to bind <code>-f/--fapolicyd</code>, and no phase read it – <code>PrepareFapolicy</code> has no <code>Enabled</code> field and <code>PrepareOptions</code> has no fapolicyd member. That flag has since been removed rather than wired up, along with its config key, schema entry and Ansible parameter, for the reason this paragraph gives. <code>CHANGELOG.md</code> records the matching cleanup on the phase side, <code>drop the unused InstallFapolicy phase</code>. A flag is not one flag: it is <code>types/config.go</code>, <code>cmd/root.go</code>, <code>cmd/viper.go</code>, both <code>cmd/install_*.go</code> files, <code>internal/ansiblemod/params.go</code>, and the <code>DOCUMENTATION</code> block in both Ansible action plugins. Adding that surface for a toggle nothing threads through is how the dead <code>-f</code> happened. An operator who does not want the policy applied removes it from the package, which is where it is declared.</p>
 <h2 id="dry-run"><a class="header" href="#dry-run">Dry run</a></h2>
 <p>The phase is classified <code>DryRunSkip</code>, like <code>PrepareSelinux</code> and <code>PrepareFapolicy</code> beside it: a dry run reports it and does not run it. Its mutations are still wrapped in <code>GenericPhase.Wet</code>, which under that classification never executes, and the wrapping is there so the phase does not have to be rewritten if it ever declares a dry-run path. <code>Wet</code> now takes only that function: the host and message it also used to accept were never read, and the second function it would have run during a dry run was never passed by anybody, so the per-operation account they promised did not exist. A phase that wants to say what it would do says it through <code>ClassifyDryRun</code> and <code>DryRunNote</code>, once for the phase. Claiming <code>readOnly</code> would be wrong – the phase changes hosts – and a <code>DryRun()</code> that reported the commands it would run would have to re-derive the host filtering against live hosts to say anything true, which is work with no caller asking for it yet.</p>
+<h2 id="create-is-a-list-of-directories-not-a-boolean"><a class="header" href="#create-is-a-list-of-directories-not-a-boolean"><code>create</code> is a list of directories, not a boolean</a></h2>
+<p>A file context mapping labels nothing when its directory is not on the host yet, and <code>spec.config.os.files</code> runs after this phase, so <code>fileContexts[].create</code> names the directories to make and relabel first. It is an explicit list because a <code>create: true</code> would have cargoship reverse the path regular expression into one directory, and that only works for the <code>dir(/.*)?</code> shape: <code>/var/lib/rancher/k3s/data/[^/]*/bin</code> reverses to <code>/var/lib/rancher/k3s/data</code>, and a correctly escaped <code>/etc/cron\.daily(/.*)?</code> to <code>/etc/cron</code>. The package author already knows which directory they mean.</p>
+<p>A relative, unclean or <code>/</code> entry, or a list beside a <code>fileType</code> other than <code>all</code> or <code>dir</code>, is refused at package creation and again in the phase, since a package can be built by something else. A directory the mapping would not label - one the anchored expression matches neither by itself nor as the parent of a child - is only warned about at package creation, which catches a distant ancestor such as <code>/var</code> as well as a typo. It is a warning because another module in the host’s policy may label it, and SELinux compiles the expression as PCRE2 where Go uses RE2.</p>
+<p>Only a directory cargoship just created is relabeled with <code>restorecon -R -F</code>. <code>-F</code> resets the whole context rather than the type alone, so forcing it over a directory already holding volume data would strip the MCS categories its pods wrote, on every apply; the relabel of what a mapping already covers therefore runs <code>restorecon -R</code>, and the forced form is kept for reset, where the mapping is gone and an unforced relabel leaves a customizable type such as <code>container_file_t</code> in place. The cost is that changing a mapping from one customizable type to another does not relabel existing content on a re-apply.</p>
+<p><code>RemoveSelinuxPolicy</code> does not delete these directories - a reset unwinds policy, not workload data. See <a href="https://github.com/colonel-byte/cargoship/issues/1340">#1340</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="why-an-archive-is-extracted-once-per-build-not-once-per-file-entry"><a class="header" href="#why-an-archive-is-extracted-once-per-build-not-once-per-file-entry">Why an archive is extracted once per build, not once per file entry</a></h1>
 <p>A distro definition commonly takes several files out of one archive. An engine release is the usual case: the binary, a killall script, an uninstall script and two unit files all come out of <code>rke2.linux-amd64.tar.gz</code>, and a definition targeting two architectures does that twice over - ten entries, two archives.</p>
