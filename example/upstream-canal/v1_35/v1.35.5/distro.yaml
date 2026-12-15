@@ -137,9 +137,9 @@ spec:
             package: apt
             arch:
               - amd64
-        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/containerd.io_2.4.2-4~debian.13~trixie_amd64.deb
-          target: /var/lib/kubernetes/deb/containerd.io_2.4.2-4~debian.13~trixie_amd64.deb
-          shasum: a23e96d1dda8900cc46b96d4f41c73222c3a706a6a593e98f6095a916662bf02
+        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/amd64/containerd.io_2.4.3-1~debian.13~trixie_amd64.deb
+          target: /var/lib/kubernetes/deb/containerd.io_2.4.3-1~debian.13~trixie_amd64.deb
+          shasum: 2980f0c5ed7b2f2166032c378a1f9b51ffe06a69cdfc8b4a7f3c7d4d3e2c6bed
           selector:
             package: apt
             arch:
@@ -179,9 +179,9 @@ spec:
             package: apt
             arch:
               - arm64
-        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/arm64/containerd.io_2.4.2-4~debian.13~trixie_arm64.deb
-          target: /var/lib/kubernetes/deb/containerd.io_2.4.2-4~debian.13~trixie_arm64.deb
-          shasum: 057450cec423651ad5343542247bb54604158930d6622d8a3c358bcb65d34b1a
+        - source: https://download.docker.com/linux/debian/dists/trixie/pool/stable/arm64/containerd.io_2.4.3-1~debian.13~trixie_arm64.deb
+          target: /var/lib/kubernetes/deb/containerd.io_2.4.3-1~debian.13~trixie_arm64.deb
+          shasum: c39b255ba5f4852e412088a0d61eaf62faa1b9046409938ad2ba3a68ff36cac1
           selector:
             package: apt
             arch:
@@ -221,9 +221,9 @@ spec:
             package: rpm
             arch:
               - amd64
-        - source: https://download.docker.com/linux/rhel/9/x86_64/stable/Packages/containerd.io-2.4.2-4.el9.x86_64.rpm
-          target: /var/lib/kubernetes/rpm/containerd.io-2.4.2-4.el9.x86_64.rpm
-          shasum: b46a3016fb40e20235d73bd360a30946c1b1c75c0d9a74c333c4bc775e32cd62
+        - source: https://download.docker.com/linux/rhel/9/x86_64/stable/Packages/containerd.io-2.4.3-1.el9.x86_64.rpm
+          target: /var/lib/kubernetes/rpm/containerd.io-2.4.3-1.el9.x86_64.rpm
+          shasum: d460317aaa8341c2fc6694680a80779205ceae518725682046e7916212610b3c
           selector:
             package: rpm
             arch:
@@ -263,9 +263,9 @@ spec:
             package: rpm
             arch:
               - arm64
-        - source: https://download.docker.com/linux/rhel/9/aarch64/stable/Packages/containerd.io-2.4.2-4.el9.aarch64.rpm
-          target: /var/lib/kubernetes/rpm/containerd.io-2.4.2-4.el9.aarch64.rpm
-          shasum: 05a0e01b434c2a6aede7fb0f9628218cd91204d30bc0d3e85224bb96617a703d
+        - source: https://download.docker.com/linux/rhel/9/aarch64/stable/Packages/containerd.io-2.4.3-1.el9.aarch64.rpm
+          target: /var/lib/kubernetes/rpm/containerd.io-2.4.3-1.el9.aarch64.rpm
+          shasum: 30f733398fcd25ba8baddbde3710a340cf0010dbe8943e76699fa3405fa7b06c
           selector:
             package: rpm
             arch:
