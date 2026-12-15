@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.47.3](https://github.com/colonel-byte/cargoship/compare/v0.47.2...v0.47.3) (2026-12-15)
+
+
+### Features
+
+* **selinux:** create and label directories listed on a file context ([#1341](https://github.com/colonel-byte/cargoship/issues/1341)) ([3040ab9](https://github.com/colonel-byte/cargoship/commit/3040ab92b6554552f7ac3db84379872c5192801c))
+
+
+### Bug Fixes
+
+* **deps:** update github.com/sigstore/protobuf-specs digest to 7b8eb99 ([#1325](https://github.com/colonel-byte/cargoship/issues/1325)) ([fadfa49](https://github.com/colonel-byte/cargoship/commit/fadfa4995c4f8f323c3077a3bb31be3aecc842a0))
+* **deps:** update module github.com/klauspost/compress to v1.21.0 ([#1331](https://github.com/colonel-byte/cargoship/issues/1331)) ([39197c8](https://github.com/colonel-byte/cargoship/commit/39197c80620499eb2ff013d3ae5b34f31ec7d5e7))
+
+
+### Miscellaneous
+
+* **deps:** update all-actions ([#1334](https://github.com/colonel-byte/cargoship/issues/1334)) ([e859e89](https://github.com/colonel-byte/cargoship/commit/e859e893f290bf938d45de49374e0ffabecb9758))
+* **deps:** update github.com/azure/go-ntlmssp digest to 61011d9 ([#1324](https://github.com/colonel-byte/cargoship/issues/1324)) ([94bc882](https://github.com/colonel-byte/cargoship/commit/94bc882ab4a4a792c95c2801bedcb8419359420f))
+* **deps:** update golang.org/x/telemetry digest to 2dbfcac ([#1333](https://github.com/colonel-byte/cargoship/issues/1333)) ([7ff7243](https://github.com/colonel-byte/cargoship/commit/7ff7243d425f4635bd9559f83ceb6933e3f6f38a))
+* **deps:** update google ([#1335](https://github.com/colonel-byte/cargoship/issues/1335)) ([4a49398](https://github.com/colonel-byte/cargoship/commit/4a493982e7fdd0d86bf31a4cc168b8ef419d84a7))
+* **deps:** update module github.com/buger/jsonparser to v1.7.0 ([#1328](https://github.com/colonel-byte/cargoship/issues/1328)) ([9c38f84](https://github.com/colonel-byte/cargoship/commit/9c38f84c48317f9abde3faad6d1ea6b63542a8e9))
+* **deps:** update module github.com/go-openapi/go-yaml to v0.0.6 ([#1336](https://github.com/colonel-byte/cargoship/issues/1336)) ([00a5310](https://github.com/colonel-byte/cargoship/commit/00a5310a385e10c876e33c69c889696cbd5173a2))
+* **deps:** update module github.com/huandu/xstrings to v1.6.10 ([#1326](https://github.com/colonel-byte/cargoship/issues/1326)) ([83d3282](https://github.com/colonel-byte/cargoship/commit/83d3282b2ef10c592b07abec1de6a8c1c6706739))
+* **deps:** update module github.com/klauspost/pgzip to v1.3.1 ([#1337](https://github.com/colonel-byte/cargoship/issues/1337)) ([d18b70c](https://github.com/colonel-byte/cargoship/commit/d18b70c62dc5bee795acab1f81b7cd82d1068d14))
+* **deps:** update module github.com/zeebo/xxh3 to v1.2.1 ([#1338](https://github.com/colonel-byte/cargoship/issues/1338)) ([9e4ae76](https://github.com/colonel-byte/cargoship/commit/9e4ae76c00a1ccb5a9884ad97c9c489019f2999e))
+* **deps:** update openapi ([#1329](https://github.com/colonel-byte/cargoship/issues/1329)) ([dc3fe7d](https://github.com/colonel-byte/cargoship/commit/dc3fe7d099cad0e11984f90c1aaf91d14f5339c1))
+* **deps:** update renovatebot/github-action action to v48.0.3 ([#1327](https://github.com/colonel-byte/cargoship/issues/1327)) ([b8a5bd4](https://github.com/colonel-byte/cargoship/commit/b8a5bd46a5ef7d2ea01449c0f989b9703e85bd56))
+* **deps:** update sigstore ([#1339](https://github.com/colonel-byte/cargoship/issues/1339)) ([237d390](https://github.com/colonel-byte/cargoship/commit/237d3909b8ca6c567220c7728c0a96882b2a62c2))
+* **examples:** refresh generated examples ([#1332](https://github.com/colonel-byte/cargoship/issues/1332)) ([81c02ef](https://github.com/colonel-byte/cargoship/commit/81c02ef0071d34a308637e890fe3ac10c57e5043))
+
 ## [0.47.2](https://github.com/colonel-byte/cargoship/compare/v0.47.1...v0.47.2) (2026-12-14)
 
 
