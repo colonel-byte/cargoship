@@ -641,6 +641,16 @@
         "^x-": {}
       },
       "properties": {
+        "create": {
+          "description": "lists directories cargoship creates if missing, mode 0755, and labels. It needs fileType all or dir.",
+          "items": {
+            "examples": [
+              "/var/lib/rancher"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
         "fileType": {
           "default": "all",
           "description": "restricts the mapping to one kind of filesystem object.",

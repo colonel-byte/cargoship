@@ -126,7 +126,8 @@ func (p *RemoveSelinuxPolicy) removeFileContexts(ctx context.Context, h *cluster
 			continue
 		}
 
-		if err := p.relabelSELinux(ctx, h, fc.Path); err != nil {
+		// Forced: the mapping is gone, and without -F restorecon leaves a customizable type in place.
+		if err := p.relabelSELinux(ctx, h, "-R -F", fc.Path); err != nil {
 			logger.From(ctx).Warn("could not relabel after removing selinux file context", "host", h, "path", fc.Path, "error", err)
 		}
 	}
