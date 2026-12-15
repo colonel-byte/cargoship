@@ -942,10 +942,6 @@ github.com/pkg/errors
 # github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
 ## explicit
 github.com/pmezard/go-difflib/difflib
-# github.com/prometheus/common v0.74.0
-## explicit; go 1.26.0
-# github.com/prometheus/procfs v0.23.0
-## explicit; go 1.26.0
 # github.com/pterm/pterm v0.12.85
 ## explicit; go 1.26.0
 github.com/pterm/pterm
@@ -1007,7 +1003,7 @@ github.com/sigstore/protobuf-specs/gen/pb-go/common/v1
 github.com/sigstore/protobuf-specs/gen/pb-go/dsse
 github.com/sigstore/protobuf-specs/gen/pb-go/rekor/v1
 github.com/sigstore/protobuf-specs/gen/pb-go/trustroot/v1
-# github.com/sigstore/rekor v1.6.5
+# github.com/sigstore/rekor v1.6.6
 ## explicit; go 1.27
 github.com/sigstore/rekor/internal/pgpv3
 github.com/sigstore/rekor/internal/pgpv3/adapted
@@ -1045,7 +1041,7 @@ github.com/sigstore/rekor/pkg/types/rekord/v0.0.1
 github.com/sigstore/rekor/pkg/util
 github.com/sigstore/rekor/pkg/util/jcs
 github.com/sigstore/rekor/pkg/verify
-# github.com/sigstore/rekor-tiles/v2 v2.4.10
+# github.com/sigstore/rekor-tiles/v2 v2.4.11
 ## explicit; go 1.27.3
 github.com/sigstore/rekor-tiles/v2/internal/algorithmregistry
 github.com/sigstore/rekor-tiles/v2/internal/safeint
@@ -1292,8 +1288,6 @@ go.opentelemetry.io/otel/log/embedded
 go.opentelemetry.io/otel/metric
 go.opentelemetry.io/otel/metric/embedded
 # go.opentelemetry.io/otel/sdk/log v1.48.0
-## explicit; go 1.26.0
-# go.opentelemetry.io/otel/sdk/metric v1.48.0
 ## explicit; go 1.26.0
 # go.opentelemetry.io/otel/trace v1.48.0
 ## explicit; go 1.26.0
