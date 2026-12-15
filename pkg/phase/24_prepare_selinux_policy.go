@@ -94,11 +94,18 @@ func (p *PrepareSelinuxPolicy) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *PrepareSelinuxPolicy) Explanation() string {
-	return "Installs the policy modules, booleans and file contexts from spec.config.os.selinux on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext"
+	return "Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext"
 }
 
 // Run the phase
 func (p *PrepareSelinuxPolicy) Run(ctx context.Context) error {
+	// Checked again here because a package can be built by something other than cargoship.
+	for _, fc := range p.manager.Distro.Spec.Config.OS.SELinux.FileContexts {
+		if err := fc.Validate(); err != nil {
+			return err
+		}
+	}
+
 	return p.parallelDoWithMessage(
 		ctx,
 		"applying selinux policy",
@@ -221,7 +228,21 @@ func (p *PrepareSelinuxPolicy) applyFileContexts(ctx context.Context, h *cluster
 			return fmt.Errorf("failed to add selinux file context for %q: %w", fc.Path, err)
 		}
 
-		if err := p.relabelSELinux(ctx, h, fc.Path); err != nil {
+		// No perm, so an existing directory keeps its mode.
+		for _, dir := range fc.Create {
+			existed := pathExists(h, dir)
+			if err := p.ensureDir(ctx, h, dir, "", ""); err != nil {
+				return err
+			}
+			// Forced only where cargoship made the directory: -F on live data strips its MCS categories.
+			if !existed {
+				if err := p.restorecon(h, "-R -F", dir); err != nil {
+					return err
+				}
+			}
+		}
+
+		if err := p.relabelSELinux(ctx, h, "-R", fc.Path); err != nil {
 			return err
 		}
 	}
@@ -232,14 +253,19 @@ func (p *PrepareSelinuxPolicy) applyFileContexts(ctx context.Context, h *cluster
 // relabel runs restorecon over the paths a mapping covers. restorecon takes a real path and the
 // mapping holds a regular expression, so the literal prefix is resolved against the host rather
 // than guessed: the prefix itself when it exists, otherwise its parent directory.
-func (p *GenericPhase) relabelSELinux(ctx context.Context, h *cluster.Host, path string) error {
+func (p *GenericPhase) relabelSELinux(ctx context.Context, h *cluster.Host, flags, path string) error {
 	target := selinuxRelabelTarget(h, path)
 	if target == "" {
 		logger.From(ctx).Warn("no existing path to relabel for selinux file context", "host", h, "path", path)
 		return nil
 	}
 
-	restore := "restorecon -R -F " + shellQuote(target)
+	return p.restorecon(h, flags, target)
+}
+
+// restorecon relabels target to what the loaded policy says.
+func (p *GenericPhase) restorecon(h *cluster.Host, flags, target string) error {
+	restore := "restorecon " + flags + " " + shellQuote(target)
 	if err := p.Wet(func() error {
 		return h.SudoExec(restore)
 	}); err != nil {
@@ -457,13 +483,14 @@ func selinuxRelabelTarget(h *cluster.Host, path string) string {
 	if prefix == "" {
 		return ""
 	}
-	if h.FileExist(prefix) {
+	// Not FileExist: that is test -f, false for every directory.
+	if pathExists(h, prefix) {
 		return prefix
 	}
 
 	// The prefix can end mid-segment, as in /var/lib/ran*her, so the parent is the next candidate.
 	parent := filepath.Dir(prefix)
-	if parent == "/" || parent == "." || !h.FileExist(parent) {
+	if parent == "/" || parent == "." || !pathExists(h, parent) {
 		return ""
 	}
 

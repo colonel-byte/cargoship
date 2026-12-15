@@ -161,7 +161,7 @@ func resolveArchitectures(dis v1alpha1.Distro, requested string) (v1alpha1.Distr
 	return dis, declared, nil
 }
 
-func validateDistro(_ context.Context, dis v1alpha1.Distro, declared api.Arches, path string) error {
+func validateDistro(ctx context.Context, dis v1alpha1.Distro, declared api.Arches, path string) error {
 	// Reject an image compression format cargoship cannot write here, so a typo
 	// fails at build time instead of halfway through an apply.
 	if _, err := dis.Spec.Config.ImagesConfig.TarballSuffix(); err != nil {
@@ -177,6 +177,17 @@ func validateDistro(_ context.Context, dis v1alpha1.Distro, declared api.Arches,
 	// fails at the registry on the far side of the gap.
 	if err := v1alpha1.ValidateReferenceLengths(dis.Metadata.Name, dis.Metadata.Version); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
+	}
+
+	for _, fc := range dis.Spec.Config.OS.SELinux.FileContexts {
+		if err := fc.Validate(); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		// A warning, not an error: another module in the host's policy may label the directory.
+		for _, dir := range fc.CreateMismatches() {
+			logger.From(ctx).Warn("selinux create directory is not matched by its file context path and may stay unlabeled",
+				"create", dir, "path", fc.Path)
+		}
 	}
 
 	return nil

@@ -234,11 +234,12 @@ holds a single file context mapping cargoship adds with semanage.
 
 <div class="schema-table">
 
-| Property   | Type     | Required | Default | Description                                                                                                                        |
-| ---------- | -------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `fileType` | `string` | no       | `all`   | restricts the mapping to one kind of filesystem object. One of `all`, `file`, `dir`, `symlink`, `pipe`, `socket`, `block`, `char`. |
-| `path`     | `string` | yes      |         | holds the path regular expression the mapping applies to.                                                                          |
-| `type`     | `string` | yes      |         | names the SELinux type the matching paths are labeled with.                                                                        |
+| Property   | Type              | Required | Default | Description                                                                                                                        |
+| ---------- | ----------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `create`   | array of `string` | no       |         | lists directories cargoship creates if missing, mode 0755, and labels. It needs fileType all or dir.                               |
+| `fileType` | `string`          | no       | `all`   | restricts the mapping to one kind of filesystem object. One of `all`, `file`, `dir`, `symlink`, `pipe`, `socket`, `block`, `char`. |
+| `path`     | `string`          | yes      |         | holds the path regular expression the mapping applies to.                                                                          |
+| `type`     | `string`          | yes      |         | names the SELinux type the matching paths are labeled with.                                                                        |
 
 </div>
 

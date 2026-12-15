@@ -366,6 +366,8 @@ type SELinuxFileContext struct {
 	Type string `json:"type" jsonschema:"example=container_var_lib_t"`
 	// FileType restricts the mapping to one kind of filesystem object.
 	FileType string `json:"fileType,omitempty" jsonschema:"default=all,enum=all,enum=file,enum=dir,enum=symlink,enum=pipe,enum=socket,enum=block,enum=char"`
+	// Create lists directories cargoship creates if missing, mode 0755, and labels. It needs fileType all or dir.
+	Create []string `json:"create,omitempty" jsonschema:"example=/var/lib/rancher"`
 }
 
 // Arches returns the CPU architectures the package targets. It prefers Architectures and falls

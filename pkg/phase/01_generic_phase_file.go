@@ -39,7 +39,8 @@ import (
 
 func (p *GenericPhase) ensureDir(ctx context.Context, h *cluster.Host, dir, perm, owner string) error {
 	logger.From(ctx).Debug("ensuring directory exists", "host", h, "dir", dir)
-	created := !h.FileExist(dir)
+	// Not FileExist: that is test -f, false for every directory.
+	created := !pathExists(h, dir)
 	if created {
 		targetPerm := perm
 		if targetPerm == "" {
