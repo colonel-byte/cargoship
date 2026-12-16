@@ -1320,7 +1320,7 @@ go.yaml.in/yaml/v3
 # go4.org v0.0.0-20261028031214-ed6929a230fe
 ## explicit; go 1.24.0
 go4.org/readerutil
-# golang.org/x/crypto v0.61.0
+# golang.org/x/crypto v0.62.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/argon2
 golang.org/x/crypto/bcrypt
@@ -1384,7 +1384,7 @@ golang.org/x/sys/execabs
 golang.org/x/sys/plan9
 golang.org/x/sys/unix
 golang.org/x/sys/windows
-# golang.org/x/telemetry v0.0.0-20261214143820-2dbfcac1dc2e
+# golang.org/x/telemetry v0.0.0-20261215134728-49050232f262
 ## explicit; go 1.26.0
 golang.org/x/telemetry
 golang.org/x/telemetry/counter
