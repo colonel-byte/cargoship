@@ -464,19 +464,29 @@ func TestDistroFilesForPropagatesPermissions(t *testing.T) {
 		PermString: "0600",
 	}
 
+	execExplicitPerm := v1alpha1.File{
+		Target:     "/usr/local/bin/private",
+		Executable: true,
+		PermString: "0750",
+	}
+
 	p := &UploadFiles{}
 	p.SetManager(&Manager{TempDirectory: t.TempDir()})
-	p.disFiles = v1alpha1.Files{&execFile, &explicitPerm}
+	p.disFiles = v1alpha1.Files{&execFile, &explicitPerm, &execExplicitPerm}
 
 	got, err := p.distroFilesFor(context.Background(), newDetectedHost(t, "amd64"), api.ArchAMD64)
 	require.NoError(t, err)
-	require.Len(t, got, 2)
+	require.Len(t, got, 3)
 
 	require.True(t, got[0].Executable)
 	require.Equal(t, "0755", got[0].LocalSource.PermMode)
 
 	require.False(t, got[1].Executable)
 	require.Equal(t, "0600", got[1].LocalSource.PermMode)
+
+	// An explicit perm wins over the executable default rather than being widened by it.
+	require.True(t, got[2].Executable)
+	require.Equal(t, "0750", got[2].LocalSource.PermMode)
 }
 
 // TestExportImagesForArchWritesASingleArchImage covers the other half of layoutImage: an image

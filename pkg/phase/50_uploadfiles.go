@@ -574,11 +574,6 @@ func (p *UploadFiles) uploadDistroFiles(ctx context.Context, h *cluster.Host) er
 		if err := p.uploadFile(ctx, h, &f); err != nil {
 			logger.From(ctx).Warn("failed to upload", "file", f.Name, "host", h, "error", err)
 		}
-		if f.Executable {
-			if err := h.Sudo().Exec(fmt.Sprintf("chmod +x %s", f.Target)); err != nil {
-				logger.From(ctx).Warn("failed to add execute permission", "file", f, "host", h)
-			}
-		}
 	}
 
 	images := p.imgFiles[arch]
