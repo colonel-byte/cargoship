@@ -15,6 +15,7 @@
 package signing
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/rand"
@@ -122,7 +123,7 @@ func SignBlobWithKey(ctx context.Context, keyPath, password, blobPath, bundlePat
 		return fmt.Errorf("reading the artifact to sign: %w", err)
 	}
 
-	b, err := sign.Bundle(&sign.PlainData{Data: blob}, keypair, sign.BundleOptions{Context: ctx})
+	b, err := sign.Bundle(&sign.PlainData{DataReader: bytes.NewReader(blob)}, keypair, sign.BundleOptions{Context: ctx})
 	if err != nil {
 		return fmt.Errorf("signing the artifact: %w", err)
 	}
