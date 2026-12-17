@@ -253,8 +253,6 @@ github.com/docker/docker-credential-helpers/credentials
 # github.com/docker/go-connections v0.8.2
 ## explicit; go 1.23
 github.com/docker/go-connections/nat
-# github.com/docker/go-events v0.1.0
-## explicit; go 1.24
 # github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707
 ## explicit; go 1.9
 github.com/dsnet/compress
@@ -1200,8 +1198,8 @@ github.com/xeipuuv/gojsonschema
 # github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78
 ## explicit; go 1.17
 github.com/youmark/pkcs8
-# github.com/zarf-dev/zarf v1.1.0
-## explicit; go 1.26.11
+# github.com/zarf-dev/zarf v1.1.1
+## explicit; go 1.26.12
 github.com/zarf-dev/zarf/src/api
 github.com/zarf-dev/zarf/src/api/convert
 github.com/zarf-dev/zarf/src/api/v1alpha1
