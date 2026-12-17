@@ -528,10 +528,12 @@ func (p *UploadFiles) distroFilesFor(ctx context.Context, h *cluster.Host, arch 
 			Name:           filepath.Base(f.Target),
 			Target:         target,
 			OriginalTarget: f.Target,
+			Executable:     f.Executable,
 			TargetIsDir:    f.TargetIsDir,
 			Category:       "file",
 			LocalSource: v1alpha1.LocalFile{
-				Path: filepath.Join(p.manager.TempDirectory, config.FilesDir, strconv.Itoa(i), filepath.Base(f.Target)),
+				Path:     filepath.Join(p.manager.TempDirectory, config.FilesDir, strconv.Itoa(i), filepath.Base(f.Target)),
+				PermMode: filePermMode(f),
 			},
 		})
 	}
@@ -571,11 +573,6 @@ func (p *UploadFiles) uploadDistroFiles(ctx context.Context, h *cluster.Host) er
 		logger.From(ctx).Debug("file", "num", i+1, "count", len(files))
 		if err := p.uploadFile(ctx, h, &f); err != nil {
 			logger.From(ctx).Warn("failed to upload", "file", f.Name, "host", h, "error", err)
-		}
-		if f.Executable {
-			if err := h.Sudo().Exec(fmt.Sprintf("chmod +x %s", f.Target)); err != nil {
-				logger.From(ctx).Warn("failed to add execute permission", "file", f, "host", h)
-			}
 		}
 	}
 
