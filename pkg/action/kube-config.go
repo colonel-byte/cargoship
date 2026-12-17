@@ -71,17 +71,14 @@ func NewKubeConfig(opts KubeConfigOptions) (*KubeConfig, error) {
 		Path:      opts.KubeConfigPath,
 	}
 
-	lockPhase := &phase.Lock{}
 	return &KubeConfig{
 		KubeConfigOptions: opts,
 		kubeconfig:        kubeconfig,
 		Phases: phase.Phases{
 			&phase.Connect{},
 			&phase.DetectOS{},
-			lockPhase,
 			&phase.GatherFacts{},
 			kubeconfig,
-			lockPhase.UnlockPhase(),
 			&phase.Disconnect{},
 		},
 	}, nil
