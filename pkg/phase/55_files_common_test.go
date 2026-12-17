@@ -286,6 +286,30 @@ func TestProfileFilesForArchStagesOnlyBinaries(t *testing.T) {
 	}
 }
 
+func TestProfileFilesForArchPropagatesPermissions(t *testing.T) {
+	execFile := newDistroFile("/usr/local/bin/k3s", api.ArchAMD64)
+	execFile.Executable = true
+
+	explicitPerm := newDistroFile("/usr/local/bin/custom", api.ArchAMD64)
+	explicitPerm.Executable = true
+	explicitPerm.PermString = "0750"
+
+	plainFile := newDistroFile("/etc/systemd/system/k3s.service", api.ArchAMD64)
+
+	p := newFileUploader(t, execFile, explicitPerm, plainFile)
+	got := p.profileFilesForArch(context.Background(), config.SelectorBIN, cluster.RoleController, api.ArchAMD64)
+	require.Len(t, got, 3)
+
+	require.True(t, got[0].Executable)
+	require.Equal(t, "0755", got[0].LocalSource.PermMode)
+
+	require.True(t, got[1].Executable)
+	require.Equal(t, "0750", got[1].LocalSource.PermMode)
+
+	require.False(t, got[2].Executable)
+	require.Empty(t, got[2].LocalSource.PermMode)
+}
+
 func TestHostProfile(t *testing.T) {
 	controller := &cluster.Host{Role: cluster.RoleController}
 	worker := &cluster.Host{Role: cluster.RoleWorker}

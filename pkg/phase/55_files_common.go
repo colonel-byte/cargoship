@@ -327,14 +327,26 @@ func (p *UploadFilesCommon) profileFilesForArch(ctx context.Context, selector st
 			Name:           filepath.Base(f.Target),
 			Target:         target,
 			OriginalTarget: f.Target,
+			Executable:     f.Executable,
 			Category:       "engine",
 			LocalSource: v1alpha1.LocalFile{
-				Path: filePath,
+				Path:     filePath,
+				PermMode: filePermMode(f),
 			},
 		})
 	}
 
 	return files
+}
+
+func filePermMode(f *v1alpha1.File) string {
+	if f.PermString != "" {
+		return f.PermString
+	}
+	if f.Executable {
+		return "0755"
+	}
+	return ""
 }
 
 // CleanUp the phase

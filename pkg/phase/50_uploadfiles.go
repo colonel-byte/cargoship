@@ -528,10 +528,12 @@ func (p *UploadFiles) distroFilesFor(ctx context.Context, h *cluster.Host, arch 
 			Name:           filepath.Base(f.Target),
 			Target:         target,
 			OriginalTarget: f.Target,
+			Executable:     f.Executable,
 			TargetIsDir:    f.TargetIsDir,
 			Category:       "file",
 			LocalSource: v1alpha1.LocalFile{
-				Path: filepath.Join(p.manager.TempDirectory, config.FilesDir, strconv.Itoa(i), filepath.Base(f.Target)),
+				Path:     filepath.Join(p.manager.TempDirectory, config.FilesDir, strconv.Itoa(i), filepath.Base(f.Target)),
+				PermMode: filePermMode(f),
 			},
 		})
 	}
