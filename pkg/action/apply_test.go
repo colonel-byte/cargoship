@@ -231,6 +231,25 @@ func TestKubeConfigWritesUnlessToldNot(t *testing.T) {
 	}
 }
 
+// TestNewKubeConfigTakesNoLock ensures kube-config does not acquire a host lock since it does
+// not modify anything on the target host.
+func TestNewKubeConfigTakesNoLock(t *testing.T) {
+	a, err := NewKubeConfig(KubeConfigOptions{
+		Manager: &phase.Manager{
+			DistroID: "k3s",
+			Config:   &cluster.Cluster{},
+		},
+	})
+	require.NoError(t, err)
+
+	for _, p := range a.Phases {
+		switch p.(type) {
+		case *phase.Lock, *phase.Unlock:
+			t.Errorf("%s takes the cluster lock during kube-config", p.Title())
+		}
+	}
+}
+
 // TestKubeConfigBytesBeforeTheRun is the honest answer to being asked for credentials that have
 // not been fetched: the sentinel, rather than an empty document a caller might write to disk.
 func TestKubeConfigBytesBeforeTheRun(t *testing.T) {
