@@ -574,12 +574,7 @@ github.com/golang/snappy
 ## explicit; go 1.26.6
 github.com/google/certificate-transparency-go
 github.com/google/certificate-transparency-go/asn1
-github.com/google/certificate-transparency-go/client
-github.com/google/certificate-transparency-go/client/configpb
-github.com/google/certificate-transparency-go/ctutil
 github.com/google/certificate-transparency-go/gossip/minimal/x509ext
-github.com/google/certificate-transparency-go/jsonclient
-github.com/google/certificate-transparency-go/loglist3
 github.com/google/certificate-transparency-go/tls
 github.com/google/certificate-transparency-go/x509
 github.com/google/certificate-transparency-go/x509/pkix
@@ -961,8 +956,8 @@ github.com/shibumi/go-pathspec
 # github.com/shopspring/decimal v1.6.0
 ## explicit; go 1.10
 github.com/shopspring/decimal
-# github.com/sigstore/cosign/v3 v3.1.6
-## explicit; go 1.27.0
+# github.com/sigstore/cosign/v3 v3.1.7
+## explicit; go 1.27.3
 github.com/sigstore/cosign/v3/internal/pkg/cosign
 github.com/sigstore/cosign/v3/internal/pkg/cosign/payload/size
 github.com/sigstore/cosign/v3/internal/pkg/now
@@ -1055,8 +1050,8 @@ github.com/sigstore/sigstore/pkg/signature/dsse
 github.com/sigstore/sigstore/pkg/signature/options
 github.com/sigstore/sigstore/pkg/signature/payload
 github.com/sigstore/sigstore/pkg/tuf
-# github.com/sigstore/sigstore-go v1.4.1
-## explicit; go 1.27.0
+# github.com/sigstore/sigstore-go v1.4.2
+## explicit; go 1.27.3
 github.com/sigstore/sigstore-go/internal/certificate
 github.com/sigstore/sigstore-go/internal/limits
 github.com/sigstore/sigstore-go/pkg/bundle
@@ -1165,6 +1160,7 @@ github.com/theupdateframework/go-tuf/v2/metadata/updater
 # github.com/transparency-dev/formats v0.1.1
 ## explicit; go 1.25.0
 github.com/transparency-dev/formats/log
+github.com/transparency-dev/formats/proof
 # github.com/transparency-dev/merkle v0.0.2
 ## explicit; go 1.19
 github.com/transparency-dev/merkle
