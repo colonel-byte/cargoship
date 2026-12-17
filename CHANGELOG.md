@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.47.4](https://github.com/colonel-byte/cargoship/compare/v0.47.3...v0.47.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update golang ([#1346](https://github.com/colonel-byte/cargoship/issues/1346)) ([d20529b](https://github.com/colonel-byte/cargoship/commit/d20529bcc12b20b5a0f45f86359b0227eb7e5d9c))
+* **deps:** update k8s to v0.38.0 ([#1354](https://github.com/colonel-byte/cargoship/issues/1354)) ([0f94a5b](https://github.com/colonel-byte/cargoship/commit/0f94a5b79f9644b807d68e3a42ec3ef74129a995))
+* **deps:** update module github.com/zarf-dev/zarf to v1.1.1 ([#1352](https://github.com/colonel-byte/cargoship/issues/1352)) ([7e91aa1](https://github.com/colonel-byte/cargoship/commit/7e91aa18319497eaea86448cb739b6329d0d128b))
+* **deps:** update sigstore ([#1345](https://github.com/colonel-byte/cargoship/issues/1345)) ([c601036](https://github.com/colonel-byte/cargoship/commit/c6010369280a13ccdb16235f9006874df36a78b2))
+* **kube-config:** do not acquire host lock during kube-config ([#1359](https://github.com/colonel-byte/cargoship/issues/1359)) ([9a6facb](https://github.com/colonel-byte/cargoship/commit/9a6facbf5ea95ca448701616c70ff078d78851d2))
+* **phase:** propagate file permissions when uploading binaries ([#1358](https://github.com/colonel-byte/cargoship/issues/1358)) ([c5f4121](https://github.com/colonel-byte/cargoship/commit/c5f4121baf6f894686c0a72584780b844fa23c1a))
+
+
+### Miscellaneous
+
+* **deps:** update docker.io/library/alpine:3.25 docker digest to deacde4 ([#1348](https://github.com/colonel-byte/cargoship/issues/1348)) ([a731032](https://github.com/colonel-byte/cargoship/commit/a7310320062466df09c41f46327e211df5ca987b))
+* **deps:** update golang.org/x/telemetry digest to 4785975 ([#1356](https://github.com/colonel-byte/cargoship/issues/1356)) ([b165da0](https://github.com/colonel-byte/cargoship/commit/b165da0c18694d4ab67bd4014b8c7985ad4470a8))
+* **deps:** update marocchino/sticky-pull-request-comment action to v4.0.2 ([#1342](https://github.com/colonel-byte/cargoship/issues/1342)) ([92a7f23](https://github.com/colonel-byte/cargoship/commit/92a7f239c9abc55de2c97fb24b634e85554dae46))
+* **deps:** update module cloud.google.com/go/auth to v0.24.8 ([#1349](https://github.com/colonel-byte/cargoship/issues/1349)) ([9e6a439](https://github.com/colonel-byte/cargoship/commit/9e6a439f345ff749d4180d34b5248673ec2a65ec))
+* **deps:** update module github.com/go-git/go-git/v5 to v5.19.5 ([#1350](https://github.com/colonel-byte/cargoship/issues/1350)) ([914afea](https://github.com/colonel-byte/cargoship/commit/914afeaa929c2c43bc932d3e091bee7fe4f8a47b))
+* **deps:** update module github.com/grpc-ecosystem/grpc-gateway/v2 to v2.35.0 ([#1357](https://github.com/colonel-byte/cargoship/issues/1357)) ([5f4b09d](https://github.com/colonel-byte/cargoship/commit/5f4b09dc7bfde0ae381cd26f50836a41dcea9acb))
+* **deps:** update module github.com/huandu/xstrings to v1.6.11 ([#1343](https://github.com/colonel-byte/cargoship/issues/1343)) ([9a1bd85](https://github.com/colonel-byte/cargoship/commit/9a1bd85cd9fbe271dddba3b0ab35a632e0968d34))
+* **deps:** update module github.com/huandu/xstrings to v1.6.12 ([#1351](https://github.com/colonel-byte/cargoship/issues/1351)) ([fa23c7b](https://github.com/colonel-byte/cargoship/commit/fa23c7bb4d6082930f3b0435f4e49a87b8fb820c))
+* **deps:** update module github.com/lithammer/fuzzysearch to v1.1.10 ([#1353](https://github.com/colonel-byte/cargoship/issues/1353)) ([fe11f18](https://github.com/colonel-byte/cargoship/commit/fe11f189ed772b6aacbcb5f1f8f3fb14bebc10fd))
+* **deps:** update openapi ([#1344](https://github.com/colonel-byte/cargoship/issues/1344)) ([9195add](https://github.com/colonel-byte/cargoship/commit/9195addaaf845b9d198696011bdaecb2741a10d0))
+
 ## [0.47.3](https://github.com/colonel-byte/cargoship/compare/v0.47.2...v0.47.3) (2026-12-15)
 
 
