@@ -31,16 +31,16 @@ import (
 	"github.com/avast/retry-go/v5"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	"github.com/oras-project/oras-go/v3/registry/remote/credentials"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/config"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	"github.com/zarf-dev/zarf/src/pkg/transform"
 	"github.com/zarf-dev/zarf/src/pkg/utils"
-	"oras.land/oras-go/v2"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
 // PushOptions is the configuration for pushing images out of a package's OCI layout.
@@ -68,11 +68,11 @@ type PushOptions struct {
 // returns nil when neither was given -- which NewRegistryClient reads as "use the Docker
 // configuration". It is exported because a mirror pushes files alongside images and both
 // halves have to authenticate the same way.
-func StaticCredential(host, username, password string) auth.CredentialFunc {
+func StaticCredential(host, username, password string) credentials.CredentialFunc {
 	if username == "" && password == "" {
 		return nil
 	}
-	return auth.StaticCredential(host, auth.Credential{
+	return credentials.StaticCredentialFunc(host, credentials.Credential{
 		Username: username,
 		Password: password,
 	})
@@ -127,7 +127,7 @@ func Push(ctx context.Context, imageList []transform.Image, sourceDirectory, tar
 	// target may carry a repository prefix -- "harbor.internal/cargoship" -- and only the host
 	// is authenticated against, so it is split off before the reference is validated.
 	host, _, _ := strings.Cut(target, "/")
-	if err := (registry.Reference{Registry: host}).ValidateRegistry(); err != nil {
+	if err := (properties.Reference{Registry: host}).ValidateRegistry(); err != nil {
 		return fmt.Errorf("invalid target registry %q: %w", target, err)
 	}
 
@@ -185,11 +185,14 @@ func pushImage(ctx context.Context, src *oci.ReadOnlyStore, img transform.Image,
 		return fmt.Errorf("the package does not hold %s: %w", img.Reference, err)
 	}
 
-	parsed, err := registry.ParseReference(dstRef)
+	parsed, err := properties.NewReference(dstRef)
 	if err != nil {
 		return fmt.Errorf("invalid destination reference %q: %w", dstRef, err)
 	}
-	repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: plainHTTP, Client: client}
+	repo, err := NewRepository(parsed, client, plainHTTP)
+	if err != nil {
+		return err
+	}
 
 	size, err := graphSize(ctx, src, root)
 	if err != nil {

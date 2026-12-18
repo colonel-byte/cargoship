@@ -23,15 +23,17 @@ package coci
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"time"
 
 	"github.com/colonel-byte/cargoship/pkg/coci/layers"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/content"
+	ociDirectory "github.com/oras-project/oras-go/v3/content/oci"
 	"github.com/zarf-dev/zarf/src/config"
-	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
-	ociDirectory "oras.land/oras-go/v2/content/oci"
+	"github.com/zarf-dev/zarf/src/pkg/oci/ref"
+	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 )
 
 const (
@@ -43,6 +45,8 @@ const (
 	// writes about itself. It is what classifies that artifact, so it is what a reader matches on
 	// rather than trusting the repository name it was found under.
 	CargoshipMirrorConfigMediaType = "application/vnd.cargoship.mirror.v1+json"
+	// MultiOS is the OS a package manifest is published under, matching zarf's zoci.
+	MultiOS = "multi"
 	// DefaultConcurrency is the default concurrency used for operations
 	DefaultConcurrency = 6
 	//DefaultRetries is the default number of retries for operations
@@ -66,29 +70,32 @@ type PublishOptions struct {
 
 // Remote is a wrapper around the Oras remote repository with cargoship specific functions
 type Remote struct {
-	*oci.OrasRemote
+	*oci.Remote
+}
+
+// PlatformForArch returns the OCI platform a package for arch is published under.
+func PlatformForArch(arch string) ocispec.Platform {
+	return ocispec.Platform{OS: MultiOS, Architecture: arch}
 }
 
 // NewRemote returns an oras remote repository client and context for the given url
 // with cargoship opination embedded
-func NewRemote(ctx context.Context, url string, platform ocispec.Platform, mods ...oci.Modifier) (*Remote, error) {
-	l := logger.From(ctx)
-	modifiers := append([]oci.Modifier{
-		oci.WithLogger(l),
-		oci.WithUserAgent("cargoship/" + config.CLIVersion),
-	}, mods...)
-	remote, err := oci.NewOrasRemote(url, platform, modifiers...)
+func NewRemote(ctx context.Context, url string, platform ocispec.Platform, opts oci.RemoteOptions) (*Remote, error) {
+	parsed, err := ref.Parse(url)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse OCI reference %q: %w", url, err)
+	}
+	if opts.UserAgent == "" {
+		opts.UserAgent = "cargoship/" + config.CLIVersion
+	}
+	remote, err := oci.NewRemote(ctx, parsed, platform, opts)
 	if err != nil {
 		return nil, err
 	}
 	return &Remote{remote}, nil
 }
 
-// GetOCICacheModifier takes in a Cargoship cachePath and uses it to return an oci.WithCache modifier
-func GetOCICacheModifier(ctx context.Context, cachePath string) (oci.Modifier, error) {
-	ociCache, err := ociDirectory.NewWithContext(ctx, filepath.Join(cachePath, layers.ImageCacheDirectory))
-	if err != nil {
-		return nil, err
-	}
-	return oci.WithCache(ociCache), nil
+// GetOCICache opens the layer cache under a Cargoship cachePath, for oci.RemoteOptions.Cache
+func GetOCICache(ctx context.Context, cachePath string) (content.Storage, error) {
+	return ociDirectory.NewWithContext(ctx, filepath.Join(cachePath, layers.ImageCacheDirectory))
 }

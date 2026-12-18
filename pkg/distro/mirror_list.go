@@ -28,13 +28,13 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/coci"
 	"github.com/colonel-byte/cargoship/pkg/images"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/errdef"
+	orasRemote "github.com/oras-project/oras-go/v3/registry/remote"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	"github.com/oras-project/oras-go/v3/registry/remote/errcode"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/errdef"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/errcode"
 )
 
 // ListMirroredOptions are the optional parameters to ListMirrored. The transport half is
@@ -76,7 +76,7 @@ func ListMirrored(ctx context.Context, target string, opts ListMirroredOptions) 
 	}
 
 	host, prefix, _ := strings.Cut(target, "/")
-	if err := (registry.Reference{Registry: host}).ValidateRegistry(); err != nil {
+	if err := (properties.Reference{Registry: host}).ValidateRegistry(); err != nil {
 		return nil, fmt.Errorf("invalid target registry %q: %w", target, err)
 	}
 
@@ -130,8 +130,8 @@ func recordsInRepository(ctx context.Context, host, repo, name string, plainHTTP
 	if err != nil {
 		return nil, fmt.Errorf("unable to read the repository %s: %w", repo, err)
 	}
-	repository.PlainHTTP = plainHTTP
-	repository.Client = client
+	repository.Registry.PlainHTTP = plainHTTP
+	repository.Registry.Client = client
 
 	var records []MirrorRecord
 	if err := repository.Tags(ctx, "", func(tags []string) error {

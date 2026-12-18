@@ -36,8 +36,8 @@ import (
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/stretchr/testify/require"
-	"oras.land/oras-go/v2/registry/remote"
 )
 
 // artifactLayer is one titled layer of a test artifact.
@@ -63,7 +63,7 @@ func pushArtifactOS(t *testing.T, addr, repoName, tag, platformOS string, perArc
 
 	repo, err := remote.NewRepository(addr + "/" + repoName)
 	require.NoError(t, err)
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	blob := func(mediaType string, b []byte) ocispec.Descriptor {
 		sum := sha256.Sum256(b)
@@ -283,7 +283,7 @@ func TestFetchOCIFileExtractPathNeedsATitledLayer(t *testing.T) {
 	ctx := context.Background()
 	repo, err := remote.NewRepository(addr + "/vendor/untitled")
 	require.NoError(t, err)
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	archive := tarGz(t, tarGzEntry{name: "bin/engine", content: grabbedPayload})
 	sum := sha256.Sum256(archive)

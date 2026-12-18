@@ -37,15 +37,14 @@ import (
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/registry/remote"
 )
 
 // manifestWith builds a manifest carrying one layer per title. Each layer gets a real digest
 // because Manifest.Locate reads one off every layer it walks.
-func manifestWith(titles ...string) *oci.Manifest {
-	m := &oci.Manifest{}
+func manifestWith(titles ...string) *ocispec.Manifest {
+	m := &ocispec.Manifest{}
 	for i, title := range titles {
 		sum := sha256.Sum256([]byte(strconv.Itoa(i) + title))
 		layer := ocispec.Descriptor{
@@ -64,7 +63,7 @@ func TestSelectLayer(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		sel       FileSelector
-		manifest  *oci.Manifest
+		manifest  *ocispec.Manifest
 		wantTitle string
 		wantErr   error
 		wantIn    []string
@@ -319,7 +318,7 @@ func pushTarArtifact(t *testing.T, addr, repoName, tag, title string, members ma
 	if err != nil {
 		t.Fatalf("NewRepository: %v", err)
 	}
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	push := func(mediaType string, b []byte, annotations map[string]string) ocispec.Descriptor {
 		sum := sha256.Sum256(b)

@@ -23,9 +23,9 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/signing"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/spf13/cobra"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"oras.land/oras-go/v2/registry"
 )
 
 type packageMirrorOptions struct {
@@ -176,7 +176,7 @@ func (o *packageMirrorOptions) publishPackage(
 // A namespace rather than a full reference, because Publish appends the package's own name and
 // version to it -- the same reference `cargoship publish` would have written, so a consumer
 // resolving a record finds the artifact where the record says.
-func publishReference(target string) registry.Reference {
+func publishReference(target string) properties.Reference {
 	host, prefix, _ := strings.Cut(strings.TrimSuffix(strings.TrimSpace(target), "/"), "/")
-	return registry.Reference{Registry: host, Repository: prefix}
+	return properties.Reference{Registry: host, Repository: prefix}
 }

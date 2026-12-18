@@ -31,10 +31,9 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/signing"
 	"github.com/colonel-byte/cargoship/pkg/utils"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
-	orasoci "oras.land/oras-go/v2/content/oci"
 )
 
 // ImportOptions declares optional parameters for an Import operation.
@@ -124,7 +123,7 @@ func importOCIArchive(ctx context.Context, ociDir string, opts ImportOptions) (*
 		return nil, fmt.Errorf("unmarshaling manifest %s: %w", manifestDesc.Digest, err)
 	}
 
-	root := &oci.Manifest{Manifest: ociManifest}
+	root := &ociManifest
 	layersToExtract, err := coci.AssembleLayers(ctx, root, store, layers.GetAllLayerTypes()...)
 	if err != nil {
 		return nil, fmt.Errorf("assembling layers: %w", err)

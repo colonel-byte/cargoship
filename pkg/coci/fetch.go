@@ -30,14 +30,14 @@ import (
 	"github.com/colonel-byte/cargoship/internal/cfg"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
-	"oras.land/oras-go/v2/content"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/zarf-dev/zarf/src/pkg/oci/spec"
 )
 
 // FetchDistroYAML fetches the distro.yaml file from the remote repository.
-func FetchDistroYAML(ctx context.Context, root *oci.Manifest, fetcher content.Fetcher) (distro.Distro, error) {
-	descriptor := root.Locate(config.DistroYAML)
-	if oci.IsEmptyDescriptor(descriptor) {
+func FetchDistroYAML(ctx context.Context, root *ocispec.Manifest, fetcher content.Fetcher) (distro.Distro, error) {
+	descriptor := spec.LocateLayer(root, config.DistroYAML)
+	if spec.IsEmptyDescriptor(descriptor) {
 		return distro.Distro{}, fmt.Errorf("unable to find %s in the manifest", config.DistroYAML)
 	}
 	b, err := content.FetchAll(ctx, fetcher, descriptor)
@@ -53,7 +53,7 @@ func FetchDistroYAML(ctx context.Context, root *oci.Manifest, fetcher content.Fe
 // under. It errors when the index lists more than one distinct manifest, since picking between
 // those is what platform matching is for.
 func (r *Remote) SoleManifestDigest(ctx context.Context) (digest.Digest, error) {
-	ref := r.Repo().Reference.Reference
+	ref := r.Reference().GetReference()
 
 	desc, rc, err := r.Repo().FetchReference(ctx, ref)
 	if err != nil {

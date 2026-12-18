@@ -4,9 +4,9 @@ This is a punch list, not a decision record like the `choice-*.md` files beside 
 
 ## What's left, and why it needs a registry
 
-These all call through `*Remote` (an `*oci.OrasRemote` wrapper) to a `content.Fetcher`/`oras.Target` backed by an actual repository -- resolving tags, fetching roots, walking indexes against real registry HTTP semantics -- which the Tier 2 fake fetcher does not attempt to reproduce faithfully:
+These all call through `*Remote` (an `*oci.Remote` wrapper, from zarf's `src/pkg/oci/v2`) to a `content.Fetcher`/`oras.Target` backed by an actual repository -- resolving tags, fetching roots, walking indexes against real registry HTTP semantics -- which the Tier 2 fake fetcher does not attempt to reproduce faithfully:
 
-- `(*Remote).PullDistro` (`pull.go`) -- drives `oras.Copy`/`CopyToTarget` against a real target; needs a populated registry to pull from and a `file.Store` destination on disk.
+- `(*Remote).PullDistro` (`pull.go`) -- drives `Remote.CopyLayers` against a real target; needs a populated registry to pull from and a `file.Store` destination on disk.
 - `(*Remote).AssembleLayers` (a thin wrapper around the already-tested free function) -- the wrapper logic itself (`FetchRoot` then delegate) is what's untested, not the delegated logic. Its two siblings, `FetchDistroYAML` and `FetchImagesIndex`, were deleted as unused rather than tested.
 - `PushPackage` (`push.go`) -- pushes a `layout.DistroLayout` to a target and updates the index; this is the inverse of pull and needs the same setup.
 

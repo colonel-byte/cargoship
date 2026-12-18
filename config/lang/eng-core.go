@@ -180,6 +180,8 @@ const (
 	// CmdPackageSignFlagOutput replaces zlang.CmdPackageSignFlagOutput, which spelled its default
 	// out in prose. The default is shown by cobra, so it does not need saying twice.
 	CmdPackageSignFlagOutput = "Where to write the signed package: a local directory, or an oci:// registry URL."
+	// CmdPackageSignFlagKey replaces zlang.CmdPackageSignFlagKey, which describes zarf's sign and is over the cap.
+	CmdPackageSignFlagKey = "Public key to verify the existing signature with before re-signing. Only checked with --verify=always."
 	// CmdPackageCreateFlagConfirm create flag confirm. Replaces zarf's
 	// CmdPackagePublishFlagConfirm, which described publishing a package and a signing-key
 	// password prompt -- create does neither, and cargoship has no such prompt anywhere.

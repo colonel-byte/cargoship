@@ -28,11 +28,12 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/mholt/archives"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
+	"github.com/zarf-dev/zarf/src/pkg/oci/spec"
+	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/registry"
 )
 
 // FileSelector narrows an OCI artifact to the one file a caller wants out of it.
@@ -214,7 +215,7 @@ func Resolve(ctx context.Context, ref string, sel FileSelector, opts FileOptions
 		return Resolution{}, err
 	}
 	repo := remote.Repo()
-	root, err := repo.Resolve(ctx, repo.Reference.Reference)
+	root, err := repo.Resolve(ctx, remote.Reference().GetReference())
 	if err != nil {
 		return Resolution{}, fmt.Errorf("unable to resolve %s: %w", ref, err)
 	}
@@ -228,7 +229,7 @@ func Resolve(ctx context.Context, ref string, sel FileSelector, opts FileOptions
 	}
 
 	// The manifest the architecture selected is not the root when the root is an index, and
-	// oci.Manifest carries no descriptor of its own - so it is recovered by digesting the
+	// ocispec.Manifest carries no descriptor of its own - so it is recovered by digesting the
 	// bytes the index named, which is what resolveManifest walked.
 	manifestDigest := root.Digest.String()
 	if isImageIndex(root) {
@@ -255,11 +256,11 @@ func Resolve(ctx context.Context, ref string, sel FileSelector, opts FileOptions
 // returned unchanged.
 func PinReference(ref, digest string) string {
 	trimmed := strings.TrimPrefix(ref, helpers.OCIURLPrefix)
-	parsed, err := registry.ParseReference(trimmed)
+	parsed, err := properties.NewReference(trimmed)
 	if err != nil {
 		return ref
 	}
-	parsed.Reference = digest
+	parsed.Tag, parsed.Digest = "", digest
 	pinned := parsed.String()
 	if strings.HasPrefix(ref, helpers.OCIURLPrefix) {
 		return helpers.OCIURLPrefix + pinned
@@ -342,22 +343,22 @@ func FetchLayerFile(ctx context.Context, ref string, sel FileSelector, dir strin
 
 // fileRemote opens the registry client an artifact is read through.
 func fileRemote(ctx context.Context, ref string, arch string, opts FileOptions) (*Remote, error) {
-	mods := []oci.Modifier{
-		oci.WithPlainHTTP(opts.PlainHTTP),
-		oci.WithInsecureSkipVerify(opts.InsecureSkipTLSVerify),
+	remoteOpts := oci.RemoteOptions{
+		PlainHTTP:             opts.PlainHTTP,
+		InsecureSkipTLSVerify: opts.InsecureSkipTLSVerify,
 	}
 	if opts.CachePath != "" {
-		cacheMod, err := GetOCICacheModifier(ctx, opts.CachePath)
+		cache, err := GetOCICache(ctx, opts.CachePath)
 		if err != nil {
 			return nil, fmt.Errorf("unable to open the layer cache for %s: %w", ref, err)
 		}
-		mods = append(mods, cacheMod)
+		remoteOpts.Cache = cache
 	}
 
 	// The platform passed here is not what selects a child -- resolveManifest does that, for
-	// the reason given on acceptedPlatformOS. It is set anyway because an OrasRemote is built
+	// the reason given on acceptedPlatformOS. It is set anyway because an oci.Remote is built
 	// with one, and the value only matters to callers that resolve the reference through it.
-	remote, err := NewRemote(ctx, ref, ocispec.Platform{Architecture: arch}, mods...)
+	remote, err := NewRemote(ctx, ref, ocispec.Platform{Architecture: arch}, remoteOpts)
 	if err != nil {
 		return nil, fmt.Errorf("unable to read %s: %w", ref, err)
 	}
@@ -387,7 +388,7 @@ func FileArches(ctx context.Context, ref string, opts FileOptions) ([]ArtifactPl
 		return nil, err
 	}
 	repo := remote.Repo()
-	root, err := repo.Resolve(ctx, repo.Reference.Reference)
+	root, err := repo.Resolve(ctx, remote.Reference().GetReference())
 	if err != nil {
 		return nil, fmt.Errorf("unable to resolve %s: %w", ref, err)
 	}
@@ -445,7 +446,7 @@ func FileLayers(ctx context.Context, ref string, arch string, opts FileOptions) 
 		return LayerListing{}, err
 	}
 	repo := remote.Repo()
-	root, err := repo.Resolve(ctx, repo.Reference.Reference)
+	root, err := repo.Resolve(ctx, remote.Reference().GetReference())
 	if err != nil {
 		return LayerListing{}, fmt.Errorf("unable to resolve %s: %w", ref, err)
 	}
@@ -601,9 +602,9 @@ var acceptedPlatformOS = map[string]bool{"": true, "linux": true, "multi": true}
 // The descent is done here rather than left to oras.Resolve so that every OS spelling above is
 // readable, and so that a reference naming several architectures fails with a message that
 // names them -- oras reports only that nothing matched.
-func resolveManifest(ctx context.Context, remote *Remote, ref string, arch string) (*oci.Manifest, error) {
+func resolveManifest(ctx context.Context, remote *Remote, ref string, arch string) (*ocispec.Manifest, error) {
 	repo := remote.Repo()
-	root, err := repo.Resolve(ctx, repo.Reference.Reference)
+	root, err := repo.Resolve(ctx, remote.Reference().GetReference())
 	if err != nil {
 		return nil, fmt.Errorf("unable to resolve %s: %w", ref, err)
 	}
@@ -714,10 +715,10 @@ func indexArches(index ocispec.Index) string {
 // single titled layer, where the member inside it is named by an extract path; others publish
 // every file in the release as its own titled layer, where the title names it. See
 // docs/agent/choice-oci-file-source.md.
-func selectLayer(ref string, sel FileSelector, manifest *oci.Manifest) (ocispec.Descriptor, error) {
+func selectLayer(ref string, sel FileSelector, manifest *ocispec.Manifest) (ocispec.Descriptor, error) {
 	if sel.Layer != "" {
-		desc := manifest.Locate(sel.Layer)
-		if oci.IsEmptyDescriptor(desc) {
+		desc := spec.LocateLayer(manifest, sel.Layer)
+		if spec.IsEmptyDescriptor(desc) {
 			return ocispec.Descriptor{}, fmt.Errorf("%s carries no layer titled %q; it carries %s", ref, sel.Layer, layerTitles(manifest))
 		}
 		return desc, nil
@@ -731,7 +732,7 @@ func selectLayer(ref string, sel FileSelector, manifest *oci.Manifest) (ocispec.
 
 // layerTitles lists what an artifact's layers are titled, for an error that would otherwise
 // leave a reader to go and look.
-func layerTitles(manifest *oci.Manifest) string {
+func layerTitles(manifest *ocispec.Manifest) string {
 	titles := make([]string, 0, len(manifest.Layers))
 	for _, layer := range manifest.Layers {
 		if title := layer.Annotations[ocispec.AnnotationTitle]; title != "" {

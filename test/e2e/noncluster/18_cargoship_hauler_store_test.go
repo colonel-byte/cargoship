@@ -25,11 +25,11 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/haulerstore"
 	"github.com/colonel-byte/cargoship/test"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
-	"oras.land/oras-go/v2"
-	orasoci "oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry/remote"
 )
 
 // TestCargoshipCreateFromHaulerStore builds a package with --hauler-store and checks the
@@ -125,9 +125,10 @@ func haulFromRegistry(t *testing.T, addr string, tags []string) string {
 	entries := make([]ocispec.Descriptor, 0, len(tags))
 	for _, tag := range tags {
 		ref := addr + "/" + tag
-		repo, err := remote.NewRepository(ref)
+		name, _, _ := strings.Cut(tag, ":")
+		repo, err := remote.NewRepository(addr + "/" + name)
 		require.NoError(t, err)
-		repo.PlainHTTP = true
+		repo.Registry.PlainHTTP = true
 
 		desc, err := oras.Copy(ctx, repo, ref, store, ref, oras.DefaultCopyOptions)
 		require.NoError(t, err)

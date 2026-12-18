@@ -25,9 +25,9 @@ import (
 	"github.com/colonel-byte/cargoship/test"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	orascontent "github.com/oras-project/oras-go/v3/content"
 	"github.com/stretchr/testify/require"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
-	orascontent "oras.land/oras-go/v2/content"
+	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 )
 
 // TestUpdateIndexForArches covers the index a publish tags, which is what makes a package
@@ -47,7 +47,7 @@ func TestUpdateIndexForArches(t *testing.T) {
 		for _, manifest := range index.Manifests {
 			require.Equal(t, desc.Digest, manifest.Digest, "both entries must point at the one manifest")
 			require.Equal(t, desc.Size, manifest.Size)
-			require.Equal(t, oci.MultiOS, manifest.Platform.OS)
+			require.Equal(t, MultiOS, manifest.Platform.OS)
 		}
 	})
 
@@ -100,7 +100,7 @@ func testRemote(t *testing.T, version string) *Remote {
 
 	addr := test.SetupInMemoryRegistry(t)
 	remote, err := NewRemote(context.Background(), fmt.Sprintf("%s/test-package:%s", addr, version),
-		oci.PlatformForArch("amd64"), oci.WithPlainHTTP(true))
+		PlatformForArch("amd64"), oci.RemoteOptions{PlainHTTP: true})
 	require.NoError(t, err)
 	return remote
 }

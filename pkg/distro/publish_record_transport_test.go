@@ -24,9 +24,9 @@ import (
 	"testing"
 
 	ggcrregistry "github.com/google/go-containerregistry/pkg/registry"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/registry"
 )
 
 // TestPublishRecordUsesTheTransportItWasGiven covers the credentials and the trust the record
@@ -47,10 +47,10 @@ func TestPublishRecordUsesTheTransportItWasGiven(t *testing.T) {
 		host := basicAuthRegistry(t, user, pass)
 		l := mirrorLayoutVersion(t, "1.36.0-rke2r1")
 
-		writePublishRecord(ctx, l, registry.Reference{Registry: host}, registry.Reference{
+		writePublishRecord(ctx, l, properties.Reference{Registry: host}, properties.Reference{
 			Registry:   host,
 			Repository: "rke2",
-			Reference:  "1.36.0-rke2r1",
+			Tag:        "1.36.0-rke2r1",
 		}, PublishOptions{
 			Retries:       1,
 			RemoteOptions: types.RemoteOptions{PlainHTTP: true},
@@ -70,10 +70,10 @@ func TestPublishRecordUsesTheTransportItWasGiven(t *testing.T) {
 		host, caBundle := tlsRegistry(t)
 		l := mirrorLayoutVersion(t, "1.36.0-rke2r1")
 
-		writePublishRecord(ctx, l, registry.Reference{Registry: host}, registry.Reference{
+		writePublishRecord(ctx, l, properties.Reference{Registry: host}, properties.Reference{
 			Registry:   host,
 			Repository: "rke2",
-			Reference:  "1.36.0-rke2r1",
+			Tag:        "1.36.0-rke2r1",
 		}, PublishOptions{
 			Retries:  1,
 			CABundle: caBundle,

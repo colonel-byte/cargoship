@@ -35,12 +35,12 @@ import (
 	ggcrremote "github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/static"
 	ggcrtypes "github.com/google/go-containerregistry/pkg/v1/types"
+	"github.com/oras-project/oras-go/v3"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
+	orasRemote "github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/pkg/transform"
 	"golang.org/x/crypto/ssh"
-	"oras.land/oras-go/v2"
-	orasoci "oras.land/oras-go/v2/content/oci"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
 )
 
 // TestPushThroughTunnel proves that a push reaches a registry it has no route to, over an SSH
@@ -275,9 +275,9 @@ func ociLayoutWithImage(t *testing.T, ref string) string {
 	store, err := orasoci.New(layoutDir)
 	require.NoError(t, err)
 
-	repo, err := orasRemote.NewRepository(stagingAddr + "/pause:3.10")
+	repo, err := orasRemote.NewRepository(stagingAddr + "/pause")
 	require.NoError(t, err)
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	// Tagged under the upstream reference, which is the key images.Push resolves by.
 	_, err = oras.Copy(ctx, repo, "3.10", store, ref, oras.DefaultCopyOptions)

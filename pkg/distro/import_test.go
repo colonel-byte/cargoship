@@ -27,8 +27,8 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
 	"github.com/stretchr/testify/require"
-	orasoci "oras.land/oras-go/v2/content/oci"
 )
 
 func TestImport(t *testing.T) {

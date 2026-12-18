@@ -17,8 +17,8 @@ package contentstore
 import (
 	"testing"
 
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/stretchr/testify/require"
-	"oras.land/oras-go/v2/registry"
 )
 
 // TestFileRef pins the rule a mirror's writer and its reader both apply. Every case here is one
@@ -82,7 +82,7 @@ func TestFileRef(t *testing.T) {
 
 			// Whatever the rule produces has to be something a registry will accept, or the
 			// push fails at the far end of a build nobody wants to repeat.
-			_, err = registry.ParseReference(got)
+			_, err = properties.NewReference(got)
 			require.NoError(t, err, "the reference must be valid for a registry")
 		})
 	}
