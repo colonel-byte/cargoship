@@ -27,12 +27,12 @@ import (
 	v1alpha1 "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/coci"
+	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
 // MirrorRecordSchemaVersion versions the record a mirror writes about itself. A reader handed a
@@ -197,7 +197,7 @@ func writeMirrorRecord(ctx context.Context, l *layout.DistroLayout, target strin
 	if err != nil {
 		return err
 	}
-	parsed, err := registry.ParseReference(ref)
+	parsed, err := properties.NewReference(ref)
 	if err != nil {
 		return fmt.Errorf("invalid mirror record reference %q: %w", ref, err)
 	}
@@ -216,7 +216,10 @@ func writeMirrorRecord(ctx context.Context, l *layout.DistroLayout, target strin
 
 	logger.From(ctx).Info("recording the mirror", "ref", ref, "images", record.Images, "files", record.Files)
 
-	repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: plainHTTP, Client: client}
+	repo, err := images.NewRepository(parsed, client, plainHTTP)
+	if err != nil {
+		return err
+	}
 	return pushArtifact(ctx, repo, artifact{
 		ref:             ref,
 		configMediaType: coci.CargoshipMirrorConfigMediaType,

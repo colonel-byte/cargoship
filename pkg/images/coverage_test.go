@@ -23,7 +23,7 @@ import (
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"oras.land/oras-go/v2/content/oci"
+	"github.com/oras-project/oras-go/v3/content/oci"
 )
 
 // pushIndexOf pushes an index over one child per platform given, and returns its descriptor

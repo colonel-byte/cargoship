@@ -27,9 +27,9 @@ import (
 	"github.com/colonel-byte/cargoship/magefiles/pkg/util"
 	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
-	"oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/credentials"
+	"github.com/oras-project/oras-go/v3/registry/remote"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	"github.com/oras-project/oras-go/v3/registry/remote/credentials"
 )
 
 type (
@@ -82,9 +82,8 @@ func (Dev) CheckTables() error {
 
 // Digest simple returns the digest of an image, mostly for testing
 func (Dev) Digest(ctx context.Context) error {
-	store, err := credentials.NewStoreFromDocker(credentials.StoreOptions{
-		DetectDefaultNativeStore: true,
-	})
+	// ORAS v3 detects the native credential store by default.
+	store, err := credentials.NewStoreFromDocker(credentials.StoreOptions{})
 	if err != nil {
 		return err
 	}
@@ -94,11 +93,7 @@ func (Dev) Digest(ctx context.Context) error {
 		return err
 	}
 
-	repo.Client = &auth.Client{
-		Credential: auth.CredentialFunc(func(ctx context.Context, host string) (auth.Credential, error) {
-			return store.Get(ctx, host)
-		}),
-	}
+	repo.Registry.Client = &auth.Client{CredentialFunc: remote.NewCredentialFunc(store)}
 
 	desc, err := repo.Resolve(ctx, "latest")
 	if err != nil {

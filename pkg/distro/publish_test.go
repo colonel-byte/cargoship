@@ -19,7 +19,7 @@ import (
 	"strings"
 	"testing"
 
-	"oras.land/oras-go/v2/registry"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/signing"
@@ -28,7 +28,7 @@ import (
 func TestPublishNilRegistry(t *testing.T) {
 	ctx := context.Background()
 	opts := PublishOptions{}
-	var dst registry.Reference
+	var dst properties.Reference
 
 	_, err := Publish(ctx, &layout.DistroLayout{}, dst, opts)
 	if err == nil {
@@ -38,7 +38,7 @@ func TestPublishNilRegistry(t *testing.T) {
 
 func TestPublishNegativeRetries(t *testing.T) {
 	ctx := context.Background()
-	dst := registry.Reference{Registry: "example.com", Repository: "repo"}
+	dst := properties.Reference{Registry: "example.com", Repository: "repo"}
 	opts := PublishOptions{
 		Retries:         -1,
 		Registry:        &dst,
@@ -53,7 +53,7 @@ func TestPublishNegativeRetries(t *testing.T) {
 
 func TestPublishNilLayout(t *testing.T) {
 	ctx := context.Background()
-	dst := registry.Reference{Registry: "example.com", Repository: "repo"}
+	dst := properties.Reference{Registry: "example.com", Repository: "repo"}
 	opts := PublishOptions{
 		Retries:         1,
 		Registry:        &dst,
@@ -70,7 +70,7 @@ func TestPushToRemoteUsesPlatformAndOptions(t *testing.T) {
 	ctx := context.Background()
 	layout := &layout.DistroLayout{}
 	layout.Distro.Metadata.Architecture = "amd64"
-	ref := registry.Reference{Registry: "example.com", Repository: "repo"}
+	ref := properties.Reference{Registry: "example.com", Repository: "repo"}
 	opts := PublishOptions{
 		OCIConcurrency: 1,
 		Retries:        1,
@@ -93,7 +93,7 @@ func TestPublishTransportOptionsAreUsed(t *testing.T) {
 	ctx := context.Background()
 	distroLayout := &layout.DistroLayout{}
 	distroLayout.Distro.Metadata.Architecture = "amd64"
-	ref := registry.Reference{Registry: "example.com", Repository: "repo"}
+	ref := properties.Reference{Registry: "example.com", Repository: "repo"}
 
 	err := pushToRemote(ctx, distroLayout, ref, PublishOptions{
 		Retries:   1,

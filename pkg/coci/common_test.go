@@ -21,8 +21,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestGetOCICacheModifier(t *testing.T) {
-	mod, err := GetOCICacheModifier(context.Background(), t.TempDir())
+func TestGetOCICache(t *testing.T) {
+	mod, err := GetOCICache(context.Background(), t.TempDir())
 	require.NoError(t, err)
 	require.NotNil(t, mod)
 }

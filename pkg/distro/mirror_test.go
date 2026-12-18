@@ -30,16 +30,17 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/contentstore"
 	"github.com/colonel-byte/cargoship/pkg/haulerstore"
+	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/test"
 	"github.com/opencontainers/go-digest"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/content/oci"
+	orasRemote "github.com/oras-project/oras-go/v3/registry/remote"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
 )
 
 const (
@@ -125,9 +126,10 @@ func mirrorLayoutVersion(t *testing.T, version string) *layout.DistroLayout {
 // fetchManifest reads back a reference from the registry under test.
 func fetchManifest(t *testing.T, ref string) (ocispec.Manifest, *orasRemote.Repository) {
 	t.Helper()
-	parsed, err := registry.ParseReference(ref)
+	parsed, err := properties.NewReference(ref)
 	require.NoError(t, err)
-	repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: true}
+	repo, err := images.NewRepository(parsed, nil, true)
+	require.NoError(t, err)
 
 	desc, err := repo.Resolve(context.Background(), ref)
 	require.NoError(t, err, "expected %s in the registry", ref)
@@ -203,9 +205,10 @@ func TestMirrorImages(t *testing.T) {
 		RemoteOptions: types.RemoteOptions{PlainHTTP: true},
 	}))
 
-	parsed, err := registry.ParseReference(host + "/pause:3.10")
+	parsed, err := properties.NewReference(host + "/pause:3.10")
 	require.NoError(t, err)
-	repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: true}
+	repo, err := images.NewRepository(parsed, nil, true)
+	require.NoError(t, err)
 	_, err = repo.Resolve(ctx, host+"/pause:3.10")
 	require.NoError(t, err, "the image must be reachable at the path a containerd mirror asks for")
 }

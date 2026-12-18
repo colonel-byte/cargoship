@@ -25,12 +25,13 @@ import (
 
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/coci"
+	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/colonel-byte/cargoship/test"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	orasRemote "github.com/oras-project/oras-go/v3/registry/remote"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
 )
 
 // plainHTTPOptions is what every test here mirrors with: the in-memory registry speaks plain
@@ -274,7 +275,7 @@ func TestListMirroredSkipsForeignArtifacts(t *testing.T) {
 	require.NoError(t, Mirror(ctx, mirrorLayout(t), host, plainHTTPOptions()))
 
 	ref := host + "/cargoship/something-else:1.0"
-	parsed, err := registry.ParseReference(ref)
+	parsed, err := properties.NewReference(ref)
 	require.NoError(t, err)
 
 	foreign := filepath.Join(t.TempDir(), "payload.txt")
@@ -282,7 +283,9 @@ func TestListMirroredSkipsForeignArtifacts(t *testing.T) {
 	layerDesc, open, err := describeFile(foreign)
 	require.NoError(t, err)
 
-	require.NoError(t, pushArtifact(ctx, &orasRemote.Repository{Reference: parsed, PlainHTTP: true}, artifact{
+	repo, err := images.NewRepository(parsed, nil, true)
+	require.NoError(t, err)
+	require.NoError(t, pushArtifact(ctx, repo, artifact{
 		ref:             ref,
 		configMediaType: "application/vnd.example.thing.v1+json",
 		config:          []byte(`{}`),
@@ -428,10 +431,10 @@ func TestPublishIsDiscoverable(t *testing.T) {
 	host := test.SetupInMemoryRegistry(t)
 	l := mirrorLayoutVersion(t, "1.36.0-rke2r1")
 
-	writePublishRecord(ctx, l, registry.Reference{Registry: host}, registry.Reference{
+	writePublishRecord(ctx, l, properties.Reference{Registry: host}, properties.Reference{
 		Registry:   host,
 		Repository: "rke2",
-		Reference:  "1.36.0-rke2r1",
+		Tag:        "1.36.0-rke2r1",
 	}, PublishOptions{
 		Retries:       1,
 		RemoteOptions: plainHTTPOptions().RemoteOptions,
@@ -455,10 +458,10 @@ func TestPublishRecordUsesTheTagItWasPublishedUnder(t *testing.T) {
 	host := test.SetupInMemoryRegistry(t)
 	l := mirrorLayoutVersion(t, "1.36.0-rke2r1")
 
-	writePublishRecord(ctx, l, registry.Reference{Registry: host}, registry.Reference{
+	writePublishRecord(ctx, l, properties.Reference{Registry: host}, properties.Reference{
 		Registry:   host,
 		Repository: "rke2",
-		Reference:  "edge",
+		Tag:        "edge",
 	}, PublishOptions{
 		Retries:       1,
 		Tag:           "edge",
@@ -508,7 +511,7 @@ func TestRecordingIsGated(t *testing.T) {
 		opts := PublishOptions{Retries: 1, RemoteOptions: plainHTTPOptions().RemoteOptions}
 		require.False(t, opts.Record, "the zero value is off, which is what makes it opt-in")
 		if opts.Record {
-			writePublishRecord(ctx, l, registry.Reference{Registry: host}, registry.Reference{Registry: host}, opts)
+			writePublishRecord(ctx, l, properties.Reference{Registry: host}, properties.Reference{Registry: host}, opts)
 		}
 
 		found, err := ListMirrored(ctx, host, listOptions(""))

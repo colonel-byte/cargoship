@@ -34,11 +34,12 @@ import (
 
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/registry/remote"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	"github.com/oras-project/oras-go/v3/registry/remote/credentials"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
+	"github.com/oras-project/oras-go/v3/registry/remote/retry"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/credentials"
-	"oras.land/oras-go/v2/registry/remote/retry"
 )
 
 // RegistryOverride describes an override for a specific registry.
@@ -229,7 +230,7 @@ type ClientOptions struct {
 	ResponseHeaderTimeout time.Duration
 	// Credential authenticates every host the client is used with. Nil, which is the usual
 	// case, reads credentials from the Docker configuration file instead.
-	Credential auth.CredentialFunc
+	Credential credentials.CredentialFunc
 	// DialContext opens the TCP connection every registry request travels over. Nil, which is
 	// the usual case, dials the reference's own host.
 	//
@@ -306,6 +307,20 @@ func CertPool(caBundle []byte) (*x509.CertPool, error) {
 	return pool, nil
 }
 
+// NewRepository opens the repository ref names. ORAS v3 keeps a tag or digest out of the repository.
+func NewRepository(ref properties.Reference, client *auth.Client, plainHTTP bool) (*remote.Repository, error) {
+	repo, err := remote.NewRepository(ref.Registry + "/" + ref.Repository)
+	if err != nil {
+		return nil, err
+	}
+	// A nil *auth.Client must stay a nil interface, or ORAS would not fall back to its default.
+	if client != nil {
+		repo.Registry.Client = client
+	}
+	repo.Registry.PlainHTTP = plainHTTP
+	return repo, nil
+}
+
 // NewRegistryClient builds the ORAS auth client every registry operation shares, and
 // pre-authenticates it against each host it is about to be used with.
 //
@@ -332,13 +347,15 @@ func NewRegistryClient(ctx context.Context, hosts []string, opts ClientOptions) 
 		},
 		Cache: auth.NewCache(),
 	}
+	// Keeps the distribution-spec token flow ORAS v2 used; v3 would try an OAuth2 grant first.
+	client.TokenFetcher = auth.NewCompositeTokenFetcher(client.Client, client.Header, client.ClientID, true)
 
 	// A credential given by the caller was read from somewhere that knows which registry it
 	// belongs to -- a zarf state secret, say -- so it answers for that host alone and the
 	// Docker configuration is not consulted at all. Mixing the two would let a stale
 	// docker login shadow the credential the operator just supplied.
 	if opts.Credential != nil {
-		client.Credential = opts.Credential
+		client.CredentialFunc = opts.Credential
 		for _, host := range helpers.Unique(hosts) {
 			reg, err := remote.NewRegistry(host)
 			if err != nil {
@@ -351,11 +368,11 @@ func NewRegistryClient(ctx context.Context, hosts []string, opts ClientOptions) 
 		return client, nil
 	}
 
-	credStore, err := credentials.NewStoreFromDocker(credentials.StoreOptions{})
+	credStore, err := credentials.NewStoreFromDocker(credentials.StoreOptions{IgnoreDefaultNativeStore: true})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get credentials: %w", err)
 	}
-	client.Credential = credentials.Credential(credStore)
+	client.CredentialFunc = remote.NewCredentialFunc(credStore)
 
 	if credStore.IsAuthConfigured() {
 		for _, host := range helpers.Unique(hosts) {

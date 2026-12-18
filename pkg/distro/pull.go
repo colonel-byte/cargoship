@@ -42,7 +42,7 @@ import (
 	"github.com/gabriel-vasile/mimetype"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
+	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 	"github.com/zarf-dev/zarf/src/pkg/utils"
 	"github.com/zarf-dev/zarf/src/types"
 )
@@ -148,12 +148,12 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 	if opts.Shasum != "" {
 		opts.Source = fmt.Sprintf("%s@sha256:%s", opts.Source, opts.Shasum)
 	}
-	cacheMod, err := coci.GetOCICacheModifier(ctx, opts.CachePath)
+	cache, err := coci.GetOCICache(ctx, opts.CachePath)
 	if err != nil {
 		return nil, err
 	}
-	platform := oci.PlatformForArch(opts.Architecture)
-	mods := []oci.Modifier{oci.WithPlainHTTP(opts.PlainHTTP), oci.WithInsecureSkipVerify(opts.InsecureSkipTLSVerify), cacheMod}
+	platform := coci.PlatformForArch(opts.Architecture)
+	remoteOpts := oci.RemoteOptions{PlainHTTP: opts.PlainHTTP, InsecureSkipTLSVerify: opts.InsecureSkipTLSVerify, Cache: cache}
 	// Either one needs a transport of its own: a CA to trust the server with, a certificate to
 	// present when the server asks for one, or both. Built by images.Transport, which is what
 	// a push and a registry listing build theirs with too.
@@ -166,11 +166,10 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 		if err != nil {
 			return nil, err
 		}
-		// Modifier order does not matter: WithTransport re-applies an insecure flag that was
-		// already set, so --insecure-skip-tls-verify still wins over a bundle given with it.
-		mods = append(mods, oci.WithTransport(transport))
+		// InsecureSkipTLSVerify is applied over this transport, so the flag still wins over a bundle.
+		remoteOpts.Transport = transport
 	}
-	remote, err := coci.NewRemote(ctx, opts.Source, platform, mods...)
+	remote, err := coci.NewRemote(ctx, opts.Source, platform, remoteOpts)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +179,7 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 		// manifest is the whole package, so pull it by digest rather than refuse a package the
 		// registry holds. Pulling a package is not running it, and an arm64 package is worth
 		// having on an amd64 workstation to inspect, sign, or push somewhere else.
-		remote, desc, err = pullSoleManifest(ctx, remote, platform, mods, err)
+		remote, desc, err = pullSoleManifest(ctx, remote, platform, remoteOpts, err)
 		if err != nil {
 			return nil, err
 		}
@@ -216,8 +215,8 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 // pullSoleManifest re-points remote at the only manifest its reference lists, for a package
 // published for an architecture this host does not match. resolveErr is the platform match failure
 // that sent us here, and it is what the caller sees if the index holds more than one manifest.
-func pullSoleManifest(ctx context.Context, remote *coci.Remote, platform ocispec.Platform, mods []oci.Modifier, resolveErr error) (*coci.Remote, ocispec.Descriptor, error) {
-	ref := remote.Repo().Reference
+func pullSoleManifest(ctx context.Context, remote *coci.Remote, platform ocispec.Platform, remoteOpts oci.RemoteOptions, resolveErr error) (*coci.Remote, ocispec.Descriptor, error) {
+	ref := remote.Reference()
 
 	soleDigest, err := remote.SoleManifestDigest(ctx)
 	if err != nil {
@@ -226,8 +225,7 @@ func pullSoleManifest(ctx context.Context, remote *coci.Remote, platform ocispec
 	logger.From(ctx).Debug("no manifest matches this architecture, pulling the only one the package holds",
 		"architecture", platform.Architecture, "digest", soleDigest.String())
 
-	ref.Reference = soleDigest.String()
-	remote, err = coci.NewRemote(ctx, ref.String(), platform, mods...)
+	remote, err = coci.NewRemote(ctx, ref.Registry()+"/"+ref.Repository()+"@"+soleDigest.String(), platform, remoteOpts)
 	if err != nil {
 		return nil, ocispec.Descriptor{}, err
 	}

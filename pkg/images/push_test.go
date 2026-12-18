@@ -22,11 +22,10 @@ import (
 	"github.com/colonel-byte/cargoship/test"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/pkg/transform"
-	"oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
 )
 
 // writeIndex stores an image index over the given manifests, the shape a multi-architecture
@@ -88,9 +87,10 @@ func mustParse(t *testing.T, refs ...string) []transform.Image {
 // resolve reads back a reference from the registry under test.
 func resolve(t *testing.T, ref string) ocispec.Descriptor {
 	t.Helper()
-	parsed, err := registry.ParseReference(ref)
+	parsed, err := properties.NewReference(ref)
 	require.NoError(t, err)
-	repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: true}
+	repo, err := NewRepository(parsed, nil, true)
+	require.NoError(t, err)
 	desc, err := repo.Resolve(context.Background(), ref)
 	require.NoError(t, err, "expected %s to be in the registry", ref)
 	return desc
@@ -134,9 +134,10 @@ func TestPush(t *testing.T) {
 		require.Equal(t, ocispec.MediaTypeImageIndex, desc.MediaType,
 			"the index must be pushed whole, not flattened to one platform")
 
-		parsed, err := registry.ParseReference(host + "/etcd:3.5.21-0")
+		parsed, err := properties.NewReference(host + "/etcd:3.5.21-0")
 		require.NoError(t, err)
-		repo := &orasRemote.Repository{Reference: parsed, PlainHTTP: true}
+		repo, err := NewRepository(parsed, nil, true)
+		require.NoError(t, err)
 		rc, err := repo.Fetch(ctx, desc)
 		require.NoError(t, err)
 		defer func() { require.NoError(t, rc.Close()) }()

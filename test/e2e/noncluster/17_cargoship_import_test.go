@@ -36,10 +36,10 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/static"
 	ggcrtypes "github.com/google/go-containerregistry/pkg/v1/types"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/stretchr/testify/require"
-	"oras.land/oras-go/v2"
-	orasoci "oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry/remote"
 )
 
 // The images the minimal-image fixture references. The bytes are built in process rather
@@ -274,9 +274,9 @@ func ociLayoutFromRegistry(t *testing.T, addr string, repoPath string, tag strin
 	t.Helper()
 	ctx := context.Background()
 
-	repo, err := remote.NewRepository(fmt.Sprintf("%s/%s:%s", addr, repoPath, tag))
+	repo, err := remote.NewRepository(addr + "/" + repoPath)
 	require.NoError(t, err)
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	layoutDir := filepath.Join(t.TempDir(), "layout")
 	store, err := orasoci.New(layoutDir)

@@ -34,25 +34,24 @@ import (
 	"time"
 
 	"github.com/avast/retry-go/v5"
+	"github.com/oras-project/oras-go/v3"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/errdef"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/config"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	"github.com/zarf-dev/zarf/src/pkg/utils"
 	"golang.org/x/sync/errgroup"
-	"oras.land/oras-go/v2"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/errdef"
-	"oras.land/oras-go/v2/registry"
 
 	"github.com/colonel-byte/cargoship/internal/dns"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	orasCache "github.com/zarf-dev/zarf/src/pkg/oci/cache"
+	"github.com/oras-project/oras-go/v3/registry/remote/auth"
+	orasCache "github.com/zarf-dev/zarf/src/pkg/oci/v2/cache"
 	"github.com/zarf-dev/zarf/src/pkg/transform"
-	orasRemote "oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
 // PullOptions is the configuration for pulling images.
@@ -175,24 +174,19 @@ func Pull(ctx context.Context, imageList []transform.Image, destinationDirectory
 			// setup below -- the credentials and the plain-HTTP sniffing -- applies to an
 			// image it holds.
 			registryTarget := func() (oras.ReadOnlyTarget, error) {
-				repo := &orasRemote.Repository{}
-
-				ref, err := registry.ParseReference(image.overridden.Reference)
+				ref, err := properties.NewReference(image.overridden.Reference)
 				if err != nil {
 					return nil, err
 				}
-				repo.Reference = ref
-				repo.Client = client
-
-				repo.PlainHTTP = opts.PlainHTTP
-				if dns.IsLocalhost(repo.Reference.Host()) && !opts.PlainHTTP {
-					repo.PlainHTTP, err = ShouldUsePlainHTTP(ctx, repo.Reference.Host(), client)
+				plainHTTP := opts.PlainHTTP
+				if dns.IsLocalhost(ref.Host()) && !opts.PlainHTTP {
+					plainHTTP, err = ShouldUsePlainHTTP(ctx, ref.Host(), client)
 					if err != nil {
 						return nil, fmt.Errorf("unable to connect to the registry %s for image %s: %w",
-							repo.Reference.Host(), image.overridden.Reference, err)
+							ref.Host(), image.overridden.Reference, err)
 					}
 				}
-				return repo, nil
+				return NewRepository(ref, client, plainHTTP)
 			}
 
 			var src oras.ReadOnlyTarget
@@ -373,19 +367,21 @@ func orasSave(ctx context.Context, imageInfo imagePullInfo, opts PullOptions, ds
 	var err error
 	fromSource := imageInfo.fromSource
 	if !fromSource {
-		repo := &orasRemote.Repository{}
-		repo.Reference, err = registry.ParseReference(imageInfo.registryOverrideRef)
+		ref, err := properties.NewReference(imageInfo.registryOverrideRef)
 		if err != nil {
 			return ocispec.Descriptor{}, fmt.Errorf("failed to parse image reference %s: %w", imageInfo.registryOverrideRef, err)
 		}
-		repo.PlainHTTP = opts.PlainHTTP
-		if dns.IsLocalhost(repo.Reference.Host()) && !opts.PlainHTTP {
-			repo.PlainHTTP, err = ShouldUsePlainHTTP(ctx, repo.Reference.Host(), client)
+		plainHTTP := opts.PlainHTTP
+		if dns.IsLocalhost(ref.Host()) && !opts.PlainHTTP {
+			plainHTTP, err = ShouldUsePlainHTTP(ctx, ref.Host(), client)
 			if err != nil {
-				return ocispec.Descriptor{}, fmt.Errorf("unable to connect to the registry %s: %w", repo.Reference.Host(), err)
+				return ocispec.Descriptor{}, fmt.Errorf("unable to connect to the registry %s: %w", ref.Host(), err)
 			}
 		}
-		repo.Client = client
+		repo, err := NewRepository(ref, client, plainHTTP)
+		if err != nil {
+			return ocispec.Descriptor{}, err
+		}
 		// The blob cache sits in front of the registry so a blob already pulled is not pulled
 		// again. A local source needs no cache -- it is already local, and caching its blobs a
 		// second time would double the disk a haul costs to build from.

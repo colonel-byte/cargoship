@@ -29,8 +29,8 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	godigest "github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3/errdef"
 	"github.com/stretchr/testify/require"
-	"oras.land/oras-go/v2/errdef"
 )
 
 func TestAnnotationsFromMetadata(t *testing.T) {

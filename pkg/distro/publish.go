@@ -32,10 +32,10 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/signing"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
+	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 	"github.com/zarf-dev/zarf/src/types"
-	"oras.land/oras-go/v2/registry"
 )
 
 const defaultPublishRetries = 1
@@ -50,7 +50,7 @@ type PublishOptions struct {
 	SignBlobOptions signing.SignBlobOptions
 	CachePath       string
 	IsInteractive   bool
-	Registry        *registry.Reference
+	Registry        *properties.Reference
 	types.RemoteOptions
 	// Tag is an optional tag for the OCI reference separate from the package metadata.version
 	Tag string
@@ -77,9 +77,9 @@ type PublishOptions struct {
 }
 
 // Publish used to publish a distro package to an oci registry
-func Publish(ctx context.Context, disLayout *layout.DistroLayout, dst registry.Reference, opts PublishOptions) (registry.Reference, error) {
+func Publish(ctx context.Context, disLayout *layout.DistroLayout, dst properties.Reference, opts PublishOptions) (properties.Reference, error) {
 	if opts.Registry == nil {
-		return registry.Reference{}, fmt.Errorf("registry must not be null")
+		return properties.Reference{}, fmt.Errorf("registry must not be null")
 	}
 
 	l := logger.From(ctx)
@@ -87,20 +87,20 @@ func Publish(ctx context.Context, disLayout *layout.DistroLayout, dst registry.R
 	// disallow infinite or negative
 	if opts.Retries <= 0 {
 		if opts.Retries < 0 {
-			return registry.Reference{}, fmt.Errorf("retries cannot be negative")
+			return properties.Reference{}, fmt.Errorf("retries cannot be negative")
 		}
 		l.Debug("retries set to default", "retries", defaultPublishRetries)
 		opts.Retries = defaultPublishRetries
 	}
 	if err := dst.ValidateRegistry(); err != nil {
-		return registry.Reference{}, fmt.Errorf("invalid registry: %w", err)
+		return properties.Reference{}, fmt.Errorf("invalid registry: %w", err)
 	}
 	if disLayout == nil {
-		return registry.Reference{}, fmt.Errorf("package layout must be specified")
+		return properties.Reference{}, fmt.Errorf("package layout must be specified")
 	}
 
 	if err := disLayout.SignPackage(ctx, layout.SignOptions{SignBlobOptions: opts.SignBlobOptions}); err != nil {
-		return registry.Reference{}, fmt.Errorf("unable to sign package: %w", err)
+		return properties.Reference{}, fmt.Errorf("unable to sign package: %w", err)
 	}
 
 	referenceOptions := coci.ReferenceFromMetadataOptions{
@@ -109,11 +109,11 @@ func Publish(ctx context.Context, disLayout *layout.DistroLayout, dst registry.R
 	// Build Reference for remote from registry location and pkg
 	disRef, err := coci.ReferenceFromMetadataWithOptions(dst.String(), disLayout.Distro, referenceOptions)
 	if err != nil {
-		return registry.Reference{}, err
+		return properties.Reference{}, err
 	}
 
 	if err := pushToRemote(ctx, disLayout, disRef, opts); err != nil {
-		return registry.Reference{}, err
+		return properties.Reference{}, err
 	}
 
 	if opts.Record {
@@ -134,7 +134,7 @@ func Publish(ctx context.Context, disLayout *layout.DistroLayout, dst registry.R
 // successful publish into a failed command because a secondary artifact could not be written
 // would be the wrong trade, and the credential that can push a package cannot always write
 // another repository beside it.
-func writePublishRecord(ctx context.Context, l *layout.DistroLayout, dst, published registry.Reference, opts PublishOptions) {
+func writePublishRecord(ctx context.Context, l *layout.DistroLayout, dst, published properties.Reference, opts PublishOptions) {
 	log := logger.From(ctx)
 
 	record := MirrorRecord{
@@ -181,7 +181,7 @@ func writePublishRecord(ctx context.Context, l *layout.DistroLayout, dst, publis
 }
 
 // pushToRemote pushes a package to the given reference
-func pushToRemote(ctx context.Context, layout *layout.DistroLayout, ref registry.Reference, opts PublishOptions) error {
+func pushToRemote(ctx context.Context, layout *layout.DistroLayout, ref properties.Reference, opts PublishOptions) error {
 	// The remote needs one platform to resolve against on read; a push writes the index entry for
 	// every architecture the package covers, so any of them serves here. PushPackage rejects a
 	// package that records none.
@@ -190,17 +190,17 @@ func pushToRemote(ctx context.Context, layout *layout.DistroLayout, ref registry
 	if len(arches) > 0 {
 		arch = string(arches[0])
 	}
-	platform := oci.PlatformForArch(arch)
+	platform := coci.PlatformForArch(arch)
 
-	cacheMod, err := coci.GetOCICacheModifier(ctx, opts.CachePath)
+	cache, err := coci.GetOCICache(ctx, opts.CachePath)
 	if err != nil {
 		return fmt.Errorf("could not configure OCI cache: %w", err)
 	}
 
-	mods := []oci.Modifier{
-		oci.WithPlainHTTP(opts.PlainHTTP),
-		oci.WithInsecureSkipVerify(opts.InsecureSkipTLSVerify),
-		cacheMod,
+	remoteOpts := oci.RemoteOptions{
+		PlainHTTP:             opts.PlainHTTP,
+		InsecureSkipTLSVerify: opts.InsecureSkipTLSVerify,
+		Cache:                 cache,
 	}
 
 	// The transport half, which a push reaching a registry through a tunnel or behind a private
@@ -217,17 +217,15 @@ func pushToRemote(ctx context.Context, layout *layout.DistroLayout, ref registry
 		if err != nil {
 			return err
 		}
-		mods = append(mods, oci.WithTransport(transport))
+		remoteOpts.Transport = transport
 	}
 
 	// Credentials given rather than read from the Docker configuration file, for the caller that
 	// has them and nowhere to put them -- `cargoship mirror --publish --from-zarf-state` holds
 	// the push credentials zarf generated and never writes them anywhere.
-	if credential := images.StaticCredential(ref.Registry, opts.Username, opts.Password); credential != nil {
-		mods = append(mods, oci.WithCredentialFunc(credential))
-	}
+	remoteOpts.CredentialFunc = images.StaticCredential(ref.Registry, opts.Username, opts.Password)
 
-	remote, err := coci.NewRemote(ctx, ref.String(), platform, mods...)
+	remote, err := coci.NewRemote(ctx, ref.String(), platform, remoteOpts)
 	if err != nil {
 		return fmt.Errorf("could not instantiate remote: %w", err)
 	}

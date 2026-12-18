@@ -38,7 +38,7 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://
       --confirm[=true|false]                    Skip the interactive confirmation prompt before uploading to the Rekor transparency log (equivalent to cosign --yes).
   -h, --help[=true|false]                       help for sign
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
-  -k, --key string                              Public key to verify the existing signature before re-signing (optional)
+  -k, --key string                              Public key to verify the existing signature with before re-signing. Only checked with --verify=always.
       --oci-concurrency int                     Number of concurrent layer operations when pulling or pushing images or packages to/from OCI registries. (default 6)
   -o, --output string                           Where to write the signed package: a local directory, or an oci:// registry URL.
       --overwrite[=true|false]                  Overwrite an existing signature if the package is already signed

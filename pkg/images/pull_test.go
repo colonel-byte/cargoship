@@ -28,11 +28,11 @@ import (
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/zarf-dev/zarf/src/pkg/transform"
-	"oras.land/oras-go/v2"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/content/oci"
-	"oras.land/oras-go/v2/registry/remote"
 )
 
 // pushBlob writes bytes into the store and returns the descriptor pointing at them.
@@ -689,7 +689,7 @@ func pushIndexToRegistry(ctx context.Context, t *testing.T, addr, repoName, tag 
 	if err != nil {
 		t.Fatalf("failed to open the registry repository: %v", err)
 	}
-	repo.PlainHTTP = true
+	repo.Registry.PlainHTTP = true
 
 	push := func(mediaType string, body []byte) ocispec.Descriptor {
 		desc := ocispec.Descriptor{

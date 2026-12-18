@@ -33,10 +33,10 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/signing"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/spf13/cobra"
 	zlang "github.com/zarf-dev/zarf/src/config/lang"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"oras.land/oras-go/v2/registry"
 )
 
 type packageSignOptions struct {
@@ -73,7 +73,7 @@ func newPackageSignCommand() *cobra.Command {
 	cmd.Flags().StringVar(&o.signingKeyPassword, "signing-key-pass", resolvedConfig.DistroOpts.PublishOpts.SigningKeyPassword, zlang.CmdPackageSignFlagSigningKeyPass)
 	cmd.Flags().StringVarP(&o.output, "output", "o", "", lang.CmdPackageSignFlagOutput)
 	cmd.Flags().BoolVar(&o.overwrite, "overwrite", false, zlang.CmdPackageSignFlagOverwrite)
-	cmd.Flags().StringVarP(&o.publicKeyPath, "key", "k", resolvedConfig.DistroOpts.PublicKey, zlang.CmdPackageSignFlagKey)
+	cmd.Flags().StringVarP(&o.publicKeyPath, "key", "k", resolvedConfig.DistroOpts.PublicKey, lang.CmdPackageSignFlagKey)
 	if err := registerFlagOCIConcurrency(cmd, &o.ociConcurrency); err != nil {
 		logger.From(cmd.Context()).Debug("error when trying add shell completion", "error", err)
 	}
@@ -103,7 +103,7 @@ func (o *packageSignOptions) run(ctx context.Context, _ *cobra.Command, args []s
 			// For OCI sources, default to publishing back to the same OCI location:
 			// the repository portion (without the package name/tag) from source.
 			trimmed := strings.TrimPrefix(packageSource, helpers.OCIURLPrefix)
-			srcRef, err := registry.ParseReference(trimmed)
+			srcRef, err := properties.NewReference(trimmed)
 			if err != nil {
 				return fmt.Errorf("failed to parse source OCI reference: %w", err)
 			}
@@ -166,7 +166,7 @@ func (o *packageSignOptions) run(ctx context.Context, _ *cobra.Command, args []s
 	signOpts.Overwrite = o.overwrite
 
 	if helpers.IsOCIURL(outputDest) {
-		dstRef, err := registry.ParseReference(strings.TrimPrefix(outputDest, helpers.OCIURLPrefix))
+		dstRef, err := properties.NewReference(strings.TrimPrefix(outputDest, helpers.OCIURLPrefix))
 		if err != nil {
 			return fmt.Errorf("invalid destination OCI reference: %w", err)
 		}

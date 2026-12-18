@@ -32,10 +32,10 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/colonel-byte/cargoship/pkg/lint"
 	"github.com/colonel-byte/cargoship/pkg/signing"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 	"github.com/spf13/cobra"
 	zlang "github.com/zarf-dev/zarf/src/config/lang"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"oras.land/oras-go/v2/registry"
 )
 
 type packagePublishOptions struct {
@@ -94,7 +94,7 @@ func (o *packagePublishOptions) run(ctx context.Context, _ *cobra.Command, args 
 
 	// Destination Repository
 	parts := strings.Split(strings.TrimPrefix(args[1], helpers.OCIURLPrefix), "/")
-	dstRef := registry.Reference{
+	dstRef := properties.Reference{
 		Registry:   parts[0],
 		Repository: strings.Join(parts[1:], "/"),
 	}

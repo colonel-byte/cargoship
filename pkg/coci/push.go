@@ -34,12 +34,11 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	"github.com/oras-project/oras-go/v3/content"
+	"github.com/oras-project/oras-go/v3/errdef"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
 	"github.com/zarf-dev/zarf/src/pkg/utils"
-	"oras.land/oras-go/v2"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/errdef"
 )
 
 // OCITimestampFormat is the format used for the OCI timestamp annotation
@@ -75,7 +74,7 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 		return ocispec.Descriptor{}, fmt.Errorf("package records no architecture, cannot publish")
 	}
 
-	copyOpts := r.OrasRemote.GetDefaultCopyOpts()
+	copyOpts := r.GetDefaultCopyOpts()
 	copyOpts.Concurrency = opts.OCIConcurrency
 
 	totalSize := disLayout.TotalSize()
@@ -100,13 +99,13 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 		}),
 	).Do(
 		func() error {
-			l.Info("pushing package to registry", "destination", r.Repo().Reference.String(),
+			l.Info("pushing package to registry", "destination", r.Reference().String(),
 				"architectures", api.FormatArches(arches), "size", utils.ByteFormat(float64(totalSize), 2))
 
 			trackedRemote := images.NewTrackedTarget(
 				r.Repo(),
 				totalSize,
-				images.DefaultReport(r.Log(), "package publish in progress", r.Repo().Reference.String()),
+				images.DefaultReport(l, "package publish in progress", r.Reference().String()),
 			)
 			trackedRemote.StartReporting(ctx)
 			defer trackedRemote.StopReporting()
@@ -117,21 +116,21 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 				return copyErr
 			}
 
-			return r.updateIndexForArches(ctx, r.Repo().Reference.Reference, publishedDesc, arches)
+			return r.updateIndexForArches(ctx, r.Reference().GetReference(), publishedDesc, arches)
 		},
 	)
 	if err != nil {
 		return ocispec.Descriptor{}, fmt.Errorf("publish failed: %w", err)
 	}
 
-	l.Info("completed package publish", "destination", r.Repo().Reference.String(),
+	l.Info("completed package publish", "destination", r.Reference().String(),
 		"duration", time.Since(start).Round(100*time.Millisecond))
 
 	return publishedDesc, nil
 }
 
 // updateIndexForArches tags an index at tag which points at publishedDesc once per architecture
-// in arches. It replaces the OrasRemote.UpdateIndex it shadows, which only ever records the one
+// in arches. It stands in for zarf's Remote.StageIndex, which only ever records the one
 // platform the remote was built with and so cannot describe a package built for several.
 //
 // Entries for architectures the package does not cover are left alone, so publishing an amd64
@@ -143,7 +142,7 @@ func (r *Remote) updateIndexForArches(ctx context.Context, tag string, published
 	}
 
 	for _, arch := range arches {
-		platform := oci.PlatformForArch(string(arch))
+		platform := PlatformForArch(string(arch))
 		desc := ocispec.Descriptor{
 			MediaType: ocispec.MediaTypeImageManifest,
 			Digest:    publishedDesc.Digest,

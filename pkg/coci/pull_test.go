@@ -27,9 +27,8 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	orascontent "github.com/oras-project/oras-go/v3/content"
 	"github.com/stretchr/testify/require"
-	"github.com/zarf-dev/zarf/src/pkg/oci"
-	orascontent "oras.land/oras-go/v2/content"
 )
 
 // fakeFetcher is an in-memory content.Fetcher backed by a digest keyed blob store, so the layer
@@ -52,7 +51,7 @@ func (f *fakeFetcher) Fetch(_ context.Context, desc ocispec.Descriptor) (io.Read
 
 // addLayer registers content as a layer of root at path, and as a fetchable blob, returning its
 // descriptor so callers can wire up digests elsewhere (e.g. an index entry).
-func (f *fakeFetcher) addLayer(root *oci.Manifest, path string, content []byte) ocispec.Descriptor {
+func (f *fakeFetcher) addLayer(root *ocispec.Manifest, path string, content []byte) ocispec.Descriptor {
 	desc := orascontent.NewDescriptorFromBytes("application/octet-stream", content)
 	desc.Annotations = map[string]string{ocispec.AnnotationTitle: path}
 	f.blobs[desc.Digest] = content
@@ -62,7 +61,7 @@ func (f *fakeFetcher) addLayer(root *oci.Manifest, path string, content []byte) 
 
 func TestFetchDistroYAMLFunc(t *testing.T) {
 	t.Run("fetches and parses the distro.yaml layer", func(t *testing.T) {
-		root := &oci.Manifest{}
+		root := &ocispec.Manifest{}
 		fetcher := newFakeFetcher()
 		fetcher.addLayer(root, config.DistroYAML, []byte("metadata:\n  name: test-package\n"))
 
@@ -72,7 +71,7 @@ func TestFetchDistroYAMLFunc(t *testing.T) {
 	})
 
 	t.Run("errors when distro.yaml is not in the manifest", func(t *testing.T) {
-		root := &oci.Manifest{}
+		root := &ocispec.Manifest{}
 		fetcher := newFakeFetcher()
 		_, err := FetchDistroYAML(context.Background(), root, fetcher)
 		require.ErrorContains(t, err, "unable to find")
@@ -80,7 +79,7 @@ func TestFetchDistroYAMLFunc(t *testing.T) {
 }
 
 func TestLayersFromFiles(t *testing.T) {
-	root := &oci.Manifest{}
+	root := &ocispec.Manifest{}
 	fetcher := newFakeFetcher()
 	fetcher.addLayer(root, filepath.Join(config.FilesDir, "0", "one.txt"), []byte("one"))
 	// Index 1 has no corresponding layer, so it should be skipped rather than error.
@@ -97,10 +96,12 @@ func TestLayersFromFiles(t *testing.T) {
 
 // addBlobDescriptor registers content as a fetchable blob titled at its digest-based path under
 // config.ImagesBlobsDir, and appends the corresponding layer to root, returning its descriptor.
-func addBlobDescriptor(root *oci.Manifest, fetcher *fakeFetcher, mediaType string, content []byte) ocispec.Descriptor {
+func addBlobDescriptor(root *ocispec.Manifest, fetcher *fakeFetcher, mediaType string, content []byte) ocispec.Descriptor {
 	desc := orascontent.NewDescriptorFromBytes(mediaType, content)
 	fetcher.blobs[desc.Digest] = content
 	root.Layers = append(root.Layers, ocispec.Descriptor{
+		// A published package layer always carries this; zarf's FetchJSONFile rejects one without it.
+		MediaType:   CargoshipLayerMediaTypeBlob,
 		Digest:      desc.Digest,
 		Size:        desc.Size,
 		Annotations: map[string]string{ocispec.AnnotationTitle: filepath.Join(config.ImagesBlobsDir, desc.Digest.Encoded())},
@@ -109,7 +110,7 @@ func addBlobDescriptor(root *oci.Manifest, fetcher *fakeFetcher, mediaType strin
 }
 
 func TestLayersFromManifestChildren(t *testing.T) {
-	root := &oci.Manifest{}
+	root := &ocispec.Manifest{}
 	fetcher := newFakeFetcher()
 
 	configDesc := addBlobDescriptor(root, fetcher, "application/vnd.oci.image.config.v1+json", []byte(`{"config":true}`))
@@ -131,7 +132,7 @@ func TestLayersFromManifestChildren(t *testing.T) {
 }
 
 func TestLayersFromIndexChildren(t *testing.T) {
-	root := &oci.Manifest{}
+	root := &ocispec.Manifest{}
 	fetcher := newFakeFetcher()
 
 	configDesc := addBlobDescriptor(root, fetcher, "application/vnd.oci.image.config.v1+json", []byte(`{"config":true}`))
@@ -156,7 +157,7 @@ func TestLayersFromIndexChildren(t *testing.T) {
 
 func TestLayersFromImages(t *testing.T) {
 	t.Run("image not found in index errors", func(t *testing.T) {
-		root := &oci.Manifest{}
+		root := &ocispec.Manifest{}
 		fetcher := newFakeFetcher()
 		index := ocispec.Index{Manifests: []ocispec.Descriptor{}}
 		b, err := json.Marshal(index)
@@ -168,7 +169,7 @@ func TestLayersFromImages(t *testing.T) {
 	})
 
 	t.Run("resolves a single-arch manifest image", func(t *testing.T) {
-		root := &oci.Manifest{}
+		root := &ocispec.Manifest{}
 		fetcher := newFakeFetcher()
 
 		configDesc := addBlobDescriptor(root, fetcher, "application/vnd.oci.image.config.v1+json", []byte(`{"config":true}`))
@@ -203,7 +204,7 @@ func TestLayersFromImages(t *testing.T) {
 }
 
 func TestAssembleLayersMetadataOnly(t *testing.T) {
-	root := &oci.Manifest{}
+	root := &ocispec.Manifest{}
 	fetcher := newFakeFetcher()
 	fetcher.addLayer(root, config.DistroYAML, []byte("metadata:\n  name: test-package\n"))
 	fetcher.addLayer(root, config.Checksums, []byte("deadbeef  distro.yaml\n"))
@@ -219,7 +220,7 @@ func TestAssembleLayersMetadataOnly(t *testing.T) {
 }
 
 func TestAssembleLayersValues(t *testing.T) {
-	root := &oci.Manifest{}
+	root := &ocispec.Manifest{}
 	fetcher := newFakeFetcher()
 	// The values paths are the ones create packaged the files under, which is what it
 	// records back into the distro.yaml it publishes.

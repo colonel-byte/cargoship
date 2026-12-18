@@ -27,7 +27,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
-	"oras.land/oras-go/v2/registry"
+	"github.com/oras-project/oras-go/v3/registry/remote/properties"
 )
 
 // ReferenceFromMetadataOptions provides extensible options
@@ -37,17 +37,17 @@ type ReferenceFromMetadataOptions struct {
 }
 
 // ReferenceFromMetadataWithOptions returns a reference for the given metadata with optional overrides
-func ReferenceFromMetadataWithOptions(registryLocation string, pkg distro.Distro, opts ReferenceFromMetadataOptions) (registry.Reference, error) {
+func ReferenceFromMetadataWithOptions(registryLocation string, pkg distro.Distro, opts ReferenceFromMetadataOptions) (properties.Reference, error) {
 	// Explicit requirement for version in order to publish
 	if len(pkg.Metadata.Version) == 0 {
-		return registry.Reference{}, errors.New("version is required for publishing")
+		return properties.Reference{}, errors.New("version is required for publishing")
 	}
 	// Checked here as well as on the load path, because a package being published was not
 	// necessarily built by this cargoship: an archive carried from an older one has metadata
 	// that never met the bound, and oras does not enforce the repository name's own length
 	// limit, so without this the push fails as a registry error naming nothing useful.
 	if err := distro.ValidateReferenceLengths(pkg.Metadata.Name, pkg.Metadata.Version); err != nil {
-		return registry.Reference{}, err
+		return properties.Reference{}, err
 	}
 	if !strings.HasSuffix(registryLocation, "/") {
 		registryLocation = registryLocation + "/"
@@ -63,9 +63,9 @@ func ReferenceFromMetadataWithOptions(registryLocation string, pkg distro.Distro
 
 	raw := fmt.Sprintf("%s%s:%s", registryLocation, pkg.Metadata.Name, tag)
 
-	ref, err := registry.ParseReference(raw)
+	ref, err := properties.NewReference(raw)
 	if err != nil {
-		return registry.Reference{}, fmt.Errorf("failed to parse %s: %w", raw, err)
+		return properties.Reference{}, fmt.Errorf("failed to parse %s: %w", raw, err)
 	}
 	return ref, nil
 }
