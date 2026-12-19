@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.47.5](https://github.com/colonel-byte/cargoship/compare/v0.47.4...v0.47.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/creasty/defaults to v1.11.1 ([#1361](https://github.com/colonel-byte/cargoship/issues/1361)) ([3ce39e3](https://github.com/colonel-byte/cargoship/commit/3ce39e36c23ecec63eb59eb81a032ed51d8819bc))
+* **deps:** update module github.com/gabriel-vasile/mimetype to v1.4.17 ([#1365](https://github.com/colonel-byte/cargoship/issues/1365)) ([f7d6d34](https://github.com/colonel-byte/cargoship/commit/f7d6d3467ed0c28c3f5161e5c4ab9ed0235c63cd))
+
+
+### Refactoring
+
+* **oci:** migrate to zarf oci/v2 and oras-go v3 ([#1364](https://github.com/colonel-byte/cargoship/issues/1364)) ([e106da8](https://github.com/colonel-byte/cargoship/commit/e106da89670ab199acd7bd9e11d657b3dff048a9))
+
+
+### Miscellaneous
+
+* **deps:** update all-actions ([#1367](https://github.com/colonel-byte/cargoship/issues/1367)) ([a69ca6b](https://github.com/colonel-byte/cargoship/commit/a69ca6bbc87c7cdaa148df67067e7f733abf319f))
+* **deps:** update docker.io/library/debian:13-slim docker digest to 353279d ([#1369](https://github.com/colonel-byte/cargoship/issues/1369)) ([6304812](https://github.com/colonel-byte/cargoship/commit/63048120b14ceb33f22ef8b9fa9b15d266de7e47))
+* **deps:** update github.com/azure/go-ntlmssp digest to ab9b51f ([#1360](https://github.com/colonel-byte/cargoship/issues/1360)) ([958beb2](https://github.com/colonel-byte/cargoship/commit/958beb223c944065d5291ba9f5d883fe0f8a5ad2))
+* **deps:** update golang.org/x/telemetry digest to 530bf53 ([#1366](https://github.com/colonel-byte/cargoship/issues/1366)) ([b2b1412](https://github.com/colonel-byte/cargoship/commit/b2b1412519773b172786188b0248ce29693801bd))
+* **deps:** update openapi to v0.31.0 ([#1368](https://github.com/colonel-byte/cargoship/issues/1368)) ([e00b1ea](https://github.com/colonel-byte/cargoship/commit/e00b1ea97ecd9e8d255620f9fb35f3290164596d))
+
 ## [0.47.4](https://github.com/colonel-byte/cargoship/compare/v0.47.3...v0.47.4) (2026-12-17)
 
 
