@@ -216,3 +216,163 @@ func TestSELinuxFileContextCreateMismatches(t *testing.T) {
 		})
 	}
 }
+
+// TestSELinuxModulesFor pins the selection order: ID, then ID_LIKE in order, then no selector.
+func TestSELinuxModulesFor(t *testing.T) {
+	el := func(cil string, os ...SELinuxOS) SELinuxModule {
+		return SELinuxModule{
+			Name:     "engine",
+			CIL:      cil,
+			Selector: SELinuxSelector{OS: os},
+		}
+	}
+	cfg := SELinux{
+		Modules: []SELinuxModule{
+			el("el9", SELinuxOS{ID: "rhel", Major: 9}),
+			el("el10", SELinuxOS{ID: "rhel", Major: 10}),
+			el("rocky", SELinuxOS{ID: "rocky"}),
+			el("suse", SELinuxOS{ID: "suse"}, SELinuxOS{ID: "sle-micro"}),
+			{
+				Name: "everywhere",
+				CIL:  "all",
+			},
+		},
+	}
+
+	tests := []struct {
+		name          string
+		id            string
+		idLike        []string
+		version       string
+		want          []string
+		wantUnmatched []string
+	}{
+		{
+			name:    "id and major",
+			id:      "rhel",
+			version: "9.4",
+			want:    []string{"el9", "all"},
+		},
+		{
+			name:    "id wins over id_like",
+			id:      "rocky",
+			idLike:  []string{"rhel", "centos", "fedora"},
+			version: "9.4",
+			want:    []string{"rocky", "all"},
+		},
+		{
+			name:    "id_like with a bare major",
+			id:      "almalinux",
+			idLike:  []string{"rhel", "centos", "fedora"},
+			version: "10",
+			want:    []string{"el10", "all"},
+		},
+		{
+			name:    "second os entry of one selector",
+			id:      "sle-micro",
+			idLike:  []string{"suse"},
+			version: "6.0",
+			want:    []string{"suse", "all"},
+		},
+		{
+			name:          "major nothing was built for",
+			id:            "rhel",
+			version:       "8.10",
+			want:          []string{"all"},
+			wantUnmatched: []string{"engine"},
+		},
+		{
+			name:          "unknown host",
+			want:          []string{"all"},
+			wantUnmatched: []string{"engine"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			modules, unmatched := cfg.ModulesFor(tt.id, tt.idLike, tt.version)
+
+			var got []string
+			for _, m := range modules {
+				got = append(got, m.CIL)
+			}
+			require.Equal(t, tt.want, got)
+			require.Equal(t, tt.wantUnmatched, unmatched)
+		})
+	}
+}
+
+// TestSELinuxValidate pins which same-name entries are refused at package creation.
+func TestSELinuxValidate(t *testing.T) {
+	entry := func(os ...SELinuxOS) SELinuxModule {
+		return SELinuxModule{
+			Name:     "engine",
+			Selector: SELinuxSelector{OS: os},
+		}
+	}
+
+	tests := []struct {
+		name    string
+		modules []SELinuxModule
+		wantErr bool
+	}{
+		{
+			name:    "one entry without a selector",
+			modules: []SELinuxModule{entry()},
+		},
+		{
+			name: "different majors",
+			modules: []SELinuxModule{
+				entry(SELinuxOS{ID: "rhel", Major: 9}),
+				entry(SELinuxOS{ID: "rhel", Major: 10}),
+			},
+		},
+		{
+			name: "specific id beside its family",
+			modules: []SELinuxModule{
+				entry(SELinuxOS{ID: "rhel"}),
+				entry(SELinuxOS{ID: "rocky"}),
+			},
+		},
+		{
+			name: "same major twice",
+			modules: []SELinuxModule{
+				entry(SELinuxOS{ID: "rhel", Major: 9}),
+				entry(SELinuxOS{ID: "rhel", Major: 9}),
+			},
+			wantErr: true,
+		},
+		{
+			name: "every version beside one version",
+			modules: []SELinuxModule{
+				entry(SELinuxOS{ID: "rhel"}),
+				entry(SELinuxOS{ID: "rhel", Major: 9}),
+			},
+			wantErr: true,
+		},
+		{
+			name: "duplicate without a selector",
+			modules: []SELinuxModule{
+				entry(SELinuxOS{ID: "rhel"}),
+				entry(),
+			},
+			wantErr: true,
+		},
+		{
+			name:    "os entry without an id",
+			modules: []SELinuxModule{entry(SELinuxOS{Major: 9})},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := SELinux{Modules: tt.modules}.Validate()
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

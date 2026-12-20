@@ -356,6 +356,22 @@ type SELinuxModule struct {
 	Priority int `json:"priority,omitempty" jsonschema:"default=400"`
 	// CIL holds the Common Intermediate Language policy source semodule installs.
 	CIL string `json:"cil"`
+	// Selector narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.
+	Selector SELinuxSelector `json:"selector,omitempty"`
+}
+
+// SELinuxSelector selects which hosts a policy module applies to.
+type SELinuxSelector struct {
+	// OS lists the operating systems the module applies to. An empty list means every enforcing host.
+	OS []SELinuxOS `json:"os,omitempty"`
+}
+
+// SELinuxOS matches a host by what its /etc/os-release reports.
+type SELinuxOS struct {
+	// ID is compared with the host's ID first, then with each word of its ID_LIKE in order, so rhel also covers rocky and almalinux.
+	ID string `json:"id" jsonschema:"example=rhel,pattern=^[a-z0-9._-]+$"`
+	// Major is the major version of the host's VERSION_ID. An entry without it matches every version.
+	Major int `json:"major,omitempty" jsonschema:"example=9,minimum=1"`
 }
 
 // SELinuxFileContext holds a single file context mapping cargoship adds with semanage.

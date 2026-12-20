@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
@@ -76,6 +77,34 @@ type PrepareSelinuxPolicy struct {
 	// writing it, so it can report a real diff rather than only that something moved.
 	hostChanges
 	selinuxPolicyHosts cluster.Hosts
+
+	// skipped records the modules no entry matched on a host. Written from the parallel apply.
+	skippedMu sync.Mutex
+	skipped   []Warning
+}
+
+// Warnings reports the modules a host was skipped for. See warningReporter in 05_manager.go.
+func (p *PrepareSelinuxPolicy) Warnings() []Warning {
+	p.skippedMu.Lock()
+	defer p.skippedMu.Unlock()
+	return slices.Clone(p.skipped)
+}
+
+// selinuxHostOS is what h's os-release reported, with the ID DetectOS may have replaced restored.
+func selinuxHostOS(h *cluster.Host) (id string, idLike []string, version string) {
+	if h.OSRelease == nil {
+		return "", nil, ""
+	}
+	id = h.Metadata.OSID
+	if id == "" {
+		id = h.OSRelease.ID
+	}
+	return id, h.OSRelease.IDLike, h.OSRelease.Version
+}
+
+// modulesFor is the modules h takes, and the names of those no entry matched its OS.
+func (p *PrepareSelinuxPolicy) modulesFor(h *cluster.Host) ([]distro.SELinuxModule, []string) {
+	return p.manager.Distro.Spec.Config.OS.SELinux.ModulesFor(selinuxHostOS(h))
 }
 
 // Prepare the phase
@@ -94,12 +123,15 @@ func (p *PrepareSelinuxPolicy) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *PrepareSelinuxPolicy) Explanation() string {
-	return "Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext"
+	return "Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext"
 }
 
 // Run the phase
 func (p *PrepareSelinuxPolicy) Run(ctx context.Context) error {
 	// Checked again here because a package can be built by something other than cargoship.
+	if err := p.manager.Distro.Spec.Config.OS.SELinux.Validate(); err != nil {
+		return err
+	}
 	for _, fc := range p.manager.Distro.Spec.Config.OS.SELinux.FileContexts {
 		if err := fc.Validate(); err != nil {
 			return err
@@ -122,10 +154,21 @@ func (p *PrepareSelinuxPolicy) ShouldRun() bool {
 	return len(p.selinuxPolicyHosts) > 0 && !p.manager.Distro.Spec.Config.OS.SELinux.IsZero()
 }
 
-// applyModules writes every CIL module to the host and installs it. The modules run ahead of the
+// applyModules writes every CIL module the host's OS selects to the host and installs it. The modules run ahead of the
 // booleans and file contexts because a module can define the type a context refers to.
 func (p *PrepareSelinuxPolicy) applyModules(ctx context.Context, h *cluster.Host) error {
-	modules := p.manager.Distro.Spec.Config.OS.SELinux.Modules
+	modules, unmatched := p.modulesFor(h)
+	// A warning, not an error: a selector miss means the module was not built for this host.
+	for _, name := range unmatched {
+		id, _, version := selinuxHostOS(h)
+		logger.From(ctx).Warn("no selinux module entry matches the host operating system, skipping it", "host", h, "module", name, "os", id, "version", version)
+		p.skippedMu.Lock()
+		p.skipped = append(p.skipped, Warning{
+			Host:   h.ConfiguredAddress(),
+			Reason: fmt.Sprintf("selinux module %s skipped, no entry matches %s %s", name, id, version),
+		})
+		p.skippedMu.Unlock()
+	}
 	if len(modules) == 0 {
 		return nil
 	}
@@ -311,8 +354,10 @@ func (p *PrepareSelinuxPolicy) recordState(ctx context.Context, h *cluster.Host)
 		}
 	}
 
-	state.Modules = make([]selinuxStateModule, 0, len(cfg.Modules))
-	for _, m := range cfg.Modules {
+	// Only what this host's OS selects, so a reset removes what was installed here.
+	modules, _ := p.modulesFor(h)
+	state.Modules = make([]selinuxStateModule, 0, len(modules))
+	for _, m := range modules {
 		state.Modules = append(state.Modules, selinuxStateModule{
 			Name:     m.Name,
 			Priority: selinuxModulePriority(m),

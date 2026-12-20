@@ -19,6 +19,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	rigos "github.com/k0sproject/rig/v2/os"
 	"github.com/stretchr/testify/require"
 )
 
@@ -410,4 +411,52 @@ func TestSelinuxFcontextCommandUsesTheTranslatedType(t *testing.T) {
 	})
 	require.Contains(t, cmd, "-f 'a'")
 	require.NotContains(t, cmd, "all")
+}
+
+// TestSelinuxHostOSRestoresTheDetectedID pins that a DetectOS fallback does not hide the host's own ID.
+func TestSelinuxHostOSRestoresTheDetectedID(t *testing.T) {
+	h := &cluster.Host{
+		OSRelease: &rigos.Release{
+			ID:      "rhel",
+			IDLike:  []string{"rhel", "fedora"},
+			Version: "9.4",
+		},
+	}
+	h.Metadata.OSID = "rocky"
+
+	p := policyPhase(cluster.Hosts{h}, distro.SELinux{
+		Modules: []distro.SELinuxModule{
+			{
+				Name: "engine",
+				CIL:  "family",
+				Selector: distro.SELinuxSelector{
+					OS: []distro.SELinuxOS{
+						{
+							ID: "rhel",
+						},
+					},
+				},
+			},
+			{
+				Name: "engine",
+				CIL:  "own",
+				Selector: distro.SELinuxSelector{
+					OS: []distro.SELinuxOS{
+						{
+							ID: "rocky",
+						},
+					},
+				},
+			},
+		},
+	})
+
+	modules, unmatched := p.modulesFor(h)
+	require.Empty(t, unmatched)
+	require.Len(t, modules, 1)
+	require.Equal(t, "own", modules[0].CIL)
+
+	modules, unmatched = p.modulesFor(&cluster.Host{})
+	require.Empty(t, modules)
+	require.Equal(t, []string{"engine"}, unmatched)
 }

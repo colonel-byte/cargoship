@@ -180,6 +180,10 @@ func validateDistro(ctx context.Context, dis v1alpha1.Distro, declared api.Arche
 		return fmt.Errorf("%s: %w", path, err)
 	}
 
+	if err := dis.Spec.Config.OS.SELinux.Validate(); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+
 	for _, f := range dis.Spec.Config.OS.Files {
 		for _, link := range f.Symlinks {
 			if err := apiv1.ValidateSymlink(link, f.Target); err != nil {
