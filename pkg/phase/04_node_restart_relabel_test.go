@@ -73,3 +73,10 @@ func TestRestoreconUploadsCommand(t *testing.T) {
 	require.Equal(t, `restorecon -i -R '/usr/local/bin/rke2' '/opt/it'\''s here'`, got)
 	require.NotContains(t, got, "-F")
 }
+
+// TestSymlinkCommand holds the guard: a path that is not a symlink is refused, never replaced.
+func TestSymlinkCommand(t *testing.T) {
+	got := symlinkCommand("/usr/local/bin/kubectl", "/usr/local/bin/rke2")
+
+	require.Equal(t, `if [ -e '/usr/local/bin/kubectl' ] && [ ! -L '/usr/local/bin/kubectl' ]; then echo '/usr/local/bin/kubectl' exists and is not a symlink >&2; exit 1; fi; ln -sfn '/usr/local/bin/rke2' '/usr/local/bin/kubectl'`, got)
+}

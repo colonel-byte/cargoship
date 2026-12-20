@@ -56,4 +56,4 @@ It covers the paths the upload manifest recorded for the run, and the topmost di
 
 Two things separate it from `PrepareSelinuxPolicy`. It is not gated on the package declaring `spec.config.os.selinux`, because the policy for these paths can come from a package cargoship did not install - `rke2-selinux` from a host image, say. And a failure warns rather than stops the run: the file is in place and labeled the way it was before this existed, which is the weaker-not-impossible half of the rule in [`choice-unpinnable-hosts.md`](choice-unpinnable-hosts.md). See [#1372](https://github.com/colonel-byte/cargoship/issues/1372).
 
-A file entry's `symlinks` are not covered, because nothing creates them yet - see [#1375](https://github.com/colonel-byte/cargoship/issues/1375).
+A file entry's `symlinks` are covered because `linkFile` records each link in the upload manifest beside its target, which is also what lets an uninstall remove it. Before [#1375](https://github.com/colonel-byte/cargoship/issues/1375) the field was accepted and nothing created the links.
