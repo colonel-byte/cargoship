@@ -79,6 +79,20 @@ options:
     type: str
     required: false
     cli_flag: "--work-concurrency"
+  target_hosts:
+    description:
+      - "The hosts to delete and uninstall, by hostname or address. Every host in the inventory when unset."
+    type: list
+    elements: str
+    required: false
+    cli_flag: "--target-hosts"
+  receipt_path:
+    description:
+      - "Where to write a JSON record of the run. Takes the C({command}) and C({timestamp}) placeholders."
+      - "The record names every host."
+    type: str
+    required: false
+    cli_flag: "--receipt-path"
   inventory_path:
     description:
       - "Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded."

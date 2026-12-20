@@ -43,6 +43,12 @@ const (
 	flagFirewall            = "firewall"
 	flagLabelNodes          = "label-nodes"
 	flagAllowUnmanagedNodes = "allow-unmanaged-nodes"
+	flagAllowDowngrade      = "allow-downgrade"
+	flagTargetHosts         = "target-hosts"
+	flagReceiptPath         = "receipt-path"
+	flagArchitecture        = "architecture"
+	flagTmpDir              = "tmpdir"
+	flagZarfCache           = "zarf-cache"
 	flagUpdateKubeConfig    = "update-kubeconfig"
 	flagKubeConfig          = "kubeconfig"
 	flagVaultPasswordFile   = "vault-password-file"
@@ -86,6 +92,13 @@ type common struct {
 type hostUpdates struct {
 	Hosts    *bool `json:"hosts"`
 	Firewall *bool `json:"firewall"`
+}
+
+// staging is what the three package-reading actions share about where a package is unpacked.
+type staging struct {
+	Architecture string `json:"architecture"`
+	TmpDir       string `json:"tmpdir"`
+	ZarfCache    string `json:"zarf_cache"`
 }
 
 // verification is the package signature surface the modules expose.
@@ -166,6 +179,13 @@ func (c *command) repeated(name string, values []string) {
 func (c *command) updates(u hostUpdates) {
 	c.boolFlag(flagHosts, u.Hosts)
 	c.boolFlag(flagFirewall, u.Firewall)
+}
+
+// staging adds the architecture, temporary directory and cache flags.
+func (c *command) staging(s staging) {
+	c.flag(flagArchitecture, s.Architecture)
+	c.flag(flagTmpDir, s.TmpDir)
+	c.flag(flagZarfCache, s.ZarfCache)
 }
 
 // verify adds the package signature flags.

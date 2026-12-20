@@ -63,6 +63,8 @@ type ClusterMeta struct {
 	// TLSSan lists extra names and addresses for the API server certificate, on top of the
 	// loadbalancer and the controllers' hostnames.
 	TLSSan []string `json:"tlsSan,omitempty"`
+	// Trust holds the sources and interfaces every node's firewall trusts fully.
+	Trust cluster.Trust `json:"trust,omitempty"`
 	// Profiles maps a profile name to the host and engine overrides a host can select.
 	Profiles map[string]cluster.Profiles `json:"profiles,omitempty"`
 	// Registries lists the container registries the cluster uses.
@@ -118,6 +120,7 @@ func Translate(in Input, meta ClusterMeta) (*cluster.Cluster, error) {
 			Config: cluster.Config{
 				LoadBalancer: meta.LoadBalancer,
 				TLSSan:       meta.TLSSan,
+				Trust:        meta.Trust,
 				Registries:   meta.Registries,
 				Profiles:     profiles,
 				Values:       meta.Values,

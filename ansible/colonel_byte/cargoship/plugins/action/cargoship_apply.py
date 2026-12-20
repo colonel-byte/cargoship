@@ -101,6 +101,12 @@ options:
     type: bool
     required: false
     cli_flag: "--allow-unmanaged-nodes"
+  allow_downgrade:
+    description:
+      - "Whether to move a host to an older engine version than the one it runs. Refused unless set, before any phase has written to a host."
+    type: bool
+    required: false
+    cli_flag: "--allow-downgrade"
   update_kubeconfig:
     description:
       - "Whether to merge the cluster into the local kubeconfig after the run."
@@ -140,6 +146,31 @@ options:
     type: str
     required: false
     cli_flag: "--timeout"
+  receipt_path:
+    description:
+      - "Where to write a JSON record of the run. Takes the C({command}) and C({timestamp}) placeholders."
+      - "The record names every host."
+    type: str
+    required: false
+    cli_flag: "--receipt-path"
+  architecture:
+    description:
+      - "The architecture of the package and its images, when it is not the management node's own."
+    type: str
+    required: false
+    cli_flag: "--architecture"
+  tmpdir:
+    description:
+      - "The directory to use for intermediate files."
+    type: str
+    required: false
+    cli_flag: "--tmpdir"
+  zarf_cache:
+    description:
+      - "The location of the package cache directory."
+    type: str
+    required: false
+    cli_flag: "--zarf-cache"
   public_key:
     description:
       - "The public key the package signature is verified against."
