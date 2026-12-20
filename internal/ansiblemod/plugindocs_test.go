@@ -216,6 +216,10 @@ func fullHostUpdates() hostUpdates {
 	return hostUpdates{Hosts: &yes, Firewall: &yes}
 }
 
+func fullStaging() staging {
+	return staging{Architecture: "arm64", TmpDir: "/srv/staging/tmp", ZarfCache: "/srv/staging/cache"}
+}
+
 func fullVerification() verification {
 	return verification{PublicKey: "/etc/cargoship/cosign.pub", Verify: "always"}
 }
@@ -226,6 +230,9 @@ func fullApplyParams() *applyParams {
 		common:              fullCommon(),
 		hostUpdates:         fullHostUpdates(),
 		verification:        fullVerification(),
+		staging:             fullStaging(),
+		AllowDowngrade:      &yes,
+		ReceiptPath:         "/srv/staging/receipt.json",
 		Package:             "/srv/staging/rke2.tar.zst",
 		Concurrency:         &concurrency,
 		WorkConcurrency:     "50%",
@@ -246,6 +253,8 @@ func fullPrepareParams() *prepareParams {
 		common:       fullCommon(),
 		hostUpdates:  fullHostUpdates(),
 		verification: fullVerification(),
+		staging:      fullStaging(),
+		ReceiptPath:  "/srv/staging/receipt.json",
 		Package:      "/srv/staging/rke2.tar.zst",
 		Concurrency:  &concurrency,
 		Values:       []string{"/srv/staging/values.yaml"},
@@ -258,6 +267,9 @@ func fullEngineConfigSyncParams() *engineConfigSyncParams {
 	return &engineConfigSyncParams{
 		common:            fullCommon(),
 		verification:      fullVerification(),
+		staging:           fullStaging(),
+		AllowDowngrade:    &yes,
+		ReceiptPath:       "/srv/staging/receipt.json",
 		Package:           "/srv/staging/rke2.tar.zst",
 		Concurrency:       &concurrency,
 		WorkConcurrency:   "50%",
@@ -278,6 +290,8 @@ func fullResetParams() *resetParams {
 		Distro:          "rke2",
 		Concurrency:     &concurrency,
 		WorkConcurrency: "50%",
+		TargetHosts:     []string{"kw01"},
+		ReceiptPath:     "/srv/staging/receipt.json",
 	}
 }
 

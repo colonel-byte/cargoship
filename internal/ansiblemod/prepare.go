@@ -28,6 +28,7 @@ type prepareParams struct {
 	common
 	hostUpdates
 	verification
+	staging
 
 	// Package is the distro package to stage, the positional argument of the command.
 	Package string `json:"package"`
@@ -35,6 +36,7 @@ type prepareParams struct {
 	Concurrency *int     `json:"concurrency"`
 	Values      []string `json:"values"`
 	Timeout     string   `json:"timeout"`
+	ReceiptPath string   `json:"receipt_path"`
 }
 
 // runPrepare stages a package across the fleet described by an Ansible inventory.
@@ -69,6 +71,8 @@ func buildPrepareArgs(p *prepareParams, inventory string, control Control) []str
 	c.updates(p.hostUpdates)
 	c.repeated(flagValues, p.Values)
 	c.flag(flagTimeout, p.Timeout)
+	c.flag(flagReceiptPath, p.ReceiptPath)
+	c.staging(p.staging)
 	c.verify(p.verification)
 	p.finish(c, control)
 

@@ -32,6 +32,7 @@ import (
 type engineConfigSyncParams struct {
 	common
 	verification
+	staging
 
 	// Package is the distro package to synchronise from, the positional argument of the
 	// command.
@@ -40,10 +41,12 @@ type engineConfigSyncParams struct {
 	Concurrency      *int     `json:"concurrency"`
 	WorkConcurrency  string   `json:"work_concurrency"`
 	LabelNodes       *bool    `json:"label_nodes"`
+	AllowDowngrade   *bool    `json:"allow_downgrade"`
 	UpdateKubeconfig *bool    `json:"update_kubeconfig"`
 	Kubeconfig       string   `json:"kubeconfig"`
 	Values           []string `json:"values"`
 	Timeout          string   `json:"timeout"`
+	ReceiptPath      string   `json:"receipt_path"`
 
 	// Key material is named by path, never by value. A module's parameters are written into the
 	// arguments file Ansible leaves on disk, so a password passed by value would be a password
@@ -85,12 +88,15 @@ func buildEngineConfigSyncArgs(p *engineConfigSyncParams, inventory string, cont
 	c.intFlag(flagConcurrency, p.Concurrency)
 	c.flag(flagWorkConcurrency, p.WorkConcurrency)
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
+	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)
 	c.flag(flagKubeConfig, p.Kubeconfig)
 	c.flag(flagVaultPasswordFile, p.VaultPasswordFile)
 	c.repeated(flagAgeIdentityFile, p.AgeIdentityFiles)
 	c.repeated(flagValues, p.Values)
 	c.flag(flagTimeout, p.Timeout)
+	c.flag(flagReceiptPath, p.ReceiptPath)
+	c.staging(p.staging)
 	c.verify(p.verification)
 	p.finish(c, control)
 

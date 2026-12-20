@@ -106,9 +106,9 @@ type DistroOptions struct {
 	// Concurrency how many nodes we will try to interact with at a time, 0 means that all nodes will be done at once
 	Concurrency int `json:"concurrency,omitempty" mapstructure:"concurrency" jsonschema:"minimum=0"`
 	// FirewallUpdate whether we will update the host firewall
-	FirewallUpdate bool `json:"firewall,omitempty" mapstructure:"firewall" jsonschema:"default=true"`
+	FirewallUpdate bool `json:"firewall,omitempty" mapstructure:"firewall"`
 	// HostUpdate whether we will update the etc host file
-	HostUpdate bool `json:"hosts,omitempty" mapstructure:"hosts" jsonschema:"default=true"`
+	HostUpdate bool `json:"hosts,omitempty" mapstructure:"hosts"`
 	// AllowUnmanagedNodes whether an apply continues when the cluster holds a node that no host
 	// in the config accounts for
 	AllowUnmanagedNodes bool `json:"allow_unmanaged_nodes,omitempty" mapstructure:"allow_unmanaged_nodes"`

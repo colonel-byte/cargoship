@@ -243,10 +243,13 @@ func TestTranslateCarriesClusterMetaThrough(t *testing.T) {
 			},
 			Values: map[string]any{"addons": map[string]any{"disabled": []any{"rke2-ingress-nginx"}}},
 			TLSSan: []string{"10.0.0.1", "bubbles.external.test.com"},
+			Trust:  cluster.Trust{Sources: []string{"10.0.0.0/16"}, Interfaces: []string{"cilium_host"}},
 		},
 	)
 	require.NoError(t, err)
 	require.Equal(t, []string{"10.0.0.1", "bubbles.external.test.com"}, out.Spec.Config.TLSSan)
+	require.Equal(t, []string{"10.0.0.0/16"}, out.Spec.Config.Trust.Sources)
+	require.Equal(t, []string{"cilium_host"}, out.Spec.Config.Trust.Interfaces)
 	require.Contains(t, out.Spec.Config.Profiles, "control")
 	require.Equal(t, "true", out.Spec.Config.Profiles["control"].Engine.NodeLabels["adrp.xyz/purpose-control"])
 	require.Contains(t, out.Spec.Config.Values, "addons")

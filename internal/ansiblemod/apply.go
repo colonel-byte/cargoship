@@ -28,6 +28,7 @@ type applyParams struct {
 	common
 	hostUpdates
 	verification
+	staging
 
 	// Package is the distro package to install, the positional argument of the command.
 	Package string `json:"package"`
@@ -36,10 +37,12 @@ type applyParams struct {
 	WorkConcurrency     string   `json:"work_concurrency"`
 	LabelNodes          *bool    `json:"label_nodes"`
 	AllowUnmanagedNodes *bool    `json:"allow_unmanaged_nodes"`
+	AllowDowngrade      *bool    `json:"allow_downgrade"`
 	UpdateKubeconfig    *bool    `json:"update_kubeconfig"`
 	Kubeconfig          string   `json:"kubeconfig"`
 	Values              []string `json:"values"`
 	Timeout             string   `json:"timeout"`
+	ReceiptPath         string   `json:"receipt_path"`
 
 	// Key material is named by path, never by value. See engineConfigSyncParams.
 	VaultPasswordFile string   `json:"vault_password_file"`
@@ -79,12 +82,15 @@ func buildApplyArgs(p *applyParams, inventory string, control Control) []string 
 	c.updates(p.hostUpdates)
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
 	c.boolFlag(flagAllowUnmanagedNodes, p.AllowUnmanagedNodes)
+	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)
 	c.flag(flagKubeConfig, p.Kubeconfig)
 	c.flag(flagVaultPasswordFile, p.VaultPasswordFile)
 	c.repeated(flagAgeIdentityFile, p.AgeIdentityFiles)
 	c.repeated(flagValues, p.Values)
 	c.flag(flagTimeout, p.Timeout)
+	c.flag(flagReceiptPath, p.ReceiptPath)
+	c.staging(p.staging)
 	c.verify(p.verification)
 	p.finish(c, control)
 

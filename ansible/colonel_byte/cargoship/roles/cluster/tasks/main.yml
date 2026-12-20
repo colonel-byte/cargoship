@@ -22,7 +22,7 @@
 # anything being said. A module rejects the same parameter given twice by name, and this holds
 # cargoship_args to that rule rather than letting the role be the one place a collision is silent.
 # cargoship_cluster is one dict, and Ansible replaces a dict between precedence levels rather than
-# merging it, so the whole block has to be written at one level. The five cargoship_cluster_*
+# merging it, so the whole block has to be written at one level. The seven cargoship_cluster_*
 # variables are separate, so each can be set wherever it belongs -- the registries fleet-wide, the
 # values per environment, the name in the play. A sibling that was set wins over the same key
 # inside the block; one left at its default changes nothing.
@@ -33,6 +33,8 @@
         cargoship_cluster
         | combine({'name': cargoship_cluster_name} if cargoship_cluster_name else {})
         | combine({'loadbalancer': cargoship_cluster_loadbalancer} if cargoship_cluster_loadbalancer else {})
+        | combine({'tlsSan': cargoship_cluster_tls_san} if cargoship_cluster_tls_san else {})
+        | combine({'trust': cargoship_cluster_trust} if cargoship_cluster_trust else {})
         | combine({'profiles': cargoship_cluster_profiles} if cargoship_cluster_profiles else {})
         | combine({'registries': cargoship_cluster_registries} if cargoship_cluster_registries else {})
         | combine({'values': cargoship_cluster_values} if cargoship_cluster_values else {})

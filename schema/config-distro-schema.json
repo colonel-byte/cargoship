@@ -106,12 +106,10 @@
           "description": "are options used by the create subcommand"
         },
         "firewall": {
-          "default": true,
           "description": "whether we will update the host firewall",
           "type": "boolean"
         },
         "hosts": {
-          "default": true,
           "description": "whether we will update the etc host file",
           "type": "boolean"
         },

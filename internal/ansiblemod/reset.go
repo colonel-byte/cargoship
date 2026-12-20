@@ -28,6 +28,9 @@ type resetParams struct {
 
 	Concurrency     *int   `json:"concurrency"`
 	WorkConcurrency string `json:"work_concurrency"`
+	// TargetHosts narrows the reset to these hosts. Every host in the inventory when empty.
+	TargetHosts []string `json:"target_hosts"`
+	ReceiptPath string   `json:"receipt_path"`
 }
 
 // runReset removes the cluster from the fleet described by an Ansible inventory.
@@ -57,6 +60,8 @@ func buildResetArgs(p *resetParams, inventory string, control Control) []string 
 	c.flag(flagDistro, p.Distro)
 	c.intFlag(flagConcurrency, p.Concurrency)
 	c.flag(flagWorkConcurrency, p.WorkConcurrency)
+	c.repeated(flagTargetHosts, p.TargetHosts)
+	c.flag(flagReceiptPath, p.ReceiptPath)
 	p.finish(c, control)
 
 	return c.args()
