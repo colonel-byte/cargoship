@@ -209,7 +209,13 @@ func (e *archiveExtractor) extract(ctx context.Context, key archiveKey, src arch
 	}()
 
 	logger.From(ctx).Debug("extracting archive", "archive", name, "members", len(members))
-	if err := archive.Decompress(ctx, archivePath, dir, archive.DecompressOpts{Files: members}); err != nil {
+	decompress := func() error {
+		return archive.Decompress(ctx, archivePath, dir, archive.DecompressOpts{Files: members})
+	}
+	if isRPM(name) {
+		decompress = func() error { return extractRPM(ctx, archivePath, dir, members) }
+	}
+	if err := decompress(); err != nil {
 		return &extraction{err: fmt.Errorf(zlang.ErrFileExtract, members, name, err)}
 	}
 	return &extraction{dir: dir}

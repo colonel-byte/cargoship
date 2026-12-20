@@ -143,11 +143,28 @@ The fields mean what they mean on a `spec.config.os.files` entry:
 | Key           | Meaning                                                                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`      | A path relative to the definition, an `http://` or `https://` URL, or an `oci://` reference. The file it resolves to must end in `.cil` or `.pp`. |
-| `extractPath` | The member to take out of a source that is an archive.                                                                                            |
+| `extractPath` | The member to take out of a source that is an archive or an RPM package.                                                                          |
 | `layer`       | Which layer of an `oci://` source to take, by its `org.opencontainers.image.title` annotation.                                                    |
 | `shasum`      | The sha256 the fetched file must have. Package creation fails on a mismatch.                                                                      |
 
 The module is fetched by `cargoship create` and carried in the package, so an air-gapped apply needs nothing the package does not hold. `--file-override`, `--registry-override` and a content store apply to a module source as they do to a file source.
+
+### Taking a module out of an RPM
+
+Engine policy is usually published as an RPM per operating system release. A source whose name ends in `.rpm` is read as one, and `extractPath` names a file in its payload, without the leading `/`:
+
+```yaml
+modules:
+  - name: k3s
+    source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el9.noarch.rpm
+    extractPath: usr/share/selinux/packages/k3s.pp
+    selector:
+      os:
+        - id: rhel
+          major: 9
+```
+
+Only the file is taken. The package's scriptlets are not run and its dependencies are not checked, so a host still needs whatever the RPM requires - `container-selinux`, for an engine's policy - or `semodule` refuses the module. The same works for a `spec.config.files` or `spec.config.os.files` entry.
 
 ### `.cil` or `.pp`
 
