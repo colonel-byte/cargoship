@@ -155,7 +155,7 @@ spec:
           # install runs no package manager, so the module is loaded directly. A host needs
           # container-selinux installed already, which the RPM would have required.
           - name: k3s
-            source: https://rpm.rancher.io/k3s/latest/common/centos/8/noarch/k3s-selinux-1.6-1.el8.noarch.rpm
+            source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el8.noarch.rpm
             extractPath: usr/share/selinux/packages/k3s.pp
             shasum: a094246ba3fd4ecd4319f25a75091046db0a1d95dcacf39ca1d844910895ed56
             selector:
@@ -163,7 +163,7 @@ spec:
                 - id: rhel
                   major: 8
           - name: k3s
-            source: https://rpm.rancher.io/k3s/latest/common/centos/9/noarch/k3s-selinux-1.6-1.el9.noarch.rpm
+            source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el9.noarch.rpm
             extractPath: usr/share/selinux/packages/k3s.pp
             shasum: 98f359e0314bbd18264e3ee90a9ea95f5e14fe1b439c32196cc76e4aa416a936
             selector:
@@ -204,11 +204,6 @@ spec:
           selector:
             package: binary
             profile: worker
-        - source: https://rpm.rancher.io/k3s/latest/common/centos/9/noarch/k3s-selinux-1.6-1.el9.noarch.rpm
-          target: /var/lib/rancher/k3s/rpm/k3s-selinux-1.6-1.el9.noarch.rpm
-          shasum: 1115a1223b0db998c7977c879f2a3a6f07a0c63240f68f6e3b665a7ae27c38f7
-          selector:
-            package: binary
     imageConfig:
       path: /var/lib/rancher/k3s/agent/images
       compression: none
