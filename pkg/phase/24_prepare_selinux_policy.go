@@ -266,21 +266,38 @@ func (p *PrepareSelinuxPolicy) applyModules(ctx context.Context, h *cluster.Host
 		install := fmt.Sprintf("%s -X %d -i %s", SEModule, selinuxModulePriority(m), shellQuote(path))
 		logger.From(ctx).Info("installing selinux module", "host", h, "module", m.Name, "priority", selinuxModulePriority(m))
 		if err := p.Wet(func() error {
+			compiled := filepath.Ext(name) == ".pp"
 			if err := h.SudoExec(install); err != nil {
+				if compiled {
+					// semodule's own message is a linker error that names neither cause.
+					return fmt.Errorf("%w; a compiled module needs the policy it was built against on the host, such as container-selinux, and a module format the host's semodule reads", err)
+				}
 				return err
 			}
 			// semodule names a .pp from inside the file, so a mismatch installs under a name reset never removes.
-			if filepath.Ext(name) != ".pp" {
+			if !compiled {
 				return nil
 			}
 			now, err := installedSELinuxModules(h)
 			if err != nil {
 				return err
 			}
-			if !now[m.Name] {
+			if now[m.Name] {
+				return nil
+			}
+			// Taken back off rather than left: nothing records it, so nothing would ever remove it.
+			strays := straySELinuxModules(installed, now, modules)
+			for _, stray := range strays {
+				remove := fmt.Sprintf("%s -X %d -r %s", SEModule, selinuxModulePriority(m), shellQuote(stray))
+				if err := h.SudoExec(remove); err != nil {
+					logger.From(ctx).Warn("could not remove the module installed under another name", "host", h, "module", stray, "error", err)
+				}
+			}
+			if len(strays) == 0 {
+				// Already there before this run, so which module it is cannot be told from the list.
 				return fmt.Errorf("%s installed under another name; set the entry's name to the module's own", m.Source)
 			}
-			return nil
+			return fmt.Errorf("%s installed under another name (%s) and was removed; set the entry's name to the module's own", m.Source, strings.Join(strays, ", "))
 		}); err != nil {
 			return fmt.Errorf("failed to install selinux module %q: %w", m.Name, err)
 		}
@@ -555,6 +572,17 @@ func selinuxFcontextCommand(op string, fc distro.SELinuxFileContext) string {
 		shellQuote(selinuxFileType(fc)),
 		shellQuote(fc.Path),
 	)
+}
+
+// straySELinuxModules is the modules an install added that no selected entry is named for.
+func straySELinuxModules(before, after map[string]bool, selected []distro.SELinuxModule) []string {
+	var strays []string
+	for _, name := range slices.Sorted(maps.Keys(after)) {
+		if !before[name] && !slices.ContainsFunc(selected, func(m distro.SELinuxModule) bool { return m.Name == name }) {
+			strays = append(strays, name)
+		}
+	}
+	return strays
 }
 
 // staleSELinuxModules is the recorded modules the host no longer selects at the priority they were installed with.

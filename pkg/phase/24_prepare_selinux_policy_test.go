@@ -463,6 +463,31 @@ func TestSelinuxHostOSRestoresTheDetectedID(t *testing.T) {
 	require.Equal(t, []string{"engine"}, unmatched)
 }
 
+func TestStraySELinuxModules(t *testing.T) {
+	before := map[string]bool{
+		"container": true,
+		"engine":    true,
+	}
+	after := map[string]bool{
+		"container": true,
+		"engine":    true,
+		"k3s":       true,
+		"wanted":    true,
+	}
+	selected := []distro.SELinuxModule{
+		{
+			Name: "renamed",
+		},
+		{
+			Name: "wanted",
+		},
+	}
+
+	require.Equal(t, []string{"k3s"}, straySELinuxModules(before, after, selected),
+		"only what this install added, and not a module another entry is named for")
+	require.Empty(t, straySELinuxModules(after, after, selected))
+}
+
 func TestStaleSELinuxModules(t *testing.T) {
 	recorded := []selinuxStateModule{
 		{

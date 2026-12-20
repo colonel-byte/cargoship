@@ -271,6 +271,12 @@ func (s *ApplyPhaseSuite) Test_24_PrepareSelinuxPolicySource() {
 
 		err = s.harness.run(s.ctx, &phase.PrepareSelinuxPolicy{})
 		s.Require().ErrorContains(err, "installed under another name")
+		// The module went on under its own name; the phase has to take it back off, since nothing records it.
+		for _, host := range hosts {
+			installed, err := host.SudoExecOutput("semodule -lfull")
+			s.Require().NoError(err)
+			s.Require().NotContainsf(installed, name, "%s: the module installed under another name was left on the host", host)
+		}
 	})
 }
 

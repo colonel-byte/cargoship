@@ -155,8 +155,8 @@ The module is fetched by `cargoship create` and carried in the package, so an ai
 
 Two things are different about a `.pp`:
 
-- **It is bound to the policy it was built against.** A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every `.pp` entry a `selector`, with one entry per operating system release the package supports, unless the package is for exactly one.
-- **`name` must be the module's own name.** `semodule` names a CIL module after its file, but reads a compiled module's name from inside the `.pp`. Cargoship checks after installing a `.pp` that the module is listed under the entry's `name`, and fails the phase if it is not, because a module installed under another name is one a reset would never remove.
+- **It is bound to the policy it was built against.** A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every `.pp` entry a `selector`, with one entry per operating system release the package supports, unless the package is for exactly one. Cargoship does not check beforehand that the host has what the module links against. When `semodule` refuses a compiled module, the error cargoship reports ends by naming the usual causes: a missing base policy such as `container-selinux`, or a module format the host's `semodule` cannot read.
+- **`name` must be the module's own name.** `semodule` names a CIL module after its file, but reads a compiled module's name from inside the `.pp`. Cargoship checks after installing a `.pp` that the module is listed under the entry's `name`. If it is not, cargoship removes the module it just installed, under the name it actually has, and fails the phase naming it - a module installed under a name nothing recorded is one a reset would never remove.
 
 ### How a sourced module is compared
 
