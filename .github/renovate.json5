@@ -370,5 +370,21 @@
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
       versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}",
     },
+    // Pins annotated `// renovate: datasource=... depName=...` on the line above a Go string
+    // constant in the example generator - today the k3s-selinux release tags in
+    // magefiles/pkg/gen/examples/distros.go. The versioning is taken whole, since those tags
+    // need a regex versioning to keep the stable and testing channels apart.
+    {
+      customType: "regex",
+      description: [
+        "Pins annotated in the example generator",
+      ],
+      managerFilePatterns: [
+        "/^magefiles/pkg/gen/examples/.+\\.go$/",
+      ],
+      matchStrings: [
+        "// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\n\\s*\\w+\\s*=\\s*\"(?<currentValue>[^\"]+)\"",
+      ],
+    },
   ],
 }

@@ -293,13 +293,6 @@ spec:
           selector:
             package: binary
             profile: worker
-        - source: {{ .SelinuxRPM }}
-          target: /var/lib/rancher/k3s/rpm/k3s-selinux-1.6-1.el9.noarch.rpm
-{{- with sha256 .SelinuxRPM }}
-          shasum: {{ . }}
-{{- end }}
-          selector:
-            package: binary
     imageConfig:
       path: /var/lib/rancher/k3s/agent/images
       compression: none
