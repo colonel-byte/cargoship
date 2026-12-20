@@ -214,7 +214,7 @@ func TestMirrorRecord(t *testing.T) {
 	require.Equal(t, "rke2", record.Engine)
 	require.False(t, record.MirroredAt.IsZero())
 	require.Equal(t, 1, record.Images, "the fixture carries one image")
-	require.Equal(t, 2, record.Files, "and two files with a source; the inline one is not mirrored")
+	require.Equal(t, 3, record.Files, "two files and a policy module with a source; the inline ones are not mirrored")
 
 	t.Run("the layer is the package's own definition", func(t *testing.T) {
 		require.Len(t, manifest.Layers, 1)
