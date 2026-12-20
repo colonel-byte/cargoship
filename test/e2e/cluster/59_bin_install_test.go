@@ -64,6 +64,9 @@ func (s *phaseWalk) binUploadFiles() {
 				"%s: manifest claims %s but neither it nor a staged copy is on the host", host, path)
 		}
 	}
+
+	// Here because this is the last upload phase, so every link a host will get has been made.
+	s.symlinksCreated()
 }
 
 // stagedOrPresent reports whether the file the manifest records at path is on host, either
