@@ -31,7 +31,7 @@ schema_decode_fuzz_test.go           schema decoding
 url_and_config_fuzz_test.go          ExtractBasePathFromURL and ReadByteStrict over a distro config
 dns_fuzz_test.go                     ParseServiceURL and IsLocalhost
 layout_path_fuzz_test.go             the path sanitisers: IsContainedPath and isCleanPath
-parse_manifest_fuzz_test.go          OCI manifest parsing
+parse_manifest_fuzz_test.go          the upload manifest read back from a host
 parse_checksum_fuzz_test.go          checksum lines and Retry-After headers
 parse_registry_overrides_fuzz_test.go  the --registry-override key=value list
 file_overrides_fuzz_test.go          file override parsing and resolution
