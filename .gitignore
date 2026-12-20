@@ -2,6 +2,7 @@
 .direnv/
 .idea/
 .scratch/
+/.agents/worktrees/
 /.tool-versions
 .vagrant
 *.run.zstd
