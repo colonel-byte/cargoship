@@ -489,6 +489,28 @@ func TestDistroFilesForPropagatesPermissions(t *testing.T) {
 	require.Equal(t, "0750", got[2].LocalSource.PermMode)
 }
 
+// TestDistroFilesForCarriesOwnershipAndDirectoryMode pins that user, group and dirPerm reach the
+// upload: uploadFile reads them off the file it is handed, so a constructor that drops them
+// leaves the file root-owned whatever the definition says.
+func TestDistroFilesForCarriesOwnershipAndDirectoryMode(t *testing.T) {
+	owned := v1alpha1.File{
+		Target:        "/etc/engine/config.yaml",
+		User:          "engine",
+		Group:         "wheel",
+		DirPermString: "0750",
+	}
+
+	p := &UploadFiles{}
+	p.SetManager(&Manager{TempDirectory: t.TempDir()})
+	p.disFiles = v1alpha1.Files{&owned}
+
+	got, err := p.distroFilesFor(context.Background(), newDetectedHost(t, "amd64"), api.ArchAMD64)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, "engine:wheel", got[0].Owner())
+	require.Equal(t, "0750", got[0].DirPermString)
+}
+
 // TestExportImagesForArchWritesASingleArchImage covers the other half of layoutImage: an image
 // pulled for one architecture is tagged as a manifest rather than an index, so it is read straight
 // out of index.json instead of through a parent.
