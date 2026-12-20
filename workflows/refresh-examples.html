@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-6107ab58.js";
+            window.path_to_searchindex_js = "../searchindex-a910bded.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-99b73355.js"></script>
@@ -184,10 +184,11 @@
                     <main>
                         <h1 id="refresh-examplesyaml"><a class="header" href="#refresh-examplesyaml">refresh-examples.yaml</a></h1>
 <p><strong>Triggers:</strong> weekly schedule (Mondays 06:41 UTC), manual dispatch (with a <code>no_cache</code> input for when upstream re-cuts release assets in place).</p>
-<p>Regenerates everything under <code>example/</code> from whatever upstream RKE2/k3s has released since the last run, and opens (or updates) a single pull request with the result. Nothing else generates <code>example/</code> on a schedule - the mage targets involved are otherwise run by hand - so this turns “staying current with upstream” into a review task instead of something someone has to remember.</p>
-<p>Runs three mage targets in a fixed, dependency-ordered sequence: <code>generate:updatePins</code> (re-pulls source for any moved pin, writes <code>thirdparty-src/pins.json</code>) → <code>generate:engineConfig</code> (reads that source into each version’s component vocabulary) → <code>generate:examples</code> (renders values schemas against that vocabulary). Running them out of order means a schema can render empty instead of failing.</p>
+<p>Regenerates everything under <code>example/</code> from whatever upstream RKE2/k3s has released since the last run, and opens (or updates) one pull request per flavor - k3s, RKE2 and upstream - with the result. The flavors release days apart, so each gets its own pull request rather than waiting on the others. Nothing else generates <code>example/</code> on a schedule - the mage targets involved are otherwise run by hand - so this turns “staying current with upstream” into a review task instead of something someone has to remember.</p>
+<p>Each flavor is a matrix leg that runs three mage steps in a fixed, dependency-ordered sequence: <code>generate:latestTag</code> for each of that flavor’s pinned lines (re-pulls source for any moved pin, writes <code>thirdparty-src/pins.json</code>; <code>generate:updatePins</code> is the same thing for every flavor at once) → <code>generate:engineConfig</code> (reads that source into each version’s component vocabulary) → <code>generate:examples</code> (renders values schemas against that vocabulary). Running them out of order means a schema can render empty instead of failing.</p>
+<p>The last two targets render every flavor, so a leg stages only its own directories plus the files all flavors share - <code>thirdparty-src/pins.json</code>, <code>example/assets.json</code>, <code>example/shasums.json</code>, <code>example/kube-vip</code> and <code>pkg/engineconfig/gen/zz_registry.go</code>. When <code>check-pins.yaml</code> has an open tracking issue for the flavor, the pull request body closes it. Because those are shared, merging one flavor’s pull request can leave the others conflicted until the workflow is run again.</p>
 <p>After rendering, it runs <code>go build ./...</code> and the schema validation tests against the result and reports pass/fail in the PR body - a render that doesn’t compile still opens the PR (so it’s visible for debugging) but the job itself fails.</p>
-<p>The branch (<code>chore/refresh-examples</code>) is force-pushed each week rather than accumulating one PR per run, so any hand edit to that branch is lost on the next refresh by design - template changes belong in <code>magefiles/templates/</code> instead. Uses a GitHub App token (same one release-please uses) rather than <code>GITHUB_TOKEN</code>, since a PR opened with the default token wouldn’t trigger <code>pull_request</code> workflows like e2e or pre-commit.</p>
+<p>Each branch (<code>chore/refresh-examples-&lt;flavor&gt;</code>) is force-pushed each week rather than accumulating one PR per run, so any hand edit to one is lost on the next refresh by design - template changes belong in <code>magefiles/templates/</code> instead. Uses a GitHub App token (same one release-please uses) rather than <code>GITHUB_TOKEN</code>, since a PR opened with the default token wouldn’t trigger <code>pull_request</code> workflows like e2e or pre-commit.</p>
 <p>Publishing is a separate concern - this workflow only writes definitions; <code>publish-example.yaml</code> picks them up at the next release or on demand.</p>
 
                     </main>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-6107ab58.js";
+            window.path_to_searchindex_js = "../searchindex-a910bded.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-99b73355.js"></script>
@@ -187,9 +187,9 @@
 <p>Two independent jobs that look for newer upstream versions and file a GitHub issue when they find one:</p>
 <ul>
 <li><strong>check-dnf-pins</strong> - runs <code>mage dev:dnfPins</code> to check for newer AlmaLinux 10 DNF package versions used in containers and <code>.goreleaser.yaml</code>. If the run produces a diff, it opens or updates a tracking issue (keyed by an HTML comment marker) with the proposed diff.</li>
-<li><strong>check-engine-pins</strong> - runs <code>mage generate:updatePins</code> to check for newer RKE2/k3s engine releases for pinned minor versions, against <code>thirdparty-src/pins.json</code>. Same open-or-update-issue pattern.</li>
+<li><strong>check-engine-pins</strong> - runs <code>mage generate:updatePins</code> to check for newer releases of every flavor pinned in <code>thirdparty-src/pins.json</code> - k3s, RKE2 and upstream. It keeps one tracking issue per flavor, each keyed by its own marker and listing the tags that moved, and closes a flavor’s issue once its pins have caught up. An issue cannot be assigned to a team, so each one mentions <code>@colonel-byte/maintainers</code> instead.</li>
 </ul>
-<p>Neither job pushes a fix itself - both leave a diff in an issue for a human to apply by running the named mage target locally.</p>
+<p>Neither job pushes a fix itself - both leave the change in an issue for a human to apply by running the named mage target locally. For the engine pins, <code>refresh-examples.yaml</code> opens a weekly pull request per flavor that carries the same pin moves.</p>
 
                     </main>
 
