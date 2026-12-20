@@ -42,6 +42,8 @@ func (s *ApplyPhaseSuite) Test_61_InitializeControllers() {
 		s.requireSameVersion(s.harness.manager.Distro.Spec.Version, version,
 			"%s: running an engine version the package did not ship", host)
 	}
+
+	s.uploadsLabeled(s.harness.controllers())
 }
 
 // Test_61_InitializeControllers, on the upgrade walk, must claim nothing. The phase's Prepare
