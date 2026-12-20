@@ -475,7 +475,7 @@ metadata:
 
 The corresponding JSON schemas are automatically generated from Go structs into `schema/`, and `cargoship schema` writes any of them on demand. When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; `cargoship validate` checks a file against the right one without an editor.
 
-An inventory authoring guide is available in [Setting up an inventory](guides/setup-inv.md), and the full set of guides -- image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls -- is under [`docs/guides/`](guides).
+An inventory authoring guide is available in [Setting up an inventory](guides/setup-inv.md), and the full set of guides -- image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls, [SELinux policy](guides/selinux.md) -- is under [`docs/guides/`](guides).
 
 A package can also carry a Helm chart and have the cluster install it through the Rancher engines' helm controller, with the chart tarball travelling in the package rather than being pulled from a repository - see [Deploying a Helm chart from a package](guides/charts.md).
 

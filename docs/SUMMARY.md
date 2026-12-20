@@ -26,6 +26,7 @@
 - [registry-override](guides/registry-override.md)
 - [removing-hosts](guides/removing-hosts.md)
 - [rendering-in-ci](guides/rendering-in-ci.md)
+- [selinux](guides/selinux.md)
 - [setup-inv](guides/setup-inv.md)
 - [signing-packages](guides/signing-packages.md)
 - [vault-encryption](guides/vault-encryption.md)
