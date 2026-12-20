@@ -361,7 +361,7 @@
           "type": "string"
         },
         "symlinks": {
-          "description": "lists the symlinks cargoship creates that point to Target.",
+          "description": "lists the absolute paths of the symlinks cargoship creates that point to Target. A path that already exists and is not a symlink is left alone, and a reset removes the links.",
           "items": {
             "type": "string"
           },

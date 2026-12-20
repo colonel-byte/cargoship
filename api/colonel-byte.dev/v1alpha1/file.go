@@ -23,6 +23,7 @@ package v1alpha1
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -54,7 +55,7 @@ type File struct {
 	Shasum string `json:"shasum,omitempty"`
 	// Source is the path where cargoship finds the file when it creates the package.
 	Source string `json:"source"`
-	// Symlinks lists the symlinks cargoship creates that point to Target.
+	// Symlinks lists the absolute paths of the symlinks cargoship creates that point to Target. A path that already exists and is not a symlink is left alone, and a reset removes the links.
 	Symlinks []string `json:"symlinks,omitempty"`
 	// Target is the path on the remote host where cargoship writes the file.
 	Target string `json:"target"`
@@ -107,6 +108,17 @@ func (s BinarySelector) MatchesArch(arch api.Arch) bool {
 		return true
 	}
 	return slices.Contains(s.Arch, arch)
+}
+
+// ValidateSymlink rejects a symlink path cargoship cannot create for a file at target.
+func ValidateSymlink(link, target string) error {
+	if link == "/" || !path.IsAbs(link) || path.Clean(link) != link {
+		return fmt.Errorf("file %q: symlink %q must be a clean absolute path other than /", target, link)
+	}
+	if link == target {
+		return fmt.Errorf("file %q: symlink %q is the file's own target", target, link)
+	}
+	return nil
 }
 
 // IsTemplate reports whether this file's contents are rendered against the package's

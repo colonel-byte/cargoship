@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api"
+	"github.com/stretchr/testify/require"
 )
 
 func TestBinarySelectorMatchesArch(t *testing.T) {
@@ -52,6 +53,50 @@ func TestBinarySelectorMatchesArch(t *testing.T) {
 			if got := tt.selector.MatchesArch(tt.arch); got != tt.want {
 				t.Errorf("MatchesArch(%q) = %v, want %v", tt.arch, got, tt.want)
 			}
+		})
+	}
+}
+
+func TestValidateSymlink(t *testing.T) {
+	tests := []struct {
+		name    string
+		link    string
+		wantErr bool
+	}{
+		{
+			name: "absolute path",
+			link: "/etc/systemd/system/multi-user.target.wants/k3s.service",
+		},
+		{
+			name:    "relative path",
+			link:    "bin/kubectl",
+			wantErr: true,
+		},
+		{
+			name:    "unclean path",
+			link:    "/usr/local/bin/../bin/kubectl",
+			wantErr: true,
+		},
+		{
+			name:    "root",
+			link:    "/",
+			wantErr: true,
+		},
+		{
+			name:    "the target itself",
+			link:    "/etc/systemd/system/k3s.service",
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateSymlink(tt.link, "/etc/systemd/system/k3s.service")
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }

@@ -155,7 +155,45 @@ func (p *GenericPhase) uploadFile(ctx context.Context, h *cluster.Host, f *v1alp
 	p.recordManifestEntry(ctx, h, f.Category, manifestPath)
 
 	modTime := time.Unix(0, 0)
-	return p.applyFileMetadata(ctx, h, f.Target, owner, f.LocalSource.PermMode, &modTime)
+	if err := p.applyFileMetadata(ctx, h, f.Target, owner, f.LocalSource.PermMode, &modTime); err != nil {
+		return err
+	}
+
+	// Linked to the final path, so a link to a staged file resolves once the install moves it.
+	for _, link := range f.Symlinks {
+		if err := p.linkFile(ctx, h, link, manifestPath, f.Category); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// linkFile points link at target on h, and records it so a relabel and an uninstall both find it.
+func (p *GenericPhase) linkFile(ctx context.Context, h *cluster.Host, link, target, category string) error {
+	// Checked again here because a package can be built by something other than cargoship.
+	if err := v1alpha1.ValidateSymlink(link, target); err != nil {
+		return err
+	}
+	if err := p.ensureDir(ctx, h, path.Dir(link), "", ""); err != nil {
+		return err
+	}
+
+	logger.From(ctx).Info("linking", "host", h, "link", link, "target", target)
+	if err := p.Wet(func() error {
+		return h.SudoExec(symlinkCommand(link, target))
+	}); err != nil {
+		return fmt.Errorf("failed to link %s to %s: %w", link, target, err)
+	}
+	p.recordManifestEntry(ctx, h, category, link)
+
+	return nil
+}
+
+// symlinkCommand replaces a symlink at link and refuses anything else, so no real file is lost.
+func symlinkCommand(link, target string) string {
+	l := shellQuote(link)
+	return fmt.Sprintf("if [ -e %s ] && [ ! -L %s ]; then echo %s exists and is not a symlink >&2; exit 1; fi; ln -sfn %s %s", l, l, l, shellQuote(target), l)
 }
 
 func (p *GenericPhase) uploadData(ctx context.Context, h *cluster.Host, f *v1alpha1.File) error {
