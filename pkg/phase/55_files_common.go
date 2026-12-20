@@ -330,6 +330,9 @@ func (p *UploadFilesCommon) profileFilesForArch(ctx context.Context, selector st
 			Executable:     f.Executable,
 			Category:       "engine",
 			Symlinks:       f.Symlinks,
+			User:           f.User,
+			Group:          f.Group,
+			DirPermString:  f.DirPermString,
 			LocalSource: v1alpha1.LocalFile{
 				Path:     filePath,
 				PermMode: filePermMode(f),

@@ -67,6 +67,21 @@ func TestProfileFilesForArchSelectsByArch(t *testing.T) {
 		"an arm64 host takes its own binary and the file that selects no architecture")
 }
 
+// TestProfileFilesForArchCarriesOwnershipAndDirectoryMode is distroFilesFor's ownership test for the os file list.
+func TestProfileFilesForArchCarriesOwnershipAndDirectoryMode(t *testing.T) {
+	owned := newDistroFile("/etc/k3s/config.yaml", "")
+	owned.User = "engine"
+	owned.Group = "wheel"
+	owned.DirPermString = "0750"
+	p := newFileUploader(t, owned)
+
+	got := p.profileFilesForArch(context.Background(), "binary", cluster.RoleController, api.ArchAMD64)
+
+	require.Len(t, got, 1)
+	require.Equal(t, "engine:wheel", got[0].Owner())
+	require.Equal(t, "0750", got[0].DirPermString)
+}
+
 // TestProfileFilesForArchKeepsTheAssembledIndex is the regression test for the invariant that makes
 // architecture selection subtle: a file's position in the package's file list is the name of the
 // directory it was assembled into, so skipping one must not renumber the files after it.
