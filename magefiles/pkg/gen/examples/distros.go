@@ -34,7 +34,31 @@ const (
 	// and binaries that carry the build's own version.
 	exampleRKE2SelinuxRPM = "https://rpm.rancher.io/rke2/latest/common/centos/9/noarch/rke2-selinux-0.22-1.el9.noarch.rpm"
 	exampleK3sSelinuxRPM  = "https://rpm.rancher.io/k3s/latest/common/centos/9/noarch/k3s-selinux-1.6-1.el9.noarch.rpm"
+
+	// exampleSelinuxModulePath is where a policy RPM keeps its compiled module, less the module's name.
+	exampleSelinuxModulePath = "usr/share/selinux/packages/"
 )
+
+// exampleK3sSelinuxModules is the k3s policy RPM per Enterprise Linux release, which a binary
+// install loads the module out of since nothing installs the RPM itself. Release 10 comes from a
+// testing release on GitHub: no stable k3s-selinux builds for it, and rpm.rancher.io carries none.
+var exampleK3sSelinuxModules = []exampleSelinuxModule{
+	{
+		Name:  "k3s",
+		Major: 8,
+		RPM:   "https://rpm.rancher.io/k3s/latest/common/centos/8/noarch/k3s-selinux-1.6-1.el8.noarch.rpm",
+	},
+	{
+		Name:  "k3s",
+		Major: 9,
+		RPM:   exampleK3sSelinuxRPM,
+	},
+	{
+		Name:  "k3s",
+		Major: 10,
+		RPM:   "https://github.com/k3s-io/k3s-selinux/releases/download/v1.7.testing.5/k3s-selinux-1.7-5.el10.noarch.rpm",
+	},
+}
 
 // The multi-architecture flavors exist to show what a package covering more than one
 // architecture looks like, not to cover every release: the current minor lines are enough to
@@ -351,6 +375,7 @@ var exampleDistros = []exampleDistroSpec{
 		},
 		derive: func(v *exampleVersion) {
 			v.SelinuxRPM = exampleK3sSelinuxRPM
+			v.SelinuxModules = exampleK3sSelinuxModules
 			if v.BinaryOCI {
 				// One reference for every architecture; the arch selector picks the
 				// platform manifest out of it.

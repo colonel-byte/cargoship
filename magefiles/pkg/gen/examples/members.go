@@ -20,6 +20,7 @@ package examples
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -29,6 +30,8 @@ import (
 	neturl "net/url"
 	"path"
 	"strings"
+
+	"github.com/colonel-byte/cargoship/pkg/packager/assemble"
 )
 
 // memberKeySeparator joins an archive's name to a path inside it, making the cache key for one
@@ -111,7 +114,7 @@ func (s *exampleShasums) member(url, name string) (string, error) {
 	return sum, nil
 }
 
-// hashArchiveMembers streams a remote tar archive once and returns the sha256 of every
+// hashArchiveMembers streams a remote tar archive or RPM once and returns the sha256 of every
 // regular file in it, keyed by the cleaned path the archive holds it under. Nothing is
 // written to disk and no member is held in memory: each one is hashed as it goes past.
 //
@@ -145,6 +148,19 @@ func hashArchiveMembers(url string) (map[string]string, error) {
 	}
 
 	sums := map[string]string{}
+	if strings.HasSuffix(url, ".rpm") {
+		err := assemble.WalkRPM(context.Background(), counter, func(name string, member io.Reader) error {
+			h := sha256.New()
+			_, err := io.Copy(h, member)
+			sums[name] = hex.EncodeToString(h.Sum(nil))
+			return err
+		})
+		if err != nil {
+			return nil, fmt.Errorf("reading %s: %w", url, err)
+		}
+		fmt.Printf("Hashed %d file(s) in %s (%.1f MiB)\n", len(sums), url, float64(counter.n)/(1<<20))
+		return sums, nil
+	}
 	tr := tar.NewReader(body)
 	for {
 		hdr, err := tr.Next()
