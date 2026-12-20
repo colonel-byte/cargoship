@@ -350,7 +350,7 @@ func (s SELinux) IsZero() bool {
 
 // SELinuxModule holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.
 type SELinuxModule struct {
-	// Name identifies the module to semodule, and names the file cargoship writes to the host.
+	// Name identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module's own name, which semodule reads from the file.
 	Name string `json:"name" jsonschema:"pattern=^[a-zA-Z0-9][a-zA-Z0-9_-]*$"`
 	// Priority holds the semodule priority the module installs at.
 	Priority int `json:"priority,omitempty" jsonschema:"default=400"`
@@ -368,6 +368,14 @@ type SELinuxModule struct {
 	LocalPath string `json:"-"`
 	// Selector narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.
 	Selector SELinuxSelector `json:"selector,omitempty"`
+}
+
+// JSONSchemaExtend requires exactly one of cil and source, so an editor and validate catch what Validate refuses at create.
+func (SELinuxModule) JSONSchemaExtend(s *jsonschema.Schema) {
+	s.OneOf = []*jsonschema.Schema{
+		{Required: []string{"cil"}},
+		{Required: []string{"source"}},
+	}
 }
 
 // SELinuxSelector selects which hosts a policy module applies to.

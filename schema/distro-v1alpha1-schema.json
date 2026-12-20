@@ -690,6 +690,18 @@
     "SELinuxModule": {
       "additionalProperties": false,
       "description": "holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.",
+      "oneOf": [
+        {
+          "required": [
+            "cil"
+          ]
+        },
+        {
+          "required": [
+            "source"
+          ]
+        }
+      ],
       "patternProperties": {
         "^x-": {}
       },
@@ -710,7 +722,7 @@
           "type": "string"
         },
         "name": {
-          "description": "identifies the module to semodule, and names the file cargoship writes to the host.",
+          "description": "identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module's own name, which semodule reads from the file.",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$",
           "type": "string"
         },

@@ -266,7 +266,21 @@ func (p *PrepareSelinuxPolicy) applyModules(ctx context.Context, h *cluster.Host
 		install := fmt.Sprintf("%s -X %d -i %s", SEModule, selinuxModulePriority(m), shellQuote(path))
 		logger.From(ctx).Info("installing selinux module", "host", h, "module", m.Name, "priority", selinuxModulePriority(m))
 		if err := p.Wet(func() error {
-			return h.SudoExec(install)
+			if err := h.SudoExec(install); err != nil {
+				return err
+			}
+			// semodule names a .pp from inside the file, so a mismatch installs under a name reset never removes.
+			if filepath.Ext(name) != ".pp" {
+				return nil
+			}
+			now, err := installedSELinuxModules(h)
+			if err != nil {
+				return err
+			}
+			if !now[m.Name] {
+				return fmt.Errorf("%s installed under another name; set the entry's name to the module's own", m.Source)
+			}
+			return nil
 		}); err != nil {
 			return fmt.Errorf("failed to install selinux module %q: %w", m.Name, err)
 		}
