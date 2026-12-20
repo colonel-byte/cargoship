@@ -207,6 +207,34 @@ Not every flag qualifies. `--confirm` and `--dry-run` are decisions about one in
 
 **Where the key goes is a question for the person, not a guess.** The section a field lands in is the key an operator types, it ships in a generated schema, and moving it later breaks every config file that set it - while from inside the code two or three placements usually look equally defensible. Say which one you think is right and why, show the YAML it produces, and ask before writing it.
 
+## A new setting belongs in the Ansible collection too
+
+The collection under [`ansible/colonel_byte/cargoship/`](ansible/colonel_byte/cargoship/) is a second front end to the same phases, and it does not pick up a new setting by itself. A module takes only the parameters its Go struct names and rejects any other by name, and a host variable under `cargoship_` that `internal/ansibleinv` does not know is refused the same way. So a flag or a Cluster field that lands in the CLI alone works there and is unreachable from a playbook - which nobody notices until an operator who drives cargoship through Ansible asks for it.
+
+So a change that adds, renames or removes a setting says what it means for the collection, and carries that part with it:
+
+| What changed                                                                                                                                 | What the collection needs                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A flag on `prepare`, `apply`, `kube-config`, `reset` or `engine-config-sync`                                                                 | A field on the action's struct in `internal/ansiblemod/<action>.go` (or a shared embed in `params.go`), its `flag*` constant, and an option with `cli_flag:` in the `DOCUMENTATION` block of `plugins/action/cargoship_<action>.py`. Make an optional switch a pointer, so an unset parameter renders no flag and the config file still applies |
+| A per-host field on the Cluster document                                                                                                     | A `cargoship_<name>` variable: the `Var*` constant, the `known` list and the read in `internal/ansibleinv/vars.go`, and the field on `HostVars` in `hostvars.go`, which is what `schema/ansible-hostvars-schema.json` is generated from                                                                                                         |
+| A cluster-level key on the Cluster document                                                                                                  | A field on `ClusterMeta` in `internal/ansibleinv/ansibleinv.go`, and the matching option under `cargoship_cluster` in `roles/cluster/meta/argument_specs.yml`                                                                                                                                                                                   |
+| A field inside a type the collection already carries whole (`cluster.HostConfig`, `cluster.Profiles`, `cluster.Registries`, `cluster.Files`) | Nothing to write - it decodes through. Regenerate the schema so an editor completes it                                                                                                                                                                                                                                                          |
+| A new fleet command                                                                                                                          | A module: the `internal/ansiblemod` action and its dispatch entry, the action plugin, and `roles/cluster/tasks/<action>.yml`. Only a command that acts on the fleet qualifies - see the scope rule in the collection's `AGENTS.md`                                                                                                              |
+
+The mechanics - the `DOCUMENTATION` block rules, quoting, the generator - are in [`ansible/colonel_byte/cargoship/AGENTS.md`](ansible/colonel_byte/cargoship/AGENTS.md); read it before writing there. A module parameter needs no role change to be usable, because the `cluster` role passes `cargoship_args` through to the module. Give it a role variable of its own, in `meta/argument_specs.yml` and `defaults/main.yml`, only where an operator would set it fleet-wide in `group_vars`.
+
+Most of this is held by tests, so run them rather than reasoning about it, then regenerate:
+
+```sh
+go test -short ./internal/ansiblemod/... ./internal/ansibleinv/... ./cmd/...
+go run ./magefiles/core generate:schema
+go run ./magefiles/core generate:document
+```
+
+`TestActionPluginDocsMatchModuleParams` holds a plugin's documented options to its Go struct, `TestModuleArgsParse` parses each module's widest argument vector against the real command so a renamed flag fails a test rather than a playbook, and `TestHostVarsCoverKnownVariables` holds `HostVars` to `known`. What no test catches is the setting that was never added: nothing compares the CLI's flags to the modules' parameters, so the omission is silent.
+
+Where a setting is deliberately left out of the collection - a one-invocation decision, or a command that never touches the fleet - say so in the change description rather than leaving it to be read as an oversight. And where the collection side is more than the change can reasonably carry, recommend it as a follow-up and name what is missing; an unexposed setting the operator knows about is a fine state to leave the tree in.
+
 ## Help text has a budget, and flag help has a hard cap
 
 `--help` is the whole interface. Cargoship runs from a terminal on an air-gapped management node - there is no UI, no hosted docs to tab over to, and often no second screen - so what `--help` prints is what an operator has. It is also the one surface nothing tests: a 600-character flag description compiles, generates clean documentation, and passes every hook.
@@ -260,6 +288,10 @@ Adding a classification means adding a code. Do not repurpose or renumber an exi
 ## Pinned versions, digests, and checksums
 
 Pins live all over the tree - container image digests in `containers/*/Dockerfile`, `dnf` package versions, upstream distro tags in `thirdparty-src/pins.json`, cloud image checksums in Go constants - but the machinery that moves them is mage and Renovate. Every pin needs one of those owning it, or a written bump procedure where neither fits. Before adding a pinned value anywhere, read the rule and the worked examples in [`magefiles/AGENTS.md`](magefiles/AGENTS.md#every-pin-needs-an-owner).
+
+## Working trees
+
+A git worktree for parallel or isolated work goes in `.agents/worktrees/<1-2 relevant words>` under the repository root - `git worktree add .agents/worktrees/exit-codes -b <branch>`. Name it in kebab case for the work it holds, not for the agent or the date. `.agents/worktrees/` is in [`.gitignore`](.gitignore), so a worktree there never shows up as untracked in the main checkout; remove it with `git worktree remove` when the work has landed.
 
 ## Committing changes
 
