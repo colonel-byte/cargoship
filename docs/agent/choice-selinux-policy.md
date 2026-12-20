@@ -1,6 +1,6 @@
 # Why a package's SELinux policy is CIL, applied fatally, and removed from a record on the host
 
-`spec.config.os.selinux` lets a Cargo package carry the SELinux policy its workload needs: CIL policy modules, booleans, and file context mappings. `pkg/phase/24_prepare_selinux_policy.go` applies it, and `pkg/phase/89_remove_selinux_policy.go` takes it back off. Four decisions in there are not recoverable from the code, and this is the record of them.
+`spec.config.os.selinux` lets a Cargo package carry the SELinux policy its workload needs: CIL policy modules, booleans, and file context mappings. `pkg/phase/24_prepare_selinux_policy.go` applies it, and `pkg/phase/89_remove_selinux_policy.go` takes it back off. Several decisions in there are not recoverable from the code, and this is the record of them.
 
 ## CIL, not Type Enforcement source and not a compiled module
 
@@ -47,3 +47,13 @@ A relative, unclean or `/` entry, or a list beside a `fileType` other than `all`
 Only a directory cargoship just created is relabeled with `restorecon -R -F`. `-F` resets the whole context rather than the type alone, so forcing it over a directory already holding volume data would strip the MCS categories its pods wrote, on every apply; the relabel of what a mapping already covers therefore runs `restorecon -R`, and the forced form is kept for reset, where the mapping is gone and an unforced relabel leaves a customizable type such as `container_file_t` in place. The cost is that changing a mapping from one customizable type to another does not relabel existing content on a re-apply.
 
 `RemoveSelinuxPolicy` does not delete these directories - a reset unwinds policy, not workload data. See [#1340](https://github.com/colonel-byte/cargoship/issues/1340).
+
+## Uploads are relabeled at install, not in a phase of their own
+
+A file takes its type from the directory it is created in and keeps it through a rename, so a binary install left the engine at `bin_t` under `/usr/local/bin` whatever a policy module on the host said about that path, and the engine started in `unconfined_service_t`. `installPackages` in `pkg/phase/04_node_restart.go` now runs `restorecon` over what the run placed, and it does so there rather than in a phase because there is no phase to put it in: an executable is staged as `<target>.tmp.<nonce>` and moved by the host's install closure, which the initialize and upgrade phases call one host at a time immediately before that host's engine starts. A phase before them would relabel a file that is not at its path yet, and a phase after them would relabel a file the engine has already been exec'd from.
+
+It covers the paths the upload manifest recorded for the run, and the topmost directory of each chain `ensureDir` had to create, which is why that is recorded on the host's metadata. The directories descend with `-R` and nothing is forced, for the reason given under `create` above: an unforced relabel leaves a customizable type such as `container_file_t` and the MCS categories beside it alone, so descending into a directory the engine has since written to is safe.
+
+Two things separate it from `PrepareSelinuxPolicy`. It is not gated on the package declaring `spec.config.os.selinux`, because the policy for these paths can come from a package cargoship did not install - `rke2-selinux` from a host image, say. And a failure warns rather than stops the run: the file is in place and labeled the way it was before this existed, which is the weaker-not-impossible half of the rule in [`choice-unpinnable-hosts.md`](choice-unpinnable-hosts.md). See [#1372](https://github.com/colonel-byte/cargoship/issues/1372).
+
+A file entry's `symlinks` are not covered, because nothing creates them yet - see [#1375](https://github.com/colonel-byte/cargoship/issues/1375).

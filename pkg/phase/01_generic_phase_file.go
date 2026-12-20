@@ -46,6 +46,13 @@ func (p *GenericPhase) ensureDir(ctx context.Context, h *cluster.Host, dir, perm
 		if targetPerm == "" {
 			targetPerm = "0755"
 		}
+		// The topmost directory about to be made, so relabelUploads covers the whole new chain.
+		top := dir
+		for parent := path.Dir(top); parent != top && !pathExists(h, parent); parent = path.Dir(top) {
+			top = parent
+		}
+		h.Metadata.CreatedDirs = append(h.Metadata.CreatedDirs, top)
+
 		err := p.Wet(func() error {
 			mode := fs.FileMode(0o755)
 			if v, perr := strconv.ParseUint(targetPerm, 8, 32); perr == nil {
