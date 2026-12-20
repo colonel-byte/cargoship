@@ -99,7 +99,7 @@ func (p *RemoveSelinuxPolicy) removeHost(ctx context.Context, h *cluster.Host) e
 
 	p.removeFileContexts(ctx, h, state)
 	p.restoreBooleans(ctx, h, state)
-	p.removeModules(ctx, h, state)
+	p.removeSELinuxModules(ctx, h, state.Modules)
 
 	if err := p.Wet(func() error {
 		return h.DeleteFile(SELinuxStateFile)
@@ -149,9 +149,9 @@ func (p *RemoveSelinuxPolicy) restoreBooleans(ctx context.Context, h *cluster.Ho
 	}
 }
 
-// removeModules uninstalls every recorded module and deletes the CIL source cargoship wrote.
-func (p *RemoveSelinuxPolicy) removeModules(ctx context.Context, h *cluster.Host, state selinuxState) {
-	for _, m := range state.Modules {
+// removeSELinuxModules uninstalls each recorded module and deletes the CIL source cargoship wrote.
+func (p *GenericPhase) removeSELinuxModules(ctx context.Context, h *cluster.Host, modules []selinuxStateModule) {
+	for _, m := range modules {
 		remove := fmt.Sprintf("%s -X %d -r %s", SEModule, m.Priority, shellQuote(m.Name))
 		logger.From(ctx).Info("removing selinux module", "host", h, "module", m.Name, "priority", m.Priority)
 		if err := p.Wet(func() error {

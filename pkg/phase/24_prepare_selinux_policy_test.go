@@ -460,3 +460,33 @@ func TestSelinuxHostOSRestoresTheDetectedID(t *testing.T) {
 	require.Empty(t, modules)
 	require.Equal(t, []string{"engine"}, unmatched)
 }
+
+func TestStaleSELinuxModules(t *testing.T) {
+	recorded := []selinuxStateModule{
+		{
+			Name:     "kept",
+			Priority: 400,
+		},
+		{
+			Name:     "dropped",
+			Priority: 300,
+		},
+	}
+	selected := []distro.SELinuxModule{
+		{
+			Name: "kept",
+		},
+		{
+			Name: "new",
+		},
+	}
+
+	require.Equal(t, []selinuxStateModule{
+		{
+			Name:     "dropped",
+			Priority: 300,
+		},
+	}, staleSELinuxModules(recorded, selected))
+	require.Len(t, recorded, 2, "the record is not edited in place")
+	require.Empty(t, staleSELinuxModules(nil, selected))
+}

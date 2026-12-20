@@ -356,6 +356,8 @@ func (p *PrepareSelinuxPolicy) recordState(ctx context.Context, h *cluster.Host)
 
 	// Only what this host's OS selects, so a reset removes what was installed here.
 	modules, _ := p.modulesFor(h)
+	// Removed before the record forgets them: a module the package dropped, or this host no longer selects.
+	p.removeSELinuxModules(ctx, h, staleSELinuxModules(state.Modules, modules))
 	state.Modules = make([]selinuxStateModule, 0, len(modules))
 	for _, m := range modules {
 		state.Modules = append(state.Modules, selinuxStateModule{
@@ -467,6 +469,13 @@ func selinuxFcontextCommand(op string, fc distro.SELinuxFileContext) string {
 		shellQuote(selinuxFileType(fc)),
 		shellQuote(fc.Path),
 	)
+}
+
+// staleSELinuxModules is the recorded modules whose name the host no longer selects.
+func staleSELinuxModules(recorded []selinuxStateModule, selected []distro.SELinuxModule) []selinuxStateModule {
+	return slices.DeleteFunc(slices.Clone(recorded), func(r selinuxStateModule) bool {
+		return slices.ContainsFunc(selected, func(m distro.SELinuxModule) bool { return m.Name == r.Name })
+	})
 }
 
 // selinuxModulePath is where the CIL source for name lives on the host.
