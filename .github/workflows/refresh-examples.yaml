@@ -1,7 +1,7 @@
 ---
 name: Refresh examples
 
-# Renders what upstream has cut since the last run and opens a pull request with it.
+# Renders what upstream has cut since the last run and opens one pull request per flavor.
 #
 # Everything under example/ is generated, and nothing generates it on a schedule: the
 # targets are run by hand, which is why example/ has moved in seventeen commits while rke2
@@ -41,11 +41,21 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # One leg and one pull request per pins.json entry: k3s and rke2 cut their patch days after
+    # upstream does, so a single pull request holds a finished flavor back behind the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor:
+          - k3s
+          - rke2
+          - upstream
     # Pin resolution clones engine source per moved line, and rendering hashes the RPMs a new
     # release publishes -- rke2-common alone is around 29 MB. Both are network bound.
     timeout-minutes: 60
     env:
-      BRANCH: chore/refresh-examples
+      FLAVOR: ${{ matrix.flavor }}
+      BRANCH: chore/refresh-examples-${{ matrix.flavor }}
       # Everything the build needs is vendored, so make any accidental network access fail
       # fast. Matches magefiles/utils.go. The targets' own fetches use net/http and git, not
       # the module proxy, so this does not restrict them.
@@ -74,13 +84,26 @@ jobs:
         with:
           go-version-file: go.mod
 
-      # The documented order, and it has to stay this order: updatePins writes
+      # The documented order, and it has to stay this order: the pin update writes
       # thirdparty-src/pins.json and re-pulls the source of any line that moved, engineConfig
       # reads that source to produce each version's packaged-component vocabulary, and
       # examples renders values schemas against that vocabulary. A line whose source was
       # never pulled fails to render rather than writing an empty enumeration.
+      #
+      # generate:updatePins moves every flavor, so this leg's lines are moved one at a time
+      # with generate:latestTag, which is the same pin-and-pull for a single line.
       - name: Update pins
-        run: go run ./magefiles/core generate:updatePins
+        run: |
+          set -euo pipefail
+
+          minors=$(jq -r --arg name "$FLAVOR" '
+            .distros[] | select(.name == $name).tags[] | capture("^(?<minor>v[0-9]+\\.[0-9]+)").minor
+          ' thirdparty-src/pins.json)
+          [ -n "$minors" ] || { echo "no pinned lines for $FLAVOR" >&2; exit 1; }
+
+          for minor in $minors; do
+            go run ./magefiles/core generate:latestTag "$FLAVOR" "$minor"
+          done
 
       - name: Regenerate engine config
         run: go run ./magefiles/core generate:engineConfig
@@ -94,17 +117,28 @@ jobs:
       # than asking git what changed keeps a build artifact the toolchain happened to leave
       # behind -- mage compiles through a generated file of its own -- from reading as a
       # refresh with nothing in it.
+      #
+      # And only this flavor's share of them. engineConfig and examples render every flavor,
+      # so output that moved without a pin -- a template edit, a retired build -- shows up in
+      # every leg; each leg keeps its own directories and the files all flavors write into.
       - name: Stage what moved
         id: changes
         run: |
           set -euo pipefail
 
-          git add -- example thirdparty-src pkg/engineconfig/gen
+          git add -- \
+            "example/${FLAVOR}*" "thirdparty-src/${FLAVOR}" "pkg/engineconfig/gen/${FLAVOR}" \
+            example/kube-vip example/assets.json example/shasums.json \
+            thirdparty-src/pins.json pkg/engineconfig/gen/zz_registry.go
+
+          # Drop the other flavors' output, so the checks below judge what is being committed.
+          git restore --worktree -- example thirdparty-src pkg/engineconfig/gen
+          git clean -fdq -- example thirdparty-src pkg/engineconfig/gen
 
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "nothing moved upstream since the last refresh"
-            echo "Nothing moved upstream since the last refresh." >> "$GITHUB_STEP_SUMMARY"
+            echo "nothing moved for $FLAVOR since the last refresh"
+            echo "Nothing moved for \`$FLAVOR\` since the last refresh." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -137,8 +171,8 @@ jobs:
 
           echo "result=$status" >> "$GITHUB_OUTPUT"
 
-      # Force pushed to one fixed branch so successive weekly runs collapse into a single
-      # open pull request rather than accumulating one per week. A human editing that branch
+      # Force pushed to one fixed branch per flavor so successive weekly runs collapse into a
+      # single open pull request each rather than accumulating one per week. A human editing that branch
       # loses the edit on the next run, which is the intent: the branch is output, and
       # anything that should survive belongs in a template under magefiles/templates/.
       - name: Push the branch
@@ -150,7 +184,7 @@ jobs:
           git config user.email "cargoship-bot@users.noreply.github.com"
 
           git switch --force-create "$BRANCH"
-          git commit --message "chore(examples): refresh generated examples" \
+          git commit --message "chore(examples): refresh $FLAVOR examples" \
             --message "Rendered by .github/workflows/refresh-examples.yaml."
           git push --force origin "$BRANCH"
 
@@ -163,8 +197,17 @@ jobs:
         run: |
           set -euo pipefail
 
+          # The tracking issue check-pins.yaml keeps for this flavor, found by the marker in
+          # its body. There may be none: the two workflows run on different schedules, and a
+          # render can change without a pin moving. A failed lookup only costs the reference.
+          issue=$(
+            gh issue list --repo "$REPO" --state open --limit 100 --json number,body \
+              --jq "map(select(.body // \"\" | contains(\"<!-- engine-pins-update:${FLAVOR} -->\"))) | .[0].number // empty" \
+              || true
+          )
+
           {
-            echo "Generated by \`.github/workflows/refresh-examples.yaml\`: \`generate:updatePins\`,"
+            echo "Generated by \`.github/workflows/refresh-examples.yaml\` for \`$FLAVOR\`: \`generate:latestTag\` per pinned line,"
             echo "\`generate:engineConfig\`, then \`generate:examples\`. Do not edit the rendered files"
             echo "on this branch -- the next run force-pushes over them. Change the template in"
             echo "\`magefiles/templates/\` instead."
@@ -177,11 +220,19 @@ jobs:
               echo "workflow log before merging."
             fi
             echo
+            if [ -n "$issue" ]; then
+              echo "Closes #$issue"
+              echo
+            fi
             echo "Pin changes:"
             echo
             echo '```diff'
             cat /tmp/pins.diff
             echo '```'
+            echo
+            echo "The other flavors refresh in pull requests of their own. They share \`thirdparty-src/pins.json\`,"
+            echo "\`example/assets.json\` and \`example/shasums.json\`, so merging one can conflict the rest;"
+            echo "re-run the workflow from the Actions tab to rebuild them on the new \`main\`."
             echo
             echo "No example is published by this pull request. \`publish-example.yaml\` picks up"
             echo "whatever is on \`main\` at the next release, or on demand from the Actions tab."
@@ -199,14 +250,14 @@ jobs:
           else
             number=$(
               gh pr create --repo "$REPO" --base main --head "$BRANCH" \
-                --title "chore(examples): refresh generated examples" \
+                --title "chore(examples): refresh $FLAVOR examples" \
                 --body-file /tmp/pr-body.md
             )
             echo "opened $number"
           fi
 
           {
-            echo "## Refreshed examples"
+            echo "## Refreshed $FLAVOR examples"
             echo
             echo "| | |"
             echo "| --- | --- |"

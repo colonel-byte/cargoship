@@ -89,52 +89,68 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Run generate:updatePins and check for diff
-        id: check
-        run: |
-          go run -mod=vendor ./magefiles/core generate:updatePins
-          if ! git diff --quiet thirdparty-src/pins.json; then
-            echo "updates_needed=true" >> "$GITHUB_OUTPUT"
-            git diff thirdparty-src/pins.json > diff.patch
-          fi
+      - name: Run generate:updatePins
+        run: go run -mod=vendor ./magefiles/core generate:updatePins
         env:
           GOFLAGS: -mod=vendor
 
-      - name: Open or update issue
-        if: steps.check.outputs.updates_needed == 'true'
+      # One issue per flavor: k3s and rke2 cut their patch days after upstream does, so a
+      # single issue is rewritten as each one lands and never describes a finished piece of work.
+      - name: Open, update, or close one issue per flavor
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          marker='<!-- engine-pins-update -->'
-          title="chore: update RKE2/k3s engine pins in thirdparty-src/pins.json"
+          set -euo pipefail
 
-          {
-            echo "$marker"
-            echo "New upstream RKE2 / k3s releases are available for pinned minor versions."
-            echo
-            echo "### Proposed Changes"
-            echo
-            echo '```diff'
-            cat diff.patch
-            echo '```'
-            echo
-            echo "Run \`mage generate:updatePins\` locally, followed by \`mage generate:engineConfig\`, and commit the resulting changes."
-          } > body.md
+          pins=thirdparty-src/pins.json
+          git show "HEAD:$pins" > old-pins.json
 
-          # Look for an existing open issue with the literal marker in the body.
-          issue_number=$(gh issue list \
-            --repo "$REPO" \
-            --state open \
-            --limit 100 \
-            --json number,body |
-            jq -r --arg marker "$marker" '
+          gh issue list --repo "$REPO" --state open --limit 100 --json number,body > issues.json
+
+          for name in $(jq -r '.distros[].name' "$pins"); do
+            marker="<!-- engine-pins-update:${name} -->"
+
+            # Tags the flavor dropped as "-" lines and the ones replacing them as "+" lines.
+            moved=$(jq -rn --arg name "$name" \
+              --slurpfile old old-pins.json --slurpfile new "$pins" '
+                ([$old[0].distros[] | select(.name == $name).tags] | add // []) as $o |
+                ([$new[0].distros[] | select(.name == $name).tags] | add // []) as $n |
+                (($o - $n | map("-" + .)) + ($n - $o | map("+" + .)))[]
+              ')
+
+            issue_number=$(jq -r --arg marker "$marker" '
               map(select(.body != null and (.body | contains($marker)))) |
               .[0].number // empty
-            ')
+            ' issues.json)
 
-          if [ -n "$issue_number" ]; then
-            gh issue edit "$issue_number" --repo "$REPO" --body-file body.md
-          else
-            gh issue create --repo "$REPO" --title "$title" --body-file body.md
-          fi
+            if [ -z "$moved" ]; then
+              # The pin caught up, usually through a merged refresh-examples pull request.
+              if [ -n "$issue_number" ]; then
+                gh issue close "$issue_number" --repo "$REPO" \
+                  --comment "Every pinned \`$name\` line is at its newest release on \`main\`."
+              fi
+              continue
+            fi
+
+            {
+              echo "$marker"
+              echo "New \`$name\` releases are available for the minor lines pinned in \`$pins\`."
+              echo
+              echo '```diff'
+              echo "$moved"
+              echo '```'
+              echo
+              echo "Merge the open \`chore(examples): refresh $name examples\` pull request, or run \`mage generate:updatePins\` then \`mage generate:engineConfig\` locally and commit the result. The local targets move every flavor at once, not only \`$name\`."
+              echo
+              # An issue cannot be assigned to a team, so the mention is what notifies it.
+              echo "cc @colonel-byte/maintainers"
+            } > body.md
+
+            if [ -n "$issue_number" ]; then
+              gh issue edit "$issue_number" --repo "$REPO" --body-file body.md
+            else
+              gh issue create --repo "$REPO" --body-file body.md \
+                --title "chore: update $name engine pins in $pins"
+            fi
+          done
