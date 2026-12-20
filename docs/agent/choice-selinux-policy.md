@@ -28,6 +28,8 @@ A reset loads no distro package. `cmd/install_reset.go` builds its `phase.Manage
 
 That is what `/var/lib/cargoship/selinux/cargoship-state.json` is for. The apply phase writes it before it changes anything, recording the modules and their priorities, the file context mappings, and -- the part that cannot be reconstructed any other way -- the value each boolean held beforehand. `getsebool` after the fact reports cargoship's own value, so without the record "unwind" could only mean guessing at a distribution default, and guessing wrong on a boolean is a security change made silently in the wrong direction. A boolean already present in the record keeps the value written the first time, so a second apply does not overwrite the host's original with cargoship's.
 
+The record is also what an apply reads to find a module it installed earlier and no longer wants: one the package dropped, or one the host's operating system stopped selecting. `recordState` removes those before it rewrites the list, because the rewrite is the moment the record would forget them and a reset could never find them again. Removal there is tolerant, as it is in a reset, so a module already taken off by hand does not fail an apply. It goes by name alone: a module whose priority changed is installed at the new one and stays at the old one too, and a file context mapping dropped from a package is still forgotten the same way.
+
 A host with no record is skipped. It has nothing cargoship applied, or it has a policy applied by something else, and neither is the removal phase's to touch.
 
 ## No command-line flag

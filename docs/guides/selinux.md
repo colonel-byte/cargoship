@@ -54,6 +54,8 @@ modules:
 
 Cargoship writes each module to `/var/lib/cargoship/selinux/<name>.cil` on the host and installs it from there. A module whose file already matches and which `semodule` already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.
 
+A module cargoship installed on a host and no longer finds for it is removed on the next apply: `semodule -r` at the priority it was installed with, and its file deleted. That covers a module dropped from the package and one whose `selector` stopped matching the host, and it goes by name, from the record described under [What reset undoes](#what-reset-undoes). A module nothing recorded - one installed by hand, or by an RPM - is never touched.
+
 ## Selecting a module by operating system
 
 SELinux policy is the part of a package most likely to differ between operating systems, because a module links against the base policy of the host it is installed on. `selector.os` says which hosts an entry is for:
@@ -156,6 +158,20 @@ A file context needs `semanage` on the host; cargoship does not install it.
 A mapping labels nothing when its directory does not exist yet, and the package's files are uploaded after this phase. `create` closes that gap: list the directories that must carry the type before anything is written beneath them. Each entry must be a clean absolute path other than `/`. `cargoship create` warns when a listed directory is not matched by the mapping's own `path`, since it would then be created and left unlabeled.
 
 A directory cargoship has just created is relabeled with `restorecon -R -F`. Everything else a mapping covers is relabeled with `restorecon -R`, without `-F`, so that live volume data keeps the MCS categories its pods wrote.
+
+## Labels on uploaded files and symlinks
+
+A file takes its SELinux type from the directory it is created in and keeps it when it is renamed, so a file cargoship uploads does not get the type the host's policy holds for its path by landing there. An engine binary staged under `/usr/local/bin` stays `bin_t` whatever a policy module says about it, and the engine then starts in the wrong domain.
+
+So on a host that takes a policy, cargoship relabels what a run placed, with `restorecon -i -R`, once each host's files are at their final paths and before its engine starts. There is nothing to declare for it:
+
+- It covers every file the run uploaded, every symlink a file entry's `symlinks` created, and the topmost directory cargoship had to create to hold one of them, descending into it.
+- It is not forced. Without `-F` a relabel changes the type and leaves the rest of the context alone, so data carrying MCS categories its pods wrote keeps them.
+- A failure is a warning, not an error. The files keep the type of their directory, and the run carries on.
+
+The relabel applies the policy the host has at that moment, which is why modules and file contexts go on first. A path no module or mapping covers is relabeled to the default for its directory, which is what it already had.
+
+A symlink carries a label of its own, apart from its target's, and is relabeled as itself. A link at a path that already exists and is not a symlink is refused rather than replaced, and the upload fails naming it.
 
 ## What reset undoes
 
