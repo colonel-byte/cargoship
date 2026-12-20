@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -149,7 +150,7 @@ func (p *GenericPhase) restoreSELinuxBooleans(ctx context.Context, h *cluster.Ho
 	}
 }
 
-// removeSELinuxModules uninstalls each recorded module and deletes the CIL source cargoship wrote.
+// removeSELinuxModules uninstalls each recorded module and deletes the module file cargoship wrote.
 func (p *GenericPhase) removeSELinuxModules(ctx context.Context, h *cluster.Host, modules []selinuxStateModule) {
 	for _, m := range modules {
 		remove := fmt.Sprintf("%s -X %d -r %s", SEModule, m.Priority, shellQuote(m.Name))
@@ -161,6 +162,10 @@ func (p *GenericPhase) removeSELinuxModules(ctx context.Context, h *cluster.Host
 		}
 
 		path := selinuxModulePath(m.Name)
+		if m.File != "" {
+			// Base, so a tampered record cannot name a file outside the policy directory.
+			path = filepath.Join(SELinuxPolicyDir, filepath.Base(m.File))
+		}
 		if !h.FileExist(path) {
 			continue
 		}

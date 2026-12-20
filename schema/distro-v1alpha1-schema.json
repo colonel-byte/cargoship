@@ -625,7 +625,7 @@
           "type": "array"
         },
         "modules": {
-          "description": "lists the CIL policy modules cargoship installs on a host.",
+          "description": "lists the policy modules cargoship installs on a host.",
           "items": {
             "$ref": "#/$defs/SELinuxModule"
           },
@@ -689,13 +689,24 @@
     },
     "SELinuxModule": {
       "additionalProperties": false,
-      "description": "holds a single CIL policy module cargoship installs with semodule.",
+      "description": "holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.",
       "patternProperties": {
         "^x-": {}
       },
       "properties": {
         "cil": {
-          "description": "holds the Common Intermediate Language policy source semodule installs.",
+          "description": "holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.",
+          "type": "string"
+        },
+        "extractPath": {
+          "description": "is the path cargoship extracts from a tarball source.",
+          "examples": [
+            "selinux/el9/engine.pp"
+          ],
+          "type": "string"
+        },
+        "layer": {
+          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.",
           "type": "string"
         },
         "name": {
@@ -711,11 +722,21 @@
         "selector": {
           "$ref": "#/$defs/SELinuxSelector",
           "description": "narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host."
+        },
+        "shasum": {
+          "description": "verifies the module when cargoship creates the package.",
+          "type": "string"
+        },
+        "source": {
+          "description": "is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.",
+          "examples": [
+            "https://example.com/releases/v1.2.3/engine-selinux.tar.gz"
+          ],
+          "type": "string"
         }
       },
       "required": [
-        "name",
-        "cil"
+        "name"
       ],
       "type": "object"
     },

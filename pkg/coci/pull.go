@@ -152,6 +152,14 @@ func AssembleLayers(ctx context.Context, root *ocispec.Manifest, fetcher content
 		layers = append(layers, fileLayers...)
 	}
 
+	if modules := dis.Spec.Config.OS.SELinux.Modules; len(modules) > 0 {
+		moduleLayers, err := LayersFromFiles(ctx, root, distro.SELinuxModuleFiles(modules), config.SELinuxDir)
+		if err != nil {
+			return nil, err
+		}
+		layers = append(layers, moduleLayers...)
+	}
+
 	// Create rewrote Spec.Values to the paths it packaged the files under, so they are
 	// located verbatim rather than rebuilt from an index the way Config.Files are.
 	for _, path := range append([]string{dis.Spec.Values.Schema}, dis.Spec.Values.Files...) {

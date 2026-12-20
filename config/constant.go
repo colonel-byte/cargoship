@@ -29,6 +29,8 @@ const (
 	MultiArch = "multi"
 	// OSDir string key
 	OSDir = "os"
+	// SELinuxDir is the directory inside a package that holds the sourced SELinux policy modules, one per entry, under the entry's index.
+	SELinuxDir = "selinux"
 	// SelectorAPT string key
 	SelectorAPT = "apt"
 	// SelectorBIN string key
