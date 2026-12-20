@@ -52,9 +52,11 @@ func Inventory(f Fleet) apicluster.Cluster {
 				// Both accepted forms, so the firewall phase's expansion is exercised rather
 				// than only its plumbing -- the same RFC 5737 documentation ranges, and the
 				// same reasoning, as the microvm inventory.
-				TrustedSources: []string{
-					"192.0.2.0/24",
-					"198.51.100.10-198.51.100.12",
+				Trust: apicluster.Trust{
+					Sources: []string{
+						"192.0.2.0/24",
+						"198.51.100.10-198.51.100.12",
+					},
 				},
 			},
 			Hosts: hosts,

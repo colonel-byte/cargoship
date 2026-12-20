@@ -100,7 +100,7 @@ func TestInventory(t *testing.T) {
 
 	inv := Inventory(f)
 	require.Equal(t, "10.158.0.10", inv.Spec.Config.LoadBalancer)
-	require.Equal(t, []string{"192.0.2.0/24", "198.51.100.10-198.51.100.12"}, inv.Spec.Config.TrustedSources)
+	require.Equal(t, []string{"192.0.2.0/24", "198.51.100.10-198.51.100.12"}, inv.Spec.Config.Trust.Sources)
 	require.Len(t, inv.Spec.Hosts, 2)
 
 	worker := inv.Spec.Hosts[1]
