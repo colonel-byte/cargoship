@@ -340,6 +340,18 @@ func (p *PrepareSelinuxPolicy) recordState(ctx context.Context, h *cluster.Host)
 		}
 	}
 
+	// What an earlier apply put on the host and this package no longer asks for comes off before the record forgets it.
+	dropped := maps.Clone(state.Booleans)
+	maps.DeleteFunc(dropped, func(name string, _ bool) bool {
+		_, wanted := cfg.Booleans[name]
+		return wanted
+	})
+	p.restoreSELinuxBooleans(ctx, h, dropped)
+	maps.DeleteFunc(state.Booleans, func(name string, _ bool) bool {
+		_, gone := dropped[name]
+		return gone
+	})
+
 	if len(cfg.Booleans) > 0 {
 		names := slices.Sorted(maps.Keys(cfg.Booleans))
 		prior, err := currentSELinuxBooleans(h, names)
@@ -356,7 +368,7 @@ func (p *PrepareSelinuxPolicy) recordState(ctx context.Context, h *cluster.Host)
 
 	// Only what this host's OS selects, so a reset removes what was installed here.
 	modules, _ := p.modulesFor(h)
-	// Removed before the record forgets them: a module the package dropped, or this host no longer selects.
+	// A module the package dropped, one this host no longer selects, or one whose priority moved.
 	p.removeSELinuxModules(ctx, h, staleSELinuxModules(state.Modules, modules))
 	state.Modules = make([]selinuxStateModule, 0, len(modules))
 	for _, m := range modules {
@@ -366,6 +378,8 @@ func (p *PrepareSelinuxPolicy) recordState(ctx context.Context, h *cluster.Host)
 		})
 	}
 
+	// Not forced: -F would strip the MCS categories of live data, so a customizable type stays on existing files.
+	p.removeSELinuxFileContexts(ctx, h, staleSELinuxFileContexts(state.FileContexts, cfg.FileContexts), "-R")
 	state.FileContexts = make([]selinuxStateFileContext, 0, len(cfg.FileContexts))
 	for _, fc := range cfg.FileContexts {
 		state.FileContexts = append(state.FileContexts, selinuxStateFileContext{
@@ -471,10 +485,21 @@ func selinuxFcontextCommand(op string, fc distro.SELinuxFileContext) string {
 	)
 }
 
-// staleSELinuxModules is the recorded modules whose name the host no longer selects.
+// staleSELinuxModules is the recorded modules the host no longer selects at the priority they were installed with.
 func staleSELinuxModules(recorded []selinuxStateModule, selected []distro.SELinuxModule) []selinuxStateModule {
 	return slices.DeleteFunc(slices.Clone(recorded), func(r selinuxStateModule) bool {
-		return slices.ContainsFunc(selected, func(m distro.SELinuxModule) bool { return m.Name == r.Name })
+		return slices.ContainsFunc(selected, func(m distro.SELinuxModule) bool {
+			return m.Name == r.Name && selinuxModulePriority(m) == r.Priority
+		})
+	})
+}
+
+// staleSELinuxFileContexts is the recorded mappings the package no longer declares; a changed type is modified in place.
+func staleSELinuxFileContexts(recorded []selinuxStateFileContext, declared []distro.SELinuxFileContext) []selinuxStateFileContext {
+	return slices.DeleteFunc(slices.Clone(recorded), func(r selinuxStateFileContext) bool {
+		return slices.ContainsFunc(declared, func(fc distro.SELinuxFileContext) bool {
+			return fc.Path == r.Path && selinuxFileType(fc) == r.FileType
+		})
 	})
 }
 

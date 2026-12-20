@@ -54,7 +54,7 @@ modules:
 
 Cargoship writes each module to `/var/lib/cargoship/selinux/<name>.cil` on the host and installs it from there. A module whose file already matches and which `semodule` already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.
 
-A module cargoship installed on a host and no longer finds for it is removed on the next apply: `semodule -r` at the priority it was installed with, and its file deleted. That covers a module dropped from the package and one whose `selector` stopped matching the host, and it goes by name, from the record described under [What reset undoes](#what-reset-undoes). A module nothing recorded - one installed by hand, or by an RPM - is never touched.
+A module cargoship installed on a host and no longer finds for it is removed on the next apply: `semodule -r` at the priority it was installed with, and its file deleted. That covers a module dropped from the package, one whose `selector` stopped matching the host, and one whose `priority` changed, which is removed at the old priority and installed at the new one. It goes by the record described under [What reset undoes](#what-reset-undoes), so a module nothing recorded - one installed by hand, or by an RPM - is never touched.
 
 ## Selecting a module by operating system
 
@@ -131,6 +131,8 @@ booleans:
 
 Before changing anything, cargoship records the value each boolean held on the host, so a reset can put it back. A boolean the host does not define fails the phase.
 
+A boolean an earlier apply set and the package no longer lists is put back to that recorded value on the next apply, and dropped from the record.
+
 ## File contexts
 
 `fileContexts` adds file context mappings with `semanage fcontext`, then relabels what they cover with `restorecon`:
@@ -158,6 +160,8 @@ A file context needs `semanage` on the host; cargoship does not install it.
 A mapping labels nothing when its directory does not exist yet, and the package's files are uploaded after this phase. `create` closes that gap: list the directories that must carry the type before anything is written beneath them. Each entry must be a clean absolute path other than `/`. `cargoship create` warns when a listed directory is not matched by the mapping's own `path`, since it would then be created and left unlabeled.
 
 A directory cargoship has just created is relabeled with `restorecon -R -F`. Everything else a mapping covers is relabeled with `restorecon -R`, without `-F`, so that live volume data keeps the MCS categories its pods wrote.
+
+A mapping an earlier apply added and the package no longer declares is deleted on the next apply, and what it covered is relabeled with `restorecon -R`. That relabel is not forced either, for the same reason, so files already carrying a customizable type such as `container_file_t` keep it until a reset or a relabel by hand; new files get the policy's default. A mapping whose `type` changed is modified in place rather than removed.
 
 ## Labels on uploaded files and symlinks
 

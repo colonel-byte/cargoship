@@ -489,4 +489,46 @@ func TestStaleSELinuxModules(t *testing.T) {
 	}, staleSELinuxModules(recorded, selected))
 	require.Len(t, recorded, 2, "the record is not edited in place")
 	require.Empty(t, staleSELinuxModules(nil, selected))
+
+	// A priority that moved leaves the old copy installed beside the new one unless it is removed.
+	moved := []distro.SELinuxModule{
+		{
+			Name:     "kept",
+			Priority: 200,
+		},
+		{
+			Name:     "dropped",
+			Priority: 300,
+		},
+	}
+	require.Equal(t, []selinuxStateModule{
+		{
+			Name:     "kept",
+			Priority: 400,
+		},
+	}, staleSELinuxModules(recorded, moved))
+}
+
+func TestStaleSELinuxFileContexts(t *testing.T) {
+	recorded := []selinuxStateFileContext{
+		{
+			Path:     "/var/lib/kept(/.*)?",
+			Type:     "container_file_t",
+			FileType: "a",
+		},
+		{
+			Path:     "/var/lib/dropped(/.*)?",
+			Type:     "container_file_t",
+			FileType: "a",
+		},
+	}
+	declared := []distro.SELinuxFileContext{
+		{
+			Path: "/var/lib/kept(/.*)?",
+			Type: "usr_t",
+		},
+	}
+
+	require.Equal(t, recorded[1:], staleSELinuxFileContexts(recorded, declared), "a changed type is not stale")
+	require.Len(t, recorded, 2, "the record is not edited in place")
 }
