@@ -20,7 +20,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/colonel-byte/cargoship/test"
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/pkg/archive"
 )
 
 // selinuxDistroDir is testdata/minimal with a spec.config.os.selinux block.
@@ -74,5 +76,96 @@ func TestCargoshipSELinuxSelector(t *testing.T) {
 		_, stderr, err := e2e.Cargoship(t, "validate", filepath.Join(dir, "distro.yaml"))
 		require.Error(t, err)
 		require.Contains(t, stderr, "Additional property release is not allowed")
+	})
+}
+
+// TestCargoshipSELinuxModuleSource covers a module that names a source: package creation carries
+// the file, and both creation and validate refuse an entry holding both forms or neither.
+func TestCargoshipSELinuxModuleSource(t *testing.T) {
+	t.Run("carries a sourced module in the package under its index", func(t *testing.T) {
+		outDir := t.TempDir()
+		_, stderr, err := e2e.Cargoship(t, "create", selinuxDistroDir, "-o", outDir)
+		require.NoError(t, err, stderr)
+
+		matches, err := filepath.Glob(filepath.Join(outDir, "*.tar.zst"))
+		require.NoError(t, err)
+		require.Len(t, matches, 1)
+
+		extractDir := t.TempDir()
+		require.NoError(t, archive.Decompress(t.Context(), matches[0], extractDir, archive.DecompressOpts{}))
+
+		// The module is the third entry, and the two inline ones before it stage nothing.
+		want, err := os.ReadFile(filepath.Join(selinuxDistroDir, "local.cil"))
+		require.NoError(t, err)
+		got, err := os.ReadFile(filepath.Join(extractDir, "selinux", "2", "local.cil"))
+		require.NoError(t, err)
+		require.Equal(t, string(want), string(got))
+
+		staged, err := os.ReadDir(filepath.Join(extractDir, "selinux"))
+		require.NoError(t, err)
+		require.Len(t, staged, 1, "an inline module staged a file")
+	})
+
+	t.Run("a published package is pulled back with its sourced module", func(t *testing.T) {
+		outDir := t.TempDir()
+		_, stderr, err := e2e.Cargoship(t, "create", selinuxDistroDir, "-o", outDir)
+		require.NoError(t, err, stderr)
+		built, err := filepath.Glob(filepath.Join(outDir, "*.tar.zst"))
+		require.NoError(t, err)
+		require.Len(t, built, 1)
+
+		// Publish tags the package <repository>/<metadata.name>:<metadata.version>.
+		dst := "oci://" + test.SetupInMemoryRegistry(t) + "/e2e-test"
+		_, stderr, err = e2e.Cargoship(t, "publish", built[0], dst, "--plain-http", "--confirm")
+		require.NoError(t, err, stderr)
+
+		pullDir := t.TempDir()
+		_, stderr, err = e2e.Cargoship(t, "pull", dst+"/e2e-selinux:0.0.1", "--plain-http", "-o", pullDir)
+		require.NoError(t, err, stderr)
+		pulled, err := filepath.Glob(filepath.Join(pullDir, "*.tar.zst"))
+		require.NoError(t, err)
+		require.Len(t, pulled, 1)
+
+		// A pull fetches the layers it can name, so a module the layer list missed would be absent here.
+		extractDir := t.TempDir()
+		require.NoError(t, archive.Decompress(t.Context(), pulled[0], extractDir, archive.DecompressOpts{}))
+		require.FileExists(t, filepath.Join(extractDir, "selinux", "2", "local.cil"))
+	})
+
+	for _, tt := range []struct {
+		name        string
+		replacement string
+	}{
+		{
+			name:        "both cil and source",
+			replacement: "source: local.cil\n            cil: (type cargoship_e2e_both_t)",
+		},
+		{
+			name:        "neither cil nor source",
+			replacement: "priority: 300",
+		},
+	} {
+		t.Run("refuses an entry with "+tt.name, func(t *testing.T) {
+			dir := rewriteSELinuxDefinition(t, "source: local.cil", tt.replacement)
+
+			// Creation checks the schema before it reaches SELinux.Validate, so both name the schema's rule.
+			const rule = "spec.config.os.selinux.modules.2: Must validate one and only one schema (oneOf)"
+
+			_, stderr, err := e2e.Cargoship(t, "create", dir, "-o", t.TempDir())
+			require.Error(t, err)
+			require.Contains(t, stderr, rule)
+
+			_, stderr, err = e2e.Cargoship(t, "validate", filepath.Join(dir, "distro.yaml"))
+			require.Error(t, err)
+			require.Contains(t, stderr, rule)
+		})
+	}
+
+	t.Run("refuses a source that is not a module file", func(t *testing.T) {
+		dir := rewriteSELinuxDefinition(t, "source: local.cil", "source: local.txt")
+
+		_, stderr, err := e2e.Cargoship(t, "create", dir, "-o", t.TempDir())
+		require.Error(t, err)
+		require.Contains(t, stderr, "must name a .cil or .pp file")
 	})
 }

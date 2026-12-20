@@ -1,0 +1,8 @@
+module cargoship_e2e_compiled 1.0;
+
+require {
+	role object_r;
+}
+
+type cargoship_e2e_compiled_t;
+role object_r types cargoship_e2e_compiled_t;

@@ -13,8 +13,9 @@
 # limitations under the License.
 
 # testdata/minimal with an SELinux policy whose module has one entry per operating system
-# release, for the tests that build and validate spec.config.os.selinux. It stays image-free
-# and fetches nothing, so it assembles in milliseconds with no network.
+# release, and a second module read from local.cil beside this file, for the tests that build
+# and validate spec.config.os.selinux. It stays image-free and fetches nothing, so it assembles
+# in milliseconds with no network.
 #
 # Nothing here is contacted or installed. The tests build this definition and rewrite copies of it.
 
@@ -53,3 +54,5 @@ spec:
               os:
                 - id: rhel
                   major: 10
+          - name: local
+            source: local.cil

@@ -1,0 +1,3 @@
+; A module kept beside the definition and named by modules[].source, for the tests that build one into a package.
+(type cargoship_e2e_local_t)
+(roletype object_r cargoship_e2e_local_t)
