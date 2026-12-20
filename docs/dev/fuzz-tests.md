@@ -40,6 +40,7 @@ helmvalues_parse_fuzz_test.go        values file shape and schema external-ref r
 helmvalues_path_fuzz_test.go         value path round trips, mapping application, merge immutability
 helmvalues_template_fuzz_test.go     template rendering, including that it denies host state
 nft_split_families_fuzz_test.go      nftables family splitting
+rpm_walk_fuzz_test.go                WalkRPM over an RPM's headers and cpio payload
 ansible_inventory_fuzz_test.go       the projected request, one host variable, the role mapping
 ansiblemod_fuzz_test.go              module argument reading and module naming
 ```

@@ -19,6 +19,7 @@ import (
 	"compress/gzip"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -142,4 +143,44 @@ func TestExtractRPMRejectsOtherFiles(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "not.rpm")
 	require.NoError(t, os.WriteFile(path, bytes.Repeat([]byte("x"), 200), 0o600))
 	require.ErrorContains(t, extractRPM(t.Context(), path, t.TempDir(), []string{"a"}), "not an RPM package")
+}
+
+// cpioLink writes one entry of a hard-link set: RPM gives every link the inode and leaves all but the last empty.
+func cpioLink(buf *bytes.Buffer, name string, inode uint32, body string) {
+	start := buf.Len()
+	cpioEntry(buf, name, 0o100644, body)
+	header := buf.Bytes()[start:]
+	copy(header[6:14], fmt.Sprintf("%08X", inode))
+	copy(header[6+8*4:14+8*4], fmt.Sprintf("%08X", 2))
+}
+
+func TestWalkCPIOGivesEveryHardLinkTheData(t *testing.T) {
+	var payload bytes.Buffer
+	cpioLink(&payload, "./usr/bin/first", 7, "")
+	cpioEntry(&payload, "./usr/bin/other", 0o100644, "other")
+	cpioLink(&payload, "./usr/bin/second", 7, "shared")
+	cpioLink(&payload, "./usr/bin/empty", 9, "")
+	cpioEntry(&payload, cpioTrailer, 0, "")
+
+	got := map[string]string{}
+	require.NoError(t, walkCPIO(&payload, func(name string, _ uint64, body io.Reader) error {
+		b, err := io.ReadAll(body)
+		got[name] = string(b)
+		return err
+	}))
+	require.Equal(t, map[string]string{
+		"./usr/bin/first":  "shared",
+		"./usr/bin/other":  "other",
+		"./usr/bin/second": "shared",
+		"./usr/bin/empty":  "",
+	}, got)
+}
+
+func TestWalkCPIORefusesAnOversizedName(t *testing.T) {
+	var payload bytes.Buffer
+	cpioEntry(&payload, "./usr/bin/tool", 0o100644, "tool")
+	copy(payload.Bytes()[6+8*11:14+8*11], "FFFFFFFF")
+
+	err := walkCPIO(&payload, func(string, uint64, io.Reader) error { return nil })
+	require.ErrorContains(t, err, "malformed cpio header")
 }

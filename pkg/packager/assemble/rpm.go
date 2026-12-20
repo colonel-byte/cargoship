@@ -22,8 +22,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -43,6 +45,8 @@ const (
 	cpioTrailer    = "TRAILER!!!"
 	cpioTypeMask   = 0o170000
 	cpioRegular    = 0o100000
+	// cpioMaxName is PATH_MAX: a header naming a longer path is corrupt, and would otherwise size an allocation.
+	cpioMaxName = 4096
 )
 
 // isRPM reports whether an archive is an RPM, going by its name like every other format here.
@@ -154,7 +158,12 @@ func skipRPMHeader(r io.Reader, padded bool) error {
 }
 
 // walkCPIO calls fn for every entry of a newc cpio stream. fn need not drain body.
+//
+// RPM writes a set of hard links as entries sharing an inode, every one empty but the last, which
+// carries the data. Each name is given that data, so a link read by name is never an empty file.
 func walkCPIO(r io.Reader, fn func(name string, mode uint64, body io.Reader) error) error {
+	// links is the names of each inode's hard links that came without data, still waiting for it.
+	links := map[uint64][]string{}
 	header := make([]byte, cpioHeaderSize)
 	for {
 		if _, err := io.ReadFull(r, header); err != nil {
@@ -164,15 +173,20 @@ func walkCPIO(r io.Reader, fn func(name string, mode uint64, body io.Reader) err
 		if magic := string(header[:6]); magic != "070701" && magic != "070702" {
 			return fmt.Errorf("unsupported cpio format %q", magic)
 		}
-		// Thirteen 8-digit hex fields follow the magic; mode is the 2nd, filesize the 7th, namesize the 12th.
+		// Thirteen 8-digit hex fields follow the magic: inode, mode, uid, gid, nlink, mtime, filesize, four device numbers, namesize, check.
 		field := func(i int) (uint64, error) {
 			return strconv.ParseUint(string(header[6+8*i:14+8*i]), 16, 32)
 		}
+		inode, errInode := field(0)
 		mode, errMode := field(1)
+		nlink, errLink := field(4)
 		size, errSize := field(6)
 		nameSize, errName := field(11)
-		if err := errors.Join(errMode, errSize, errName); err != nil {
+		if err := errors.Join(errInode, errMode, errLink, errSize, errName); err != nil {
 			return fmt.Errorf("malformed cpio header: %w", err)
+		}
+		if nameSize > cpioMaxName {
+			return fmt.Errorf("malformed cpio header: a name of %d bytes", nameSize)
 		}
 
 		// The name is padded so the header and name together end on a 4-byte boundary.
@@ -182,11 +196,32 @@ func walkCPIO(r io.Reader, fn func(name string, mode uint64, body io.Reader) err
 		}
 		entry := string(bytes.TrimRight(name[:nameSize], "\x00"))
 		if entry == cpioTrailer {
+			// Links whose data never came are empty files that happen to be linked.
+			for _, inode := range slices.Sorted(maps.Keys(links)) {
+				for _, link := range links[inode] {
+					if err := fn(link, cpioRegular, strings.NewReader("")); err != nil {
+						return err
+					}
+				}
+			}
 			return nil
 		}
 
+		linked := mode&cpioTypeMask == cpioRegular && nlink > 1
+		if linked && size == 0 {
+			links[inode] = append(links[inode], entry)
+			continue
+		}
+
 		body := io.LimitReader(r, int64(size))
-		if err := fn(entry, mode, body); err != nil {
+		if earlier := links[inode]; linked && len(earlier) > 0 {
+			delete(links, inode)
+			if err := fanOut(body, append(earlier, entry), func(link string, data io.Reader) error {
+				return fn(link, mode, data)
+			}); err != nil {
+				return err
+			}
+		} else if err := fn(entry, mode, body); err != nil {
 			return err
 		}
 		// Whatever fn left unread, then the padding that ends the data on a 4-byte boundary.
@@ -197,4 +232,26 @@ func walkCPIO(r io.Reader, fn func(name string, mode uint64, body io.Reader) err
 			return err
 		}
 	}
+}
+
+// fanOut hands the one body to fn once per name, from a temporary file, since a stream reads once.
+func fanOut(body io.Reader, names []string, fn func(name string, data io.Reader) error) (err error) {
+	spool, err := os.CreateTemp("", "cargoship-rpm-link-*")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, spool.Close(), os.Remove(spool.Name())) }()
+
+	if _, err := io.Copy(spool, body); err != nil {
+		return err
+	}
+	for _, name := range names {
+		if _, err := spool.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+		if err := fn(name, spool); err != nil {
+			return err
+		}
+	}
+	return nil
 }
