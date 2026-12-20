@@ -279,7 +279,7 @@ $ docker ps --filter "label=io.k0sproject.bootloose.owner=bootloose"
 $ docker exec -it <container> sh
 ```
 
-**Run against virtual machines instead of containers.** `CARGOSHIP_E2E_BACKEND=microvm`, or `mage test:endToEndClusterVM`, provisions the hosts as local Rocky 10 virtual machines rather than bootloose containers. Everything downstream of the inventory is identical; what changes is that the hosts have a real kernel, so the phases that correctly do nothing against a container -- SELinux, fapolicyd, the firewalld backend -- run as the paths they are:
+**Run against virtual machines instead of containers.** `CARGOSHIP_E2E_BACKEND=microvm`, or `mage test:endToEndClusterVM`, provisions the hosts as local Rocky virtual machines, one of them on Rocky 9 and the rest on Rocky 10, rather than bootloose containers. Everything downstream of the inventory is identical; what changes is that the hosts have a real kernel, so the phases that correctly do nothing against a container -- SELinux, fapolicyd, the firewalld backend -- run as the paths they are:
 
 ```sh
 $ CARGOSHIP_E2E_BACKEND=microvm go test -mod=vendor -count=1 -v -timeout=60m ./test/e2e/cluster/...

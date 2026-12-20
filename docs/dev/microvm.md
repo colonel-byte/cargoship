@@ -28,6 +28,7 @@ Every flag has a default, so `mage dev:vmUp` on its own gives one control-plane 
 | `-infra`         | `0`     | Infra nodes: workers carrying an `infra` profile of their own                                   |
 | `-ubuntuControl` | `0`     | Control-plane nodes running Ubuntu instead of Rocky                                             |
 | `-ubuntuWorker`  | `0`     | Worker nodes running Ubuntu instead of Rocky                                                    |
+| `-rocky9Worker`  | `0`     | Worker nodes running Rocky 9 instead of Rocky 10                                                |
 | `-distro`        | `k3s`   | The engine the fleet is prepared for, `k3s`, `rke2` or `upstream`                               |
 
 `-distro` changes nothing about the guests. It decides only which of the leader's ports are forwarded to your machine, since rke2 serves its join endpoint on 9345 while k3s multiplexes onto 6443 and upstream kubeadm has no supervisor port at all.
@@ -103,6 +104,12 @@ mage dev:vmUp -control=0 -ubuntuControl=1 -ubuntuWorker=1 -distro=k3s   # Ubuntu
 
 Rocky nodes are `kc*` / `kw*` / `ki*`; Ubuntu nodes are `uc*` / `uw*`. `dev:vmList` shows which guest each node runs.
 
+A third count, `-rocky9Worker`, adds workers on Rocky 9, named `r9w*`. They are the same family and report the same `ID` as the default guest, so nothing routes differently; what they cover is what differs between Enterprise Linux majors, which is mostly SELinux: a compiled policy module links against one release's base policy, and a package's `selinux.modules[].selector.os[].major` picks the entry per release. The e2e suite's own fleet carries one. There is no Rocky 8 guest, and none is planned: that release is near the end of its life, so an `el8` module entry is exercised by the selection unit tests only.
+
+```sh
+mage dev:vmUp -control=1 -worker=1 -rocky9Worker=1 -distro=k3s
+```
+
 This is what a single-distribution fleet cannot cover, and it is the gap [choice-microvm-backend](../agent/choice-microvm-backend.md) records as the reason the container matrix is still the only thing that covers family routing. With Ubuntu nodes in the fleet, apply routes for real:
 
 | On a Rocky node                                                                 | On an Ubuntu node                                                                                 |
@@ -125,7 +132,7 @@ Two things to know before reaching for one:
 
 Both guests are pinned by dated build and digest in `test/microvm/image.go`, not by a `latest` alias. The aliases move without warning, and a release that ships a broken build -- Rocky has published a GenericCloud image with no cloud-init in it -- is then something this package steps over by not moving, rather than something every developer hits at once. `TestEveryImageIsPinnedAndVerifiable` fails on a URL containing `latest`, so the pin cannot quietly become a moving one.
 
-Bumping one is three edits and a download. For **Rocky**, the dated builds and their checksums are published side by side:
+Bumping one is three edits and a download. For **Rocky**, the dated builds and their checksums are published side by side, under `10` for the default guest and `9` for the `rocky9` one:
 
 ```sh
 curl -s https://dl.rockylinux.org/pub/rocky/10/images/x86_64/ | grep -o 'Rocky-10-GenericCloud-Base-[0-9.]*-[0-9.]*\.x86_64\.qcow2' | sort -u | tail -3
@@ -142,7 +149,7 @@ curl -s https://cloud-images.ubuntu.com/releases/26.04/release-<date>/SHA256SUMS
 Then update `file`, `url` and `sha256` on that image, and run the download so the verification actually sees the new build:
 
 ```sh
-mage dev:vmImage -image=rocky        # or ubuntu, or all
+mage dev:vmImage -image=rocky        # or rocky9, ubuntu, or all
 ```
 
 `Fetch` checks the digest and then asks `guestfish` two things the digest cannot: that cloud-init is in the image at all, and -- for a guest declared `selinux: true` -- that it sets `SELINUX=enforcing`. Both have been wrong in a published build, and both fail late and unrecognisably if nobody looks: without cloud-init the seed is ignored and every node simply times out waiting for SSH, and with SELinux disabled the fleet comes up fine and every phase it exists to test quietly skips.
