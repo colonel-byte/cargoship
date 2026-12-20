@@ -1,0 +1,4 @@
+; The smallest module semodule links against any base policy: one type nothing else refers to.
+; Read by the phase 24 walk, which installs it and removes it again.
+(type cargoship_e2e_t)
+(roletype object_r cargoship_e2e_t)

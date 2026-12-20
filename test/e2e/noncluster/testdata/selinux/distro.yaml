@@ -1,0 +1,55 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# testdata/minimal with an SELinux policy whose module has one entry per operating system
+# release, for the tests that build and validate spec.config.os.selinux. It stays image-free
+# and fetches nothing, so it assembles in milliseconds with no network.
+#
+# Nothing here is contacted or installed. The tests build this definition and rewrite copies of it.
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+apiVersion: colonel-byte.dev/v1alpha1
+kind: Distro
+metadata:
+  name: e2e-selinux
+  version: 0.0.1
+  architecture: amd64
+spec:
+  type: rke2
+  version: 1.35.0-rke2r1
+  config:
+    engine:
+      config:
+        cluster-cidr: 10.42.0.0/16
+        cluster-domain: cluster.local
+    os:
+      selinux:
+        modules:
+          - name: engine
+            cil: |
+              (type cargoship_e2e_el9_t)
+              (roletype object_r cargoship_e2e_el9_t)
+            selector:
+              os:
+                - id: rhel
+                  major: 9
+          - name: engine
+            cil: |
+              (type cargoship_e2e_el10_t)
+              (roletype object_r cargoship_e2e_el10_t)
+            selector:
+              os:
+                - id: rhel
+                  major: 10
