@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2a75f289.js";
+            window.path_to_searchindex_js = "../searchindex-6107ab58.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-99b73355.js"></script>
@@ -327,7 +327,7 @@
 <tr><td><code>selector</code></td><td><a href="#binaryselector">BinarySelector</a></td><td>no</td><td></td><td>controls whether cargoship uploads this file to a given node.</td></tr>
 <tr><td><code>shasum</code></td><td><code>string</code></td><td>no</td><td></td><td>verifies the file when cargoship sources the distro package.</td></tr>
 <tr><td><code>source</code></td><td><code>string</code></td><td>yes</td><td></td><td>is the path where cargoship finds the file when it creates the package.</td></tr>
-<tr><td><code>symlinks</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the symlinks cargoship creates that point to Target.</td></tr>
+<tr><td><code>symlinks</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the absolute paths of the symlinks cargoship creates that point to Target. A path that already exists and is not a symlink is left alone, and a reset removes the links.</td></tr>
 <tr><td><code>target</code></td><td><code>string</code></td><td>yes</td><td></td><td>is the path on the remote host where cargoship writes the file.</td></tr>
 <tr><td><code>template</code></td><td><code>boolean</code></td><td>no</td><td></td><td>renders the file’s contents as a Go template against the package’s values before cargoship uploads it. It defaults to false, because most files are binaries or archives that a template pass would corrupt.</td></tr>
 <tr><td><code>user</code></td><td><code>string</code></td><td>no</td><td></td><td>is the user that owns the file.</td></tr>
