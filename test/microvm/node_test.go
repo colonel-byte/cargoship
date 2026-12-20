@@ -450,13 +450,45 @@ func TestSpecNormalizeAcceptsAnUbuntuOnlyControlPlane(t *testing.T) {
 		"a fleet with neither kind of controller is still refused")
 }
 
+// TestSpecNodesRocky9Workers covers the opt-in previous major: the same os-release ID as the
+// default guest on another image, so a walk reaches a second Enterprise Linux release.
+func TestSpecNodesRocky9Workers(t *testing.T) {
+	t.Parallel()
+
+	nodes, err := Spec{
+		Fleet:         "dev",
+		Controllers:   1,
+		Workers:       1,
+		Rocky9Workers: 1,
+		Infra:         1,
+	}.Nodes()
+	require.NoError(t, err)
+
+	byName := map[string]Node{}
+	var gotNames []string
+	for _, n := range nodes {
+		gotNames = append(gotNames, n.Name)
+		byName[n.Name] = n
+	}
+	require.Equal(t, []string{"kc0", "kw0", "r9w0", "ki0"}, gotNames, "infra stays last, so nothing ahead of it is renumbered")
+	require.Equal(t, "rocky9", byName["r9w0"].Image)
+	require.Equal(t, "rocky", byName["r9w0"].OSID, "both majors report the same ID; only VERSION_ID tells them apart")
+	require.Equal(t, "rocky", byName["kw0"].Image)
+
+	_, err = Spec{
+		Controllers:   1,
+		Rocky9Workers: -1,
+	}.Normalize()
+	require.ErrorContains(t, err, "Rocky 9 workers")
+}
+
 // TestEveryImageIsPinnedAndVerifiable pins the shape of the image registry rather than the
 // values: a guest with no digest cannot be verified, and one whose id does not match its key
 // cannot be asked for by name.
 func TestEveryImageIsPinnedAndVerifiable(t *testing.T) {
 	t.Parallel()
 
-	require.Equal(t, []string{"rocky", "ubuntu"}, ImageIDs())
+	require.Equal(t, []string{"rocky", "rocky9", "ubuntu"}, ImageIDs())
 	require.Contains(t, images, DefaultImageID)
 
 	for id, img := range images {

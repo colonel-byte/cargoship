@@ -9,7 +9,7 @@ Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 | Backend               | What provides the hosts                                 | Target                                      |
 | --------------------- | ------------------------------------------------------- | ------------------------------------------- |
 | `bootloose` (default) | privileged containers, several OS families              | `mage test:endToEndCluster`                 |
-| `microvm`             | Rocky 10 qemu VMs on this machine, one distribution     | `mage test:endToEndClusterVM`               |
+| `microvm`             | Rocky 10 and Rocky 9 qemu VMs here, one distribution    | `mage test:endToEndClusterVM`               |
 | `inventory`           | hosts that already exist, named by a `Cluster` document | `mage test:endToEndClusterInventory <path>` |
 
 `provision` in `backend_support_test.go` is the only place they differ. Everything downstream of the inventory it returns is identical, which is the point: a phase assertion cannot tell which backend it is running against, and should not.
@@ -20,7 +20,7 @@ Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 
 **The VM backend cannot reach the cluster API from the host.** The fleet's nodes sit on a private segment and only the leader's forwarded ports reach the machine, so `requireClusterAPI` skips every step that talks to Kubernetes: `80_KubeConfig`, `81_LabelNodes`, `ZZ1_ClusterHealthy`. A VM run proves the phases did their work over SSH; it proves nothing about what the API server then thought. Those paths need a reachable cluster - a `k3d` cluster is enough to exercise a client change on its own.
 
-**The VM backend runs one distribution.** Every family-routed branch that a mixed container fleet exercises - which phase claims which host, the `dnf` and `apt` splits - collapses to one answer. The two backends are additive, not alternatives.
+**The VM backend runs one distribution.** Every family-routed branch that a mixed container fleet exercises - which phase claims which host, the `dnf` and `apt` splits - collapses to one answer. The two backends are additive, not alternatives. What it does vary is the release: the suite's fleet is a Rocky 10 controller, a Rocky 10 worker and a Rocky 9 worker, with the join walk adding a second Rocky 10 worker, so a per-release SELinux module is selected and loaded on two Enterprise Linux majors. Enterprise Linux 8 has no guest - it is near the end of its life - so an `el8` entry is covered by the selection unit tests and by nothing that installs it.
 
 **The external backend provisions nothing**, so the join walk is skipped. It also changes somebody's real hosts and does not change them back.
 

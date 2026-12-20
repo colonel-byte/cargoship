@@ -110,13 +110,13 @@ func TestClusterConfigFollowsTheBackend(t *testing.T) {
 	}
 }
 
-// TestVMFleetShape pins what the VM fleet is for. A single distribution is the point, and the
-// counts are what microvmSpec hands the backend.
+// TestVMFleetShape pins what the VM fleet is for. A single distribution on two of its majors is
+// the point, and the counts are what microvmSpec hands the backend.
 func TestVMFleetShape(t *testing.T) {
 	t.Parallel()
 
 	require.Equal(t, map[string]struct{}{"rocky": {}}, vmOS.osIDs(),
-		"the VM backend has one image, pinned in test/microvm")
+		"the VM backend runs one distribution; its two guests differ by release, not by ID")
 
 	require.Equal(t, clusterCounts{
 		inventory:   3,
@@ -127,10 +127,15 @@ func TestVMFleetShape(t *testing.T) {
 
 	spec := microvmSpec(vmOS)
 	require.Equal(t, 1, spec.Controllers)
-	require.Equal(t, 2, spec.Workers)
+	require.Equal(t, 1, spec.Workers)
+	require.Equal(t, 1, spec.Rocky9Workers, "one worker is the previous major")
 
-	require.Equal(t, "kw2", vmOS.joinHostname(),
-		"the join walk grows the only worker group, since there is no second one to contrast with")
+	require.Equal(t, "kw1", vmOS.joinHostname(),
+		"the join walk grows the default guest's group, which is why it is listed last")
+
+	joined := microvmSpec(vmOS.withJoinMachine())
+	require.Equal(t, 2, joined.Workers)
+	require.Equal(t, 1, joined.Rocky9Workers)
 }
 
 // TestCarriesFamily is what keeps the family-specific upload guards honest: a fleet meant to

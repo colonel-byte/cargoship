@@ -142,7 +142,7 @@ func (Dev) DnfPins(ctx context.Context) error {
 // so the default is the one a fleet uses unless asked otherwise.
 func (Dev) VMImage(
 	ctx context.Context,
-	// guest to fetch: rocky, ubuntu, or all (default rocky)
+	// guest to fetch: rocky, rocky9, ubuntu, or all (default rocky)
 	image *string,
 ) error {
 	return microvmrun.Image(ctx, stringOr(image, "rocky"))
@@ -171,6 +171,8 @@ func (Dev) VMUp(
 	ubuntuControl *int,
 	// Ubuntu worker nodes, instead of Rocky (default 0)
 	ubuntuWorker *int,
+	// Rocky 9 worker nodes, instead of Rocky 10 (default 0)
+	rocky9Worker *int,
 	// engine the fleet is prepared for, k3s, rke2 or upstream (default k3s)
 	distro *string,
 	// memory per node in MiB (default 4096)
@@ -184,6 +186,7 @@ func (Dev) VMUp(
 		Infra:             intOr(infra, 0),
 		UbuntuControllers: intOr(ubuntuControl, 0),
 		UbuntuWorkers:     intOr(ubuntuWorker, 0),
+		Rocky9Workers:     intOr(rocky9Worker, 0),
 		Distro:            stringOr(distro, "k3s"),
 		MemoryMiB:         intOr(memory, 0),
 		CPUs:              intOr(cpus, 0),

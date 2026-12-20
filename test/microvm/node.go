@@ -48,6 +48,8 @@ const (
 	// the names and nothing matching on them depends on test order.
 	ubuntuControllerPrefix = "uc"
 	ubuntuWorkerPrefix     = "uw"
+	// rocky9WorkerPrefix names the opt-in Rocky 9 workers.
+	rocky9WorkerPrefix = "r9w"
 
 	// infraProfile is the profile infra nodes select, which pkg/phase/81_label_nodes.go turns
 	// into a node-role.kubernetes.io/infra label and which a cluster config can hang a
@@ -89,6 +91,9 @@ type Spec struct {
 	// gates correctly doing nothing -- get exercised against a real kernel.
 	UbuntuControllers int
 	UbuntuWorkers     int
+	// Rocky9Workers is how many workers run Rocky 9 instead of the default Rocky 10, so that a
+	// walk covers two Enterprise Linux majors. Opt in, defaulting to zero.
+	Rocky9Workers int
 	// Infra is how many infra nodes to create: workers carrying a profile of their own, so
 	// that the node-role labelling and the per-profile concurrency are exercised against a
 	// profile that is not simply the role's name.
@@ -168,6 +173,9 @@ func (s Spec) Normalize() (Spec, error) {
 	if s.UbuntuWorkers < 0 {
 		return Spec{}, fmt.Errorf("a fleet cannot have %d Ubuntu workers", s.UbuntuWorkers)
 	}
+	if s.Rocky9Workers < 0 {
+		return Spec{}, fmt.Errorf("a fleet cannot have %d Rocky 9 workers", s.Rocky9Workers)
+	}
 	if s.Workers < 0 {
 		return Spec{}, fmt.Errorf("a fleet cannot have %d workers", s.Workers)
 	}
@@ -187,7 +195,7 @@ func (s Spec) Normalize() (Spec, error) {
 
 // nodeCount is how many nodes the spec asks for, across every group.
 func (s Spec) nodeCount() int {
-	return s.Controllers + s.UbuntuControllers + s.Workers + s.UbuntuWorkers + s.Infra
+	return s.Controllers + s.UbuntuControllers + s.Workers + s.UbuntuWorkers + s.Rocky9Workers + s.Infra
 }
 
 // group is one set of like nodes: a name prefix, the role they join as, the profile they
@@ -240,6 +248,13 @@ func (s Spec) groups() []group {
 			profile: apicluster.RoleWorker,
 			img:     ubuntuImage,
 			count:   s.UbuntuWorkers,
+		},
+		{
+			prefix:  rocky9WorkerPrefix,
+			role:    apicluster.RoleWorker,
+			profile: apicluster.RoleWorker,
+			img:     rocky9Image,
+			count:   s.Rocky9Workers,
 		},
 		{
 			prefix:  infraPrefix,

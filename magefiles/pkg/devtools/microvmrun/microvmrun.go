@@ -42,6 +42,8 @@ type Options struct {
 	// UbuntuControllers and UbuntuWorkers run Ubuntu instead of Rocky. Both opt in.
 	UbuntuControllers int
 	UbuntuWorkers     int
+	// Rocky9Workers run Rocky 9 instead of Rocky 10. Opt in.
+	Rocky9Workers int
 	// Distro is the engine the fleet is prepared for, k3s or rke2.
 	Distro string
 	// MemoryMiB and CPUs are per node. Zero means the package default, which is what makes
@@ -61,6 +63,7 @@ func Up(ctx context.Context, opts Options) error {
 		Infra:             opts.Infra,
 		UbuntuControllers: opts.UbuntuControllers,
 		UbuntuWorkers:     opts.UbuntuWorkers,
+		Rocky9Workers:     opts.Rocky9Workers,
 		Distro:            opts.Distro,
 		MemoryMiB:         opts.MemoryMiB,
 		CPUs:              opts.CPUs,
@@ -94,6 +97,9 @@ func describe(opts Options) string {
 	}
 	if opts.UbuntuWorkers > 0 {
 		parts = append(parts, fmt.Sprintf("%d Ubuntu worker", opts.UbuntuWorkers))
+	}
+	if opts.Rocky9Workers > 0 {
+		parts = append(parts, fmt.Sprintf("%d Rocky 9 worker", opts.Rocky9Workers))
 	}
 	return strings.Join(parts, ", ") + " node(s)"
 }
