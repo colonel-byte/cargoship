@@ -42,6 +42,8 @@ func (s *ApplyPhaseSuite) Test_62_InitializeWorkers() {
 		s.requireSameVersion(s.harness.manager.Distro.Spec.Version, version,
 			"%s: running an engine version the package did not ship", host)
 	}
+
+	s.uploadsLabeled(s.harness.engineWorkers())
 }
 
 // Test_62_InitializeWorkers, on the upgrade walk, must claim nothing, for the same reason the
@@ -104,4 +106,6 @@ func (s *JoinPhaseSuite) Test_62_InitializeWorkers() {
 		s.requireSameVersion(s.harness.manager.Distro.Spec.Version, version,
 			"%s: running an engine version the package did not ship", host)
 	}
+
+	s.uploadsLabeled(s.harness.engineWorkers())
 }

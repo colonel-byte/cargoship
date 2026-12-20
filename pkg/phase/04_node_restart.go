@@ -17,6 +17,7 @@ package phase
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -118,5 +119,46 @@ func (p *GenericPhase) installPackages(ctx context.Context, h *cluster.Host) err
 		return nil
 	}
 	h.Metadata.Install = nil
-	return install(ctx, h)
+	err := install(ctx, h)
+	// After the install, because that is what moves a staged file to the path its label is keyed on.
+	p.relabelUploads(ctx, h)
+	return err
+}
+
+// relabelUploads gives what this run placed on h the type the host's SELinux policy holds for it.
+//
+// A file keeps the type of the directory it was created in, through a rename too, so a staged
+// engine binary stays bin_t whatever the policy says about its path. Failing only warns. See #1372.
+func (p *GenericPhase) relabelUploads(ctx context.Context, h *cluster.Host) {
+	targets := relabelTargets(h.Metadata.CreatedDirs, h.Metadata.UploadedFiles)
+	if len(targets) == 0 || !selinuxPolicyCapable(h) {
+		return
+	}
+
+	logger.From(ctx).Info("relabeling uploaded files", "host", h, "paths", len(targets))
+	if err := p.Wet(func() error {
+		return h.SudoExec(restoreconUploadsCommand(targets))
+	}); err != nil {
+		logger.From(ctx).Warn("failed to relabel uploaded files, they keep the type of their directory", "host", h, "error", err)
+	}
+}
+
+// relabelTargets is the directories this run created and the paths it uploaded, without repeats.
+func relabelTargets(createdDirs, uploaded []string) []string {
+	targets := slices.Clone(createdDirs)
+	for _, e := range ParseManifest(strings.Join(uploaded, "\n")) {
+		targets = append(targets, e.Path)
+	}
+	slices.Sort(targets)
+	return slices.Compact(targets)
+}
+
+// restoreconUploadsCommand relabels targets, descending into the directories among them.
+func restoreconUploadsCommand(targets []string) string {
+	quoted := make([]string, 0, len(targets))
+	for _, t := range targets {
+		quoted = append(quoted, shellQuote(t))
+	}
+	// No -F: it resets the whole context, stripping MCS categories. -i skips a path already gone.
+	return "restorecon -i -R " + strings.Join(quoted, " ")
 }
