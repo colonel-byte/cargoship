@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-dadd1ba1.js";
+            window.path_to_searchindex_js = "../searchindex-81c27e29.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -217,7 +217,7 @@ mage                                     # same as `mage build:all` -- it is the
 <li><code>WriteOSVOverrides</code> - Writes those generated <code>osv-scanner.toml</code> files into <code>vendor/</code>. <code>Vendor</code> calls it, so run it on its own only to repair a tree that was vendored some other way - usually a Renovate branch, since Renovate re-vendors without going through mage (its <code>postUpgradeTasks</code> run this target for that reason).</li>
 <li><code>VerifyVendor</code> - Checks that every declared override is present and still matches the generator, and that <code>vendor/</code> holds no non-Go dependency manifest without an entry covering it. <code>.github/workflows/check-go-mod.yaml</code> runs it on every pull request. <a href="../agent/choice-osv-vendor-overrides.html">Why vendor/ carries four generated osv-scanner.toml files</a> explains what the files are for.</li>
 <li><code>VMImage</code> - Fetches and verifies a base image the VM fleet runs, without starting anything. <code>-image=all</code> fetches every guest the fleet knows; they are several hundred megabytes each, so the default is the one a fleet uses.</li>
-<li><code>VMUp</code> - Brings up a local VM fleet and writes an inventory pointing at it, so the phases a container cannot exercise - SELinux, fapolicyd, firewalld, the <code>*-selinux</code> RPM scriptlets - run against a real kernel. The fleet is Rocky unless asked otherwise; <code>-ubuntuControllers</code>/<code>-ubuntuWorkers</code> reach the branches a single-distribution fleet cannot, though rke2 cannot run on an Ubuntu node at all. See <a href="microvm.html">microvm</a>.</li>
+<li><code>VMUp</code> - Brings up a local VM fleet and writes an inventory pointing at it, so the phases a container cannot exercise - SELinux, fapolicyd, firewalld, the <code>*-selinux</code> RPM scriptlets - run against a real kernel. The fleet is Rocky 10 unless asked otherwise; <code>-ubuntuControl</code>/<code>-ubuntuWorker</code> reach the branches a single-distribution fleet cannot, though rke2 cannot run on an Ubuntu node at all, and <code>-rocky9Worker</code> adds workers on the previous Enterprise Linux major. See <a href="microvm.html">microvm</a>.</li>
 <li><code>VMDown</code> - Tears a fleet down and removes its state, keeping the cached base image. The fleet name matters: <code>CARGOSHIP_E2E_BACKEND=microvm</code> brings up a fleet called <code>e2e</code>, which the default <code>dev</code> fleet does not cover, so a killed run is cleaned with <code>-fleet=e2e</code>.</li>
 <li><code>VMList</code> - Prints a fleet’s nodes and whether each is running. This is the way to inspect a fleet; <code>virsh</code> goes through polkit and prompts whoever is at the keyboard.</li>
 <li><code>VMShell</code> - Opens a shell on one node of a fleet: <code>mage dev:vmShell kc0</code>.</li>

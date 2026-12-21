@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-dadd1ba1.js";
+            window.path_to_searchindex_js = "../searchindex-81c27e29.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -248,7 +248,7 @@ $ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
     CARGOSHIP_E2E_BACKEND=microvm CARGOSHIP_E2E_DISTRO=rke2 \
     go test -timeout=1h -count=1 -v github.com/colonel-byte/cargoship/test/e2e/cluster/...
 </code></pre>
-<p>The same package as <code>EndToEndCluster</code>, against local virtual machines. No bootloose cleanup runs, because there are no containers to clean. <code>CARGOSHIP_E2E_DISTRO=rke2</code> is the target’s own default rather than the suite’s: the shipped k3s examples declare <code>selinux: true</code> and ship <code>k3s-selinux</code> with <code>selector.package: binary</code>, so the RPM is staged and never installed, the policy module is absent on a host that has SELinux, and the agent does not start. Setting <code>CARGOSHIP_E2E_DISTRO</code> yourself still wins. Needs KVM; see <a href="microvm.html">microvm</a>.</p>
+<p>The same package as <code>EndToEndCluster</code>, against local virtual machines. No bootloose cleanup runs, because there are no containers to clean. <code>CARGOSHIP_E2E_DISTRO=rke2</code> is the target’s own default rather than the suite’s, and walks the RPM install. <code>CARGOSHIP_E2E_DISTRO=k3s</code> works on this fleet too, and is the run that exercises a binary install on Enterprise Linux: the k3s examples load the k3s policy module out of the <code>k3s-selinux</code> RPM through <code>spec.config.os.selinux.modules</code>. Setting <code>CARGOSHIP_E2E_DISTRO</code> yourself still wins. Needs KVM; see <a href="microvm.html">microvm</a>.</p>
 <h2 id="testendtoendclusterinventory"><a class="header" href="#testendtoendclusterinventory"><code>Test.EndToEndClusterInventory</code></a></h2>
 <pre><code class="language-console">$ mkdir -p build/tmp
 $ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \

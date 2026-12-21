@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-dadd1ba1.js";
+            window.path_to_searchindex_js = "../searchindex-81c27e29.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -335,6 +335,7 @@
 <p>Two things are different about a <code>.pp</code>:</p>
 <ul>
 <li><strong>It is bound to the policy it was built against.</strong> A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every <code>.pp</code> entry a <code>selector</code>, with one entry per operating system release the package supports, unless the package is for exactly one. Cargoship does not check beforehand that the host has what the module links against. When <code>semodule</code> refuses a compiled module, the error cargoship reports ends by naming the usual causes: a missing base policy such as <code>container-selinux</code>, or a module format the host’s <code>semodule</code> cannot read.</li>
+<li><strong>It is written in a module format the host has to be new enough to read.</strong> <code>checkmodule</code> defaults to the newest format it knows, and an older <code>semodule</code> refuses that outright: a module built on a current Fedora loads on Enterprise Linux 10 and fails on Enterprise Linux 9 with <code>Child process /usr/libexec/selinux/hll/pp failed</code>. Build on the oldest release the module is for, or pass <code>checkmodule -c &lt;version&gt;</code>; format 19 loads on both. A policy project’s published per-release builds already do this.</li>
 <li><strong><code>name</code> must be the module’s own name.</strong> <code>semodule</code> names a CIL module after its file, but reads a compiled module’s name from inside the <code>.pp</code>. Cargoship checks after installing a <code>.pp</code> that the module is listed under the entry’s <code>name</code>. If it is not, cargoship removes the module it just installed, under the name it actually has, and fails the phase naming it - a module installed under a name nothing recorded is one a reset would never remove.</li>
 </ul>
 <h3 id="how-a-sourced-module-is-compared"><a class="header" href="#how-a-sourced-module-is-compared">How a sourced module is compared</a></h3>
