@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba5312a9.js";
+            window.path_to_searchindex_js = "searchindex-bdf6af45.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -5020,7 +5020,7 @@ $ cargoship kube-config --config ./cargoship-config.yaml
 </code></pre>
 <h3 id="options-13"><a class="header" href="#options-13">Options</a></h3>
 <pre><code>      --config string       Config file used to bootstrap a cluster.
-  -D, --distro string       What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s'.
+  -D, --distro string       What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'.
   -h, --help[=true|false]   help for kube-config
       --kubeconfig string   Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
 </code></pre>
@@ -5319,7 +5319,7 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
 <pre><code>  -c, --concurrency int           Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string             Config file used to bootstrap a cluster.
       --confirm[=true|false]      Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s'.
+  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream'.
       --dry-run[=true|false]      Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
   -h, --help[=true|false]         help for reset
       --receipt-path string       Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
@@ -6714,7 +6714,7 @@ $ cargoship version -o json
 <tr><td><code>publish</code></td><td><a href="#distropublishoptions">DistroPublishOptions</a></td><td>no</td><td></td><td>are options used by the publish subcommand</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>string</code></td><td>no</td><td></td><td>is where the lifecycle commands – apply, prepare, reset and<br>engine-config-sync – write the structured JSON record of a run, empty for no receipt.<br>Equivalent to –receipt-path, and templated the same way: {command} expands to the<br>command that ran and {timestamp} to when it started, so one configured value gives<br>every run its own file rather than overwriting the last.</td></tr>
 <tr><td><code>retry</code></td><td><code>integer</code></td><td>no</td><td></td><td>how many times an operation is retried before the run fails, including a<br>package push to an OCI registry – it is what –retries defaults to on publish<br>and sign</td></tr>
-<tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>.</td></tr>
+<tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether we will update a kubeconfig file with the admin creds for the cluster</td></tr>
 <tr><td><code>verify</code></td><td><code>string</code></td><td>no</td><td></td><td>the Cargoship package signature One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>worker_concurrency</code></td><td><code>string</code> or <code>integer</code></td><td>no</td><td></td><td>number of worker nodes that will be upgraded at once, as a fixed count<br>(“5”) or a percentage of the batch (“25%”)</td></tr>
