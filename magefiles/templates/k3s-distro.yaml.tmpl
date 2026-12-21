@@ -210,16 +210,34 @@ spec:
       selinux:
         # Applied only to hosts reporting SELinux enforcing; every other host is left alone.
         #
-        # There are deliberately no fileContexts here. The staged k3s-selinux RPM already ships a
-        # policy module that labels /var/lib/rancher, /var/lib/kubelet and /opt/cni, so a mapping
-        # for those paths would add a local override on top of the policy that owns them - and a
-        # local override wins, which means a package would quietly be deciding the labels k3s
-        # itself maintains. Add a mapping here for a path the RPM does not cover, such as a
-        # storage mount, rather than for one it does.
+        # There are deliberately no fileContexts here. The k3s policy module below already labels
+        # /var/lib/rancher, /var/lib/kubelet and /opt/cni, so a mapping for those paths would add
+        # a local override on top of the policy that owns them - and a local override wins, which
+        # means a package would quietly be deciding the labels k3s itself maintains. Add a mapping
+        # here for a path the module does not cover, such as a storage mount, rather than for one
+        # it does.
         booleans:
           # A boolean is the part the RPM cannot do: a policy module can declare one but not set
           # it persistently. This one lets the kubelet's containers manage their own cgroups.
           container_manage_cgroup: true
+{{- with .SelinuxModules }}
+        modules:
+          # The k3s policy, taken out of the k3s-selinux RPM for the host's release: a binary
+          # install runs no package manager, so the module is loaded directly. A host needs
+          # container-selinux installed already, which the RPM would have required.
+{{- range . }}
+          - name: {{ .Name }}
+            source: {{ .RPM }}
+            extractPath: {{ .Member }}
+{{- with sha256member .RPM .Member }}
+            shasum: {{ . }}
+{{- end }}
+            selector:
+              os:
+                - id: rhel
+                  major: {{ .Major }}
+{{- end }}
+{{- end }}
       files:
 {{- if .MultiArch }}
         # One binary per architecture, each landing at the same target. The selector decides
@@ -275,13 +293,6 @@ spec:
           selector:
             package: binary
             profile: worker
-        - source: {{ .SelinuxRPM }}
-          target: /var/lib/rancher/k3s/rpm/k3s-selinux-1.6-1.el9.noarch.rpm
-{{- with sha256 .SelinuxRPM }}
-          shasum: {{ . }}
-{{- end }}
-          selector:
-            package: binary
     imageConfig:
       path: /var/lib/rancher/k3s/agent/images
       compression: none

@@ -243,3 +243,18 @@ func TestHaulerManifestsSkipWhatAFlavorDoesNotHave(t *testing.T) {
 		}
 	}
 }
+
+// TestK3sSelinuxRPM pins how a release tag becomes an RPM URL, since Renovate moves only the tag.
+func TestK3sSelinuxRPM(t *testing.T) {
+	const want = "https://github.com/k3s-io/k3s-selinux/releases/download/v1.7.testing.5/k3s-selinux-1.7-5.el10.noarch.rpm"
+	if got := k3sSelinuxRPM("v1.7.testing.5", 10); got != want {
+		t.Errorf("k3sSelinuxRPM = %s, want %s", got, want)
+	}
+
+	defer func() {
+		if recover() == nil {
+			t.Error("a tag with no channel built a URL")
+		}
+	}()
+	k3sSelinuxRPM("v1.7.5", 10)
+}

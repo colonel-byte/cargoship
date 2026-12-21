@@ -69,6 +69,9 @@ func (v exampleVersion) ContentFiles(name string) []string {
 		arch.EtcdURL,
 		arch.BinaryURL,
 	}
+	for _, m := range v.SelinuxModules {
+		candidates = append(candidates, m.RPM)
+	}
 
 	seen := map[string]bool{}
 	files := make([]string, 0, len(candidates))

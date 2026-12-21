@@ -70,6 +70,9 @@ type exampleVersion struct {
 	// against upstream is the same one the example carries.
 	SelinuxRPM string
 
+	// SelinuxModules is the policy module a host loads, one entry per operating system release.
+	SelinuxModules []exampleSelinuxModule
+
 	// EtcdVersion is the release tag of etcd for optional debug tooling.
 	EtcdVersion string
 
@@ -202,4 +205,16 @@ func (v *exampleVersion) fetchImages(repoURL string, spec exampleDistroSpec, f e
 		}
 	}
 	return nil
+}
+
+// exampleSelinuxModule is one release's build of a policy module, and the RPM it is taken out of.
+type exampleSelinuxModule struct {
+	Name  string
+	Major int
+	RPM   string
+}
+
+// Member is the module's path inside the RPM, which is what extractPath names.
+func (m exampleSelinuxModule) Member() string {
+	return exampleSelinuxModulePath + m.Name + ".pp"
 }
