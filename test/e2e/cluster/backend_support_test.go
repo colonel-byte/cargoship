@@ -104,21 +104,31 @@ func backend() (string, error) {
 
 // vmOS is the fleet the microvm backend provisions: one controller and two workers, all Rocky.
 //
+// One worker runs Rocky 9 and the rest Rocky 10, so that what differs between Enterprise Linux
+// majors - the base policy a compiled SELinux module links against, the per-release entry a
+// module selector picks - is walked on both. The Rocky 9 group comes before the Rocky 10
+// workers so that the join walk grows the default guest. Enterprise Linux 8 is not here: it is
+// near the end of its life, and what selects an entry for it is unit-tested only.
+//
 // There is no upload-only node. That machine exists in the container fleets because rke2 links
 // against glibc and the Alpine image is musl, which is the only way the BIN upload phase gets
 // exercised as the path it is rather than as a fallback -- see uploadOnlyPrefix. Rocky is
 // Enterprise Linux, so a fourth node here would be a second host on the RPM path and would
 // cover nothing the first does not.
 //
-// The image field is empty because the backend has exactly one, pinned in
-// test/microvm/image.go. Giving it a name here would imply a choice that is not offered.
+// The image field is empty because the backend picks the guest from the group, both pinned in
+// test/microvm/image.go; vmRocky9 is the template microvmSpec reads the Rocky 9 count from.
 var vmOS = fleetSpec{ //nolint:gochecknoglobals
 	name: "cargoship-e2e",
 	machines: []machineSpec{
 		{nameTemplate: bootKC, osID: "rocky", count: 1},
-		{nameTemplate: bootKW, osID: "rocky", count: 2},
+		{nameTemplate: vmRocky9, role: apicluster.RoleWorker, osID: "rocky", count: 1},
+		{nameTemplate: bootKW, osID: "rocky", count: 1},
 	},
 }
+
+// vmRocky9 names the VM fleet's Rocky 9 workers, matching the prefix test/microvm gives them.
+const vmRocky9 = "r9w%d"
 
 // vmMemoryEnvVar overrides the per-node memory the microvm backend asks for, in MiB.
 //
@@ -144,12 +154,19 @@ func vmMemoryMiB() int {
 // authority on how many of each role there are; everything else is the backend's default.
 func microvmSpec(f fleetSpec) microvm.Spec {
 	counts := countsFor(f)
+	rocky9 := 0
+	for _, m := range f.machines {
+		if m.nameTemplate == vmRocky9 {
+			rocky9 += len(m.names())
+		}
+	}
 	return microvm.Spec{
-		Fleet:       "e2e",
-		Controllers: counts.controllers,
-		Workers:     counts.workers,
-		Distro:      distroID(),
-		MemoryMiB:   vmMemoryMiB(),
+		Fleet:         "e2e",
+		Controllers:   counts.controllers,
+		Workers:       counts.workers - rocky9,
+		Rocky9Workers: rocky9,
+		Distro:        distroID(),
+		MemoryMiB:     vmMemoryMiB(),
 	}
 }
 

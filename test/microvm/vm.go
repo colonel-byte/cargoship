@@ -291,7 +291,7 @@ func load(spec Spec) (Fleet, error) {
 		return Fleet{}, fmt.Errorf("reading %s: %w", spec.dir(), err)
 	}
 
-	var controllers, ubuntuControllers, workers, ubuntuWorkers, infra int
+	var controllers, ubuntuControllers, workers, ubuntuWorkers, rocky9Workers, infra int
 	for _, e := range entries {
 		switch {
 		case !e.IsDir():
@@ -301,6 +301,8 @@ func load(spec Spec) (Fleet, error) {
 			ubuntuControllers++
 		case strings.HasPrefix(e.Name(), ubuntuWorkerPrefix):
 			ubuntuWorkers++
+		case strings.HasPrefix(e.Name(), rocky9WorkerPrefix):
+			rocky9Workers++
 		case strings.HasPrefix(e.Name(), infraPrefix):
 			infra++
 		case strings.HasPrefix(e.Name(), workerPrefix):
@@ -315,6 +317,7 @@ func load(spec Spec) (Fleet, error) {
 	spec.UbuntuControllers = ubuntuControllers
 	spec.Workers = workers
 	spec.UbuntuWorkers = ubuntuWorkers
+	spec.Rocky9Workers = rocky9Workers
 	spec.Infra = infra
 	nodes, err := spec.Nodes()
 	if err != nil {

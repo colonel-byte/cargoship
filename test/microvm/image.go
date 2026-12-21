@@ -95,6 +95,24 @@ var rockyImage = image{ //nolint:gochecknoglobals
 	selinux: true,
 }
 
+// rocky9Image is the opt-in previous Enterprise Linux major, and it is here for what differs
+// between majors on one family: the SELinux base policy a compiled module links against, and
+// the per-release entry a package's selinux module selector picks.
+//
+// It is prepared exactly as the default guest is, so that a difference a walk finds is the
+// release's. Enterprise Linux 8 has no guest: it is near the end of its life, so what selects
+// an entry for it is covered by unit tests and not by a fleet.
+var rocky9Image = image{ //nolint:gochecknoglobals
+	id:       "rocky9",
+	file:     "Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2",
+	url:      "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base-9.9-20261112.0.x86_64.qcow2",
+	sha256:   "4f88f4209de50813d8054ab97309e7169a580206a0c4ea04f375d36c4846d50e",
+	osID:     "rocky",
+	packages: rockyImage.packages,
+	runcmd:   rockyImage.runcmd,
+	selinux:  true,
+}
+
 // ubuntuImage is the opt-in second guest, and it is here for the branches a single-distribution
 // fleet cannot reach: the APT upload phase, the ufw firewall backend, the Debian Configurer,
 // and the SELinux and fapolicyd gates correctly doing nothing.
@@ -131,6 +149,7 @@ var ubuntuImage = image{ //nolint:gochecknoglobals
 // images are the guests a fleet can be built from, by id.
 var images = map[string]image{ //nolint:gochecknoglobals
 	rockyImage.id:  rockyImage,
+	rocky9Image.id: rocky9Image,
 	ubuntuImage.id: ubuntuImage,
 }
 

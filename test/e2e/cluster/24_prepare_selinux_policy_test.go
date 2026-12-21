@@ -246,7 +246,9 @@ func (s *ApplyPhaseSuite) Test_24_PrepareSelinuxPolicySource() {
 		const name = "cargoship_e2e_compiled"
 		build := s.T().TempDir()
 		mod, pp := filepath.Join(build, name+".mod"), filepath.Join(build, name+".pp")
-		out, err := exec.Command("checkmodule", "-M", "-m", "-o", mod, selinuxCompiledSource).CombinedOutput()
+		// Built at a module format every guest reads: this machine's checkmodule defaults to its
+		// newest, which Rocky 9's semodule refuses. Measured: 24 loads on Rocky 10 only, 19 on both.
+		out, err := exec.Command("checkmodule", "-M", "-m", "-c", "19", "-o", mod, selinuxCompiledSource).CombinedOutput()
 		s.Require().NoError(err, string(out))
 		out, err = exec.Command("semodule_package", "-o", pp, "-m", mod).CombinedOutput()
 		s.Require().NoError(err, string(out))
