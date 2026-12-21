@@ -46,7 +46,8 @@ $ cargoship create ./distro-defs --reproducible
 ### Options
 
 ```
-  -a, --architecture string                     Architecture for OCI images and Zarf packages
+  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Build the package without asking for confirmation first.
       --content-store PATH                      PATH of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md.
       --file-override strings                   Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md.
@@ -61,7 +62,6 @@ $ cargoship create ./distro-defs --reproducible
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

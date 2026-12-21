@@ -142,7 +142,7 @@ podman run --rm \
 
 A new named volume is populated from the image path it is mounted over, ownership included, so it arrives owned by 65532 with no mapping, no `chown` and no SELinux label option to choose. It survives `--rm`, and `podman volume rm cargoship-cache` is how you discard it deliberately.
 
-To put the cache somewhere other than the default path, set it in the environment as `DISTRO_ZARF_CACHE`, or as `zarf_cache` in a cargoship configuration file -- the modules take no parameter for it, so a playbook cannot pass it per task. The `--zarf-cache` flag does the same thing for a `cargoship` command run directly in the container -- it is named for zarf's cache, which is what it is, and it takes cargoship's path. The default printed in `docs/commands` is the one this repository's own `cargoship-config.yaml` sets, not the built-in `~/.cargoship-cache` a container resolves, since viper searches the working directory for a configuration file and a checkout has one.
+To put the cache somewhere other than the default path, set it in the environment as `DISTRO_CACHE_DIR`, or as `cache_dir` in a cargoship configuration file. The `cargoship_apply`, `cargoship_prepare` and `cargoship_engine_config_sync` modules also take it per task as `cache_dir`, and the `--cache-dir` flag does the same thing for a `cargoship` command run directly in the container. The default printed in `docs/commands` is the one this repository's own `cargoship-config.yaml` sets, not the built-in `~/.cargoship-cache` a container resolves, since viper searches the working directory for a configuration file and a checkout has one.
 
 ## The UID Is What Actually Breaks First
 

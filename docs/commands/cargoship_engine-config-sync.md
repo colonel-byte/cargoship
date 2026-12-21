@@ -41,7 +41,8 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
       --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
       --allow-downgrade[=true|false]      Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
-  -a, --architecture string               Architecture for OCI images and Zarf packages
+  -a, --architecture string               Architecture for OCI images and cargoship packages
+      --cache-dir string                  Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int                   Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                     Config file used to bootstrap a cluster.
       --confirm[=true|false]              Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -58,7 +59,6 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
       --verify verifyMode                 Verify the Cargoship package signature. (default if-possible)
   -w, --work-concurrency string           Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
-      --zarf-cache string                 Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

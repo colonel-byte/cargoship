@@ -12,6 +12,7 @@ Rendered from `schema/config-distro-schema.json`.
 | -------------- | ------------------------------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `age`          | [AgeOptions](#ageoptions)       | no       |           | are the age keys used to encrypt and decrypt registry credentials                                                                |
 | `architecture` | `string`                        | no       |           | the CPU architecture to use for OCI operations                                                                                   |
+| `cache_dir`    | `string`                        | no       |           | is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read |
 | `distro`       | [DistroOptions](#distrooptions) | no       |           | are various options used by the command                                                                                          |
 | `log_file`     | `boolean`                       | no       |           | enables always writing a full-verbosity debug log to a file, regardless of LogLevel                                              |
 | `log_format`   | `string`                        | no       | `console` | how the logs are displayed well running One of `console`, `json`, `dev`.                                                         |
@@ -19,7 +20,6 @@ Rendered from `schema/config-distro-schema.json`.
 | `no_color`     | `boolean`                       | no       |           | whether to disable terminal color codes in logging and stdout prints                                                             |
 | `timeout`      | `string`                        | no       | `20m`     | the longest we will run long ran tasks before failing                                                                            |
 | `tmp_dir`      | `string`                        | no       | `/tmp`    | the directory where we store stuff before deleting them                                                                          |
-| `zarf_cache`   | `string`                        | no       |           | is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read |
 
 </div>
 

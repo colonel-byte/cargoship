@@ -1,2 +1,2 @@
 ---
-zarf_cache: $HOME/.cache/cargoship
+cache_dir: $HOME/.cache/cargoship

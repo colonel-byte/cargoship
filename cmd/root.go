@@ -49,8 +49,8 @@ const (
 	RootLoggingFormat = "log-format"
 	// RootTimeout command flag timeout
 	RootTimeout = "timeout"
-	// RootZarfCache command flag zarf-cache
-	RootZarfCache = "zarf-cache"
+	// RootCacheDir command flag cache-dir
+	RootCacheDir = "cache-dir"
 	// RootArchitecture command flag architecture
 	RootArchitecture = "architecture"
 	// RootPlainHTTP is the config-file key behind the --plain-http flag. It is a viper key, not

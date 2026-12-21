@@ -217,7 +217,7 @@ func fullHostUpdates() hostUpdates {
 }
 
 func fullStaging() staging {
-	return staging{Architecture: "arm64", TmpDir: "/srv/staging/tmp", ZarfCache: "/srv/staging/cache"}
+	return staging{Architecture: "arm64", TmpDir: "/srv/staging/tmp", CacheDir: "/srv/staging/cache"}
 }
 
 func fullVerification() verification {

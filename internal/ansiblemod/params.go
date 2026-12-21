@@ -48,7 +48,7 @@ const (
 	flagReceiptPath         = "receipt-path"
 	flagArchitecture        = "architecture"
 	flagTmpDir              = "tmpdir"
-	flagZarfCache           = "zarf-cache"
+	flagCacheDir            = "cache-dir"
 	flagUpdateKubeConfig    = "update-kubeconfig"
 	flagKubeConfig          = "kubeconfig"
 	flagVaultPasswordFile   = "vault-password-file"
@@ -98,7 +98,7 @@ type hostUpdates struct {
 type staging struct {
 	Architecture string `json:"architecture"`
 	TmpDir       string `json:"tmpdir"`
-	ZarfCache    string `json:"zarf_cache"`
+	CacheDir     string `json:"cache_dir"`
 }
 
 // verification is the package signature surface the modules expose.
@@ -185,7 +185,7 @@ func (c *command) updates(u hostUpdates) {
 func (c *command) staging(s staging) {
 	c.flag(flagArchitecture, s.Architecture)
 	c.flag(flagTmpDir, s.TmpDir)
-	c.flag(flagZarfCache, s.ZarfCache)
+	c.flag(flagCacheDir, s.CacheDir)
 }
 
 // verify adds the package signature flags.
