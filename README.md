@@ -218,6 +218,8 @@ Bootstrap a new cluster or upgrade an existing one from the compiled package:
 cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 ```
 
+A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set `cluster-init: true` (embedded etcd) or `datastore-endpoint` under `spec.config.engine.config` in the package; without either, `apply` stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.
+
 An apply reconciles the node's image directory as well as filling it: a tarball the package has stopped carrying -- including the older tag of an image a version bump replaced -- is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package's own images reconciled as normal:
 
 ```bash

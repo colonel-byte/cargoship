@@ -22,13 +22,38 @@ package phase
 
 import (
 	"context"
+	"errors"
+	"path/filepath"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
+
+// ErrK3SNeedsClusterDatastore is returned when a k3s package would be applied to more than one
+// controller with nothing selecting a shared datastore. k3s defaults to SQLite, which a second
+// controller cannot join, and the engine's own failure for it does not name the cause.
+var ErrK3SNeedsClusterDatastore = errors.New("k3s needs a shared datastore for more than one controller: set cluster-init: true or datastore-endpoint under spec.config.engine.config in the package")
+
+// validateK3SDatastore refuses a multi-controller k3s cluster that would come up on SQLite.
+func validateK3SDatastore(d *distro.Distro, hosts cluster.Hosts, dataDir string) error {
+	controllers := hosts.Controllers()
+	if d == nil || d.Spec.Type != distrocfg.DistroK3S || len(controllers) < 2 {
+		return nil
+	}
+	engine := &d.Spec.Config.Engine
+	if engine.Dig(config.EngineConfig, "cluster-init") == true || engine.DigString(config.EngineConfig, "datastore-endpoint") != "" {
+		return nil
+	}
+	// An etcd member already on the first controller is what a joining one needs, whatever the config says.
+	if controllers[0].FileExist(filepath.Join(dataDir, "server", "db", "etcd", "name")) {
+		return nil
+	}
+	return ErrK3SNeedsClusterDatastore
+}
 
 // InitializeControllers phase state
 type InitializeControllers struct {
@@ -79,11 +104,14 @@ func (p *InitializeControllers) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *InitializeControllers) Explanation() string {
-	return "If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially"
+	return "If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets `cluster-init` or `datastore-endpoint`, or the first controller already holds an etcd member"
 }
 
 // Run the phase
 func (p *InitializeControllers) Run(ctx context.Context) error {
+	if err := validateK3SDatastore(p.GetDistro(), p.manager.Config.Spec.Hosts, p.Distro.DataDirPath()); err != nil {
+		return err
+	}
 	err := p.parallelDoWithMessage(
 		ctx,
 		"installing distro engine",

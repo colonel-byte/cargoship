@@ -63,7 +63,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Runs distro specific operations
     - Dry run: reported, not run
 1. Initialize Controller
-    - If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially
+    - If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets `cluster-init` or `datastore-endpoint`, or the first controller already holds an etcd member
     - Dry run: reported, not run
 1. Apply manifests
     - For a distro whose package declares raw manifests -- a CNI, typically -- kubectl applies each one from the leader
