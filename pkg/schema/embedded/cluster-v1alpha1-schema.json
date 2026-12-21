@@ -396,9 +396,6 @@
         },
         "ssh": {
           "$ref": "#/$defs/SSHConfig"
-        },
-        "winRM": {
-          "$ref": "#/$defs/WinRMConfig"
         }
       },
       "required": [
@@ -837,76 +834,6 @@
           "type": "array"
         }
       },
-      "type": "object"
-    },
-    "WinRMConfig": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^x-": {}
-      },
-      "properties": {
-        "address": {
-          "description": "Address of the remote host",
-          "type": "string"
-        },
-        "bastion": {
-          "$ref": "#/$defs/SSHConfig",
-          "description": "Optional SSH bastion"
-        },
-        "caCertPath": {
-          "description": "Path to CA certificate",
-          "type": "string"
-        },
-        "certPath": {
-          "description": "Path to client certificate",
-          "minLength": 1,
-          "type": "string"
-        },
-        "insecure": {
-          "default": false,
-          "description": "Accept invalid TLS certificates when useHTTPS is set; without useHTTPS allow sending the password over plain HTTP",
-          "type": "boolean"
-        },
-        "keyPath": {
-          "description": "Path to client key",
-          "minLength": 1,
-          "type": "string"
-        },
-        "password": {
-          "description": "Password for WinRM authentication",
-          "minLength": 1,
-          "type": "string"
-        },
-        "port": {
-          "description": "WinRM port (default 5985; 5986 when useHTTPS is true)",
-          "maximum": 65535,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "tlsServerName": {
-          "description": "TLS server name override",
-          "type": "string"
-        },
-        "useHttps": {
-          "default": false,
-          "description": "Use HTTPS for WinRM",
-          "type": "boolean"
-        },
-        "useNtlm": {
-          "default": false,
-          "description": "Use NTLM authentication",
-          "type": "boolean"
-        },
-        "user": {
-          "default": "Administrator",
-          "description": "User to authenticate as",
-          "minLength": 3,
-          "type": "string"
-        }
-      },
-      "required": [
-        "address"
-      ],
       "type": "object"
     }
   },

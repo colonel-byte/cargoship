@@ -170,7 +170,6 @@ is a remote connection to a node
 | `profile`          | `string`                        | no       |         | selects a profile by name from the cluster config's Profiles map.                                                                |
 | `role`             | `string`                        | yes      |         | sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of `controller`, `worker`. |
 | `ssh`              | [SSHConfig](#sshconfig)         | no       |         |                                                                                                                                  |
-| `winRM`            | [WinRMConfig](#winrmconfig)     | no       |         |                                                                                                                                  |
 
 </div>
 
@@ -362,26 +361,5 @@ holds the sources and interfaces every node's firewall trusts fully.
 | ------------ | ----------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `interfaces` | array of `string` | no       |         | lists network interface names every node's firewall trusts fully, typically a CNI's host devices, `cilium_host` and `lxc+`, so traffic a CNI forwards through the host, such as NodePort and LoadBalancer traffic DNAT'd toward local pods, is classified as trusted on its way out. A trailing `+` matches an interface-name prefix on firewalld and nftables; ufw cannot match a prefix and skips such entries. All traffic arriving on a listed interface reaches the host unfiltered, so list only interfaces the cluster's own workloads sit behind. |
 | `sources`    | array of `string` | no       |         | lists the addresses every node's firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster's pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, `10.0.0.0/16`, or an inclusive range, `10.1.2.2-10.1.2.150`. This is what a cloud or DHCP fleet needs, where a node's address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.                             |
-
-</div>
-
-### WinRMConfig
-
-<div class="schema-table">
-
-| Property        | Type                    | Required | Default         | Description                                                                                                       |
-| --------------- | ----------------------- | -------- | --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `address`       | `string`                | yes      |                 | Address of the remote host                                                                                        |
-| `bastion`       | [SSHConfig](#sshconfig) | no       |                 | Optional SSH bastion                                                                                              |
-| `caCertPath`    | `string`                | no       |                 | Path to CA certificate                                                                                            |
-| `certPath`      | `string`                | no       |                 | Path to client certificate                                                                                        |
-| `insecure`      | `boolean`               | no       | `false`         | Accept invalid TLS certificates when useHTTPS is set; without useHTTPS allow sending the password over plain HTTP |
-| `keyPath`       | `string`                | no       |                 | Path to client key                                                                                                |
-| `password`      | `string`                | no       |                 | Password for WinRM authentication                                                                                 |
-| `port`          | `integer`               | no       |                 | WinRM port (default 5985; 5986 when useHTTPS is true)                                                             |
-| `tlsServerName` | `string`                | no       |                 | TLS server name override                                                                                          |
-| `useHttps`      | `boolean`               | no       | `false`         | Use HTTPS for WinRM                                                                                               |
-| `useNtlm`       | `boolean`               | no       | `false`         | Use NTLM authentication                                                                                           |
-| `user`          | `string`                | no       | `Administrator` | User to authenticate as                                                                                           |
 
 </div>
