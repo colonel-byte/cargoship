@@ -136,7 +136,7 @@ type DistroOptions struct {
 	// and sign
 	Retry int `json:"retry,omitempty" mapstructure:"retry" jsonschema:"minimum=0"`
 	// Type of distro we are interacting with
-	Type string `json:"type,omitempty" mapstructure:"type" jsonschema:"enum=rke2,enum=k3s"`
+	Type string `json:"type,omitempty" mapstructure:"type" jsonschema:"enum=rke2,enum=k3s,enum=upstream"`
 	// Output the folder that we will create the distro tar balls in
 	Output string `json:"output,omitempty" mapstructure:"output"`
 	// Verify the Cargoship package signature

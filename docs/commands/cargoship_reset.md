@@ -40,7 +40,7 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
   -c, --concurrency int           Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string             Config file used to bootstrap a cluster.
       --confirm[=true|false]      Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s'.
+  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream'.
       --dry-run[=true|false]      Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
   -h, --help[=true|false]         help for reset
       --receipt-path string       Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
