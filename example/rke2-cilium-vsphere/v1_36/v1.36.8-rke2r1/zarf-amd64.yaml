@@ -1,0 +1,84 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Do not edit; see example/AGENTS.md.
+---
+apiVersion: zarf.dev/v1alpha1
+kind: ZarfPackageConfig
+metadata:
+  name: cilium-vsphere-content-amd64
+  version: 1.36.8-rke2r1
+  description: Images and files for the cargoship cilium-vsphere 1.36.8-rke2r1 example on amd64
+  architecture: amd64
+components:
+  - name: images
+    required: true
+    images:
+      - docker.io/rancher/rke2-runtime:v1.36.8-rke2r1
+      - docker.io/rancher/hardened-kubernetes:v1.36.8-rke2r1-build20261209
+      - docker.io/rancher/hardened-coredns:v1.14.7-build20261208
+      - docker.io/rancher/hardened-cluster-autoscaler:v1.11.0-build20261208
+      - docker.io/rancher/hardened-dns-node-cache:1.27.2-r2-build20261208
+      - docker.io/rancher/hardened-etcd:v3.6.17-k3s1-build20261210
+      - docker.io/rancher/hardened-k8s-metrics-server:v0.9.1-build20261208
+      - docker.io/rancher/hardened-addon-resizer:1.8.24-build20261208
+      - docker.io/rancher/klipper-helm:v0.14.2-build20261207
+      - docker.io/rancher/klipper-lb:v0.4.18
+      - docker.io/rancher/mirrored-pause:3.10.2
+      - docker.io/rancher/rke2-cloud-provider:v1.36-r3-build20261210
+      - docker.io/rancher/hardened-snapshot-controller:v8.7.1-build20261208
+      - docker.io/rancher/hardened-traefik:v3.8.1-build20261209
+      - docker.io/rancher/mirrored-cloud-provider-vsphere:v1.36.0
+      - docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-driver:v3.8.1
+      - docker.io/rancher/mirrored-cloud-provider-vsphere-csi-release-syncer:v3.8.1
+      - docker.io/rancher/mirrored-sig-storage-csi-node-driver-registrar:v2.14.0
+      - docker.io/rancher/mirrored-sig-storage-csi-resizer:v2.0.0
+      - docker.io/rancher/mirrored-sig-storage-livenessprobe:v2.17.0
+      - docker.io/rancher/mirrored-sig-storage-csi-attacher:v4.10.0
+      - docker.io/rancher/mirrored-sig-storage-csi-provisioner:v4.0.1
+      - docker.io/rancher/hardened-csi-snapshotter:v8.7.1-build20261208
+      - docker.io/rancher/mirrored-cilium-certgen:v0.4.14
+      - docker.io/rancher/mirrored-cilium-cilium:v1.20.5
+      - docker.io/rancher/mirrored-cilium-cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359
+      - docker.io/rancher/mirrored-cilium-clustermesh-apiserver:v1.20.5
+      - docker.io/rancher/mirrored-cilium-hubble-relay:v1.20.5
+      - docker.io/rancher/mirrored-cilium-hubble-ui:v0.13.6
+      - docker.io/rancher/mirrored-cilium-hubble-ui-backend:v0.13.6
+      - docker.io/rancher/mirrored-cilium-operator-aws:v1.20.5
+      - docker.io/rancher/mirrored-cilium-operator-azure:v1.20.5
+      - docker.io/rancher/mirrored-cilium-operator-generic:v1.20.5
+      - docker.io/rancher/hardened-cni-plugins:v1.10.0-build20261209
+  - name: files
+    required: true
+    # Each target is unused by cargoship, which reads a package's files by the source they
+    # declare; zarf requires one, and its basename is what the staged file is called.
+    files:
+      - source: https://rpm.rancher.io/rke2/latest/common/centos/9/noarch/rke2-selinux-0.22-1.el9.noarch.rpm
+        target: /var/lib/cargoship/content/rke2-selinux-0.22-1.el9.noarch.rpm
+        shasum: cb05b41bc3c3032392aec81258478a54fd121c563dfd2688153d5b2b925d69fc
+      - source: https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-common-1.36.8~rke2r1-0.el9.x86_64.rpm
+        target: /var/lib/cargoship/content/rke2-common-1.36.8~rke2r1-0.el9.x86_64.rpm
+        shasum: ed58f87f5e4cd4728098aa885e2350b1aa3712de54e752eed28ff0cef26dad2f
+      - source: https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-server-1.36.8~rke2r1-0.el9.x86_64.rpm
+        target: /var/lib/cargoship/content/rke2-server-1.36.8~rke2r1-0.el9.x86_64.rpm
+        shasum: da623374a481f25c6487366ec53c16d483db6cb7e2de7a27d5e03269417afc51
+      - source: https://rpm.rancher.io/rke2/latest/1.36/centos/9/x86_64/rke2-agent-1.36.8~rke2r1-0.el9.x86_64.rpm
+        target: /var/lib/cargoship/content/rke2-agent-1.36.8~rke2r1-0.el9.x86_64.rpm
+        shasum: d388b811f389e9669ecd73d5aca4933df50b45971bad8e0e2cf471939fa726ec
+      - source: https://github.com/rancher/rke2/releases/download/v1.36.8%2Brke2r1/rke2.linux-amd64.tar.gz
+        target: /var/lib/cargoship/content/rke2.linux-amd64.tar.gz
+        shasum: 5f457ef0b33c4f4e43b7418538bc4dea9d4aef111961a5adb691ee625feb8132
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.6.17/etcd-v3.6.17-linux-amd64.tar.gz
+        target: /var/lib/cargoship/content/etcd-v3.6.17-linux-amd64.tar.gz
+        shasum: 5c6365e03d0c81f605458f3f9a115f6daaebca08d1fb42d3ab0f1a38fd30909c
