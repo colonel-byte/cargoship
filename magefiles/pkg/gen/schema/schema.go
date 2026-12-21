@@ -221,9 +221,12 @@ func GenerateV1Alpha1Schema(v any, path []string, key func(string) string) ([]by
 				}
 				delete(hostProps, "connectionConfig")
 				delete(hostProps, "runner")
+				// rig offers WinRM, but no OS module here can serve a Windows host.
+				delete(hostProps, "winRM")
 			}
 			hostDef["required"] = []string{"role"}
 			delete(defObj, "CompositeConfig")
+			delete(defObj, "WinRMConfig")
 		}
 	}
 
