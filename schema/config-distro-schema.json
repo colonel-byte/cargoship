@@ -154,7 +154,8 @@
           "description": "of distro we are interacting with",
           "enum": [
             "rke2",
-            "k3s"
+            "k3s",
+            "upstream"
           ],
           "type": "string"
         },
