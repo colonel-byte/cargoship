@@ -15,17 +15,60 @@
 package distro
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 )
 
-// Validate rejects module entries that share a name and could both match one host.
+// FileName is the module's file name in the package and on the host; semodule reads the format from the extension.
+func (m SELinuxModule) FileName() (string, error) {
+	if m.Source == "" {
+		return m.Name + ".cil", nil
+	}
+	// The most specific field names the file: a member of an archive, then a layer, then the source.
+	from := cmp.Or(m.ExtractPath, m.Layer, m.Source)
+	ext := path.Ext(from)
+	if ext != ".cil" && ext != ".pp" {
+		return "", fmt.Errorf("selinux module %q: %q must name a .cil or .pp file; set extractPath or layer when the source does not", m.Name, from)
+	}
+	return m.Name + ext, nil
+}
+
+// SELinuxModuleFiles projects every module onto a file entry, so its index names it everywhere; an inline module's has no source.
+func SELinuxModuleFiles(modules []SELinuxModule) v1alpha1.Files {
+	files := make(v1alpha1.Files, 0, len(modules))
+	for _, m := range modules {
+		name, _ := m.FileName() //nolint:errcheck // Validate reports it; an empty name stages nothing.
+		files = append(files, &v1alpha1.File{
+			Name:        m.Name,
+			Source:      m.Source,
+			ExtractPath: m.ExtractPath,
+			Layer:       m.Layer,
+			Shasum:      m.Shasum,
+			Target:      "/" + name,
+		})
+	}
+	return files
+}
+
+// Validate rejects a module without exactly one of cil and source, and entries that share a name and could both match one host.
 func (s SELinux) Validate() error {
 	for i, m := range s.Modules {
+		if (m.CIL == "") == (m.Source == "") {
+			return fmt.Errorf("selinux module %q needs exactly one of cil and source", m.Name)
+		}
+		if m.Source == "" && cmp.Or(m.ExtractPath, m.Layer, m.Shasum) != "" {
+			return fmt.Errorf("selinux module %q: extractPath, layer and shasum need a source", m.Name)
+		}
+		if _, err := m.FileName(); err != nil {
+			return err
+		}
 		for _, o := range m.Selector.OS {
 			if o.ID == "" || o.Major < 0 {
 				return fmt.Errorf("selinux module %q: a selector os entry needs an id and a major that is not negative", m.Name)

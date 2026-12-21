@@ -35,7 +35,7 @@ A dry run reports the phase and does not run it.
 
 ## Modules
 
-A module is a piece of policy written in CIL, the form `semodule -i` accepts without any build tooling on the host:
+A module is a piece of policy `semodule -i` installs. It is either written inline as CIL, the form that needs no build tooling anywhere, or fetched from a `source` - see [Loading a module from a source](#loading-a-module-from-a-source). An entry sets exactly one of `cil` and `source`. The inline form:
 
 ```yaml
 modules:
@@ -45,14 +45,15 @@ modules:
       (allow container_t self (capability (sys_admin)))
 ```
 
-| Key        | Meaning                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`     | Names the module to `semodule`, and the file cargoship writes. Letters, digits, `_` and `-`.                                             |
-| `cil`      | The policy source.                                                                                                                       |
-| `priority` | The `semodule` priority. Defaults to `400`, above the distribution policy's `100`, so the module overrides it.                           |
-| `selector` | Narrows the module to the hosts it was built for. See [Selecting a module by operating system](#selecting-a-module-by-operating-system). |
+| Key        | Meaning                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`     | Names the module to `semodule`, and the file cargoship writes. Letters, digits, `_` and `-`.                                                     |
+| `cil`      | The policy source, inline. Set this or `source`, not both.                                                                                       |
+| `source`   | Where to fetch a `.cil` or `.pp` module from when the package is created. See [Loading a module from a source](#loading-a-module-from-a-source). |
+| `priority` | The `semodule` priority. Defaults to `400`, above the distribution policy's `100`, so the module overrides it.                                   |
+| `selector` | Narrows the module to the hosts it was built for. See [Selecting a module by operating system](#selecting-a-module-by-operating-system).         |
 
-Cargoship writes each module to `/var/lib/cargoship/selinux/<name>.cil` on the host and installs it from there. A module whose file already matches and which `semodule` already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.
+Cargoship writes each inline module to `/var/lib/cargoship/selinux/<name>.cil` on the host and installs it from there. A module whose file already matches and which `semodule` already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.
 
 A module cargoship installed on a host and no longer finds for it is removed on the next apply: `semodule -r` at the priority it was installed with, and its file deleted. That covers a module dropped from the package, one whose `selector` stopped matching the host, and one whose `priority` changed, which is removed at the old priority and installed at the new one. It goes by the record described under [What reset undoes](#what-reset-undoes), so a module nothing recorded - one installed by hand, or by an RPM - is never touched.
 
@@ -118,6 +119,53 @@ modules:
 A host that no entry of a given name matches is skipped for that module. The phase carries on, the other modules, the booleans and the file contexts still apply, and the skip is reported twice: logged as a warning when it happens, and carried in the run's result and its receipt as `selinux module <name> skipped, no entry matches <id> <version>`.
 
 It is a warning rather than a failure because a selector is the package saying which hosts a build is for. Read the warning all the same: a mistyped `id` produces exactly this, and leaves an enforcing host running the workload without its module.
+
+## Loading a module from a source
+
+Inline CIL suits a module written for the package. Policy that already exists as a published artifact - the usual case for an engine, whose policy project ships a compiled `.pp` - can be named instead of pasted:
+
+```yaml
+modules:
+  - name: rke2
+    source: https://example.com/releases/v1.2.3/engine-selinux.tar.gz
+    extractPath: selinux/el9/rke2.pp
+    shasum: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+    selector:
+      os:
+        - id: rhel
+          major: 9
+  - name: storage-local
+    source: policy/storage-local.cil
+```
+
+The fields mean what they mean on a `spec.config.os.files` entry:
+
+| Key           | Meaning                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`      | A path relative to the definition, an `http://` or `https://` URL, or an `oci://` reference. The file it resolves to must end in `.cil` or `.pp`. |
+| `extractPath` | The member to take out of a source that is an archive.                                                                                            |
+| `layer`       | Which layer of an `oci://` source to take, by its `org.opencontainers.image.title` annotation.                                                    |
+| `shasum`      | The sha256 the fetched file must have. Package creation fails on a mismatch.                                                                      |
+
+The module is fetched by `cargoship create` and carried in the package, so an air-gapped apply needs nothing the package does not hold. `--file-override`, `--registry-override` and a content store apply to a module source as they do to a file source.
+
+### `.cil` or `.pp`
+
+`semodule -i` takes either and decides which by extension, so cargoship keeps the extension the source came with: the file on the host is `/var/lib/cargoship/selinux/<name>.cil` or `<name>.pp`. The extension is read from `extractPath` when it is set, otherwise from `layer`, otherwise from `source`. A source that names neither kind of file - an archive with no `extractPath`, or an `oci://` reference with no `layer` - is refused at package creation with `must name a .cil or .pp file`.
+
+Two things are different about a `.pp`:
+
+- **It is bound to the policy it was built against.** A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every `.pp` entry a `selector`, with one entry per operating system release the package supports, unless the package is for exactly one. Cargoship does not check beforehand that the host has what the module links against. When `semodule` refuses a compiled module, the error cargoship reports ends by naming the usual causes: a missing base policy such as `container-selinux`, or a module format the host's `semodule` cannot read.
+- **`name` must be the module's own name.** `semodule` names a CIL module after its file, but reads a compiled module's name from inside the `.pp`. Cargoship checks after installing a `.pp` that the module is listed under the entry's `name`. If it is not, cargoship removes the module it just installed, under the name it actually has, and fails the phase naming it - a module installed under a name nothing recorded is one a reset would never remove.
+
+### How a sourced module is compared
+
+A sourced module is compared by sha256 rather than by content: when the file on the host has the digest of the file in the package and `semodule` lists the module, nothing is done. The state file records each module's file name and digest beside its priority.
+
+### Limits of an `oci://` source
+
+- A multi-platform artifact is refused. Choosing a platform needs an architecture, and a module has no architecture selector, because policy is not architecture-specific. Publish the module as a single-platform artifact.
+- The reference is not rewritten to its digest in the packaged definition the way a file entry's is. What was fetched is still recorded under `build.fileSources`.
 
 ## Booleans
 
@@ -185,7 +233,7 @@ From that record, reset:
 
 - deletes each file context mapping and relabels the paths it covered back to the policy's default
 - sets each boolean back to the value the host held before cargoship changed it
-- removes each module, and the file cargoship wrote for it
+- removes each module, and the `.cil` or `.pp` file cargoship wrote for it
 - deletes the record
 
 Because the record is written per host from the entries that host's operating system selected, reset removes what was installed there and nothing else. A host with no record is skipped. Removal warns and carries on rather than stopping, so a reset can be run again after a module or mapping was already removed by hand.

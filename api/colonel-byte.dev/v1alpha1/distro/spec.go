@@ -335,7 +335,7 @@ func (OS) JSONSchemaExtend(s *jsonschema.Schema) {
 // SELinux holds the custom SELinux policy cargoship applies to hosts running SELinux
 // in enforcing mode. Every field is optional, and a host that is not enforcing is left alone.
 type SELinux struct {
-	// Modules lists the CIL policy modules cargoship installs on a host.
+	// Modules lists the policy modules cargoship installs on a host.
 	Modules []SELinuxModule `json:"modules,omitempty"`
 	// Booleans maps SELinux boolean names to the values cargoship sets persistently on a host.
 	Booleans map[string]bool `json:"booleans,omitempty"`
@@ -348,16 +348,34 @@ func (s SELinux) IsZero() bool {
 	return len(s.Modules) == 0 && len(s.Booleans) == 0 && len(s.FileContexts) == 0
 }
 
-// SELinuxModule holds a single CIL policy module cargoship installs with semodule.
+// SELinuxModule holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.
 type SELinuxModule struct {
-	// Name identifies the module to semodule, and names the file cargoship writes to the host.
+	// Name identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module's own name, which semodule reads from the file.
 	Name string `json:"name" jsonschema:"pattern=^[a-zA-Z0-9][a-zA-Z0-9_-]*$"`
 	// Priority holds the semodule priority the module installs at.
 	Priority int `json:"priority,omitempty" jsonschema:"default=400"`
-	// CIL holds the Common Intermediate Language policy source semodule installs.
-	CIL string `json:"cil"`
+	// CIL holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.
+	CIL string `json:"cil,omitempty"`
+	// Source is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.
+	Source string `json:"source,omitempty" jsonschema:"example=https://example.com/releases/v1.2.3/engine-selinux.tar.gz"`
+	// ExtractPath is the path cargoship extracts from a tarball source.
+	ExtractPath string `json:"extractPath,omitempty" jsonschema:"example=selinux/el9/engine.pp"`
+	// Layer names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.
+	Layer string `json:"layer,omitempty"`
+	// Shasum verifies the module when cargoship creates the package.
+	Shasum string `json:"shasum,omitempty"`
+	// LocalPath is where the sourced module sits in the extracted package. Cargoship resolves it at runtime; it is not read from the config.
+	LocalPath string `json:"-"`
 	// Selector narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.
 	Selector SELinuxSelector `json:"selector,omitempty"`
+}
+
+// JSONSchemaExtend requires exactly one of cil and source, so an editor and validate catch what Validate refuses at create.
+func (SELinuxModule) JSONSchemaExtend(s *jsonschema.Schema) {
+	s.OneOf = []*jsonschema.Schema{
+		{Required: []string{"cil"}},
+		{Required: []string{"source"}},
+	}
 }
 
 // SELinuxSelector selects which hosts a policy module applies to.

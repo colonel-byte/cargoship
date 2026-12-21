@@ -18,6 +18,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -362,5 +364,45 @@ func TestLogUnknownEngineConfigEmptyConfigLogsNothing(t *testing.T) {
 
 	if out := buf.String(); out != "" {
 		t.Fatalf("logUnknownEngineConfig logged for a distro with no engine config: %s", out)
+	}
+}
+
+// TestAssembleDistroStagesSourcedSELinuxModules pins where a sourced module lands, and that an inline one stages nothing.
+func TestAssembleDistroStagesSourcedSELinuxModules(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	distroPath := t.TempDir()
+	if err := os.WriteFile(filepath.Join(distroPath, "rke2.pp"), []byte("policy"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	d := distro.Distro{}
+	d.Metadata.Name = "selinux-source"
+	d.Metadata.Version = "1.0.0"
+	d.Metadata.Architecture = "amd64"
+	d.Spec.Config.OS.SELinux.Modules = []distro.SELinuxModule{
+		{
+			Name: "inline",
+			CIL:  "(block inline)",
+		},
+		{
+			Name:   "engine",
+			Source: "rke2.pp",
+		},
+	}
+
+	l, err := AssembleDistro(context.Background(), d, distroPath, AssembleOptions{Reproducible: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(l.DirPath(), config.SELinuxDir, "1", "engine.pp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "policy" {
+		t.Fatalf("staged module holds %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(l.DirPath(), config.SELinuxDir, "0")); !os.IsNotExist(err) {
+		t.Fatalf("an inline module staged something: %v", err)
 	}
 }

@@ -15,10 +15,16 @@
 package cluster
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/phase"
 )
 
@@ -189,4 +195,139 @@ func (s *ApplyPhaseSuite) Test_24_PrepareSelinuxPolicySelector() {
 		s.Require().Truef(warned[host.ConfiguredAddress()], "%s: no warning for the module no entry matched", host)
 	}
 	s.Require().Lenf(warned, len(hosts), "warnings for hosts the phase does not act on: %v", warned)
+}
+
+// selinuxCompiledSource is Type Enforcement source for the .pp case. Its base name is the module's
+// own name, which checkmodule requires and which the entry has to use: semodule names a .pp from
+// inside the file.
+const selinuxCompiledSource = "test/e2e/cluster/testdata/cargoship_e2e_compiled.te"
+
+// stageSELinuxModule puts content where package creation stages the module at index, in the
+// extracted package the harness holds, and returns its sha256.
+//
+// Creation itself is the noncluster suite's; this stands in for it so the walk can exercise a
+// sourced module without building a second package.
+func (s *phaseWalk) stageSELinuxModule(index int, file string, content []byte) string {
+	s.T().Helper()
+
+	dir := filepath.Join(s.harness.tempDir, config.SELinuxDir, strconv.Itoa(index))
+	s.Require().NoError(os.MkdirAll(dir, 0o755))
+	s.Require().NoError(os.WriteFile(filepath.Join(dir, file), content, 0o600))
+
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])
+}
+
+// Test_24_PrepareSelinuxPolicySource covers a module that names a source: it is uploaded under
+// the extension it came with, installed, recorded with its file name and digest, left alone by a
+// second apply, and removed again by the reset phase reading that record.
+//
+// The .pp half is built here from Type Enforcement source, and skips on a machine without
+// checkmodule and semodule_package rather than carrying a compiled fixture.
+func (s *ApplyPhaseSuite) Test_24_PrepareSelinuxPolicySource() {
+	hosts := s.selinuxPolicyHosts()
+	if len(hosts) == 0 {
+		s.T().Skip("no host here runs SELinux enforcing with semodule, so no sourced module is uploaded or installed")
+	}
+
+	cil, err := os.ReadFile(selinuxModuleFixture)
+	s.Require().NoError(err)
+
+	s.Run("cil", func() {
+		s.sourcedSELinuxModule(hosts, "cargoship_e2e_sourced", ".cil", cil)
+	})
+
+	s.Run("pp", func() {
+		for _, tool := range []string{"checkmodule", "semodule_package"} {
+			if _, err := exec.LookPath(tool); err != nil {
+				s.T().Skipf("%s is not on this machine, so there is no compiled module to install", tool)
+			}
+		}
+		const name = "cargoship_e2e_compiled"
+		build := s.T().TempDir()
+		mod, pp := filepath.Join(build, name+".mod"), filepath.Join(build, name+".pp")
+		out, err := exec.Command("checkmodule", "-M", "-m", "-o", mod, selinuxCompiledSource).CombinedOutput()
+		s.Require().NoError(err, string(out))
+		out, err = exec.Command("semodule_package", "-o", pp, "-m", mod).CombinedOutput()
+		s.Require().NoError(err, string(out))
+		compiled, err := os.ReadFile(pp)
+		s.Require().NoError(err)
+
+		s.sourcedSELinuxModule(hosts, name, ".pp", compiled)
+
+		// The same bytes under an entry named differently: semodule installs them under the
+		// module's own name, so the phase has to fail rather than record a name reset cannot remove.
+		const renamed = "cargoship_e2e_renamed"
+		s.stageSELinuxModule(0, renamed+".pp", compiled)
+		restore := s.withSELinuxPolicy(hosts, distro.SELinux{
+			Modules: []distro.SELinuxModule{
+				{
+					Name:   renamed,
+					Source: renamed + ".pp",
+				},
+			},
+		}, renamed, name)
+		defer restore()
+
+		err = s.harness.run(s.ctx, &phase.PrepareSelinuxPolicy{})
+		s.Require().ErrorContains(err, "installed under another name")
+		// The module went on under its own name; the phase has to take it back off, since nothing records it.
+		for _, host := range hosts {
+			installed, err := host.SudoExecOutput("semodule -lfull")
+			s.Require().NoError(err)
+			s.Require().NotContainsf(installed, name, "%s: the module installed under another name was left on the host", host)
+		}
+	})
+}
+
+// sourcedSELinuxModule applies one sourced module named name, asserts what the hosts and the
+// state file hold, and then has the reset phase take it off again.
+func (s *phaseWalk) sourcedSELinuxModule(hosts apicluster.Hosts, name, ext string, content []byte) {
+	s.T().Helper()
+
+	file := name + ext
+	digest := s.stageSELinuxModule(0, file, content)
+	restore := s.withSELinuxPolicy(hosts, distro.SELinux{
+		Modules: []distro.SELinuxModule{
+			{
+				Name:   name,
+				Source: file,
+			},
+		},
+	}, name)
+	defer restore()
+
+	p := &phase.PrepareSelinuxPolicy{}
+	s.runPhase(p)
+	s.Require().True(ran(p), "the phase did not run with a module and %d policy-capable hosts", len(hosts))
+
+	onHost := phase.SELinuxPolicyDir + "/" + file
+	staged := filepath.Join(s.harness.tempDir, config.SELinuxDir, "0", file)
+	for _, host := range hosts {
+		installed, err := host.SudoExecOutput("semodule -lfull")
+		s.Require().NoError(err)
+		s.Require().Containsf(installed, name, "%s: the sourced module is not installed", host)
+		s.Require().Falsef(host.FileChanged(staged, onHost), "%s: %s does not hold the bytes the package carries", host, onHost)
+
+		state, err := host.ReadFile(phase.SELinuxStateFile)
+		s.Require().NoError(err)
+		s.Require().Containsf(state, `"file": "`+file+`"`, "%s: the state file does not record the module's file", host)
+		s.Require().Containsf(state, `"digest": "`+digest+`"`, "%s: the state file does not record the module's digest", host)
+	}
+
+	// A second apply of the same bytes has nothing to do, which is the digest comparison holding.
+	again := &phase.PrepareSelinuxPolicy{}
+	s.runPhase(again)
+	s.Require().Falsef(again.Changed(), "a second apply of an unchanged module changed hosts: %+v", again.HostsChanged())
+
+	remove := &phase.RemoveSelinuxPolicy{}
+	s.runPhase(remove)
+	s.Require().True(ran(remove), "the reset phase did not run with a state file on %d hosts", len(hosts))
+	for _, host := range hosts {
+		installed, err := host.SudoExecOutput("semodule -lfull")
+		s.Require().NoError(err)
+		s.Require().NotContainsf(installed, name, "%s: reset left the sourced module installed", host)
+		s.Require().Falsef(host.FileExist(onHost), "%s: reset left %s behind", host, onHost)
+		s.Require().Falsef(host.FileExist(phase.SELinuxStateFile), "%s: reset left the state file behind", host)
+	}
 }

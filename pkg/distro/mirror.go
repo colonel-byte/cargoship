@@ -248,6 +248,7 @@ func mirrorFiles(ctx context.Context, l *layout.DistroLayout, target string, cli
 		// instead of the internet. A chart is not uploaded to a host, but it is fetched at
 		// build time, which is the half a mirror serves.
 		{dir: config.ChartsDir, files: distroapi.ChartFiles(l.Distro.Spec.Config.Charts)},
+		{dir: config.SELinuxDir, files: distroapi.SELinuxModuleFiles(l.Distro.Spec.Config.OS.SELinux.Modules)},
 	} {
 		for i, f := range set.files {
 			if f == nil {

@@ -224,7 +224,7 @@ holds the custom SELinux policy cargoship applies to hosts running SELinux in en
 | -------------- | -------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------- |
 | `booleans`     | map[string]`boolean`                               | no       |         | maps SELinux boolean names to the values cargoship sets persistently on a host. |
 | `fileContexts` | array of [SELinuxFileContext](#selinuxfilecontext) | no       |         | lists the file context mappings cargoship adds on a host.                       |
-| `modules`      | array of [SELinuxModule](#selinuxmodule)           | no       |         | lists the CIL policy modules cargoship installs on a host.                      |
+| `modules`      | array of [SELinuxModule](#selinuxmodule)           | no       |         | lists the policy modules cargoship installs on a host.                          |
 
 </div>
 
@@ -245,16 +245,20 @@ holds a single file context mapping cargoship adds with semanage.
 
 ### SELinuxModule
 
-holds a single CIL policy module cargoship installs with semodule.
+holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.
 
 <div class="schema-table">
 
-| Property   | Type                                | Required | Default | Description                                                                                                                 |
-| ---------- | ----------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `cil`      | `string`                            | yes      |         | holds the Common Intermediate Language policy source semodule installs.                                                     |
-| `name`     | `string`                            | yes      |         | identifies the module to semodule, and names the file cargoship writes to the host.                                         |
-| `priority` | `integer`                           | no       | `400.0` | holds the semodule priority the module installs at.                                                                         |
-| `selector` | [SELinuxSelector](#selinuxselector) | no       |         | narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host. |
+| Property      | Type                                | Required | Default | Description                                                                                                                                                                      |
+| ------------- | ----------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cil`         | `string`                            | no       |         | holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.                                                                       |
+| `extractPath` | `string`                            | no       |         | is the path cargoship extracts from a tarball source.                                                                                                                            |
+| `layer`       | `string`                            | no       |         | names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture. |
+| `name`        | `string`                            | yes      |         | identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module's own name, which semodule reads from the file.       |
+| `priority`    | `integer`                           | no       | `400.0` | holds the semodule priority the module installs at.                                                                                                                              |
+| `selector`    | [SELinuxSelector](#selinuxselector) | no       |         | narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.                                                      |
+| `shasum`      | `string`                            | no       |         | verifies the module when cargoship creates the package.                                                                                                                          |
+| `source`      | `string`                            | no       |         | is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.  |
 
 </div>
 

@@ -15,6 +15,8 @@
 package phase
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -461,6 +463,31 @@ func TestSelinuxHostOSRestoresTheDetectedID(t *testing.T) {
 	require.Equal(t, []string{"engine"}, unmatched)
 }
 
+func TestStraySELinuxModules(t *testing.T) {
+	before := map[string]bool{
+		"container": true,
+		"engine":    true,
+	}
+	after := map[string]bool{
+		"container": true,
+		"engine":    true,
+		"k3s":       true,
+		"wanted":    true,
+	}
+	selected := []distro.SELinuxModule{
+		{
+			Name: "renamed",
+		},
+		{
+			Name: "wanted",
+		},
+	}
+
+	require.Equal(t, []string{"k3s"}, straySELinuxModules(before, after, selected),
+		"only what this install added, and not a module another entry is named for")
+	require.Empty(t, straySELinuxModules(after, after, selected))
+}
+
 func TestStaleSELinuxModules(t *testing.T) {
 	recorded := []selinuxStateModule{
 		{
@@ -531,4 +558,31 @@ func TestStaleSELinuxFileContexts(t *testing.T) {
 
 	require.Equal(t, recorded[1:], staleSELinuxFileContexts(recorded, declared), "a changed type is not stale")
 	require.Len(t, recorded, 2, "the record is not edited in place")
+}
+
+// TestSelinuxModuleDigest pins that a sourced module is hashed from its staged file and an inline one from its text.
+func TestSelinuxModuleDigest(t *testing.T) {
+	staged := filepath.Join(t.TempDir(), "engine.pp")
+	require.NoError(t, os.WriteFile(staged, []byte("policy"), 0o600))
+
+	sourced, err := selinuxModuleDigest(distro.SELinuxModule{
+		Name:      "engine",
+		Source:    "engine.pp",
+		LocalPath: staged,
+	})
+	require.NoError(t, err)
+
+	inline, err := selinuxModuleDigest(distro.SELinuxModule{
+		Name: "engine",
+		CIL:  "policy",
+	})
+	require.NoError(t, err)
+	require.Equal(t, inline, sourced)
+
+	_, err = selinuxModuleDigest(distro.SELinuxModule{
+		Name:      "engine",
+		Source:    "engine.pp",
+		LocalPath: staged + ".missing",
+	})
+	require.Error(t, err)
 }

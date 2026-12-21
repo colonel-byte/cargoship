@@ -307,6 +307,7 @@ func TestSELinuxValidate(t *testing.T) {
 	entry := func(os ...SELinuxOS) SELinuxModule {
 		return SELinuxModule{
 			Name:     "engine",
+			CIL:      "(block engine)",
 			Selector: SELinuxSelector{OS: os},
 		}
 	}
@@ -363,6 +364,57 @@ func TestSELinuxValidate(t *testing.T) {
 			modules: []SELinuxModule{entry(SELinuxOS{Major: 9})},
 			wantErr: true,
 		},
+		{
+			name: "sourced module",
+			modules: []SELinuxModule{
+				{
+					Name:        "engine",
+					Source:      "https://example.com/engine-selinux.tar.gz",
+					ExtractPath: "selinux/el9/engine.pp",
+				},
+			},
+		},
+		{
+			name: "neither cil nor source",
+			modules: []SELinuxModule{
+				{
+					Name: "engine",
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "both cil and source",
+			modules: []SELinuxModule{
+				{
+					Name:   "engine",
+					CIL:    "(block engine)",
+					Source: "engine.cil",
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "shasum without a source",
+			modules: []SELinuxModule{
+				{
+					Name:   "engine",
+					CIL:    "(block engine)",
+					Shasum: "0123",
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "source that is not a module file",
+			modules: []SELinuxModule{
+				{
+					Name:   "engine",
+					Source: "https://example.com/engine-selinux.tar.gz",
+				},
+			},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -375,4 +427,91 @@ func TestSELinuxValidate(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
+}
+
+// TestSELinuxModuleFileName pins which field names the file, and that it keeps the extension semodule reads.
+func TestSELinuxModuleFileName(t *testing.T) {
+	tests := []struct {
+		name    string
+		module  SELinuxModule
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "inline cil",
+			module: SELinuxModule{
+				Name: "engine",
+				CIL:  "(block engine)",
+			},
+			want: "engine.cil",
+		},
+		{
+			name: "source names the file",
+			module: SELinuxModule{
+				Name:   "engine",
+				Source: "policy/rke2.pp",
+			},
+			want: "engine.pp",
+		},
+		{
+			name: "extractPath wins over the archive",
+			module: SELinuxModule{
+				Name:        "engine",
+				Source:      "https://example.com/engine-selinux.tar.gz",
+				ExtractPath: "selinux/el9/engine.cil",
+			},
+			want: "engine.cil",
+		},
+		{
+			name: "layer names the file of an oci source",
+			module: SELinuxModule{
+				Name:   "engine",
+				Source: "oci://registry.example.com/engine-selinux:v1.2.3",
+				Layer:  "el9.pp",
+			},
+			want: "engine.pp",
+		},
+		{
+			name: "oci source without a layer",
+			module: SELinuxModule{
+				Name:   "engine",
+				Source: "oci://registry.example.com/engine-selinux:v1.2.3",
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := tt.module.FileName()
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestSELinuxModuleFilesKeepsTheIndex pins that an inline module still takes a slot, so an index names one module everywhere.
+func TestSELinuxModuleFilesKeepsTheIndex(t *testing.T) {
+	files := SELinuxModuleFiles([]SELinuxModule{
+		{
+			Name: "inline",
+			CIL:  "(block inline)",
+		},
+		{
+			Name:        "engine",
+			Source:      "https://example.com/engine-selinux.tar.gz",
+			ExtractPath: "selinux/el9/engine.pp",
+			Shasum:      "0123",
+		},
+	})
+
+	require.Len(t, files, 2)
+	require.Empty(t, files[0].Source)
+	require.Equal(t, "/engine.pp", files[1].Target)
+	require.Equal(t, "selinux/el9/engine.pp", files[1].ExtractPath)
+	require.Equal(t, "0123", files[1].Shasum)
 }

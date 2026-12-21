@@ -46,6 +46,7 @@ import (
 const (
 	installSource = "https://get.rke2.io/install.sh"
 	sysctlSource  = "https://example.com/90-cargoship.conf"
+	moduleSource  = "https://example.com/policy/engine.pp"
 )
 
 // mirrorLayout stages a package on disk the way a build leaves one: an images/ OCI layout, and
@@ -89,6 +90,8 @@ func mirrorLayoutVersion(t *testing.T, version string) *layout.DistroLayout {
 	}
 	stage(config.FilesDir, 0, "/opt/rke2/install.sh", "#!/bin/sh\necho install\n")
 	stage(config.OSDir, 0, "/etc/sysctl.d/90-cargoship.conf", "vm.max_map_count=262144\n")
+	// The second module: the inline one before it stages nothing and must not shift the index.
+	stage(config.SELinuxDir, 1, "/engine.pp", "policy")
 
 	dis := distroapi.Distro{
 		Metadata: distroapi.Metadata{
@@ -108,6 +111,18 @@ func mirrorLayoutVersion(t *testing.T, version string) *layout.DistroLayout {
 				OS: distroapi.OS{
 					Files: v1alpha1.Files{
 						{Source: sysctlSource, Target: "/etc/sysctl.d/90-cargoship.conf"},
+					},
+					SELinux: distroapi.SELinux{
+						Modules: []distroapi.SELinuxModule{
+							{
+								Name: "inline",
+								CIL:  "(block inline)",
+							},
+							{
+								Name:   "engine",
+								Source: moduleSource,
+							},
+						},
 					},
 				},
 			},
@@ -183,6 +198,15 @@ func TestMirrorFiles(t *testing.T) {
 		manifest, _ := fetchManifest(t, ref)
 		require.Equal(t, sysctlSource, manifest.Annotations[haulerstore.AnnotationOriginalRef])
 		require.Equal(t, "90-cargoship.conf", manifest.Layers[0].Annotations[ocispec.AnnotationTitle])
+	})
+
+	t.Run("a sourced selinux module is mirrored, and an inline one is not", func(t *testing.T) {
+		ref, err := contentstore.FileRef(host, moduleSource)
+		require.NoError(t, err)
+
+		manifest, _ := fetchManifest(t, ref)
+		require.Equal(t, moduleSource, manifest.Annotations[haulerstore.AnnotationOriginalRef])
+		require.Equal(t, "engine.pp", manifest.Layers[0].Annotations[ocispec.AnnotationTitle])
 	})
 
 	t.Run("a file with no source is skipped rather than failing the mirror", func(t *testing.T) {
