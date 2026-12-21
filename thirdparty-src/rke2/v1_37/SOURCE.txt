@@ -1,4 +1,4 @@
 repo:   https://github.com/rancher/rke2
-tag:    v1.37.3+rke2r1
-commit: ae30c8d880495cf26dc844a9091dac7bed1bbf45
+tag:    v1.37.4+rke2r1
+commit: d541d07b1bde3a3191a4d1241263deb397765c4c
 files:  pkg/cli/cmds/server.go pkg/cli/cmds/agent.go pkg/cli/cmds/root.go pkg/cli/cmds/k3sopts.go pkg/cli/types.go
