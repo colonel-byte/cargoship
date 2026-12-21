@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -211,7 +211,8 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --age-recipients-file stringArray         File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
       --allow-downgrade[=true|false]            Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
       --allow-unmanaged-nodes[=true|false]      Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node.
-  -a, --architecture string                     Architecture for OCI images and Zarf packages
+  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int                         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                           Config file used to bootstrap a cluster.
       --confirm[=true|false]                    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -234,7 +235,6 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --vault-password-file string              File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
   -w, --work-concurrency string                 Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands"><a class="header" href="#options-inherited-from-parent-commands">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.

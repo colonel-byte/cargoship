@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -339,6 +339,7 @@ cargoship dev clean-cache
 <p>Bootstrap a new cluster or upgrade an existing one from the compiled package:</p>
 <pre><code class="language-bash">cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
+<p>A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set <code>cluster-init: true</code> (embedded etcd) or <code>datastore-endpoint</code> under <code>spec.config.engine.config</code> in the package; without either, <code>apply</code> stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.</p>
 <p>An apply reconciles the node’s image directory as well as filling it: a tarball the package has stopped carrying – including the older tag of an image a version bump replaced – is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package’s own images reconciled as normal:</p>
 <pre><code class="language-bash"># on the node: keep image tarballs cargoship did not upload, and warn about them every run
 sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
@@ -1046,7 +1047,7 @@ podman run --rm \
 </code></pre>
 <!-- x-release-please-end-version -->
 <p>A new named volume is populated from the image path it is mounted over, ownership included, so it arrives owned by 65532 with no mapping, no <code>chown</code> and no SELinux label option to choose. It survives <code>--rm</code>, and <code>podman volume rm cargoship-cache</code> is how you discard it deliberately.</p>
-<p>To put the cache somewhere other than the default path, set it in the environment as <code>DISTRO_ZARF_CACHE</code>, or as <code>zarf_cache</code> in a cargoship configuration file – the modules take no parameter for it, so a playbook cannot pass it per task. The <code>--zarf-cache</code> flag does the same thing for a <code>cargoship</code> command run directly in the container – it is named for zarf’s cache, which is what it is, and it takes cargoship’s path. The default printed in <code>docs/commands</code> is the one this repository’s own <code>cargoship-config.yaml</code> sets, not the built-in <code>~/.cargoship-cache</code> a container resolves, since viper searches the working directory for a configuration file and a checkout has one.</p>
+<p>To put the cache somewhere other than the default path, set it in the environment as <code>DISTRO_CACHE_DIR</code>, or as <code>cache_dir</code> in a cargoship configuration file. The <code>cargoship_apply</code>, <code>cargoship_prepare</code> and <code>cargoship_engine_config_sync</code> modules also take it per task as <code>cache_dir</code>, and the <code>--cache-dir</code> flag does the same thing for a <code>cargoship</code> command run directly in the container. The default printed in <code>docs/commands</code> is the one this repository’s own <code>cargoship-config.yaml</code> sets, not the built-in <code>~/.cargoship-cache</code> a container resolves, since viper searches the working directory for a configuration file and a checkout has one.</p>
 <h2 id="the-uid-is-what-actually-breaks-first"><a class="header" href="#the-uid-is-what-actually-breaks-first">The UID Is What Actually Breaks First</a></h2>
 <p>The image runs as 65532, and a private key mounted from your home directory is owned by you and readable only by you. Under rootless Podman your UID maps to root inside the container by default, so the key arrives owned by a user that is not the one reading it, and the run fails on a key it can see and cannot open. <code>--userns=keep-id:uid=65532,gid=65532</code> maps your host UID to 65532 inside, which makes every mount above land with an owner that matches the process.</p>
 <p>Under Docker, or rootful Podman, there is no mapping to arrange: the file has to be readable by UID 65532 on the host. Give the staging directory and the key to that UID (<code>chown -R 65532:65532 /srv/staging</code>), which is the usual arrangement for a dedicated staging host. Running the image with <code>--user "$(id -u):$(id -g)"</code> instead looks simpler and is not: <code>/home/nonroot</code> and its subdirectories are owned by 65532, so the cache, <code>known_hosts</code> and Ansible’s own temporary directory all become unwritable, and the failures arrive late and read like something else.</p>
@@ -4488,7 +4489,8 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
       --age-recipients-file stringArray      File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
       --allow-downgrade[=true|false]         Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
       --allow-unmanaged-nodes[=true|false]   Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node.
-  -a, --architecture string                  Architecture for OCI images and Zarf packages
+  -a, --architecture string                  Architecture for OCI images and cargoship packages
+      --cache-dir string                     Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int                      Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                        Config file used to bootstrap a cluster.
       --confirm[=true|false]                 Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -4507,7 +4509,6 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
       --vault-password-file string           File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
       --verify verifyMode                    Verify the Cargoship package signature. (default if-possible)
   -w, --work-concurrency string              Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
-      --zarf-cache string                    Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands"><a class="header" href="#options-inherited-from-parent-commands">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -4554,7 +4555,8 @@ $ cargoship create ./distro-defs --signing-key ./private-key.pem --confirm
 $ cargoship create ./distro-defs --reproducible
 </code></pre>
 <h3 id="options-2"><a class="header" href="#options-2">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Build the package without asking for confirmation first.
       --content-store PATH                      PATH of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md.
       --file-override strings                   Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md.
@@ -4569,7 +4571,6 @@ $ cargoship create ./distro-defs --reproducible
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-1"><a class="header" href="#options-inherited-from-parent-commands-1">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -4638,7 +4639,8 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --age-recipients-file stringArray         File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
       --allow-downgrade[=true|false]            Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
       --allow-unmanaged-nodes[=true|false]      Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node.
-  -a, --architecture string                     Architecture for OCI images and Zarf packages
+  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int                         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                           Config file used to bootstrap a cluster.
       --confirm[=true|false]                    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -4661,7 +4663,6 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --vault-password-file string              File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
   -w, --work-concurrency string                 Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-3"><a class="header" href="#options-inherited-from-parent-commands-3">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -4699,10 +4700,10 @@ $ cargoship dev clean-cache --older-than 336h
 
 </code></pre>
 <h3 id="options-5"><a class="header" href="#options-5">Options</a></h3>
-<pre><code>      --dry-run[=true|false]   Report what would be removed without removing it.
+<pre><code>      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+      --dry-run[=true|false]   Report what would be removed without removing it.
   -h, --help[=true|false]      help for clean-cache
       --older-than duration    Only remove entries written longer ago than this Go duration, such as 336h. Omit to remove every fetchable area.
-      --zarf-cache string      Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-4"><a class="header" href="#options-inherited-from-parent-commands-4">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -4861,7 +4862,8 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
       --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
       --allow-downgrade[=true|false]      Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
-  -a, --architecture string               Architecture for OCI images and Zarf packages
+  -a, --architecture string               Architecture for OCI images and cargoship packages
+      --cache-dir string                  Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int                   Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                     Config file used to bootstrap a cluster.
       --confirm[=true|false]              Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -4878,7 +4880,6 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
       --verify verifyMode                 Verify the Cargoship package signature. (default if-possible)
   -w, --work-concurrency string           Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
-      --zarf-cache string                 Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-8"><a class="header" href="#options-inherited-from-parent-commands-8">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -4911,13 +4912,13 @@ $ cargoship import ./oci-layout-dir -o ./build/
 
 </code></pre>
 <h3 id="options-10"><a class="header" href="#options-10">Options</a></h3>
-<pre><code>  -a, --architecture string   Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string   Architecture for OCI images and cargoship packages
+      --cache-dir string      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]     help for import
   -k, --key string            Path to public key file for validating signed packages
   -o, --output string         Where to write the package: a local directory, or an oci:// registry URL. (default ".")
       --tmpdir string         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode     Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string     Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-9"><a class="header" href="#options-inherited-from-parent-commands-9">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5112,7 +5113,8 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 
 </code></pre>
 <h3 id="options-15"><a class="header" href="#options-15">Options</a></h3>
-<pre><code>  -a, --architecture string                                   Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                                   Architecture for OCI images and cargoship packages
+      --cache-dir string                                      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -f, --config PATH                                           PATH of a cluster configuration to read the registry from. See docs/guides/mirror-registry.md.
       --context NAME                                          NAME of the kubeconfig context holding the zarf deployment to read. Requires --from-zarf-state; defaults to the current one.
       --files[=true|false]                                    Mirror only the files the package stages. Mutually exclusive with --images; both are mirrored when neither is given.
@@ -5129,7 +5131,6 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
       --tmpdir string                                         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                                     Verify the Cargoship package signature. (default if-possible)
       --via-kube SERVICE[="zarf/zarf-docker-registry:5000"]   Tunnel the push through the api server to an in-cluster SERVICE, as namespace/service:port. Implies --from-zarf-state.
-      --zarf-cache string                                     Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-14"><a class="header" href="#options-inherited-from-parent-commands-14">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5167,7 +5168,8 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --work-concurrency 25%
 </code></pre>
 <h3 id="options-16"><a class="header" href="#options-16">Options</a></h3>
-<pre><code>  -a, --architecture string     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string     Architecture for OCI images and cargoship packages
+      --cache-dir string        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string           Config file used to bootstrap a cluster.
       --confirm[=true|false]    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -5181,7 +5183,6 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --tmpdir string           Specify the temporary directory to use for intermediate files (default "/tmp")
       --values stringArray      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --verify verifyMode       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-15"><a class="header" href="#options-inherited-from-parent-commands-15">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5217,7 +5218,8 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
 $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghcr.io/my-org --verify=always --key ./public-key.pem
 </code></pre>
 <h3 id="options-17"><a class="header" href="#options-17">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Publish the package without asking for confirmation first.
   -h, --help[=true|false]                       help for publish
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
@@ -5231,7 +5233,6 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
       --tag string                              The tag to be used in the OCI reference for the package in the registry
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-16"><a class="header" href="#options-inherited-from-parent-commands-16">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5268,7 +5269,8 @@ $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --verify=always --key ./p
 
 </code></pre>
 <h3 id="options-18"><a class="header" href="#options-18">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for pull
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
@@ -5278,7 +5280,6 @@ $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --verify=always --key ./p
       --shasum string                           Shasum of the package to pull.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-17"><a class="header" href="#options-inherited-from-parent-commands-17">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5364,7 +5365,8 @@ $ cargoship schema package -o ./distro.schema.json
 $ cargoship schema config -o ./cargoship.schema.json
 </code></pre>
 <h3 id="options-20"><a class="header" href="#options-20">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for schema
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
@@ -5373,7 +5375,6 @@ $ cargoship schema config -o ./cargoship.schema.json
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-19"><a class="header" href="#options-inherited-from-parent-commands-19">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5411,7 +5412,8 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key ./priv
 $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://COSIGN_PRIVATE_KEY
 </code></pre>
 <h3 id="options-21"><a class="header" href="#options-21">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Skip the interactive confirmation prompt before uploading to the Rekor transparency log (equivalent to cosign --yes).
   -h, --help[=true|false]                       help for sign
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
@@ -5425,7 +5427,6 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://
       --signing-key-pass string                 Password for encrypted private key
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-20"><a class="header" href="#options-inherited-from-parent-commands-20">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5464,7 +5465,8 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
 
 </code></pre>
 <h3 id="options-22"><a class="header" href="#options-22">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for validate
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
@@ -5473,7 +5475,6 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-21"><a class="header" href="#options-inherited-from-parent-commands-21">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5882,13 +5883,13 @@ $ cargoship verify oci://ghcr.io/my-org/my-package:1.0.0 --key ./cosign.pub
 
 </code></pre>
 <h3 id="options-32"><a class="header" href="#options-32">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for verify
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-31"><a class="header" href="#options-inherited-from-parent-commands-31">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -6368,7 +6369,6 @@ $ cargoship version -o json
 <tr><td><code>profile</code></td><td><code>string</code></td><td>no</td><td></td><td>selects a profile by name from the cluster config’s Profiles map.</td></tr>
 <tr><td><code>role</code></td><td><code>string</code></td><td>yes</td><td></td><td>sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of <code>controller</code>, <code>worker</code>.</td></tr>
 <tr><td><code>ssh</code></td><td><a href="#sshconfig-1">SSHConfig</a></td><td>no</td><td></td><td></td></tr>
-<tr><td><code>winRM</code></td><td><a href="#winrmconfig">WinRMConfig</a></td><td>no</td><td></td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -6603,31 +6603,6 @@ $ cargoship version -o json
 </div>
 </div>
 
-<h3 id="winrmconfig"><a class="header" href="#winrmconfig">WinRMConfig</a></h3>
-<div class="schema-table">
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>address</code></td><td><code>string</code></td><td>yes</td><td></td><td>Address of the remote host</td></tr>
-<tr><td><code>bastion</code></td><td><a href="#sshconfig-1">SSHConfig</a></td><td>no</td><td></td><td>Optional SSH bastion</td></tr>
-<tr><td><code>caCertPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to CA certificate</td></tr>
-<tr><td><code>certPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to client certificate</td></tr>
-<tr><td><code>insecure</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Accept invalid TLS certificates when useHTTPS is set; without useHTTPS allow sending the password over plain HTTP</td></tr>
-<tr><td><code>keyPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to client key</td></tr>
-<tr><td><code>password</code></td><td><code>string</code></td><td>no</td><td></td><td>Password for WinRM authentication</td></tr>
-<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td></td><td>WinRM port (default 5985; 5986 when useHTTPS is true)</td></tr>
-<tr><td><code>tlsServerName</code></td><td><code>string</code></td><td>no</td><td></td><td>TLS server name override</td></tr>
-<tr><td><code>useHttps</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Use HTTPS for WinRM</td></tr>
-<tr><td><code>useNtlm</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Use NTLM authentication</td></tr>
-<tr><td><code>user</code></td><td><code>string</code></td><td>no</td><td><code>Administrator</code></td><td>User to authenticate as</td></tr>
-</tbody>
-</table>
-</div>
-</div>
-
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="config-2"><a href="#config-2" class="header">config</a></h1>
 <!-- Page generated by Cargoship; DO NOT EDIT -->
@@ -6643,6 +6618,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>age</code></td><td><a href="#ageoptions">AgeOptions</a></td><td>no</td><td></td><td>are the age keys used to encrypt and decrypt registry credentials</td></tr>
 <tr><td><code>architecture</code></td><td><code>string</code></td><td>no</td><td></td><td>the CPU architecture to use for OCI operations</td></tr>
+<tr><td><code>cache_dir</code></td><td><code>string</code></td><td>no</td><td></td><td>is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read</td></tr>
 <tr><td><code>distro</code></td><td><a href="#distrooptions">DistroOptions</a></td><td>no</td><td></td><td>are various options used by the command</td></tr>
 <tr><td><code>log_file</code></td><td><code>boolean</code></td><td>no</td><td></td><td>enables always writing a full-verbosity debug log to a file, regardless of LogLevel</td></tr>
 <tr><td><code>log_format</code></td><td><code>string</code></td><td>no</td><td><code>console</code></td><td>how the logs are displayed well running One of <code>console</code>, <code>json</code>, <code>dev</code>.</td></tr>
@@ -6650,7 +6626,6 @@ $ cargoship version -o json
 <tr><td><code>no_color</code></td><td><code>boolean</code></td><td>no</td><td></td><td>whether to disable terminal color codes in logging and stdout prints</td></tr>
 <tr><td><code>timeout</code></td><td><code>string</code></td><td>no</td><td><code>20m</code></td><td>the longest we will run long ran tasks before failing</td></tr>
 <tr><td><code>tmp_dir</code></td><td><code>string</code></td><td>no</td><td><code>/tmp</code></td><td>the directory where we store stuff before deleting them</td></tr>
-<tr><td><code>zarf_cache</code></td><td><code>string</code></td><td>no</td><td></td><td>is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read</td></tr>
 </tbody>
 </table>
 </div>
@@ -7408,7 +7383,7 @@ $ cargoship version -o json
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
-<tr><td><code>zarf_cache</code></td><td><code>str</code></td><td>no</td><td><code>--zarf-cache</code></td><td>The location of the package cache directory.</td></tr>
+<tr><td><code>cache_dir</code></td><td><code>str</code></td><td>no</td><td><code>--cache-dir</code></td><td>The location of the package cache directory.</td></tr>
 <tr><td><code>public_key</code></td><td><code>str</code></td><td>no</td><td><code>--key</code></td><td>The public key the package signature is verified against.</td></tr>
 <tr><td><code>verify</code></td><td><code>str</code></td><td>no</td><td><code>--verify</code></td><td>When to verify the package signature. Verification is key-based. A Cosign key pair is cargoship’s only signing method; keyless (Fulcio/OIDC) verification was removed because it needs network an air-gapped management node does not have. One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>inventory_path</code></td><td><code>str</code></td><td>no</td><td><code>--config</code></td><td>Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded. A run that fails leaves the document on disk either way, because it is the first thing to look at when a failure reads like the wrong cluster.</td></tr>
@@ -7473,7 +7448,7 @@ $ cargoship version -o json
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
-<tr><td><code>zarf_cache</code></td><td><code>str</code></td><td>no</td><td><code>--zarf-cache</code></td><td>The location of the package cache directory.</td></tr>
+<tr><td><code>cache_dir</code></td><td><code>str</code></td><td>no</td><td><code>--cache-dir</code></td><td>The location of the package cache directory.</td></tr>
 <tr><td><code>public_key</code></td><td><code>str</code></td><td>no</td><td><code>--key</code></td><td>The public key the package signature is verified against.</td></tr>
 <tr><td><code>verify</code></td><td><code>str</code></td><td>no</td><td><code>--verify</code></td><td>When to verify the package signature. Verification is key-based. A Cosign key pair is cargoship’s only signing method; keyless (Fulcio/OIDC) verification was removed because it needs network an air-gapped management node does not have. One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>inventory_path</code></td><td><code>str</code></td><td>no</td><td><code>--config</code></td><td>Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded. A run that fails leaves the document on disk either way, because it is the first thing to look at when a failure reads like the wrong cluster.</td></tr>
@@ -7580,7 +7555,7 @@ $ cargoship version -o json
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
-<tr><td><code>zarf_cache</code></td><td><code>str</code></td><td>no</td><td><code>--zarf-cache</code></td><td>The location of the package cache directory.</td></tr>
+<tr><td><code>cache_dir</code></td><td><code>str</code></td><td>no</td><td><code>--cache-dir</code></td><td>The location of the package cache directory.</td></tr>
 <tr><td><code>public_key</code></td><td><code>str</code></td><td>no</td><td><code>--key</code></td><td>The public key the package signature is verified against.</td></tr>
 <tr><td><code>verify</code></td><td><code>str</code></td><td>no</td><td><code>--verify</code></td><td>When to verify the package signature. Verification is key-based. A Cosign key pair is cargoship’s only signing method; keyless (Fulcio/OIDC) verification was removed because it needs network an air-gapped management node does not have. One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>inventory_path</code></td><td><code>str</code></td><td>no</td><td><code>--config</code></td><td>Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded. A run that fails leaves the document on disk either way, because it is the first thing to look at when a failure reads like the wrong cluster.</td></tr>
@@ -7852,7 +7827,7 @@ $ cargoship version -o json
 </li>
 <li>Initialize Controller
 <ul>
-<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially</li>
+<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the first controller already holds an etcd member</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -9331,7 +9306,7 @@ mage test:fuzz                  # replay the fuzz seed corpus
 <p><code>UpdatePins</code> - Runs <code>LatestTag</code> over every minor line already pinned in <code>thirdparty-src/pins.json</code>, refreshing each to its newest patch release. Touches the network.</p>
 </li>
 <li>
-<p><code>Examples</code> - Renders <code>magefiles/templates/&lt;distro&gt;-distro.yaml.tmpl</code> into <code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/v&lt;version&gt;/distro.yaml</code>, one flavor per CNI (<code>example/k3s-flannel/</code>) plus a multi-architecture flavor per CNI (<code>example/rke2-multi-cni-canal/</code>, <code>example/rke2-multi-cni-cilium/</code>, <code>example/k3s-multi/</code>) and single-purpose flavors that vary one setting (<code>example/rke2-cilium-vsphere/</code>), grouped by minor line (<code>v1_35/</code>, matching <code>thirdparty-src/&lt;distro&gt;/</code> and <code>pkg/engineconfig/gen/&lt;distro&gt;/</code>) and creating those directories as needed. Per flavor it renders once per tag of that distro pinned in <code>thirdparty-src/pins.json</code> and once per example directory that flavor already has on disk, so a template edit reaches the older examples instead of leaving them to drift. Everything that varies between versions is derived from the tag, except <code>imageConfig.images</code> and the digests, which come from that release’s published assets. Touches the network the first time it renders a version: each release’s text assets are cached under <code>&lt;zarf_cache&gt;/examples/</code>, one flat file per asset URL named the way phase 50 names an image tarball from an image reference, so re-rendering a version already on disk fetches nothing. An entry is only used while the URL it was fetched from still matches, and <code>CARGOSHIP_EXAMPLES_NO_CACHE=1</code> refetches everything for a run - needed when Rancher re-cuts a release’s assets in place, since the URL does not change when it does.</p>
+<p><code>Examples</code> - Renders <code>magefiles/templates/&lt;distro&gt;-distro.yaml.tmpl</code> into <code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/v&lt;version&gt;/distro.yaml</code>, one flavor per CNI (<code>example/k3s-flannel/</code>) plus a multi-architecture flavor per CNI (<code>example/rke2-multi-cni-canal/</code>, <code>example/rke2-multi-cni-cilium/</code>, <code>example/k3s-multi/</code>) and single-purpose flavors that vary one setting (<code>example/rke2-cilium-vsphere/</code>), grouped by minor line (<code>v1_35/</code>, matching <code>thirdparty-src/&lt;distro&gt;/</code> and <code>pkg/engineconfig/gen/&lt;distro&gt;/</code>) and creating those directories as needed. Per flavor it renders once per tag of that distro pinned in <code>thirdparty-src/pins.json</code> and once per example directory that flavor already has on disk, so a template edit reaches the older examples instead of leaving them to drift. Everything that varies between versions is derived from the tag, except <code>imageConfig.images</code> and the digests, which come from that release’s published assets. Touches the network the first time it renders a version: each release’s text assets are cached under <code>&lt;cache_dir&gt;/examples/</code>, one flat file per asset URL named the way phase 50 names an image tarball from an image reference, so re-rendering a version already on disk fetches nothing. An entry is only used while the URL it was fetched from still matches, and <code>CARGOSHIP_EXAMPLES_NO_CACHE=1</code> refetches everything for a run - needed when Rancher re-cuts a release’s assets in place, since the URL does not change when it does.</p>
 <p>Distros and their flavors are declared together in <code>exampleDistros</code> in <code>magefiles/pkg/gen/examples/distros.go</code>. Flavors differ by more than their image list: cilium replaces kube-proxy (<code>disable-kube-proxy: true</code>) and is configured through an <code>rke2-cilium</code> HelmChartConfig manifest, while canal and flannel run alongside kube-proxy and carry no manifest of their own. Adding a CNI means adding a flavor entry there, and a <code>{{ if }}</code> in that distro’s template for anything specific to it.</p>
 <p>A flavor also names values templates, which are rendered next to <code>distro.yaml</code> under the same name minus <code>.tmpl</code>. They are grouped per distro rather than per flavor – <code>magefiles/templates/rke2/</code> and <code>magefiles/templates/k3s/</code> – because a package carries a single schema, so everything its flavors expose has to be described in one document. The templates are rendered against the same <code>exampleVersion</code> the definition is, so a <code>{{ if eq .CNI "cilium" }}</code> in them covers what only the cilium flavors expose. Those values are what let one example stand in for several: which bundled charts the engine installs, and for cilium encryption, L2 announcements, and the Hubble UI, are chosen at install time through the cluster’s <code>spec.config.values</code> rather than baked into a separate flavor at render time.</p>
 <p>The rendered schema suggests <code>addons.disabled</code> values from <code>exampleVersion.Addons</code>, which is that distro/minor’s packaged-component vocabulary as <code>EngineConfig</code> extracted it – so a v1.37 example offers <code>rke2-gateway-api-crd</code> and a v1.34 one does not. They are <code>examples</code> rather than an <code>enum</code>: the vocabulary comes from the engine’s <code>--disable</code> help text, which does not name every chart the build bundles, so restricting to it would reject charts the engine would have honored. A version whose source has never been pulled has no vocabulary, and rendering its values files fails rather than writing a values file an editor can offer nothing for. Pull that minor line (<code>Generate.PullEngineSource</code>) and re-run <code>EngineConfig</code> first.</p>
@@ -9415,7 +9390,7 @@ mage generate:examples
 <tr><td style="text-align: left"><code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/*/distro.yaml</code></td><td style="text-align: left">Rendered rke2 and k3s example packages, one directory per CNI flavor, grouped by minor line</td><td style="text-align: left"><code>Generate.Examples</code></td></tr>
 <tr><td style="text-align: left"><code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/*/values.yaml</code></td><td style="text-align: left">Values file, values schema, and content-collection manifests beside each rendered <code>distro.yaml</code></td><td style="text-align: left"><code>Generate.Examples</code></td></tr>
 <tr><td style="text-align: left"><code>example/shasums.json</code></td><td style="text-align: left">Cached sha256 of every remote file the examples hash</td><td style="text-align: left"><code>Generate.Examples</code> / <code>Generate.ExampleLine</code></td></tr>
-<tr><td style="text-align: left"><code>&lt;zarf_cache&gt;/examples/*</code></td><td style="text-align: left">Cached release text assets (image lists), not committed</td><td style="text-align: left"><code>Generate.Examples</code> / <code>Generate.ExampleLine</code></td></tr>
+<tr><td style="text-align: left"><code>&lt;cache_dir&gt;/examples/*</code></td><td style="text-align: left">Cached release text assets (image lists), not committed</td><td style="text-align: left"><code>Generate.Examples</code> / <code>Generate.ExampleLine</code></td></tr>
 <tr><td style="text-align: left"><code>containers/ansible/Dockerfile</code></td><td style="text-align: left">Base image package pins for ansible-core and bash-completion</td><td style="text-align: left"><code>Dev.DnfPins</code></td></tr>
 <tr><td style="text-align: left"><code>containers/ubi/Dockerfile</code></td><td style="text-align: left">Base image package pin for bash-completion</td><td style="text-align: left"><code>Dev.DnfPins</code></td></tr>
 <tr><td style="text-align: left"><code>.goreleaser.yaml</code></td><td style="text-align: left">Build args pinning container package versions</td><td style="text-align: left"><code>Dev.DnfPins</code></td></tr>

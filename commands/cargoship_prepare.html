@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -206,7 +206,8 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --work-concurrency 25%
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>
-<pre><code>  -a, --architecture string     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string     Architecture for OCI images and cargoship packages
+      --cache-dir string        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string           Config file used to bootstrap a cluster.
       --confirm[=true|false]    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -220,7 +221,6 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --tmpdir string           Specify the temporary directory to use for intermediate files (default "/tmp")
       --values stringArray      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --verify verifyMode       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands"><a class="header" href="#options-inherited-from-parent-commands">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.

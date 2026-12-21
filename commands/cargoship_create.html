@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -215,7 +215,8 @@ $ cargoship create ./distro-defs --signing-key ./private-key.pem --confirm
 $ cargoship create ./distro-defs --reproducible
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>
-<pre><code>  -a, --architecture string                     Architecture for OCI images and Zarf packages
+<pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
+      --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Build the package without asking for confirmation first.
       --content-store PATH                      PATH of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md.
       --file-override strings                   Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md.
@@ -230,7 +231,6 @@ $ cargoship create ./distro-defs --reproducible
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --zarf-cache string                       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 </code></pre>
 <h3 id="options-inherited-from-parent-commands"><a class="header" href="#options-inherited-from-parent-commands">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.

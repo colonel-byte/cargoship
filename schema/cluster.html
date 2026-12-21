@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -383,7 +383,6 @@
 <tr><td><code>profile</code></td><td><code>string</code></td><td>no</td><td></td><td>selects a profile by name from the cluster config’s Profiles map.</td></tr>
 <tr><td><code>role</code></td><td><code>string</code></td><td>yes</td><td></td><td>sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of <code>controller</code>, <code>worker</code>.</td></tr>
 <tr><td><code>ssh</code></td><td><a href="#sshconfig">SSHConfig</a></td><td>no</td><td></td><td></td></tr>
-<tr><td><code>winRM</code></td><td><a href="#winrmconfig">WinRMConfig</a></td><td>no</td><td></td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -613,31 +612,6 @@
 <tbody>
 <tr><td><code>interfaces</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists network interface names every node’s firewall trusts fully, typically a CNI’s host devices, <code>cilium_host</code> and <code>lxc+</code>, so traffic a CNI forwards through the host, such as NodePort and LoadBalancer traffic DNAT’d toward local pods, is classified as trusted on its way out. A trailing <code>+</code> matches an interface-name prefix on firewalld and nftables; ufw cannot match a prefix and skips such entries. All traffic arriving on a listed interface reaches the host unfiltered, so list only interfaces the cluster’s own workloads sit behind.</td></tr>
 <tr><td><code>sources</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the addresses every node’s firewall trusts for node-to-node communication, on top of the discovered node addresses and the cluster’s pod and service CIDRs that cargoship trusts itself. Each entry is a CIDR block, <code>10.0.0.0/16</code>, or an inclusive range, <code>10.1.2.2-10.1.2.150</code>. This is what a cloud or DHCP fleet needs, where a node’s address is not known when the cluster is written down and nodes come and go. Every entry is trusted as fully as a node is, so keep the blocks as narrow as the fleet allows.</td></tr>
-</tbody>
-</table>
-</div>
-</div>
-
-<h3 id="winrmconfig"><a class="header" href="#winrmconfig">WinRMConfig</a></h3>
-<div class="schema-table">
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>address</code></td><td><code>string</code></td><td>yes</td><td></td><td>Address of the remote host</td></tr>
-<tr><td><code>bastion</code></td><td><a href="#sshconfig">SSHConfig</a></td><td>no</td><td></td><td>Optional SSH bastion</td></tr>
-<tr><td><code>caCertPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to CA certificate</td></tr>
-<tr><td><code>certPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to client certificate</td></tr>
-<tr><td><code>insecure</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Accept invalid TLS certificates when useHTTPS is set; without useHTTPS allow sending the password over plain HTTP</td></tr>
-<tr><td><code>keyPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to client key</td></tr>
-<tr><td><code>password</code></td><td><code>string</code></td><td>no</td><td></td><td>Password for WinRM authentication</td></tr>
-<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td></td><td>WinRM port (default 5985; 5986 when useHTTPS is true)</td></tr>
-<tr><td><code>tlsServerName</code></td><td><code>string</code></td><td>no</td><td></td><td>TLS server name override</td></tr>
-<tr><td><code>useHttps</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Use HTTPS for WinRM</td></tr>
-<tr><td><code>useNtlm</code></td><td><code>boolean</code></td><td>no</td><td><code>false</code></td><td>Use NTLM authentication</td></tr>
-<tr><td><code>user</code></td><td><code>string</code></td><td>no</td><td><code>Administrator</code></td><td>User to authenticate as</td></tr>
 </tbody>
 </table>
 </div>

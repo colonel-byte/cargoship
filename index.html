@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -341,6 +341,7 @@ cargoship dev clean-cache
 <p>Bootstrap a new cluster or upgrade an existing one from the compiled package:</p>
 <pre><code class="language-bash">cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
+<p>A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set <code>cluster-init: true</code> (embedded etcd) or <code>datastore-endpoint</code> under <code>spec.config.engine.config</code> in the package; without either, <code>apply</code> stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.</p>
 <p>An apply reconciles the node’s image directory as well as filling it: a tarball the package has stopped carrying – including the older tag of an image a version bump replaced – is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package’s own images reconciled as normal:</p>
 <pre><code class="language-bash"># on the node: keep image tarballs cargoship did not upload, and warn about them every run
 sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images

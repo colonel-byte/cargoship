@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bdf6af45.js";
+            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -303,7 +303,7 @@
 </li>
 <li>Initialize Controller
 <ul>
-<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially</li>
+<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the first controller already holds an etcd member</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
