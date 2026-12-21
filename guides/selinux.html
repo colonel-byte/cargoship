@@ -1,0 +1,461 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>selinux</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../docs/css/root-2b369fa7.css">
+        <link rel="stylesheet" href="../docs/css/print-69d0807c.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-dadd1ba1.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-82ed4c0a.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title"></h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/colonel-byte/cargoship/tree/main" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/colonel-byte/cargoship/edit/main/docs/guides/selinux.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="selinux-policy-guide"><a class="header" href="#selinux-policy-guide">SELinux Policy Guide</a></h1>
+<p>A Cargo package can carry the SELinux policy its workload needs, under <code>spec.config.os.selinux</code> in the distro definition. Cargoship applies it during <code>cargoship prepare</code> and <code>cargoship apply</code>, before any file is uploaded, and <code>cargoship reset</code> takes it back off. There is no flag for it: a package that declares a policy gets it applied, and an operator who does not want it removes it from the definition.</p>
+<p>The block has three parts, and every one of them is optional:</p>
+<pre><code class="language-yaml">spec:
+  config:
+    os:
+      selinux:
+        modules:
+          - name: engine-local
+            cil: |
+              (allow container_t self (capability (sys_admin)))
+        booleans:
+          container_manage_cgroup: true
+        fileContexts:
+          - path: /var/lib/local-path(/.*)?
+            type: container_file_t
+</code></pre>
+<h2 id="which-hosts-take-a-policy"><a class="header" href="#which-hosts-take-a-policy">Which hosts take a policy</a></h2>
+<p>A host takes the policy when both of these hold:</p>
+<ul>
+<li>SELinux is in enforcing mode, which cargoship reads from <code>getenforce</code>.</li>
+<li><code>semodule</code> is on the host.</li>
+</ul>
+<p>Every other host is left alone and is not a failure. A Debian host with no SELinux, or a host in permissive mode, is a host the policy was never about. The phase is skipped entirely when no host qualifies or when the package declares no policy.</p>
+<p>On a host that qualifies, applying is fatal: a module that does not link, a boolean the host does not define, or a mapping <code>semanage</code> rejects stops the run. A policy is in a definition because the workload is denied without it, so a host that silently skipped it would fail later and further from the cause.</p>
+<p>A dry run reports the phase and does not run it.</p>
+<h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
+<p>A module is a piece of policy <code>semodule -i</code> installs. It is either written inline as CIL, the form that needs no build tooling anywhere, or fetched from a <code>source</code> - see <a href="#loading-a-module-from-a-source">Loading a module from a source</a>. An entry sets exactly one of <code>cil</code> and <code>source</code>. The inline form:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine-local
+    priority: 400
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td>Names the module to <code>semodule</code>, and the file cargoship writes. Letters, digits, <code>_</code> and <code>-</code>.</td></tr>
+<tr><td><code>cil</code></td><td>The policy source, inline. Set this or <code>source</code>, not both.</td></tr>
+<tr><td><code>source</code></td><td>Where to fetch a <code>.cil</code> or <code>.pp</code> module from when the package is created. See <a href="#loading-a-module-from-a-source">Loading a module from a source</a>.</td></tr>
+<tr><td><code>priority</code></td><td>The <code>semodule</code> priority. Defaults to <code>400</code>, above the distribution policy’s <code>100</code>, so the module overrides it.</td></tr>
+<tr><td><code>selector</code></td><td>Narrows the module to the hosts it was built for. See <a href="#selecting-a-module-by-operating-system">Selecting a module by operating system</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Cargoship writes each inline module to <code>/var/lib/cargoship/selinux/&lt;name&gt;.cil</code> on the host and installs it from there. A module whose file already matches and which <code>semodule</code> already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.</p>
+<p>A module cargoship installed on a host and no longer finds for it is removed on the next apply: <code>semodule -r</code> at the priority it was installed with, and its file deleted. That covers a module dropped from the package, one whose <code>selector</code> stopped matching the host, and one whose <code>priority</code> changed, which is removed at the old priority and installed at the new one. It goes by the record described under <a href="#what-reset-undoes">What reset undoes</a>, so a module nothing recorded - one installed by hand, or by an RPM - is never touched.</p>
+<h2 id="selecting-a-module-by-operating-system"><a class="header" href="#selecting-a-module-by-operating-system">Selecting a module by operating system</a></h2>
+<p>SELinux policy is the part of a package most likely to differ between operating systems, because a module links against the base policy of the host it is installed on. <code>selector.os</code> says which hosts an entry is for:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+    selector:
+      os:
+        - id: rhel
+          major: 9
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin sys_resource)))
+    selector:
+      os:
+        - id: rhel
+          major: 10
+</code></pre>
+<p>An entry applies to a host when any of its <code>os</code> items matches. An item matches like this:</p>
+<ul>
+<li><code>id</code> is compared with the <code>ID</code> in the host’s <code>/etc/os-release</code> first, then with each word of its <code>ID_LIKE</code> in order. So <code>id: rhel</code> also covers Rocky Linux and AlmaLinux, whose <code>ID_LIKE</code> names <code>rhel</code>, without listing them.</li>
+<li><code>major</code> is compared with the part of the host’s <code>VERSION_ID</code> before the first dot. An item without <code>major</code> matches every version.</li>
+</ul>
+<p>An entry with no selector applies to every host that takes a policy, which is how a module behaves when the key is left out.</p>
+<p>Several entries may share a <code>name</code>, so that one module has a build per operating system. Which one a host gets is decided by how specifically it matches: an entry naming the host’s own <code>ID</code> wins over one naming a word of its <code>ID_LIKE</code>, and an earlier <code>ID_LIKE</code> word wins over a later one. That makes this pair legal, with a Rocky Linux host taking the second entry and every other Enterprise Linux host the first:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+    selector:
+      os:
+        - id: rhel
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin sys_resource)))
+    selector:
+      os:
+        - id: rocky
+</code></pre>
+<p><code>cargoship create</code> refuses entries of one name that could both match a host at the same rank, because nothing would then decide between them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Two entries named the same, where</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>both select the same <code>id</code> and the same <code>major</code></td><td>refused: <code>two entries select os "rhel" for the same version</code></td></tr>
+<tr><td>both select the same <code>id</code> and either one leaves <code>major</code> out</td><td>refused, with the same message</td></tr>
+<tr><td>either one has no selector</td><td>refused: <code>is listed more than once, so every entry needs a selector</code></td></tr>
+<tr><td>they select the same <code>id</code> with different <code>major</code> values</td><td>accepted</td></tr>
+<tr><td>they select different <code>id</code> values, such as <code>rhel</code> beside <code>rocky</code></td><td>accepted</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="when-no-entry-matches-a-host"><a class="header" href="#when-no-entry-matches-a-host">When no entry matches a host</a></h3>
+<p>A host that no entry of a given name matches is skipped for that module. The phase carries on, the other modules, the booleans and the file contexts still apply, and the skip is reported twice: logged as a warning when it happens, and carried in the run’s result and its receipt as <code>selinux module &lt;name&gt; skipped, no entry matches &lt;id&gt; &lt;version&gt;</code>.</p>
+<p>It is a warning rather than a failure because a selector is the package saying which hosts a build is for. Read the warning all the same: a mistyped <code>id</code> produces exactly this, and leaves an enforcing host running the workload without its module.</p>
+<h2 id="loading-a-module-from-a-source"><a class="header" href="#loading-a-module-from-a-source">Loading a module from a source</a></h2>
+<p>Inline CIL suits a module written for the package. Policy that already exists as a published artifact - the usual case for an engine, whose policy project ships a compiled <code>.pp</code> - can be named instead of pasted:</p>
+<pre><code class="language-yaml">modules:
+  - name: rke2
+    source: https://example.com/releases/v1.2.3/engine-selinux.tar.gz
+    extractPath: selinux/el9/rke2.pp
+    shasum: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+    selector:
+      os:
+        - id: rhel
+          major: 9
+  - name: storage-local
+    source: policy/storage-local.cil
+</code></pre>
+<p>The fields mean what they mean on a <code>spec.config.os.files</code> entry:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>source</code></td><td>A path relative to the definition, an <code>http://</code> or <code>https://</code> URL, or an <code>oci://</code> reference. The file it resolves to must end in <code>.cil</code> or <code>.pp</code>.</td></tr>
+<tr><td><code>extractPath</code></td><td>The member to take out of a source that is an archive or an RPM package.</td></tr>
+<tr><td><code>layer</code></td><td>Which layer of an <code>oci://</code> source to take, by its <code>org.opencontainers.image.title</code> annotation.</td></tr>
+<tr><td><code>shasum</code></td><td>The sha256 the fetched file must have. Package creation fails on a mismatch.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The module is fetched by <code>cargoship create</code> and carried in the package, so an air-gapped apply needs nothing the package does not hold. <code>--file-override</code>, <code>--registry-override</code> and a content store apply to a module source as they do to a file source.</p>
+<h3 id="taking-a-module-out-of-an-rpm"><a class="header" href="#taking-a-module-out-of-an-rpm">Taking a module out of an RPM</a></h3>
+<p>Engine policy is usually published as an RPM per operating system release. A source whose name ends in <code>.rpm</code> is read as one, and <code>extractPath</code> names a file in its payload, without the leading <code>/</code>:</p>
+<pre><code class="language-yaml">modules:
+  - name: k3s
+    source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el9.noarch.rpm
+    extractPath: usr/share/selinux/packages/k3s.pp
+    selector:
+      os:
+        - id: rhel
+          major: 9
+</code></pre>
+<p>Only the file is taken. The package’s scriptlets are not run and its dependencies are not checked, so a host still needs whatever the RPM requires - <code>container-selinux</code>, for an engine’s policy - or <code>semodule</code> refuses the module. The same works for a <code>spec.config.files</code> or <code>spec.config.os.files</code> entry.</p>
+<h3 id="cil-or-pp"><a class="header" href="#cil-or-pp"><code>.cil</code> or <code>.pp</code></a></h3>
+<p><code>semodule -i</code> takes either and decides which by extension, so cargoship keeps the extension the source came with: the file on the host is <code>/var/lib/cargoship/selinux/&lt;name&gt;.cil</code> or <code>&lt;name&gt;.pp</code>. The extension is read from <code>extractPath</code> when it is set, otherwise from <code>layer</code>, otherwise from <code>source</code>. A source that names neither kind of file - an archive with no <code>extractPath</code>, or an <code>oci://</code> reference with no <code>layer</code> - is refused at package creation with <code>must name a .cil or .pp file</code>.</p>
+<p>Two things are different about a <code>.pp</code>:</p>
+<ul>
+<li><strong>It is bound to the policy it was built against.</strong> A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every <code>.pp</code> entry a <code>selector</code>, with one entry per operating system release the package supports, unless the package is for exactly one. Cargoship does not check beforehand that the host has what the module links against. When <code>semodule</code> refuses a compiled module, the error cargoship reports ends by naming the usual causes: a missing base policy such as <code>container-selinux</code>, or a module format the host’s <code>semodule</code> cannot read.</li>
+<li><strong><code>name</code> must be the module’s own name.</strong> <code>semodule</code> names a CIL module after its file, but reads a compiled module’s name from inside the <code>.pp</code>. Cargoship checks after installing a <code>.pp</code> that the module is listed under the entry’s <code>name</code>. If it is not, cargoship removes the module it just installed, under the name it actually has, and fails the phase naming it - a module installed under a name nothing recorded is one a reset would never remove.</li>
+</ul>
+<h3 id="how-a-sourced-module-is-compared"><a class="header" href="#how-a-sourced-module-is-compared">How a sourced module is compared</a></h3>
+<p>A sourced module is compared by sha256 rather than by content: when the file on the host has the digest of the file in the package and <code>semodule</code> lists the module, nothing is done. The state file records each module’s file name and digest beside its priority.</p>
+<h3 id="limits-of-an-oci-source"><a class="header" href="#limits-of-an-oci-source">Limits of an <code>oci://</code> source</a></h3>
+<ul>
+<li>A multi-platform artifact is refused. Choosing a platform needs an architecture, and a module has no architecture selector, because policy is not architecture-specific. Publish the module as a single-platform artifact.</li>
+<li>The reference is not rewritten to its digest in the packaged definition the way a file entry’s is. What was fetched is still recorded under <code>build.fileSources</code>.</li>
+</ul>
+<h2 id="booleans"><a class="header" href="#booleans">Booleans</a></h2>
+<p><code>booleans</code> maps a boolean name to the value cargoship sets persistently, with <code>setsebool -P</code>:</p>
+<pre><code class="language-yaml">booleans:
+  container_manage_cgroup: true
+  virt_use_nfs: false
+</code></pre>
+<p>Before changing anything, cargoship records the value each boolean held on the host, so a reset can put it back. A boolean the host does not define fails the phase.</p>
+<p>A boolean an earlier apply set and the package no longer lists is put back to that recorded value on the next apply, and dropped from the record.</p>
+<h2 id="file-contexts"><a class="header" href="#file-contexts">File contexts</a></h2>
+<p><code>fileContexts</code> adds file context mappings with <code>semanage fcontext</code>, then relabels what they cover with <code>restorecon</code>:</p>
+<pre><code class="language-yaml">fileContexts:
+  - path: /var/lib/local-path(/.*)?
+    type: container_file_t
+    create:
+      - /var/lib/local-path
+  - path: /etc/kubernetes/admin\.conf
+    type: container_file_t
+    fileType: file
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>path</code></td><td>The path regular expression the mapping applies to.</td></tr>
+<tr><td><code>type</code></td><td>The SELinux type matching paths are labeled with.</td></tr>
+<tr><td><code>fileType</code></td><td>Restricts the mapping to one kind of object: <code>all</code> (the default), <code>file</code>, <code>dir</code>, <code>symlink</code>, <code>pipe</code>, <code>socket</code>, <code>block</code>, <code>char</code>.</td></tr>
+<tr><td><code>create</code></td><td>Directories cargoship creates if they are missing, mode <code>0755</code>, and labels. It needs <code>fileType</code> to be <code>all</code> or <code>dir</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A file context needs <code>semanage</code> on the host; cargoship does not install it.</p>
+<p>A mapping labels nothing when its directory does not exist yet, and the package’s files are uploaded after this phase. <code>create</code> closes that gap: list the directories that must carry the type before anything is written beneath them. Each entry must be a clean absolute path other than <code>/</code>. <code>cargoship create</code> warns when a listed directory is not matched by the mapping’s own <code>path</code>, since it would then be created and left unlabeled.</p>
+<p>A directory cargoship has just created is relabeled with <code>restorecon -R -F</code>. Everything else a mapping covers is relabeled with <code>restorecon -R</code>, without <code>-F</code>, so that live volume data keeps the MCS categories its pods wrote.</p>
+<p>A mapping an earlier apply added and the package no longer declares is deleted on the next apply, and what it covered is relabeled with <code>restorecon -R</code>. That relabel is not forced either, for the same reason, so files already carrying a customizable type such as <code>container_file_t</code> keep it until a reset or a relabel by hand; new files get the policy’s default. A mapping whose <code>type</code> changed is modified in place rather than removed.</p>
+<h2 id="labels-on-uploaded-files-and-symlinks"><a class="header" href="#labels-on-uploaded-files-and-symlinks">Labels on uploaded files and symlinks</a></h2>
+<p>A file takes its SELinux type from the directory it is created in and keeps it when it is renamed, so a file cargoship uploads does not get the type the host’s policy holds for its path by landing there. An engine binary staged under <code>/usr/local/bin</code> stays <code>bin_t</code> whatever a policy module says about it, and the engine then starts in the wrong domain.</p>
+<p>So on a host that takes a policy, cargoship relabels what a run placed, with <code>restorecon -i -R</code>, once each host’s files are at their final paths and before its engine starts. There is nothing to declare for it:</p>
+<ul>
+<li>It covers every file the run uploaded, every symlink a file entry’s <code>symlinks</code> created, and the topmost directory cargoship had to create to hold one of them, descending into it.</li>
+<li>It is not forced. Without <code>-F</code> a relabel changes the type and leaves the rest of the context alone, so data carrying MCS categories its pods wrote keeps them.</li>
+<li>A failure is a warning, not an error. The files keep the type of their directory, and the run carries on.</li>
+</ul>
+<p>The relabel applies the policy the host has at that moment, which is why modules and file contexts go on first. A path no module or mapping covers is relabeled to the default for its directory, which is what it already had.</p>
+<p>A symlink carries a label of its own, apart from its target’s, and is relabeled as itself. A link at a path that already exists and is not a symlink is refused rather than replaced, and the upload fails naming it.</p>
+<h2 id="what-reset-undoes"><a class="header" href="#what-reset-undoes">What reset undoes</a></h2>
+<p><code>cargoship reset</code> loads no package, so it cannot read <code>spec.config.os.selinux</code>. It works from a record the apply left on each host, at <code>/var/lib/cargoship/selinux/cargoship-state.json</code>, which lists the modules installed on that host with their priorities, the file context mappings added, and the value each boolean held beforehand.</p>
+<p>From that record, reset:</p>
+<ul>
+<li>deletes each file context mapping and relabels the paths it covered back to the policy’s default</li>
+<li>sets each boolean back to the value the host held before cargoship changed it</li>
+<li>removes each module, and the <code>.cil</code> or <code>.pp</code> file cargoship wrote for it</li>
+<li>deletes the record</li>
+</ul>
+<p>Because the record is written per host from the entries that host’s operating system selected, reset removes what was installed there and nothing else. A host with no record is skipped. Removal warns and carries on rather than stopping, so a reset can be run again after a module or mapping was already removed by hand.</p>
+<p>Reset does not delete the directories a <code>create</code> list made. They may hold workload data, and a reset unwinds policy rather than data.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../guides/rendering-in-ci.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../guides/setup-inv.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../guides/rendering-in-ci.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../guides/setup-inv.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

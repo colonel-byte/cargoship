@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-56299089.js";
+            window.path_to_searchindex_js = "searchindex-dadd1ba1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-99b73355.js"></script>
+        <script src="toc-82ed4c0a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -513,7 +513,7 @@ metadata:
   name: fleet-cluster
 </code></pre>
 <p>The corresponding JSON schemas are automatically generated from Go structs into <code>schema/</code>, and <code>cargoship schema</code> writes any of them on demand. When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; <code>cargoship validate</code> checks a file against the right one without an editor.</p>
-<p>An inventory authoring guide is available in <a href="#inventory-configuration-guide">Setting up an inventory</a>, and the full set of guides – image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls – is under <a href="guides"><code>docs/guides/</code></a>.</p>
+<p>An inventory authoring guide is available in <a href="#inventory-configuration-guide">Setting up an inventory</a>, and the full set of guides – image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls, <a href="#selinux-policy-guide">SELinux policy</a> – is under <a href="guides"><code>docs/guides/</code></a>.</p>
 <p>A package can also carry a Helm chart and have the cluster install it through the Rancher engines’ helm controller, with the chart tarball travelling in the package rather than being pulled from a repository - see <a href="#deploying-a-helm-chart-from-a-package">Deploying a Helm chart from a package</a>.</p>
 <p>A package’s own settings, and the templates that spend them, are covered in <a href="#package-values">Package values</a>. A template also reads what the inventory already states, under <code>.Cluster</code>: <code>example/rke2-kube-vip</code> and <code>example/k3s-kube-vip</code> use it to ship a kube-vip static pod that advertises the control-plane VIP the inventory’s <code>loadbalancer</code> names, so the address is written once for the cluster rather than once per package.</p>
 <h3 id="the-zarfdev-group-is-deprecated"><a class="header" href="#the-zarfdev-group-is-deprecated">The <code>zarf.dev</code> group is deprecated</a></h3>
@@ -1292,7 +1292,7 @@ ansible-galaxy collection install colonel_byte-cargoship-0.47.4.tar.gz
 <p>When defining <code>profiles</code> inside <code>cargoship_cluster</code> in YAML, note type constraints: <code>concurrency</code> (e.g. <code>"1"</code>, <code>"50%"</code>) and port definitions (<code>ports[].port</code>, e.g. <code>"6443"</code>) are unmarshaled as strings by the underlying schema. Quote numeric strings in YAML to prevent JSON numeric unmarshaling failures.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <p><code>inventory</code> takes the document described in <a href="#generating-an-inventory-from-ansible">Generating an Inventory from Ansible</a>, <code>groups</code> and <code>hostvars</code> included. Everything else maps onto a flag of the command the module runs.</p>
-<p>The parameter reference lives with the modules rather than here, so that it cannot drift from what the binary accepts: <a href="#apply-2"><code>cargoship_apply</code></a>, <a href="#prepare-1"><code>cargoship_prepare</code></a>, <a href="#engine_config_sync"><code>cargoship_engine_config_sync</code></a>, <a href="#reset-1"><code>cargoship_reset</code></a>, and <a href="#kube_config"><code>cargoship_kube_config</code></a>. Each page lists every parameter the module takes, its type, and the flag it renders. <a href="#modules">Modules</a> is the index, and covers why the surfaces differ from one another.</p>
+<p>The parameter reference lives with the modules rather than here, so that it cannot drift from what the binary accepts: <a href="#apply-2"><code>cargoship_apply</code></a>, <a href="#prepare-1"><code>cargoship_prepare</code></a>, <a href="#engine_config_sync"><code>cargoship_engine_config_sync</code></a>, <a href="#reset-1"><code>cargoship_reset</code></a>, and <a href="#kube_config"><code>cargoship_kube_config</code></a>. Each page lists every parameter the module takes, its type, and the flag it renders. <a href="#modules-1">Modules</a> is the index, and covers why the surfaces differ from one another.</p>
 <p>Of the five, <code>cargoship_engine_config_sync</code> is the most Ansible-shaped thing cargoship does: it converges configuration across a fleet that is already installed.</p>
 <p>A parameter the module does not know is an error naming it. A parameter left unset is left unset: the module passes no flag for it, so whatever your cargoship configuration file sets still applies. That is why <code>label_nodes: false</code> and omitting <code>label_nodes</code> are different.</p>
 <h2 id="signature-verification"><a class="header" href="#signature-verification">Signature verification</a></h2>
@@ -3701,6 +3701,226 @@ jobs:
 <li><a href="#check-pinsyaml"><code>check-pins.yaml</code></a> - the other half: noticing that upstream moved without rendering anything</li>
 <li><a href="#signing-packages">Signing Packages</a> - what to verify about the binary the runner just downloaded, and what to sign on the release path</li>
 </ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="selinux-policy-guide"><a class="header" href="#selinux-policy-guide">SELinux Policy Guide</a></h1>
+<p>A Cargo package can carry the SELinux policy its workload needs, under <code>spec.config.os.selinux</code> in the distro definition. Cargoship applies it during <code>cargoship prepare</code> and <code>cargoship apply</code>, before any file is uploaded, and <code>cargoship reset</code> takes it back off. There is no flag for it: a package that declares a policy gets it applied, and an operator who does not want it removes it from the definition.</p>
+<p>The block has three parts, and every one of them is optional:</p>
+<pre><code class="language-yaml">spec:
+  config:
+    os:
+      selinux:
+        modules:
+          - name: engine-local
+            cil: |
+              (allow container_t self (capability (sys_admin)))
+        booleans:
+          container_manage_cgroup: true
+        fileContexts:
+          - path: /var/lib/local-path(/.*)?
+            type: container_file_t
+</code></pre>
+<h2 id="which-hosts-take-a-policy"><a class="header" href="#which-hosts-take-a-policy">Which hosts take a policy</a></h2>
+<p>A host takes the policy when both of these hold:</p>
+<ul>
+<li>SELinux is in enforcing mode, which cargoship reads from <code>getenforce</code>.</li>
+<li><code>semodule</code> is on the host.</li>
+</ul>
+<p>Every other host is left alone and is not a failure. A Debian host with no SELinux, or a host in permissive mode, is a host the policy was never about. The phase is skipped entirely when no host qualifies or when the package declares no policy.</p>
+<p>On a host that qualifies, applying is fatal: a module that does not link, a boolean the host does not define, or a mapping <code>semanage</code> rejects stops the run. A policy is in a definition because the workload is denied without it, so a host that silently skipped it would fail later and further from the cause.</p>
+<p>A dry run reports the phase and does not run it.</p>
+<h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
+<p>A module is a piece of policy <code>semodule -i</code> installs. It is either written inline as CIL, the form that needs no build tooling anywhere, or fetched from a <code>source</code> - see <a href="#loading-a-module-from-a-source">Loading a module from a source</a>. An entry sets exactly one of <code>cil</code> and <code>source</code>. The inline form:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine-local
+    priority: 400
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td>Names the module to <code>semodule</code>, and the file cargoship writes. Letters, digits, <code>_</code> and <code>-</code>.</td></tr>
+<tr><td><code>cil</code></td><td>The policy source, inline. Set this or <code>source</code>, not both.</td></tr>
+<tr><td><code>source</code></td><td>Where to fetch a <code>.cil</code> or <code>.pp</code> module from when the package is created. See <a href="#loading-a-module-from-a-source">Loading a module from a source</a>.</td></tr>
+<tr><td><code>priority</code></td><td>The <code>semodule</code> priority. Defaults to <code>400</code>, above the distribution policy’s <code>100</code>, so the module overrides it.</td></tr>
+<tr><td><code>selector</code></td><td>Narrows the module to the hosts it was built for. See <a href="#selecting-a-module-by-operating-system">Selecting a module by operating system</a>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Cargoship writes each inline module to <code>/var/lib/cargoship/selinux/&lt;name&gt;.cil</code> on the host and installs it from there. A module whose file already matches and which <code>semodule</code> already lists is left alone, so a second apply changes nothing. Modules go on before booleans and file contexts, because a module can define the type a file context refers to.</p>
+<p>A module cargoship installed on a host and no longer finds for it is removed on the next apply: <code>semodule -r</code> at the priority it was installed with, and its file deleted. That covers a module dropped from the package, one whose <code>selector</code> stopped matching the host, and one whose <code>priority</code> changed, which is removed at the old priority and installed at the new one. It goes by the record described under <a href="#what-reset-undoes">What reset undoes</a>, so a module nothing recorded - one installed by hand, or by an RPM - is never touched.</p>
+<h2 id="selecting-a-module-by-operating-system"><a class="header" href="#selecting-a-module-by-operating-system">Selecting a module by operating system</a></h2>
+<p>SELinux policy is the part of a package most likely to differ between operating systems, because a module links against the base policy of the host it is installed on. <code>selector.os</code> says which hosts an entry is for:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+    selector:
+      os:
+        - id: rhel
+          major: 9
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin sys_resource)))
+    selector:
+      os:
+        - id: rhel
+          major: 10
+</code></pre>
+<p>An entry applies to a host when any of its <code>os</code> items matches. An item matches like this:</p>
+<ul>
+<li><code>id</code> is compared with the <code>ID</code> in the host’s <code>/etc/os-release</code> first, then with each word of its <code>ID_LIKE</code> in order. So <code>id: rhel</code> also covers Rocky Linux and AlmaLinux, whose <code>ID_LIKE</code> names <code>rhel</code>, without listing them.</li>
+<li><code>major</code> is compared with the part of the host’s <code>VERSION_ID</code> before the first dot. An item without <code>major</code> matches every version.</li>
+</ul>
+<p>An entry with no selector applies to every host that takes a policy, which is how a module behaves when the key is left out.</p>
+<p>Several entries may share a <code>name</code>, so that one module has a build per operating system. Which one a host gets is decided by how specifically it matches: an entry naming the host’s own <code>ID</code> wins over one naming a word of its <code>ID_LIKE</code>, and an earlier <code>ID_LIKE</code> word wins over a later one. That makes this pair legal, with a Rocky Linux host taking the second entry and every other Enterprise Linux host the first:</p>
+<pre><code class="language-yaml">modules:
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin)))
+    selector:
+      os:
+        - id: rhel
+  - name: engine
+    cil: |
+      (allow container_t self (capability (sys_admin sys_resource)))
+    selector:
+      os:
+        - id: rocky
+</code></pre>
+<p><code>cargoship create</code> refuses entries of one name that could both match a host at the same rank, because nothing would then decide between them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Two entries named the same, where</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>both select the same <code>id</code> and the same <code>major</code></td><td>refused: <code>two entries select os "rhel" for the same version</code></td></tr>
+<tr><td>both select the same <code>id</code> and either one leaves <code>major</code> out</td><td>refused, with the same message</td></tr>
+<tr><td>either one has no selector</td><td>refused: <code>is listed more than once, so every entry needs a selector</code></td></tr>
+<tr><td>they select the same <code>id</code> with different <code>major</code> values</td><td>accepted</td></tr>
+<tr><td>they select different <code>id</code> values, such as <code>rhel</code> beside <code>rocky</code></td><td>accepted</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="when-no-entry-matches-a-host"><a class="header" href="#when-no-entry-matches-a-host">When no entry matches a host</a></h3>
+<p>A host that no entry of a given name matches is skipped for that module. The phase carries on, the other modules, the booleans and the file contexts still apply, and the skip is reported twice: logged as a warning when it happens, and carried in the run’s result and its receipt as <code>selinux module &lt;name&gt; skipped, no entry matches &lt;id&gt; &lt;version&gt;</code>.</p>
+<p>It is a warning rather than a failure because a selector is the package saying which hosts a build is for. Read the warning all the same: a mistyped <code>id</code> produces exactly this, and leaves an enforcing host running the workload without its module.</p>
+<h2 id="loading-a-module-from-a-source"><a class="header" href="#loading-a-module-from-a-source">Loading a module from a source</a></h2>
+<p>Inline CIL suits a module written for the package. Policy that already exists as a published artifact - the usual case for an engine, whose policy project ships a compiled <code>.pp</code> - can be named instead of pasted:</p>
+<pre><code class="language-yaml">modules:
+  - name: rke2
+    source: https://example.com/releases/v1.2.3/engine-selinux.tar.gz
+    extractPath: selinux/el9/rke2.pp
+    shasum: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+    selector:
+      os:
+        - id: rhel
+          major: 9
+  - name: storage-local
+    source: policy/storage-local.cil
+</code></pre>
+<p>The fields mean what they mean on a <code>spec.config.os.files</code> entry:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>source</code></td><td>A path relative to the definition, an <code>http://</code> or <code>https://</code> URL, or an <code>oci://</code> reference. The file it resolves to must end in <code>.cil</code> or <code>.pp</code>.</td></tr>
+<tr><td><code>extractPath</code></td><td>The member to take out of a source that is an archive or an RPM package.</td></tr>
+<tr><td><code>layer</code></td><td>Which layer of an <code>oci://</code> source to take, by its <code>org.opencontainers.image.title</code> annotation.</td></tr>
+<tr><td><code>shasum</code></td><td>The sha256 the fetched file must have. Package creation fails on a mismatch.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The module is fetched by <code>cargoship create</code> and carried in the package, so an air-gapped apply needs nothing the package does not hold. <code>--file-override</code>, <code>--registry-override</code> and a content store apply to a module source as they do to a file source.</p>
+<h3 id="taking-a-module-out-of-an-rpm"><a class="header" href="#taking-a-module-out-of-an-rpm">Taking a module out of an RPM</a></h3>
+<p>Engine policy is usually published as an RPM per operating system release. A source whose name ends in <code>.rpm</code> is read as one, and <code>extractPath</code> names a file in its payload, without the leading <code>/</code>:</p>
+<pre><code class="language-yaml">modules:
+  - name: k3s
+    source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el9.noarch.rpm
+    extractPath: usr/share/selinux/packages/k3s.pp
+    selector:
+      os:
+        - id: rhel
+          major: 9
+</code></pre>
+<p>Only the file is taken. The package’s scriptlets are not run and its dependencies are not checked, so a host still needs whatever the RPM requires - <code>container-selinux</code>, for an engine’s policy - or <code>semodule</code> refuses the module. The same works for a <code>spec.config.files</code> or <code>spec.config.os.files</code> entry.</p>
+<h3 id="cil-or-pp"><a class="header" href="#cil-or-pp"><code>.cil</code> or <code>.pp</code></a></h3>
+<p><code>semodule -i</code> takes either and decides which by extension, so cargoship keeps the extension the source came with: the file on the host is <code>/var/lib/cargoship/selinux/&lt;name&gt;.cil</code> or <code>&lt;name&gt;.pp</code>. The extension is read from <code>extractPath</code> when it is set, otherwise from <code>layer</code>, otherwise from <code>source</code>. A source that names neither kind of file - an archive with no <code>extractPath</code>, or an <code>oci://</code> reference with no <code>layer</code> - is refused at package creation with <code>must name a .cil or .pp file</code>.</p>
+<p>Two things are different about a <code>.pp</code>:</p>
+<ul>
+<li><strong>It is bound to the policy it was built against.</strong> A compiled module links on the hosts whose base policy matches and fails on the rest, and a failure to install is fatal. Give every <code>.pp</code> entry a <code>selector</code>, with one entry per operating system release the package supports, unless the package is for exactly one. Cargoship does not check beforehand that the host has what the module links against. When <code>semodule</code> refuses a compiled module, the error cargoship reports ends by naming the usual causes: a missing base policy such as <code>container-selinux</code>, or a module format the host’s <code>semodule</code> cannot read.</li>
+<li><strong><code>name</code> must be the module’s own name.</strong> <code>semodule</code> names a CIL module after its file, but reads a compiled module’s name from inside the <code>.pp</code>. Cargoship checks after installing a <code>.pp</code> that the module is listed under the entry’s <code>name</code>. If it is not, cargoship removes the module it just installed, under the name it actually has, and fails the phase naming it - a module installed under a name nothing recorded is one a reset would never remove.</li>
+</ul>
+<h3 id="how-a-sourced-module-is-compared"><a class="header" href="#how-a-sourced-module-is-compared">How a sourced module is compared</a></h3>
+<p>A sourced module is compared by sha256 rather than by content: when the file on the host has the digest of the file in the package and <code>semodule</code> lists the module, nothing is done. The state file records each module’s file name and digest beside its priority.</p>
+<h3 id="limits-of-an-oci-source"><a class="header" href="#limits-of-an-oci-source">Limits of an <code>oci://</code> source</a></h3>
+<ul>
+<li>A multi-platform artifact is refused. Choosing a platform needs an architecture, and a module has no architecture selector, because policy is not architecture-specific. Publish the module as a single-platform artifact.</li>
+<li>The reference is not rewritten to its digest in the packaged definition the way a file entry’s is. What was fetched is still recorded under <code>build.fileSources</code>.</li>
+</ul>
+<h2 id="booleans"><a class="header" href="#booleans">Booleans</a></h2>
+<p><code>booleans</code> maps a boolean name to the value cargoship sets persistently, with <code>setsebool -P</code>:</p>
+<pre><code class="language-yaml">booleans:
+  container_manage_cgroup: true
+  virt_use_nfs: false
+</code></pre>
+<p>Before changing anything, cargoship records the value each boolean held on the host, so a reset can put it back. A boolean the host does not define fails the phase.</p>
+<p>A boolean an earlier apply set and the package no longer lists is put back to that recorded value on the next apply, and dropped from the record.</p>
+<h2 id="file-contexts"><a class="header" href="#file-contexts">File contexts</a></h2>
+<p><code>fileContexts</code> adds file context mappings with <code>semanage fcontext</code>, then relabels what they cover with <code>restorecon</code>:</p>
+<pre><code class="language-yaml">fileContexts:
+  - path: /var/lib/local-path(/.*)?
+    type: container_file_t
+    create:
+      - /var/lib/local-path
+  - path: /etc/kubernetes/admin\.conf
+    type: container_file_t
+    fileType: file
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>path</code></td><td>The path regular expression the mapping applies to.</td></tr>
+<tr><td><code>type</code></td><td>The SELinux type matching paths are labeled with.</td></tr>
+<tr><td><code>fileType</code></td><td>Restricts the mapping to one kind of object: <code>all</code> (the default), <code>file</code>, <code>dir</code>, <code>symlink</code>, <code>pipe</code>, <code>socket</code>, <code>block</code>, <code>char</code>.</td></tr>
+<tr><td><code>create</code></td><td>Directories cargoship creates if they are missing, mode <code>0755</code>, and labels. It needs <code>fileType</code> to be <code>all</code> or <code>dir</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A file context needs <code>semanage</code> on the host; cargoship does not install it.</p>
+<p>A mapping labels nothing when its directory does not exist yet, and the package’s files are uploaded after this phase. <code>create</code> closes that gap: list the directories that must carry the type before anything is written beneath them. Each entry must be a clean absolute path other than <code>/</code>. <code>cargoship create</code> warns when a listed directory is not matched by the mapping’s own <code>path</code>, since it would then be created and left unlabeled.</p>
+<p>A directory cargoship has just created is relabeled with <code>restorecon -R -F</code>. Everything else a mapping covers is relabeled with <code>restorecon -R</code>, without <code>-F</code>, so that live volume data keeps the MCS categories its pods wrote.</p>
+<p>A mapping an earlier apply added and the package no longer declares is deleted on the next apply, and what it covered is relabeled with <code>restorecon -R</code>. That relabel is not forced either, for the same reason, so files already carrying a customizable type such as <code>container_file_t</code> keep it until a reset or a relabel by hand; new files get the policy’s default. A mapping whose <code>type</code> changed is modified in place rather than removed.</p>
+<h2 id="labels-on-uploaded-files-and-symlinks"><a class="header" href="#labels-on-uploaded-files-and-symlinks">Labels on uploaded files and symlinks</a></h2>
+<p>A file takes its SELinux type from the directory it is created in and keeps it when it is renamed, so a file cargoship uploads does not get the type the host’s policy holds for its path by landing there. An engine binary staged under <code>/usr/local/bin</code> stays <code>bin_t</code> whatever a policy module says about it, and the engine then starts in the wrong domain.</p>
+<p>So on a host that takes a policy, cargoship relabels what a run placed, with <code>restorecon -i -R</code>, once each host’s files are at their final paths and before its engine starts. There is nothing to declare for it:</p>
+<ul>
+<li>It covers every file the run uploaded, every symlink a file entry’s <code>symlinks</code> created, and the topmost directory cargoship had to create to hold one of them, descending into it.</li>
+<li>It is not forced. Without <code>-F</code> a relabel changes the type and leaves the rest of the context alone, so data carrying MCS categories its pods wrote keeps them.</li>
+<li>A failure is a warning, not an error. The files keep the type of their directory, and the run carries on.</li>
+</ul>
+<p>The relabel applies the policy the host has at that moment, which is why modules and file contexts go on first. A path no module or mapping covers is relabeled to the default for its directory, which is what it already had.</p>
+<p>A symlink carries a label of its own, apart from its target’s, and is relabeled as itself. A link at a path that already exists and is not a symlink is refused rather than replaced, and the upload fails naming it.</p>
+<h2 id="what-reset-undoes"><a class="header" href="#what-reset-undoes">What reset undoes</a></h2>
+<p><code>cargoship reset</code> loads no package, so it cannot read <code>spec.config.os.selinux</code>. It works from a record the apply left on each host, at <code>/var/lib/cargoship/selinux/cargoship-state.json</code>, which lists the modules installed on that host with their priorities, the file context mappings added, and the value each boolean held beforehand.</p>
+<p>From that record, reset:</p>
+<ul>
+<li>deletes each file context mapping and relabels the paths it covered back to the policy’s default</li>
+<li>sets each boolean back to the value the host held before cargoship changed it</li>
+<li>removes each module, and the <code>.cil</code> or <code>.pp</code> file cargoship wrote for it</li>
+<li>deletes the record</li>
+</ul>
+<p>Because the record is written per host from the entries that host’s operating system selected, reset removes what was installed there and nothing else. A host with no record is skipped. Removal warns and carries on rather than stopping, so a reset can be run again after a module or mapping was already removed by hand.</p>
+<p>Reset does not delete the directories a <code>create</code> list made. They may hold workload data, and a reset unwinds policy rather than data.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="inventory-configuration-guide"><a class="header" href="#inventory-configuration-guide">Inventory Configuration Guide</a></h1>
 <p>This guide explains how to author a cluster inventory file for bootstrapping or upgrading clusters with Cargoship.</p>
@@ -6695,7 +6915,7 @@ $ cargoship version -o json
 <tr><td><code>data</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the inline file content.</td></tr>
 <tr><td><code>dirPerm</code></td><td>any</td><td>no</td><td></td><td>sets the permissions cargoship applies to the directories it creates to hold the file. It accepts an octal string or an integer, for example “0750” or 750, and defaults to 0755. Set it where the file’s own directory should not be world-readable; a directory that already exists is left as it is.</td></tr>
 <tr><td><code>executable</code></td><td><code>boolean</code></td><td>no</td><td></td><td>sets executable permissions on the file when true. On a host running fapolicyd, the prepare phase also writes an allow rule for the file’s target path, so a package’s own executables are not denied by policy.</td></tr>
-<tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a tarball.</td></tr>
+<tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
 <tr><td><code>group</code></td><td><code>string</code></td><td>no</td><td></td><td>is the group that owns the file.</td></tr>
 <tr><td><code>isDirectory</code></td><td><code>boolean</code></td><td>no</td><td></td><td>indicates that Target is a directory. Cargoship uses this mainly for image uploads.</td></tr>
 <tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.</td></tr>
@@ -6813,7 +7033,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>booleans</code></td><td>map[string]<code>boolean</code></td><td>no</td><td></td><td>maps SELinux boolean names to the values cargoship sets persistently on a host.</td></tr>
 <tr><td><code>fileContexts</code></td><td>array of <a href="#selinuxfilecontext">SELinuxFileContext</a></td><td>no</td><td></td><td>lists the file context mappings cargoship adds on a host.</td></tr>
-<tr><td><code>modules</code></td><td>array of <a href="#selinuxmodule">SELinuxModule</a></td><td>no</td><td></td><td>lists the CIL policy modules cargoship installs on a host.</td></tr>
+<tr><td><code>modules</code></td><td>array of <a href="#selinuxmodule">SELinuxModule</a></td><td>no</td><td></td><td>lists the policy modules cargoship installs on a host.</td></tr>
 </tbody>
 </table>
 </div>
@@ -6838,7 +7058,7 @@ $ cargoship version -o json
 </div>
 
 <h3 id="selinuxmodule"><a class="header" href="#selinuxmodule">SELinuxModule</a></h3>
-<p>holds a single CIL policy module cargoship installs with semodule.</p>
+<p>holds a single policy module cargoship installs with semodule, written inline as CIL or fetched from a source.</p>
 <div class="schema-table">
 <div class="table-wrapper">
 <table>
@@ -6846,9 +7066,45 @@ $ cargoship version -o json
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>cil</code></td><td><code>string</code></td><td>yes</td><td></td><td>holds the Common Intermediate Language policy source semodule installs.</td></tr>
-<tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host.</td></tr>
+<tr><td><code>cil</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.</td></tr>
+<tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.</td></tr>
+<tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
 <tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
+<tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>
+<tr><td><code>shasum</code></td><td><code>string</code></td><td>no</td><td></td><td>verifies the module when cargoship creates the package.</td></tr>
+<tr><td><code>source</code></td><td><code>string</code></td><td>no</td><td></td><td>is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h3 id="selinuxos"><a class="header" href="#selinuxos">SELinuxOS</a></h3>
+<p>matches a host by what its /etc/os-release reports.</p>
+<div class="schema-table">
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>string</code></td><td>yes</td><td></td><td>is compared with the host’s ID first, then with each word of its ID_LIKE in order, so rhel also covers rocky and almalinux.</td></tr>
+<tr><td><code>major</code></td><td><code>integer</code></td><td>no</td><td></td><td>is the major version of the host’s VERSION_ID. An entry without it matches every version.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h3 id="selinuxselector"><a class="header" href="#selinuxselector">SELinuxSelector</a></h3>
+<p>selects which hosts a policy module applies to.</p>
+<div class="schema-table">
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>os</code></td><td>array of <a href="#selinuxos">SELinuxOS</a></td><td>no</td><td></td><td>lists the operating systems the module applies to. An empty list means every enforcing host.</td></tr>
 </tbody>
 </table>
 </div>
@@ -7079,7 +7335,7 @@ $ cargoship version -o json
 <tr><th>Page</th><th>What it covers</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="#modules">Modules</a></td><td>The five execution primitives, one per fleet action.</td></tr>
+<tr><td><a href="#modules-1">Modules</a></td><td>The five execution primitives, one per fleet action.</td></tr>
 <tr><td><a href="#roles">Roles</a></td><td><code>cluster</code>, the shorter way to write the same task.</td></tr>
 <tr><td><a href="#running-cargoship-as-an-ansible-module">Module guide</a></td><td>Installing the collection, check mode, and what the result means.</td></tr>
 <tr><td><a href="#generating-an-inventory-from-ansible">Inventory guide</a></td><td>The inventory document the modules take.</td></tr>
@@ -7091,9 +7347,9 @@ $ cargoship version -o json
 <p>Reach for a module directly when you need control the role does not give you. Then you must set <code>run_once: true</code> yourself, or the cluster is converged once per host in the fleet, and <code>delegate_to</code> and <code>no_log: true</code> with it.</p>
 <h2 id="reference-pages-are-generated"><a class="header" href="#reference-pages-are-generated">Reference pages are generated</a></h2>
 <p>Every <code>module_*.md</code> and <code>role_*.md</code> page here is generated from the collection itself – a role’s interface from its <code>meta/argument_specs.yml</code>, a module’s from the <code>DOCUMENTATION</code> and <code>EXAMPLES</code> blocks in its action plugin – by <code>mage generate:document</code>. Edit the collection and regenerate; an edit to a generated page does not survive the next commit.</p>
-<p>This page, <a href="#modules">modules.md</a>, and <a href="#roles">roles.md</a> are written by hand. See <code>ansible/colonel_byte/cargoship/AGENTS.md</code> for the contract.</p>
+<p>This page, <a href="#modules-1">modules.md</a>, and <a href="#roles">roles.md</a> are written by hand. See <code>ansible/colonel_byte/cargoship/AGENTS.md</code> for the contract.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
+<h1 id="modules-1"><a class="header" href="#modules-1">Modules</a></h1>
 <p>Five modules ship, one per fleet action. Package creation is not among them – it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.</p>
 <div class="table-wrapper">
 <table>
@@ -7430,7 +7686,7 @@ $ cargoship version -o json
       vault_password_file: /srv/staging/vault-pass
       timeout: 45m
 </code></pre>
-<p>Anything the role does not name a variable for goes in <code>cargoship_args</code>, which is passed to the chosen module verbatim. The <a href="#modules">module pages</a> list what each module takes.</p>
+<p>Anything the role does not name a variable for goes in <code>cargoship_args</code>, which is passed to the chosen module verbatim. The <a href="#modules-1">module pages</a> list what each module takes.</p>
 <h2 id="there-is-only-one"><a class="header" href="#there-is-only-one">There is only one</a></h2>
 <p>Every role here drives the cargoship binary from the management node. A role that configures fleet hosts directly – writing files on them, installing packages, managing services – does not belong in this collection, however convenient it would be to ship alongside; it belongs in the playbook that consumes the collection. That boundary is what lets the collection declare a controller range and no managed-node floor.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -7541,7 +7797,7 @@ $ cargoship version -o json
 </li>
 <li>Prepare hosts - Enterprise Linux support - SELinux policy
 <ul>
-<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
+<li>Installs the policy modules the host’s operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -7821,7 +8077,7 @@ $ cargoship version -o json
 </li>
 <li>Prepare hosts - Enterprise Linux support - SELinux policy
 <ul>
-<li>Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
+<li>Installs the policy modules the host’s operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8546,6 +8802,7 @@ helmvalues_parse_fuzz_test.go        values file shape and schema external-ref r
 helmvalues_path_fuzz_test.go         value path round trips, mapping application, merge immutability
 helmvalues_template_fuzz_test.go     template rendering, including that it denies host state
 nft_split_families_fuzz_test.go      nftables family splitting
+rpm_walk_fuzz_test.go                WalkRPM over an RPM's headers and cpio payload
 ansible_inventory_fuzz_test.go       the projected request, one host variable, the role mapping
 ansiblemod_fuzz_test.go              module argument reading and module naming
 </code></pre>
@@ -11265,20 +11522,24 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <p>An unrecognised placeholder is an error returned from <code>startReceipt</code>, before the run touches a host, rather than a literal written into the filename. Both halves are deliberate: a run that succeeds and records itself in <code>apply-{date}.json</code> is not discovered until somebody goes looking for a receipt that was written somewhere nobody expects, and failing after a fleet-wide change – when the run is cheap to repeat before it, not after – would be the wrong end to fail at.</p>
 <p>There is deliberately no <code>{phase}</code> alias for <code>{command}</code>. “Phase” in this repository means a numbered step inside a run (<code>25_modify_hosts_file</code> and its siblings), and a receipt spans all of them, so a <code>{phase}</code> that expanded to <code>apply</code> would name one thing after another. Adding more placeholders is cheap – a map entry in <code>expandReceiptPath</code> – but each one is a name an operator has to learn, so it should answer a question the two existing ones cannot.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="why-a-packages-selinux-policy-is-cil-applied-fatally-and-removed-from-a-record-on-the-host"><a class="header" href="#why-a-packages-selinux-policy-is-cil-applied-fatally-and-removed-from-a-record-on-the-host">Why a package’s SELinux policy is CIL, applied fatally, and removed from a record on the host</a></h1>
-<p><code>spec.config.os.selinux</code> lets a Cargo package carry the SELinux policy its workload needs: CIL policy modules, booleans, and file context mappings. <code>pkg/phase/24_prepare_selinux_policy.go</code> applies it, and <code>pkg/phase/89_remove_selinux_policy.go</code> takes it back off. Several decisions in there are not recoverable from the code, and this is the record of them.</p>
-<h2 id="cil-not-type-enforcement-source-and-not-a-compiled-module"><a class="header" href="#cil-not-type-enforcement-source-and-not-a-compiled-module">CIL, not Type Enforcement source and not a compiled module</a></h2>
+<h1 id="why-a-packages-selinux-policy-is-cil-first-applied-fatally-and-removed-from-a-record-on-the-host"><a class="header" href="#why-a-packages-selinux-policy-is-cil-first-applied-fatally-and-removed-from-a-record-on-the-host">Why a package’s SELinux policy is CIL first, applied fatally, and removed from a record on the host</a></h1>
+<p><code>spec.config.os.selinux</code> lets a Cargo package carry the SELinux policy its workload needs: policy modules, booleans, and file context mappings. <code>pkg/phase/24_prepare_selinux_policy.go</code> applies it, and <code>pkg/phase/89_remove_selinux_policy.go</code> takes it back off. Several decisions in there are not recoverable from the code, and this is the record of them.</p>
+<h2 id="cil-inline-a-compiled-module-only-from-a-source-and-never-type-enforcement-source"><a class="header" href="#cil-inline-a-compiled-module-only-from-a-source-and-never-type-enforcement-source">CIL inline, a compiled module only from a source, and never Type Enforcement source</a></h2>
 <p>A policy can reach a host in three shapes, and only one of them fits a management node driving an air-gapped fleet.</p>
 <p>Type Enforcement source – the familiar <code>.te</code> and <code>.fc</code> pair – has to be compiled on the host, with <code>checkmodule</code> and <code>semodule_package</code> out of <code>policycoreutils-devel</code> and <code>selinux-policy-devel</code>. Neither is on a minimal Enterprise Linux install, and neither is staged inside the package. Cargoship installs nothing on a host beyond what a phase uploads, so a feature whose first requirement is two development packages from a repository the host cannot reach is a feature that does not work on the fleet it was written for.</p>
-<p>A compiled <code>.pp</code> module avoids the toolchain by moving the build off-host, and pays for it in portability: a binary module is bound to the policy version it was built against, so a package carrying one works on the hosts whose policy matches and fails on the rest. For a package that is built once and applied to whatever an operator has, that is the wrong trade.</p>
-<p>CIL is what <code>semodule -i</code> accepts directly. No build tooling, no version binding, and it is plain text, so it lives in <code>distro.yaml</code> the way the fapolicyd rules already do and shows up in a review as the policy it is. The cost is that CIL is lower-level than <code>.te</code> and less pleasant to write by hand. That cost falls on the few packages that need a module at all, and booleans and file contexts – which need no policy language whatsoever – cover the common cases without it.</p>
+<p>A compiled <code>.pp</code> module avoids the toolchain by moving the build off-host, and pays for it in portability: a binary module is bound to the policy version it was built against, so a package carrying one works on the hosts whose policy matches and fails on the rest. For a package that carries a single module and is applied to whatever an operator has, that is the wrong trade, and it is why a compiled module was refused outright at first.</p>
+<p>That argument is about one <code>.pp</code> serving every host, and it stopped holding once <code>modules[].selector.os</code> let a package carry the build for each operating system and pick between them (<a href="https://github.com/colonel-byte/cargoship/issues/1373">#1373</a>). So a module may now name a <code>source</code> instead of holding <code>cil</code> - a path beside the definition, a URL or an <code>oci://</code> reference, with <code>extractPath</code>, <code>layer</code> and <code>shasum</code> meaning what they mean on a file entry - and the source may be a <code>.cil</code> or a <code>.pp</code> (<a href="https://github.com/colonel-byte/cargoship/issues/1374">#1374</a>). This is for policy that already exists as a published artifact, which is the usual case for an engine: converting the vendor’s <code>.pp</code> to CIL with <code>/usr/libexec/selinux/hll/pp</code> and pasting the result put a few hundred generated lines in <code>distro.yaml</code>, needed <code>policycoreutils</code> in every build pipeline, and left no digest tying what was installed to what was released. A compiled module without a selector is still the trade described above; nothing refuses it, because a package for one operating system is a legitimate thing to build, and applying is fatal, so a host it does not link on says so.</p>
+<p>A sourced module is fetched at package creation by the same code that stages a file entry, and carried in the package under <code>selinux/&lt;index&gt;/</code>, so an air-gapped apply needs nothing new. It is uploaded by this phase rather than a file phase, keeps the extension of its source because <code>semodule -i</code> decides between CIL and a compiled module by extension, and is compared by sha256 rather than by content, since a <code>.pp</code> is not text to read back or diff. <code>semodule</code> names a CIL module after its file and a compiled one from inside the file, so after installing a <code>.pp</code> the phase checks the module is listed under the entry’s <code>name</code> and fails if it is not: a module installed under another name is reinstalled on every apply and never removed by a reset. The state file records the file name and digest beside the priority. One limit follows from reusing the file path: a multi-platform <code>oci://</code> artifact is refused, because picking a platform needs an architecture and a module has no <code>selector.arch</code> - policy is not architecture-specific, so publish it as a single-platform artifact.</p>
+<p>Inline CIL remains the form for a module written for the package. CIL is what <code>semodule -i</code> accepts directly. No build tooling, no version binding, and it is plain text, so it lives in <code>distro.yaml</code> the way the fapolicyd rules already do and shows up in a review as the policy it is. The cost is that CIL is lower-level than <code>.te</code> and less pleasant to write by hand. That cost falls on the few packages that need a module at all, and booleans and file contexts – which need no policy language whatsoever – cover the common cases without it.</p>
 <h2 id="applying-is-fatal-removing-is-tolerant"><a class="header" href="#applying-is-fatal-removing-is-tolerant">Applying is fatal, removing is tolerant</a></h2>
 <p>The rule set in <a href="#why-a-missing-dnf-versionlock-plugin-warns-instead-of-failing-the-install"><code>choice-unpinnable-hosts.md</code></a> is prerequisite against convenience: a failure that leaves the install impossible stops the run, and a failure that leaves it merely weaker warns. A policy written into <code>distro.yaml</code> by hand is the first kind. Nobody adds a CIL module or a <code>container_var_lib_t</code> mapping speculatively; it is there because the workload is denied without it. A host that quietly skipped it is an enforcing host running a workload whose policy is absent, and the operator finds out from an AVC denial somewhere downstream rather than from the phase that could have told them. So <code>semodule</code>, <code>setsebool</code> and <code>semanage</code> failures return, and the phase stops the run.</p>
 <p>A host that cannot take a policy at all is a different question, and is filtered rather than failed – <code>selinuxPolicyCapable</code> requires both SELinux enforcing and <code>semodule</code> present, the same shape as <code>PrepareFapolicy</code> filtering on the service running. A Debian host with no SELinux is not a failure to apply a policy; it is a host the policy was never about.</p>
+<p>A module entry whose <code>selector.os</code> matches no entry for a host is the same question, asked per module, and gets the same answer: the host is skipped for that module with a warning, and the phase carries on. A selector is the package author saying which hosts a build of the module is for, so a host outside every entry of a name is a host that build was never about, exactly as a Debian host is for the whole policy. It is a warning rather than silence, and it is carried into the run’s result and receipt through the phase’s <code>Warnings</code>, because the other way to arrive there is a typo in an <code>id</code>, and an enforcing host running a workload without its module should be something an operator reads at the prompt rather than discovers from an AVC denial. Two entries of one name that could both match a host are refused at package creation instead, since which one won would otherwise depend on list order; the one overlap allowed is an entry naming a host’s own <code>ID</code> beside one naming its family, where the <code>ID</code> wins. See <a href="https://github.com/colonel-byte/cargoship/issues/1373">#1373</a>.</p>
 <p>Removal inverts both. <code>RemoveSelinuxPolicy</code> warns and carries on through every step. A reset has to be re-runnable, and the state it is undoing can legitimately be half gone – a module an operator removed by hand, a context already deleted, a boolean already back at its default. Returning an error on the first absent thing would strand the host with the state file still claiming the policy is installed, which is worse than the inconsistency it was reporting.</p>
 <h2 id="reset-reads-a-record-on-the-host-because-it-has-no-package-to-read"><a class="header" href="#reset-reads-a-record-on-the-host-because-it-has-no-package-to-read">Reset reads a record on the host, because it has no package to read</a></h2>
 <p>A reset loads no distro package. <code>cmd/install_reset.go</code> builds its <code>phase.Manager</code> by hand precisely because there is nothing to load, and <code>Manager.Distro</code> is nil for the whole run. So the removal phase cannot ask <code>spec.config.os.selinux</code> what to remove: whatever it undoes, it has to learn from the host.</p>
 <p>That is what <code>/var/lib/cargoship/selinux/cargoship-state.json</code> is for. The apply phase writes it before it changes anything, recording the modules and their priorities, the file context mappings, and – the part that cannot be reconstructed any other way – the value each boolean held beforehand. <code>getsebool</code> after the fact reports cargoship’s own value, so without the record “unwind” could only mean guessing at a distribution default, and guessing wrong on a boolean is a security change made silently in the wrong direction. A boolean already present in the record keeps the value written the first time, so a second apply does not overwrite the host’s original with cargoship’s.</p>
+<p>The record is also what an apply reads to find what it put on a host earlier and no longer wants: a module the package dropped, one the host’s operating system stopped selecting, one whose priority moved, a file context mapping no longer declared, a boolean no longer listed. <code>recordState</code> takes those off before it rewrites the record, because the rewrite is the moment the record would forget them and a reset could never find them again. The rule is that what cargoship installed stays under its management until it is gone. Removal there is tolerant, as it is in a reset, so something already taken off by hand does not fail an apply. A module whose priority moved is removed at the old priority and then installed at the new one, which leaves the host without it for the moment between; the alternative was two copies, the lower of them never removed. A dropped mapping is relabeled without <code>-F</code>, unlike a reset’s, because an apply runs against a live cluster and forcing would strip the MCS categories from volume data.</p>
 <p>A host with no record is skipped. It has nothing cargoship applied, or it has a policy applied by something else, and neither is the removal phase’s to touch.</p>
 <h2 id="no-command-line-flag"><a class="header" href="#no-command-line-flag">No command-line flag</a></h2>
 <p>The phase gates on two things only: what the hosts can take, and what the package asks for. There is no <code>--selinux-policy</code> flag, and this is deliberate rather than unfinished.</p>
