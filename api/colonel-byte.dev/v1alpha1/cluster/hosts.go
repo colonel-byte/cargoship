@@ -79,7 +79,7 @@ func (hosts Hosts) WithRole(s string) Hosts {
 	})
 }
 
-// Controllers returns the hosts that act as a controller. This includes hosts with role controller, controller+worker, or single.
+// Controllers returns the hosts with role controller.
 func (hosts Hosts) Controllers() Hosts {
 	return hosts.Filter(func(h *Host) bool { return h.IsController() })
 }
