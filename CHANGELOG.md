@@ -1,5 +1,63 @@
 # Changelog
 
+## [0.48.0](https://github.com/colonel-byte/cargoship/compare/v0.47.4...v0.48.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **packager:** extract a file from an rpm source ([#1379](https://github.com/colonel-byte/cargoship/issues/1379))
+* **selinux:** load a policy module from a file, URL or OCI source ([#1378](https://github.com/colonel-byte/cargoship/issues/1378))
+* **selinux:** select a policy module by host operating system ([#1377](https://github.com/colonel-byte/cargoship/issues/1377))
+
+### Features
+
+* **example:** load the k3s policy module per enterprise linux release ([#1380](https://github.com/colonel-byte/cargoship/issues/1380)) ([efbe5bb](https://github.com/colonel-byte/cargoship/commit/efbe5bb8c7768dd321361866e728798b75644a79))
+* **packager:** extract a file from an rpm source ([#1379](https://github.com/colonel-byte/cargoship/issues/1379)) ([4ef19eb](https://github.com/colonel-byte/cargoship/commit/4ef19eb330eb65c58615137f017a95b8cf5382e3))
+* **selinux:** load a policy module from a file, URL or OCI source ([#1378](https://github.com/colonel-byte/cargoship/issues/1378)) ([03b208c](https://github.com/colonel-byte/cargoship/commit/03b208c837f986f55b9a3d4acc000cba804bb51f))
+* **selinux:** relabel uploaded files on enforcing hosts ([#1383](https://github.com/colonel-byte/cargoship/issues/1383)) ([e05d2cc](https://github.com/colonel-byte/cargoship/commit/e05d2cc1fab63c16c0f5de9bef3cfb87bf76e544))
+* **selinux:** select a policy module by host operating system ([#1377](https://github.com/colonel-byte/cargoship/issues/1377)) ([ec59972](https://github.com/colonel-byte/cargoship/commit/ec59972594e7a59f19abe7dcb5388ed2e3831ac7))
+
+
+### Bug Fixes
+
+* **ansible:** expose cluster trust, tlsSan and six missing flags to the collection ([#1390](https://github.com/colonel-byte/cargoship/issues/1390)) ([95211e5](https://github.com/colonel-byte/cargoship/commit/95211e50f2aaaf92ba713a56cc4b8ed9d3b64cd3))
+* **deps:** update module github.com/creasty/defaults to v1.11.1 ([#1361](https://github.com/colonel-byte/cargoship/issues/1361)) ([3ce39e3](https://github.com/colonel-byte/cargoship/commit/3ce39e36c23ecec63eb59eb81a032ed51d8819bc))
+* **deps:** update module github.com/gabriel-vasile/mimetype to v1.4.17 ([#1365](https://github.com/colonel-byte/cargoship/issues/1365)) ([f7d6d34](https://github.com/colonel-byte/cargoship/commit/f7d6d3467ed0c28c3f5161e5c4ab9ed0235c63cd))
+* **files:** apply the user, group and dirPerm a package file declares ([#1391](https://github.com/colonel-byte/cargoship/issues/1391)) ([7b3d534](https://github.com/colonel-byte/cargoship/commit/7b3d534c0646e2b43e0ab7118e0ad20ce34576f7))
+* **files:** create the symlinks a file entry declares ([#1384](https://github.com/colonel-byte/cargoship/issues/1384)) ([dac33fe](https://github.com/colonel-byte/cargoship/commit/dac33fe16f28ebd3c18c873920909b57ce78ced9))
+
+
+### Refactoring
+
+* **oci:** migrate to zarf oci/v2 and oras-go v3 ([#1364](https://github.com/colonel-byte/cargoship/issues/1364)) ([e106da8](https://github.com/colonel-byte/cargoship/commit/e106da89670ab199acd7bd9e11d657b3dff048a9))
+
+
+### Documentation
+
+* **agents:** add worktree location and ansible collection sync rules ([#1388](https://github.com/colonel-byte/cargoship/issues/1388)) ([ff9c445](https://github.com/colonel-byte/cargoship/commit/ff9c44531516f9d432040109686ee2b41cbf6af7))
+
+
+### Miscellaneous
+
+* **deps:** update all-actions ([#1367](https://github.com/colonel-byte/cargoship/issues/1367)) ([a69ca6b](https://github.com/colonel-byte/cargoship/commit/a69ca6bbc87c7cdaa148df67067e7f733abf319f))
+* **deps:** update all-actions ([#1395](https://github.com/colonel-byte/cargoship/issues/1395)) ([8695a7a](https://github.com/colonel-byte/cargoship/commit/8695a7a8db462edb67d95cabcbe3c22ee68d1b36))
+* **deps:** update docker.io/library/debian:13-slim docker digest to 353279d ([#1369](https://github.com/colonel-byte/cargoship/issues/1369)) ([6304812](https://github.com/colonel-byte/cargoship/commit/63048120b14ceb33f22ef8b9fa9b15d266de7e47))
+* **deps:** update docker.io/library/debian:13-slim docker digest to faa19aa ([#1393](https://github.com/colonel-byte/cargoship/issues/1393)) ([d1df93e](https://github.com/colonel-byte/cargoship/commit/d1df93e8a2725607c34c8dd6fba72a28e579eba2))
+* **deps:** update github.com/azure/go-ntlmssp digest to ab9b51f ([#1360](https://github.com/colonel-byte/cargoship/issues/1360)) ([958beb2](https://github.com/colonel-byte/cargoship/commit/958beb223c944065d5291ba9f5d883fe0f8a5ad2))
+* **deps:** update golang.org/x/telemetry digest to 530bf53 ([#1366](https://github.com/colonel-byte/cargoship/issues/1366)) ([b2b1412](https://github.com/colonel-byte/cargoship/commit/b2b1412519773b172786188b0248ce29693801bd))
+* **deps:** update golangci/golangci-lint-action action to v10 ([#1370](https://github.com/colonel-byte/cargoship/issues/1370)) ([9b39bf2](https://github.com/colonel-byte/cargoship/commit/9b39bf2fddd0b8579339b341808ed7021bcf7824))
+* **deps:** update module github.com/go-viper/mapstructure/v2 to v2.6.0 ([#1376](https://github.com/colonel-byte/cargoship/issues/1376)) ([8ff0cab](https://github.com/colonel-byte/cargoship/commit/8ff0cabfbe4fca96a74a1a6a61fd682aecfcf37b))
+* **deps:** update module github.com/pierrec/lz4/v4 to v4.2.0 ([#1371](https://github.com/colonel-byte/cargoship/issues/1371)) ([cdeac40](https://github.com/colonel-byte/cargoship/commit/cdeac40f8e67a78f96b38648f488d6e0330b2870))
+* **deps:** update module github.com/spf13/cast to v1.11.0 ([#1394](https://github.com/colonel-byte/cargoship/issues/1394)) ([5785976](https://github.com/colonel-byte/cargoship/commit/5785976a4adf3e33e69b479dd0c19660442a8e6e))
+* **deps:** update openapi ([#1387](https://github.com/colonel-byte/cargoship/issues/1387)) ([484b6b1](https://github.com/colonel-byte/cargoship/commit/484b6b1168c68d3766d93a806507f9b8bb68aa97))
+* **deps:** update openapi to v0.31.0 ([#1368](https://github.com/colonel-byte/cargoship/issues/1368)) ([e00b1ea](https://github.com/colonel-byte/cargoship/commit/e00b1ea97ecd9e8d255620f9fb35f3290164596d))
+* **example:** render the k3s policy modules ([#1381](https://github.com/colonel-byte/cargoship/issues/1381)) ([e971bdc](https://github.com/colonel-byte/cargoship/commit/e971bdcf8eba686a1264660a67561772d2c28f8b))
+
+
+### CI/CD
+
+* **pins:** flag and refresh upstream releases one flavor at a time ([#1389](https://github.com/colonel-byte/cargoship/issues/1389)) ([3c812b9](https://github.com/colonel-byte/cargoship/commit/3c812b976d8bb622e456266d5161ec3720914718))
+
 ## [0.47.4](https://github.com/colonel-byte/cargoship/compare/v0.47.3...v0.47.4) (2026-12-17)
 
 
