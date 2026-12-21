@@ -358,7 +358,7 @@ type SELinuxModule struct {
 	CIL string `json:"cil,omitempty"`
 	// Source is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.
 	Source string `json:"source,omitempty" jsonschema:"example=https://example.com/releases/v1.2.3/engine-selinux.tar.gz"`
-	// ExtractPath is the path cargoship extracts from a tarball source.
+	// ExtractPath is the path cargoship extracts from a source that is an archive or an RPM package.
 	ExtractPath string `json:"extractPath,omitempty" jsonschema:"example=selinux/el9/engine.pp"`
 	// Layer names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.
 	Layer string `json:"layer,omitempty"`

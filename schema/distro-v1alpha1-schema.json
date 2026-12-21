@@ -326,7 +326,7 @@
           "type": "boolean"
         },
         "extractPath": {
-          "description": "is the path cargoship extracts from a tarball.",
+          "description": "is the path cargoship extracts from a source that is an archive or an RPM package.",
           "type": "string"
         },
         "group": {
@@ -711,7 +711,7 @@
           "type": "string"
         },
         "extractPath": {
-          "description": "is the path cargoship extracts from a tarball source.",
+          "description": "is the path cargoship extracts from a source that is an archive or an RPM package.",
           "examples": [
             "selinux/el9/engine.pp"
           ],
