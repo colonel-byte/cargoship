@@ -249,11 +249,37 @@ holds a single CIL policy module cargoship installs with semodule.
 
 <div class="schema-table">
 
-| Property   | Type      | Required | Default | Description                                                                         |
-| ---------- | --------- | -------- | ------- | ----------------------------------------------------------------------------------- |
-| `cil`      | `string`  | yes      |         | holds the Common Intermediate Language policy source semodule installs.             |
-| `name`     | `string`  | yes      |         | identifies the module to semodule, and names the file cargoship writes to the host. |
-| `priority` | `integer` | no       | `400.0` | holds the semodule priority the module installs at.                                 |
+| Property   | Type                                | Required | Default | Description                                                                                                                 |
+| ---------- | ----------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `cil`      | `string`                            | yes      |         | holds the Common Intermediate Language policy source semodule installs.                                                     |
+| `name`     | `string`                            | yes      |         | identifies the module to semodule, and names the file cargoship writes to the host.                                         |
+| `priority` | `integer`                           | no       | `400.0` | holds the semodule priority the module installs at.                                                                         |
+| `selector` | [SELinuxSelector](#selinuxselector) | no       |         | narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host. |
+
+</div>
+
+### SELinuxOS
+
+matches a host by what its /etc/os-release reports.
+
+<div class="schema-table">
+
+| Property | Type      | Required | Default | Description                                                                                                                 |
+| -------- | --------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`     | `string`  | yes      |         | is compared with the host's ID first, then with each word of its ID_LIKE in order, so rhel also covers rocky and almalinux. |
+| `major`  | `integer` | no       |         | is the major version of the host's VERSION_ID. An entry without it matches every version.                                   |
+
+</div>
+
+### SELinuxSelector
+
+selects which hosts a policy module applies to.
+
+<div class="schema-table">
+
+| Property | Type                             | Required | Default | Description                                                                                  |
+| -------- | -------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------- |
+| `os`     | array of [SELinuxOS](#selinuxos) | no       |         | lists the operating systems the module applies to. An empty list means every enforcing host. |
 
 </div>
 

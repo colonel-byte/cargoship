@@ -707,12 +707,62 @@
           "default": 400,
           "description": "holds the semodule priority the module installs at.",
           "type": "integer"
+        },
+        "selector": {
+          "$ref": "#/$defs/SELinuxSelector",
+          "description": "narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host."
         }
       },
       "required": [
         "name",
         "cil"
       ],
+      "type": "object"
+    },
+    "SELinuxOS": {
+      "additionalProperties": false,
+      "description": "matches a host by what its /etc/os-release reports.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "id": {
+          "description": "is compared with the host's ID first, then with each word of its ID_LIKE in order, so rhel also covers rocky and almalinux.",
+          "examples": [
+            "rhel"
+          ],
+          "pattern": "^[a-z0-9._-]+$",
+          "type": "string"
+        },
+        "major": {
+          "description": "is the major version of the host's VERSION_ID. An entry without it matches every version.",
+          "examples": [
+            9
+          ],
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "SELinuxSelector": {
+      "additionalProperties": false,
+      "description": "selects which hosts a policy module applies to.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "os": {
+          "description": "lists the operating systems the module applies to. An empty list means every enforcing host.",
+          "items": {
+            "$ref": "#/$defs/SELinuxOS"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "SetValue": {

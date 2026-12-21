@@ -24,7 +24,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules
     - Dry run: reported, not run
 1. Prepare hosts - Enterprise Linux support - SELinux policy
-    - Installs the policy modules, booleans and file contexts from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext
+    - Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext
     - Dry run: reported, not run
 1. Enable the requested kernel modules
     - Turns on the list of requested modules on the host, then reboots the box if modules are added

@@ -263,6 +263,8 @@ type HostMetadata struct {
 	NeedsUpgrade bool
 	// NewConfig is the engine configuration cargoship will write to the host.
 	NewConfig string
+	// OSID is the ID the host's os-release reported, before DetectOS fell back to an ID_LIKE word.
+	OSID string
 	// Ready indicates whether the distro service is up and running.
 	Ready bool
 	// UploadedFiles lists "category\tpath" entries cargoship uploaded to this host during the

@@ -97,9 +97,10 @@ func (p *RemoveSelinuxPolicy) removeHost(ctx context.Context, h *cluster.Host) e
 		return nil
 	}
 
-	p.removeFileContexts(ctx, h, state)
-	p.restoreBooleans(ctx, h, state)
-	p.removeModules(ctx, h, state)
+	// Forced: the mapping is gone, and without -F restorecon leaves a customizable type in place.
+	p.removeSELinuxFileContexts(ctx, h, state.FileContexts, "-R -F")
+	p.restoreSELinuxBooleans(ctx, h, state.Booleans)
+	p.removeSELinuxModules(ctx, h, state.Modules)
 
 	if err := p.Wet(func() error {
 		return h.DeleteFile(SELinuxStateFile)
@@ -110,9 +111,9 @@ func (p *RemoveSelinuxPolicy) removeHost(ctx context.Context, h *cluster.Host) e
 	return nil
 }
 
-// removeFileContexts deletes every recorded mapping and relabels the paths back to the default.
-func (p *RemoveSelinuxPolicy) removeFileContexts(ctx context.Context, h *cluster.Host, state selinuxState) {
-	for _, fc := range state.FileContexts {
+// removeSELinuxFileContexts deletes each recorded mapping and relabels what it covered with the relabel flags.
+func (p *GenericPhase) removeSELinuxFileContexts(ctx context.Context, h *cluster.Host, contexts []selinuxStateFileContext, relabel string) {
+	for _, fc := range contexts {
 		del := selinuxFcontextCommand("-d", distro.SELinuxFileContext{
 			Path:     fc.Path,
 			Type:     fc.Type,
@@ -126,21 +127,20 @@ func (p *RemoveSelinuxPolicy) removeFileContexts(ctx context.Context, h *cluster
 			continue
 		}
 
-		// Forced: the mapping is gone, and without -F restorecon leaves a customizable type in place.
-		if err := p.relabelSELinux(ctx, h, "-R -F", fc.Path); err != nil {
+		if err := p.relabelSELinux(ctx, h, relabel, fc.Path); err != nil {
 			logger.From(ctx).Warn("could not relabel after removing selinux file context", "host", h, "path", fc.Path, "error", err)
 		}
 	}
 }
 
-// restoreBooleans puts every recorded boolean back to the value the host held beforehand.
-func (p *RemoveSelinuxPolicy) restoreBooleans(ctx context.Context, h *cluster.Host, state selinuxState) {
-	if len(state.Booleans) == 0 {
+// restoreSELinuxBooleans puts each recorded boolean back to the value the host held beforehand.
+func (p *GenericPhase) restoreSELinuxBooleans(ctx context.Context, h *cluster.Host, booleans map[string]bool) {
+	if len(booleans) == 0 {
 		return
 	}
 
-	names := slices.Sorted(maps.Keys(state.Booleans))
-	set := "setsebool -P " + strings.Join(selinuxBooleanArgs(state.Booleans, names), " ")
+	names := slices.Sorted(maps.Keys(booleans))
+	set := "setsebool -P " + strings.Join(selinuxBooleanArgs(booleans, names), " ")
 	logger.From(ctx).Info("restoring selinux booleans", "host", h, "booleans", names)
 	if err := p.Wet(func() error {
 		return h.SudoExec(set)
@@ -149,9 +149,9 @@ func (p *RemoveSelinuxPolicy) restoreBooleans(ctx context.Context, h *cluster.Ho
 	}
 }
 
-// removeModules uninstalls every recorded module and deletes the CIL source cargoship wrote.
-func (p *RemoveSelinuxPolicy) removeModules(ctx context.Context, h *cluster.Host, state selinuxState) {
-	for _, m := range state.Modules {
+// removeSELinuxModules uninstalls each recorded module and deletes the CIL source cargoship wrote.
+func (p *GenericPhase) removeSELinuxModules(ctx context.Context, h *cluster.Host, modules []selinuxStateModule) {
+	for _, m := range modules {
 		remove := fmt.Sprintf("%s -X %d -r %s", SEModule, m.Priority, shellQuote(m.Name))
 		logger.From(ctx).Info("removing selinux module", "host", h, "module", m.Name, "priority", m.Priority)
 		if err := p.Wet(func() error {

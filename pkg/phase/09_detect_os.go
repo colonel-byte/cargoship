@@ -55,6 +55,8 @@ func (p *DetectOS) Run(ctx context.Context) error {
 		if err := h.ResolveConfigurer(); err != nil {
 			if h.OSRelease != nil && len(h.OSRelease.IDLike) > 0 {
 				l.Debug("trying to find a fallback OS support module", "host", h, "osVersion", h.OSRelease.String(), "like", h.OSRelease.IDLike)
+				// Kept because the loop overwrites it, and an selinux module selector matches on it first.
+				h.Metadata.OSID = h.OSRelease.ID
 				for _, id := range h.OSRelease.IDLike {
 					h.OSRelease.ID = id
 					if err := h.ResolveConfigurer(); err == nil {
