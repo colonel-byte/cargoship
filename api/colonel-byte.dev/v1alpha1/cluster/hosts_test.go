@@ -99,12 +99,10 @@ func TestHostsWithRole(t *testing.T) {
 
 func TestHostsControllers(t *testing.T) {
 	controller := &Host{Role: RoleController}
-	controllerWorker := &Host{Role: RoleControllerWorker}
-	single := &Host{Role: RoleSingle}
 	worker := &Host{Role: RoleWorker}
-	hosts := Hosts{controller, controllerWorker, single, worker}
+	hosts := Hosts{controller, worker}
 
-	require.Equal(t, Hosts{controller, controllerWorker, single}, hosts.Controllers())
+	require.Equal(t, Hosts{controller}, hosts.Controllers())
 }
 
 func TestHostsWorkers(t *testing.T) {

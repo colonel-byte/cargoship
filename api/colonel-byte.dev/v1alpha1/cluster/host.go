@@ -48,10 +48,6 @@ import (
 const (
 	// RoleController marks a host as a control-plane node.
 	RoleController = "controller"
-	// RoleControllerWorker marks a host as both a control-plane node and a worker node.
-	RoleControllerWorker = "controller+worker"
-	// RoleSingle marks a host as a single-node cluster: both control plane and worker on one host.
-	RoleSingle = "single"
 	// RoleWorker marks a host as a worker node.
 	RoleWorker = "worker"
 )
@@ -525,9 +521,9 @@ func (h *Host) EnableService(ctx context.Context, name string) error {
 	return svc.Enable(ctx)
 }
 
-// IsController returns true for the controller, controller+worker, and single roles.
+// IsController returns true for the controller role.
 func (h *Host) IsController() bool {
-	return h.Role == RoleController || h.Role == RoleControllerWorker || h.Role == RoleSingle
+	return h.Role == RoleController
 }
 
 // Address returns the address rig is connected to for this host, or the empty string for a host

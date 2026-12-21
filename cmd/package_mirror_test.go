@@ -318,13 +318,6 @@ func TestFirstControllerWithSSH(t *testing.T) {
 			want: "control1",
 		},
 		{
-			name: "a single-role host counts as a controller",
-			hosts: []*clusterapi.Host{
-				sshHost(clusterapi.RoleSingle, "solo"),
-			},
-			want: "solo",
-		},
-		{
 			name: "a controller with no ssh block is skipped for one that has it",
 			hosts: []*clusterapi.Host{
 				openSSHHost(clusterapi.RoleController, "control1"),
