@@ -63,12 +63,12 @@ func FuzzExtractBasePathFromURL(f *testing.F) {
 // that now decides whether the CLI starts at all.
 func FuzzReadByteStrictDistroConfigNoPanic(f *testing.F) {
 	f.Add([]byte(""))
-	f.Add([]byte("zarf_cache: /tmp/cache\n"))
+	f.Add([]byte("cache_dir: /tmp/cache\n"))
 	f.Add([]byte("log_level: debug\nno_color: true\n"))
 	f.Add([]byte("not yaml: [unterminated"))
 	f.Add([]byte("- just\n- a\n- list\n"))
 	f.Add([]byte("just a scalar"))
-	f.Add([]byte("zarf_cache:\n  - a\n  - b\n"))
+	f.Add([]byte("cache_dir:\n  - a\n  - b\n"))
 	f.Add([]byte("unknown_field: true\n"))
 	f.Add([]byte("distro:\n  create:\n    registry_override:\n      docker.io: example.com\n"))
 	f.Add([]byte("age: &x\n  identity: *x\n"))

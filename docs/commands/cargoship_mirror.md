@@ -45,7 +45,8 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 ### Options
 
 ```
-  -a, --architecture string                                   Architecture for OCI images and Zarf packages
+  -a, --architecture string                                   Architecture for OCI images and cargoship packages
+      --cache-dir string                                      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -f, --config PATH                                           PATH of a cluster configuration to read the registry from. See docs/guides/mirror-registry.md.
       --context NAME                                          NAME of the kubeconfig context holding the zarf deployment to read. Requires --from-zarf-state; defaults to the current one.
       --files[=true|false]                                    Mirror only the files the package stages. Mutually exclusive with --images; both are mirrored when neither is given.
@@ -62,7 +63,6 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
       --tmpdir string                                         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                                     Verify the Cargoship package signature. (default if-possible)
       --via-kube SERVICE[="zarf/zarf-docker-registry:5000"]   Tunnel the push through the api server to an in-cluster SERVICE, as namespace/service:port. Implies --from-zarf-state.
-      --zarf-cache string                                     Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

@@ -38,10 +38,10 @@ $ cargoship dev clean-cache --older-than 336h
 ### Options
 
 ```
+      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --dry-run[=true|false]   Report what would be removed without removing it.
   -h, --help[=true|false]      help for clean-cache
       --older-than duration    Only remove entries written longer ago than this Go duration, such as 336h. Omit to remove every fetchable area.
-      --zarf-cache string      Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

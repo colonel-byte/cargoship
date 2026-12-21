@@ -23,8 +23,8 @@ import (
 // readByteStrictTarget mirrors the shape ReadByteStrict is used with -- a nested section, so that a
 // bad key below the top level is covered as well as one at it.
 type readByteStrictTarget struct {
-	ZarfCache string `yaml:"zarf_cache"`
-	Distro    struct {
+	CacheDir string `yaml:"cache_dir"`
+	Distro   struct {
 		Concurrency int `yaml:"concurrency"`
 	} `yaml:"distro"`
 }
@@ -74,19 +74,19 @@ func TestReadByteStrictDecodesIntoDestination(t *testing.T) {
 	tests := []struct {
 		name            string
 		yaml            string
-		wantZarfCache   string
+		wantCacheDir    string
 		wantConcurrency int
 	}{
 		{
 			name:            "top-level and nested values both land",
-			yaml:            "zarf_cache: /tmp/cache\ndistro:\n  concurrency: 7\n",
-			wantZarfCache:   "/tmp/cache",
+			yaml:            "cache_dir: /tmp/cache\ndistro:\n  concurrency: 7\n",
+			wantCacheDir:    "/tmp/cache",
 			wantConcurrency: 7,
 		},
 		{
 			name:            "empty document leaves the zero value",
 			yaml:            "",
-			wantZarfCache:   "",
+			wantCacheDir:    "",
 			wantConcurrency: 0,
 		},
 	}
@@ -95,7 +95,7 @@ func TestReadByteStrictDecodesIntoDestination(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var got readByteStrictTarget
 			require.NoError(t, ReadByteStrict([]byte(tt.yaml), &got))
-			require.Equal(t, tt.wantZarfCache, got.ZarfCache)
+			require.Equal(t, tt.wantCacheDir, got.CacheDir)
 			require.Equal(t, tt.wantConcurrency, got.Distro.Concurrency)
 		})
 	}

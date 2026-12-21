@@ -65,7 +65,7 @@ func newTempDirFlagSet(ctx context.Context) *pflag.FlagSet {
 // nothing about what it does.
 func newCacheFlagSet(ctx context.Context) *pflag.FlagSet {
 	fs := pflag.NewFlagSet("cache", pflag.ContinueOnError)
-	fs.StringVar(&config.CommonOptions.CachePath, RootZarfCache, parsePath(ctx, resolvedConfig.CachePath), zlang.RootCmdFlagCachePath)
+	fs.StringVar(&config.CommonOptions.CachePath, RootCacheDir, parsePath(ctx, resolvedConfig.CachePath), lang.CmdFlagCachePath)
 	annotateFlagGroup(fs, buildFlagGroupTitle)
 	return fs
 }
@@ -75,8 +75,8 @@ func newCacheFlagSet(ctx context.Context) *pflag.FlagSet {
 func newBuildFlagSet(ctx context.Context) *pflag.FlagSet {
 	fs := pflag.NewFlagSet("build", pflag.ContinueOnError)
 
-	fs.StringVarP(&config.CLIArch, RootArchitecture, "a", resolvedConfig.Architecture, zlang.RootCmdFlagArch)
-	fs.StringVar(&config.CommonOptions.CachePath, RootZarfCache, parsePath(ctx, resolvedConfig.CachePath), zlang.RootCmdFlagCachePath)
+	fs.StringVarP(&config.CLIArch, RootArchitecture, "a", resolvedConfig.Architecture, lang.CmdFlagArch)
+	fs.StringVar(&config.CommonOptions.CachePath, RootCacheDir, parsePath(ctx, resolvedConfig.CachePath), lang.CmdFlagCachePath)
 	fs.AddFlagSet(newTempDirFlagSet(ctx))
 
 	annotateFlagGroup(fs, buildFlagGroupTitle)

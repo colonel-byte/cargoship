@@ -115,12 +115,12 @@ options:
     type: str
     required: false
     cli_flag: "--tmpdir"
-  zarf_cache:
+  cache_dir:
     description:
       - "The location of the package cache directory."
     type: str
     required: false
-    cli_flag: "--zarf-cache"
+    cli_flag: "--cache-dir"
   public_key:
     description:
       - "The public key the package signature is verified against."

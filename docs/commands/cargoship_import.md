@@ -29,13 +29,13 @@ $ cargoship import ./oci-layout-dir -o ./build/
 ### Options
 
 ```
-  -a, --architecture string   Architecture for OCI images and Zarf packages
+  -a, --architecture string   Architecture for OCI images and cargoship packages
+      --cache-dir string      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]     help for import
   -k, --key string            Path to public key file for validating signed packages
   -o, --output string         Where to write the package: a local directory, or an oci:// registry URL. (default ".")
       --tmpdir string         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode     Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string     Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

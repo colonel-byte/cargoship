@@ -171,6 +171,10 @@ const (
 	CmdInstallKubeConfigPath = "Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config."
 	// CmdInstallUpdateKubeConfig install flag update kubeconfig
 	CmdInstallUpdateKubeConfig = "Whether to write the admin creds for this cluster to a kubeconfig file at all."
+	// CmdFlagArch replaces zlang.RootCmdFlagArch, which names zarf packages.
+	CmdFlagArch = "Architecture for OCI images and cargoship packages"
+	// CmdFlagCachePath replaces zlang.RootCmdFlagCachePath, which names the zarf cache.
+	CmdFlagCachePath = "Specify the location of the cargoship cache directory"
 	// CmdFlagPlainHTTP replaces zlang.RootCmdFlagPlainHTTP, which spends 159 characters on the
 	// caveat. Same meaning, one line in an 80-column terminal.
 	CmdFlagPlainHTTP = "Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason."

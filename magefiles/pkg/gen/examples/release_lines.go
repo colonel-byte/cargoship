@@ -87,7 +87,7 @@ func releaseLines() *releaseLinesCache {
 	return releaseLinesStore
 }
 
-// exampleCacheDir resolves the directory cached assets are written to: the `zarf_cache` the
+// exampleCacheDir resolves the directory cached assets are written to: the `cache_dir` the
 // config names, or the same OS cache directory the binary falls back to, so that a developer
 // with XDG_CACHE_HOME set does not end up with two cargoship caches. An empty path means the
 // cache is off.
@@ -107,7 +107,7 @@ func exampleCacheDir() (string, error) {
 	return filepath.Join(root, "examples"), nil
 }
 
-// configuredCachePath reads `zarf_cache` out of the config, returning "" when there is no
+// configuredCachePath reads `cache_dir` out of the config, returning "" when there is no
 // config to read so that the caller falls back to the OS cache directory. A config that
 // cannot be parsed is an error rather than a silent fallback, since a developer who set a
 // cache path meant it.
@@ -118,12 +118,12 @@ func configuredCachePath() (string, error) {
 	}
 
 	var cfg struct {
-		ZarfCache string `yaml:"zarf_cache"`
+		CacheDir string `yaml:"cache_dir"`
 	}
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return "", fmt.Errorf("parsing %s: %w", exampleConfigPath, err)
 	}
-	return expandHome(cfg.ZarfCache)
+	return expandHome(cfg.CacheDir)
 }
 
 // expandHome resolves a leading ~ against the home directory. A home directory that cannot

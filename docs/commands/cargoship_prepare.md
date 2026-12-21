@@ -37,7 +37,8 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 ### Options
 
 ```
-  -a, --architecture string     Architecture for OCI images and Zarf packages
+  -a, --architecture string     Architecture for OCI images and cargoship packages
+      --cache-dir string        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string           Config file used to bootstrap a cluster.
       --confirm[=true|false]    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -51,7 +52,6 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --tmpdir string           Specify the temporary directory to use for intermediate files (default "/tmp")
       --values stringArray      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --verify verifyMode       Verify the Cargoship package signature. (default if-possible)
-      --zarf-cache string       Specify the location of the Zarf cache directory (default "$HOME/.cache/cargoship")
 ```
 
 ### Options inherited from parent commands

@@ -290,6 +290,10 @@
       "description": "the CPU architecture to use for OCI operations",
       "type": "string"
     },
+    "cache_dir": {
+      "description": "is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read",
+      "type": "string"
+    },
     "distro": {
       "$ref": "#/$defs/DistroOptions",
       "description": "are various options used by the command"
@@ -331,10 +335,6 @@
     "tmp_dir": {
       "default": "/tmp",
       "description": "the directory where we store stuff before deleting them",
-      "type": "string"
-    },
-    "zarf_cache": {
-      "description": "is the folder where cargoship caches what it fetches: oras artifacts, and the release assets the example generation targets read",
       "type": "string"
     }
   },
