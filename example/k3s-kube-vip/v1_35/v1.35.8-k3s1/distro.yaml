@@ -160,16 +160,44 @@ spec:
       selinux:
         # Applied only to hosts reporting SELinux enforcing; every other host is left alone.
         #
-        # There are deliberately no fileContexts here. The staged k3s-selinux RPM already ships a
-        # policy module that labels /var/lib/rancher, /var/lib/kubelet and /opt/cni, so a mapping
-        # for those paths would add a local override on top of the policy that owns them - and a
-        # local override wins, which means a package would quietly be deciding the labels k3s
-        # itself maintains. Add a mapping here for a path the RPM does not cover, such as a
-        # storage mount, rather than for one it does.
+        # There are deliberately no fileContexts here. The k3s policy module below already labels
+        # /var/lib/rancher, /var/lib/kubelet and /opt/cni, so a mapping for those paths would add
+        # a local override on top of the policy that owns them - and a local override wins, which
+        # means a package would quietly be deciding the labels k3s itself maintains. Add a mapping
+        # here for a path the module does not cover, such as a storage mount, rather than for one
+        # it does.
         booleans:
           # A boolean is the part the RPM cannot do: a policy module can declare one but not set
           # it persistently. This one lets the kubelet's containers manage their own cgroups.
           container_manage_cgroup: true
+        modules:
+          # The k3s policy, taken out of the k3s-selinux RPM for the host's release: a binary
+          # install runs no package manager, so the module is loaded directly. A host needs
+          # container-selinux installed already, which the RPM would have required.
+          - name: k3s
+            source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el8.noarch.rpm
+            extractPath: usr/share/selinux/packages/k3s.pp
+            shasum: a094246ba3fd4ecd4319f25a75091046db0a1d95dcacf39ca1d844910895ed56
+            selector:
+              os:
+                - id: rhel
+                  major: 8
+          - name: k3s
+            source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.el9.noarch.rpm
+            extractPath: usr/share/selinux/packages/k3s.pp
+            shasum: 98f359e0314bbd18264e3ee90a9ea95f5e14fe1b439c32196cc76e4aa416a936
+            selector:
+              os:
+                - id: rhel
+                  major: 9
+          - name: k3s
+            source: https://github.com/k3s-io/k3s-selinux/releases/download/v1.7.testing.5/k3s-selinux-1.7-5.el10.noarch.rpm
+            extractPath: usr/share/selinux/packages/k3s.pp
+            shasum: e6e962858e8da1f8ebd4b71a2dcae382b1b0c94df1e01b155a612224b914c998
+            selector:
+              os:
+                - id: rhel
+                  major: 10
       files:
         - source: https://github.com/k3s-io/k3s/releases/download/v1.35.8%2Bk3s1/k3s
           target: /usr/local/bin/k3s
@@ -196,11 +224,6 @@ spec:
           selector:
             package: binary
             profile: worker
-        - source: https://rpm.rancher.io/k3s/latest/common/centos/9/noarch/k3s-selinux-1.6-1.el9.noarch.rpm
-          target: /var/lib/rancher/k3s/rpm/k3s-selinux-1.6-1.el9.noarch.rpm
-          shasum: 1115a1223b0db998c7977c879f2a3a6f07a0c63240f68f6e3b665a7ae27c38f7
-          selector:
-            package: binary
     imageConfig:
       path: /var/lib/rancher/k3s/agent/images
       compression: none
