@@ -143,6 +143,7 @@ type ServerConfig struct {
 	FlannelIface              string   `yaml:"flannel-iface,omitempty"`
 	FlannelConf               string   `yaml:"flannel-conf,omitempty"`
 	FlannelCniConf            string   `yaml:"flannel-cni-conf,omitempty"`
+	ApiserverLbPolicy         string   `yaml:"apiserver-lb-policy,omitempty"`
 	VpnAuth                   string   `yaml:"vpn-auth,omitempty"`
 	VpnAuthFile               string   `yaml:"vpn-auth-file,omitempty"`
 	KubeletArg                []string `yaml:"kubelet-arg,omitempty"`
