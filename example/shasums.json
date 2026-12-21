@@ -5377,6 +5377,12 @@
     ],
     "sha256": "3bbeca94f0c61095d6426f42985d54f0d287bdacb24234041df12533a2ce133e"
   },
+  "oci://docker.io/rancher/k3s:v1.35.12-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.35.12-k3s1"
+    ],
+    "sha256": "e3b28e9af06f7e25ca4a056d340ef52ca43d47f85b68455b723d72ef4e96a49a"
+  },
   "oci://docker.io/rancher/k3s:v1.35.2-k3s1": {
     "urls": [
       "oci://docker.io/rancher/k3s:v1.35.2-k3s1"
@@ -5473,6 +5479,12 @@
     ],
     "sha256": "554a006738a9a290295ac4bcd3c14ec850e75da3bec7b112da4131d5f9ab202f"
   },
+  "oci://docker.io/rancher/k3s:v1.36.8-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.36.8-k3s1"
+    ],
+    "sha256": "be6b5f16c4979560eb7a6450470bff646e84e7c1f00d6cfc473c6c0894b2a834"
+  },
   "oci://docker.io/rancher/k3s:v1.37.0-k3s1": {
     "urls": [
       "oci://docker.io/rancher/k3s:v1.37.0-k3s1"
@@ -5496,6 +5508,12 @@
       "oci://docker.io/rancher/k3s:v1.37.3-k3s1"
     ],
     "sha256": "80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"
+  },
+  "oci://docker.io/rancher/k3s:v1.37.4-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s:v1.37.4-k3s1"
+    ],
+    "sha256": "df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"
   },
   "oci://ghcr.io/prometheus-community/charts/prometheus-node-exporter:4.13.1": {
     "urls": [
@@ -11569,6 +11587,18 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.35.12%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.35.12%2Bk3s1/k3s"
+    ],
+    "sha256": "441bc6a6df0a6a6dae20a7519ac574b4c460676c5e910bdfe4e4218c74e33d24"
+  },
+  "v1.35.12%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.35.12%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "9897d9a2f17870384a4360368b9b73d1ab15b719d870c2c6d750ccba6267e333"
+  },
   "v1.35.2%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.35.2%2Bk3s1/k3s"
@@ -13129,6 +13159,18 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.36.8%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.36.8%2Bk3s1/k3s"
+    ],
+    "sha256": "6f549a6b19f92a3626de9490ac63ae5286504e42de05aca58de85a7d95ac0ae8"
+  },
+  "v1.36.8%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.36.8%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "dff6dde891bb7f08b23b78380e000514688c02253843a3790e3ea917ddb1c233"
+  },
   "v1.37.0%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.37.0%2Bk3s1/k3s"
@@ -13464,6 +13506,18 @@
       "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.37.4%2Bk3s1/k3s": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s"
+    ],
+    "sha256": "ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107"
+  },
+  "v1.37.4%2Bk3s1/k3s-arm64": {
+    "urls": [
+      "https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s-arm64"
+    ],
+    "sha256": "01b36617b995c4f796072a711c52eb82631cb7340e0de07884b80ff6125118f0"
   },
   "v1.6.stable.1/k3s-selinux-1.6-1.el8.noarch.rpm!usr/share/selinux/packages/k3s.pp": {
     "urls": [

@@ -1,4 +1,4 @@
 repo:   https://github.com/k3s-io/k3s
-tag:    v1.35.11+k3s1
-commit: 131e6d9a0cfebfa9824f44878737e02890b9f5de
+tag:    v1.35.12+k3s1
+commit: 45ade48cec60cae78c6a8c52670e0ca987e0afa5
 files:  pkg/cli/cmds/server.go pkg/cli/cmds/agent.go pkg/cli/cmds/stage.go

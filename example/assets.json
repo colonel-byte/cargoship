@@ -49,6 +49,16 @@
     "docker.io/rancher/mirrored-metrics-server:v0.9.1",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.35.12%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.38",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.8.1",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
   "https://github.com/k3s-io/k3s/releases/download/v1.35.2%2Bk3s1/k3s-images.txt": [
     "docker.io/rancher/klipper-helm:v0.9.14-build20260210",
     "docker.io/rancher/klipper-lb:v0.4.14",
@@ -209,6 +219,16 @@
     "docker.io/rancher/mirrored-metrics-server:v0.9.1",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.36.8%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.38",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.8.1",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
   "https://github.com/k3s-io/k3s/releases/download/v1.37.0%2Bk3s1/k3s-images.txt": [
     "docker.io/rancher/klipper-helm:v0.13.3-build20260727",
     "docker.io/rancher/klipper-lb:v0.4.17",
@@ -246,6 +266,16 @@
     "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
     "docker.io/rancher/mirrored-library-busybox:1.38.0",
     "docker.io/rancher/mirrored-library-traefik:3.7.19",
+    "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+    "docker.io/rancher/mirrored-pause:3.10.2"
+  ],
+  "https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s-images.txt": [
+    "docker.io/rancher/klipper-helm:v0.14.2-build20261207",
+    "docker.io/rancher/klipper-lb:v0.4.18",
+    "docker.io/rancher/local-path-provisioner:v0.0.38",
+    "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+    "docker.io/rancher/mirrored-library-busybox:1.38.0",
+    "docker.io/rancher/mirrored-library-traefik:3.8.1",
     "docker.io/rancher/mirrored-metrics-server:v0.9.1",
     "docker.io/rancher/mirrored-pause:3.10.2"
   ],
