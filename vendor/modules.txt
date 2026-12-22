@@ -435,7 +435,7 @@ github.com/go-openapi/jsonreference/internal
 # github.com/go-openapi/loads v0.27.0
 ## explicit; go 1.26.0
 github.com/go-openapi/loads
-# github.com/go-openapi/runtime v0.34.1
+# github.com/go-openapi/runtime v0.35.0
 ## explicit; go 1.26.0
 github.com/go-openapi/runtime
 github.com/go-openapi/runtime/client
@@ -448,9 +448,10 @@ github.com/go-openapi/runtime/middleware/denco
 github.com/go-openapi/runtime/middleware/untyped
 github.com/go-openapi/runtime/security
 github.com/go-openapi/runtime/yamlpc
-# github.com/go-openapi/runtime/server-middleware v0.34.1
+# github.com/go-openapi/runtime/server-middleware v0.35.0
 ## explicit; go 1.26.0
 github.com/go-openapi/runtime/server-middleware/docui
+github.com/go-openapi/runtime/server-middleware/etag
 github.com/go-openapi/runtime/server-middleware/mediatype
 github.com/go-openapi/runtime/server-middleware/negotiate
 github.com/go-openapi/runtime/server-middleware/negotiate/header
@@ -493,7 +494,7 @@ github.com/go-openapi/swag/typeutils
 ## explicit; go 1.26.0
 github.com/go-openapi/swag/yamlutils
 github.com/go-openapi/swag/yamlutils/internal/legacy
-# github.com/go-openapi/validate v1.0.7
+# github.com/go-openapi/validate v1.1.0
 ## explicit; go 1.26.0
 github.com/go-openapi/validate
 # github.com/go-sprout/sprout v1.1.2
