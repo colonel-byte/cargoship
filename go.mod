@@ -23,7 +23,7 @@ require (
 	github.com/klauspost/compress v1.21.0
 	github.com/magefile/mage v1.17.2
 	github.com/mholt/archives v0.1.5
-	github.com/nao1215/markdown v1.3.0
+	github.com/nao1215/markdown v1.3.1
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/oras-project/oras-go/v3 v3.1.0
@@ -132,7 +132,6 @@ require (
 	github.com/go-openapi/swag/yamlutils v0.31.0 // indirect
 	github.com/go-openapi/validate v1.1.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
-	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/gofrs/uuid v4.4.0+incompatible // indirect
 	github.com/golang-cz/devslog v0.0.17 // indirect
@@ -174,10 +173,6 @@ require (
 	github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481 // indirect
 	github.com/nwaples/rardecode/v2 v2.4.6 // indirect
 	github.com/oklog/ulid/v2 v2.1.2 // indirect
-	github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6 // indirect
-	github.com/olekukonko/errors v1.3.0 // indirect
-	github.com/olekukonko/ll v0.1.10 // indirect
-	github.com/olekukonko/tablewriter v1.1.5 // indirect
 	github.com/otiai10/mint v1.6.3 // indirect
 	github.com/pb33f/go-yaml v0.2.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
