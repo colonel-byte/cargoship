@@ -53,7 +53,7 @@ Several directories carry their own `AGENTS.md` with rules specific to that dire
 
 ## Building and testing
 
-Build and test targets run through mage, not a Makefile. `magefiles/` itself does not build with a plain `go build` - it needs mage's special build tag - so drive it through the `mage` CLI or `go run ./magefiles/core <namespace>:<target>`. The latter form needs only the Go toolchain and works on a host with no `mage` binary installed; it's what CI and pre-commit hooks use.
+Build and test targets run through mage, not a Makefile. `magefiles/` itself does not build with a plain `go build` - it needs mage's special build tag - so drive it through the `mage` CLI or `go run ./magefiles/core <namespace>:<target>`. The latter form needs only the Go toolchain and works on a host with no `mage` binary installed, except that `generate:document` calls `mage` itself unless `CARGOSHIP_MAGE_DOCS_CHILD=1 CARGOSHIP_CONFIG=hack/config.yaml` is set; it's what CI and pre-commit hooks use.
 
 ```sh
 mage build:binary                           # build for this host's OS/arch
@@ -188,7 +188,7 @@ Report what you find the way the section above says: name the file, the line, an
 - **A document whose entire subject was removed** is not a deletion. `docs/agent/choice-*.md` are constraints rather than history, and the reasoning in one usually still explains something that is still here - a Renovate ignore rule, a `.github/scorecard.yml` annotation, the shape of a package. Mark it superseded, name the change that superseded it, and leave the argument in place. Deleting it loses the answer to "why is this odd thing still configured".
 - **A configuration entry a removed document justified** is a separate question with its own blast radius, and it is not yours to fold into a documentation change. A stale Scorecard annotation or Renovate ignore is doing nothing, but removing it changes what CI measures. Flag it and let the operator decide.
 
-One sweep found roughly sixty of these at once, almost all traceable to five changes that landed correctly in the code and were never swept out of the prose: a dependency trim, the OpenTofu provider's move to its own repository, the second Ansible collection's move to its own repository, an API group rename, and a handful of symbol renames. That is the pattern to expect. When a change removes a module, moves a package out of the tree, or renames a type, the documentation sweep is part of it - and `grep -rn '<old-name>' --include='*.md' .` is the whole technique.
+When a change removes a module, moves a package out of the tree, or renames a type, the documentation sweep is part of it - and `grep -rn '<old-name>' --include='*.md' .` is the whole technique.
 
 ## A new flag belongs in the config file too
 
@@ -254,14 +254,14 @@ CmdPackageCreateFlagContentStore = "`PATH` of a content store to resolve images 
 COLUMNS=80 go run . create --help
 ```
 
-Twenty-eight strings were over the cap when it was introduced, the worst at 662 characters - eight wrapped lines for one flag. Every one of them had its content already written up in a guide, so nothing was lost by truncating them. Check the guide actually says what you are about to delete before you delete it; one of them turned out not to mention comma-separated values at all, and that sentence had to move into the guide first.
+Before truncating a string, check that the guide says what you are about to delete, and move across anything it does not.
 
 Three descriptions come from `vendor/github.com/zarf-dev/zarf/src/config/lang`, written for zarf's help output and well over the cap. `vendor/` cannot be edited, so the fix is a constant in `config/lang/` and a changed reference - see `CmdFlagPlainHTTP`, `CmdFlagInsecureSkipTLSVerify` and `CmdPackageSignFlagOutput`, which exist only for this.
 
 Two more things about the measurement:
 
 - **Cobra appends `(default ...)` to the rendered line**, so a string at 120 characters can still produce a 130-character line. Where the default is long or machine-specific, leave room for it.
-- **The constant name is not a reliable filter.** Four of the twenty-eight are `CmdInstallAllowDowngrade`, `CmdInstallAllowUnmanagedNodes`, `CmdInstallLabelNodes` and `CmdInstallKubeConfigPath` - flag help with no `Flag` in the name, which a grep for `Flag\w* = "` misses entirely. Measure the rendered `--help`, which cannot be fooled.
+- **The constant name is not a reliable filter.** Some flag help has no `Flag` in its constant name - `CmdInstallAllowDowngrade`, `CmdInstallAllowUnmanagedNodes`, `CmdInstallLabelNodes` and `CmdInstallKubeConfigPath`, for example - so a grep for `Flag\w* = "` misses it entirely. Measure the rendered `--help`, which cannot be fooled.
 
 ### `Long` and `Example`: a budget, not a number
 
@@ -373,7 +373,7 @@ Work here is tracked in issues on the main repository, [`colonel-byte/cargoship`
 gh issue list --repo colonel-byte/cargoship --search "<keywords>" --state all
 ```
 
-If there is no issue covering the work, ask the person whether they would like one submitted before continuing. Don't open one unprompted, and don't treat a missing issue as a reason to stop - they may well say no.
+If there is no issue covering the work, carry on with the work and offer to submit one when you report back. Don't open one unprompted: an issue is public and notifies people.
 
 When work is being broken up into a stacked PR, the issue structure should mirror the stack: the parent issue describes the whole change, and each layer of the stack gets a subissue created off that parent. Link each PR in the stack to its own subissue, not to the parent.
 
@@ -385,9 +385,9 @@ Only the top-most PR in the stack closes the parent issue - each lower PR closes
 
 Test files and YAML fixtures across the repo hand-encode `../` depth to reach the repository root or a shared `testdata/` directory (e.g. `internal/ansiblemod/collection_test.go`'s `collectionRoot`, `cmd/misc_validate_test.go`'s `valuesSchemaPackageDir`, the `$schema=` headers in `test/e2e/noncluster/testdata/*.yaml`). Moving either endpoint of one of these paths changes the required `../` count by exactly the number of levels moved, and nothing catches a wrong count except actually running the test - `go vet` only compiles, it doesn't execute. Recompute depth from the final location of both the file and its target, not from an intermediate state, if the move happens in more than one step.
 
-### `src/test/` had a special exemption; `test/` does not
+### Scorecard does not skip `test/`
 
-OpenSSF Scorecard's `isTestdataFile` logic excludes anything under a `src/test/` or `testdata/` prefix from every check, by path convention. That's why fuzz targets never lived under that prefix - being excluded from Scorecard would zero the Fuzzing check rather than help it. It also means the e2e suite lived under `src/test/` for a while getting a blanket exclusion it didn't need; now that it's `test/`, it doesn't have one. Don't rely on a `test/` or `testdata/`-adjacent path to hide something from Scorecard - check `isTestdataFile` in `checks/fileparser/listing.go` upstream if it matters.
+OpenSSF Scorecard's `isTestdataFile` logic excludes anything under a `src/test/` or `testdata/` prefix from every check, by path convention. `test/` is not such a prefix, so the e2e suite is scored. Keep fuzz targets out of the excluded prefixes: excluding them would zero the Fuzzing check rather than help it. Don't rely on a path to hide something from Scorecard - check `isTestdataFile` in `checks/fileparser/listing.go` upstream if it matters.
 
 ### `docs/agent/choice-*.md` are constraints, not history
 

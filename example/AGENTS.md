@@ -55,7 +55,7 @@ Backfilling a line below the floor fails rather than rendering nothing, and rais
 A flavor that names minor lines is rendered only for the lines it names, so asking for a line it does not cover renders the other flavors alone. That covers the multi-architecture flavors - `example/rke2-multi-cni-canal`, `example/rke2-multi-cni-cilium`, `example/k3s-multi` - which are gated to the lines in `exampleMultiMinors` in [`magefiles/pkg/gen/examples/distros.go`](../magefiles/pkg/gen/examples/distros.go). Add a new line there before rendering it, or those flavors stay empty for it:
 
 ```go
-exampleMultiMinors = []string{"v1_35", "v1_36"}
+exampleMultiMinors = []string{"v1_35", "v1_36", "v1_37"}
 ```
 
 The list is shared by both distros, so adding a line covers the rke2 and the k3s multi-architecture flavors together. Each line added costs the shasum cache another set of arm64 artifacts, which is why the list holds the current lines rather than every line the distros render.

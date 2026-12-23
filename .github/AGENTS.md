@@ -156,7 +156,7 @@ go-yaml counts the carriage return ending a comment as a line break of its own, 
 
 ### Tests
 
-`TestEncryptAtPathQuotesIntoAFlowMappingHoldingABareEntry` covers four flow shapes and `TestPathsKeepCRLFLineEndings` round-trips a CRLF fixture byte for byte, both alongside the fuzz corpus input `{0,pass:00}`. `go test ./...`, `go vet ./...` and golangci-lint are clean.
+`TestEncryptAtPathQuotesIntoAFlowMappingHoldingABareEntry` covers four flow shapes and `TestPathsKeepCRLFLineEndings` round-trips a CRLF fixture byte for byte, both alongside the fuzz corpus input `{0,pass:00}`. The unit suites, `go vet ./...` and golangci-lint are clean.
 
 ## Related Issue
 
