@@ -85,9 +85,9 @@ Eight parts of the `docs/` tree are generated from the code and are overwritten 
 To change one of those pages, change what it is generated from - a command's `Short`/`Long`/flag help, a phase's title and explanation, `phaseDocs()` for which phase pages exist, a godoc comment in `pkg/`, `api/`, or `types/`, or the struct/tags a `schema.Targets()` entry reflects - and then regenerate:
 
 ```sh
-go run ./magefiles/core generate:document
+CARGOSHIP_MAGE_DOCS_CHILD=1 CARGOSHIP_CONFIG=hack/config.yaml go run ./magefiles/core generate:document
 ```
 
-Use that `go run` form rather than `mage generate:document`. It runs the same entry point and needs only the Go toolchain, so it works on a host that has no `mage` binary installed. See [dev/mage.md](dev/mage.md) for the rest of the targets and what else each one writes.
+Use that form rather than `mage generate:document`. It is what the pre-commit hook runs, and it works on a host that has no `mage` binary installed: without the two variables, the target re-runs itself through `mage`. See [dev/mage.md](dev/mage.md) for the rest of the targets and what else each one writes.
 
 Commit the regenerated files with the change that caused them, so the tree matches the code.

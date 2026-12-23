@@ -85,7 +85,7 @@ When modifying module parameters or adding a new module action plugin:
 4. Run the contract tests to ensure Go struct fields and Python docstring options match:
 
 ```sh
-go test -v ./internal/ansiblemod -run TestActionPluginDocsMatchModuleParams
+go test -short -v ./internal/ansiblemod -run TestActionPluginDocsMatchModuleParams
 ```
 
 5. Regenerate the documentation:
