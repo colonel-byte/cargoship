@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.49.1](https://github.com/colonel-byte/cargoship/compare/v0.49.0...v0.49.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **release:** write the nur-packages token as a bare env template ([#1421](https://github.com/colonel-byte/cargoship/issues/1421)) ([db6879c](https://github.com/colonel-byte/cargoship/commit/db6879c1f042b44287a2807900409d7fdbc5420d))
+
+
+### Miscellaneous
+
+* **deps:** update github.com/azure/go-ntlmssp digest to 7703f7d ([#1418](https://github.com/colonel-byte/cargoship/issues/1418)) ([309623f](https://github.com/colonel-byte/cargoship/commit/309623f65cb6f98639129cfac1c0b04ffb60b890))
+* **deps:** update module github.com/sigstore/rekor-tiles/v2 to v2.4.12 ([#1419](https://github.com/colonel-byte/cargoship/issues/1419)) ([dfe6d0c](https://github.com/colonel-byte/cargoship/commit/dfe6d0c8be96413e15ceaefffae9a9c143c35842))
+
 ## [0.49.0](https://github.com/colonel-byte/cargoship/compare/v0.48.0...v0.49.0) (2026-12-23)
 
 
