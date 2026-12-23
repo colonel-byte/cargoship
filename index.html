@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-436ab5cb.js";
+            window.path_to_searchindex_js = "searchindex-350e2527.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -208,7 +208,8 @@ install -m 0755 cargoship /usr/local/bin/cargoship
 <pre><code class="language-bash">sudo dnf install ./cargoship_*_linux_amd64.rpm    # or: sudo apt install ./cargoship_*_linux_amd64.deb
 </code></pre>
 <h3 id="container-images"><a class="header" href="#container-images">Container images</a></h3>
-<pre><code class="language-bash">podman run --rm ghcr.io/colonel-byte/cargoship:latest version
+<pre><code class="language-bash"># VERSION as set under Pre-built binaries: no latest tag is published
+podman run --rm ghcr.io/colonel-byte/cargoship:${VERSION} version
 </code></pre>
 <div class="table-wrapper">
 <table>
@@ -235,7 +236,7 @@ mage build:binary    # or: go run ./magefiles/core build:binary
 <h3 id="verifying-a-download"><a class="header" href="#verifying-a-download">Verifying a download</a></h3>
 <p>Release archives and container images are signed with <a href="https://docs.sigstore.dev/cosign/">Cosign</a>, using the key published at <a href="https://github.com/colonel-byte/cargoship/blob/main/cosign.pub"><code>cosign.pub</code></a>. Each archive ships a <code>.sigstore.json</code> bundle beside it, and every release carries a <code>checksums.txt</code>:</p>
 <pre><code class="language-bash">cosign verify-blob --key cosign.pub --bundle cargoship_Linux_x86_64.tar.gz.sigstore.json cargoship_Linux_x86_64.tar.gz
-cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:latest
+cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 </code></pre>
 <hr>
 <h2 id="supported-distributions"><a class="header" href="#supported-distributions">Supported Distributions</a></h2>
