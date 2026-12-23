@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.49.3](https://github.com/colonel-byte/cargoship/compare/v0.49.2...v0.49.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/sigstore/protobuf-specs digest to fd8255b ([#1424](https://github.com/colonel-byte/cargoship/issues/1424)) ([03e351a](https://github.com/colonel-byte/cargoship/commit/03e351af4899ed5413387fd2f4cc9da1422bbfd3))
+* **release:** set the commit message for the per-version nix package ([#1426](https://github.com/colonel-byte/cargoship/issues/1426)) ([5a51f1d](https://github.com/colonel-byte/cargoship/commit/5a51f1d4b86c8a9d9355176df9efae9e481b71f9))
+
+
+### Documentation
+
+* **agents:** correct stale and conflicting agent instructions ([#1428](https://github.com/colonel-byte/cargoship/issues/1428)) ([32d3bf5](https://github.com/colonel-byte/cargoship/commit/32d3bf5c3ba8c5bacfe283d3269746c70aa7ce7b))
+
+
+### CI/CD
+
+* **renovate:** disable digest updates for go modules ([#1427](https://github.com/colonel-byte/cargoship/issues/1427)) ([3f89c22](https://github.com/colonel-byte/cargoship/commit/3f89c226d7052cff57b41421f3ccdacf85ee3e6b))
+
 ## [0.49.2](https://github.com/colonel-byte/cargoship/compare/v0.49.1...v0.49.2) (2026-12-23)
 
 
