@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-6fa002c3.js";
+            window.path_to_searchindex_js = "../searchindex-81da1ea3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -186,6 +186,7 @@
 <p>Source: <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/workflows/renovate.yaml"><code>renovate.yaml</code></a>. Runs hourly on a cron, on a manual dispatch with a log level and a dry-run toggle, and when the Renovate config itself lands on <code>main</code>.</p>
 <p>This repository runs Renovate self-hosted rather than through the hosted app: the job mints an installation token from the same GitHub App release-please uses and runs <code>renovatebot/github-action</code> against this repository only, reading <a href="https://github.com/colonel-byte/cargoship/blob/main/.github/renovate.json5"><code>renovate.json5</code></a>. The cron is the whole schedule - Renovate only looks at the repository when the workflow fires.</p>
 <p>Renovate owns every updater Dependabot used to run here - <code>gomod</code> (with the vendored tree re-vendored per branch), the <code>docker</code> digests in <code>containers/*/Dockerfile</code>, <code>github-actions</code> pins, <code>pre-commit</code> hook revs, the commitlint <code>npm</code> lockfile - plus the annotated custom-regex pins, of which the load-bearing ones are the <code>ansible-core</code> and <code>bash-completion</code> RPM versions in <code>containers/ansible/Dockerfile</code> and <code>containers/ubi/Dockerfile</code>. Discovered pins (distro tags, image checksums) stay with the mage targets per <a href="https://github.com/colonel-byte/cargoship/blob/main/magefiles/AGENTS.md"><code>magefiles/AGENTS.md</code></a>.</p>
+<p>Go pseudo-versions are the exception: <code>digest</code> updates are disabled for <code>gomod</code>, because each one is a jump to an arbitrary upstream commit with no release behind it. <code>go mod tidy</code> still raises a pseudo-version when another module requires a newer one, and a tagged release is still offered.</p>
 <p>Three things are load-bearing:</p>
 <ul>
 <li><strong>The RPM pins read AlmaLinux 10 repodata directly.</strong> The annotations use Renovate’s <code>rpm</code> datasource, and a <code>packageRules</code> entry points it at the AlmaLinux 10 AppStream and BaseOS <code>repodata/</code> directories, so the version-release Renovate writes is one the image build can install. Every copy of a pin is annotated - the <code>ARG</code> defaults in both Dockerfiles and the <code>build_args</code> in <code>.goreleaser.yaml</code> - so one branch moves them together. An earlier arrangement tracked CentOS Stream 10 through repology and had <code>mage dev:dnfPins</code> correct the result in <code>postUpgradeTasks</code>; the correction only ran on branches that had Go, so the pin pull request wrote a version AlmaLinux had not shipped and the next <code>gomod</code> pull request reverted it.</li>
