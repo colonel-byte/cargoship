@@ -6,6 +6,8 @@ The actual release pipeline ("goreleaser" job), granted `contents: write` (creat
 
 Sets up Syft (SBOM), cosign, ansible-core, Go, QEMU, and Docker Buildx, then logs into two registries (GHCR, Docker Hub) before running GoReleaser (`goreleaser release --clean`), which builds and publishes binaries, packages, and container images.
 
+Just before GoReleaser runs, the job mints an app token scoped to `colonel-byte/nur-packages` alone, with `contents: write` and nothing else, and passes it as `NUR_PACKAGES_TOKEN`. GoReleaser's `nix` publisher uses it to commit `pkgs/cargoship/package.nix` to that repository. The mint step is `continue-on-error`: an empty token makes `.goreleaser.yaml` skip the nix upload, so a problem with that repository cannot fail a release.
+
 Package signing keys (GPG for rpm/deb, a bare RSA key for apk) are written to `RUNNER_TEMP` - outside the checkout, so no `.goreleaser.yaml` glob can accidentally pick them up - and removed at the end regardless of outcome. A missing signing secret disables signing for that artifact type with a warning rather than failing the release.
 
 After GoReleaser runs, the job attests packages, images, and a generated AI-BOM (`.github/ai-bom.json`, stamped with the release version/commit/timestamp) via `actions/attest`, and uploads the resulting provenance bundles to the GitHub release.

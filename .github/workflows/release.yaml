@@ -93,6 +93,20 @@ jobs:
             echo "::warning::APK_RSA_PRIVATE_KEY is unset; the apk will be unsigned"
           fi
 
+      # Scoped to nur-packages alone, contents: write only: goreleaser's nix publisher
+      # commits pkgs/cargoship/package.nix there. A failed mint leaves the token empty,
+      # which .goreleaser.yaml reads as "skip the nix upload" rather than failing a release.
+      - name: Get nur-packages token
+        id: nur-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_GITHUB_APP_SECRET }}
+          owner: colonel-byte
+          repositories: nur-packages
+          permission-contents: write
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de #v7.3.0
         with:
@@ -102,6 +116,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          NUR_PACKAGES_TOKEN: ${{ steps.nur-token.outputs.token }}
 
       - name: Attest packages
         id: attest-packages

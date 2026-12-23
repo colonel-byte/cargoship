@@ -72,6 +72,31 @@ archives:
         formats:
           - zip
 
+# Writes pkgs/cargoship/package.nix to colonel-byte/nur-packages from the archives above.
+# No token means no upload: release.yaml mints one and tolerates the mint failing, and a
+# local run has none. auto also skips a prerelease tag.
+nix:
+  - name: cargoship
+    ids:
+      - cargoship
+    homepage: https://github.com/colonel-byte/cargoship
+    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
+    license: asl20
+    main_program: cargoship
+    # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
+    # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
+    path: pkgs/cargoship/package.nix
+    # The app whose token makes the commit, so the author matches the pusher. The number is
+    # the bot user's id, which GitHub needs in the address to link the commit to it.
+    commit_author:
+      name: colonel-byte-release-please[bot]
+      email: 269297074+colonel-byte-release-please[bot]@users.noreply.github.com
+    skip_upload: '{{ if eq (index .Env "NUR_PACKAGES_TOKEN") "" }}true{{ else }}auto{{ end }}'
+    repository:
+      owner: colonel-byte
+      name: nur-packages
+      token: '{{ index .Env "NUR_PACKAGES_TOKEN" }}'
+
 checksum:
   name_template: "checksums.txt"
 
