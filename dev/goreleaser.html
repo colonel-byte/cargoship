@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-61d9263e.js";
+            window.path_to_searchindex_js = "../searchindex-95102d9c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -194,6 +194,7 @@
 <li><strong>Packages</strong> - <code>apk</code>, <code>deb</code>, and <code>rpm</code>, from the <code>nfpms</code> section. Packages can be signed when the corresponding signing keys are configured.</li>
 <li><strong>Container images</strong> - four multi-platform manifests covering <code>linux/amd64</code> and <code>linux/arm64</code>: <code>ghcr.io/colonel-byte/cargoship:&lt;tag&gt;</code> (Chainguard static, bare binary), <code>ghcr.io/colonel-byte/cargoship-ubi:&lt;tag&gt;</code> (AlmaLinux, installs the RPM), <code>ghcr.io/colonel-byte/cargoship-deb:&lt;tag&gt;</code> (Debian slim, installs the DEB), and <code>ghcr.io/colonel-byte/cargoship-ansible:&lt;tag&gt;</code> (AlmaLinux, installs the RPM and Ansible dependencies).</li>
 <li><strong>Ansible collection</strong> - a tarball, <code>colonel_byte-cargoship-&lt;version&gt;.tar.gz</code>, built from <code>ansible/colonel_byte/cargoship</code> and attached to the release with its own cosign bundle. It is not published to Galaxy: the management node that runs the playbooks is inside the airlock and installs it from the tarball.</li>
+<li><strong>Nix package</strong> - <code>pkgs/cargoship/package.nix</code>, a derivation over the released archives, committed to <a href="https://github.com/colonel-byte/nur-packages"><code>colonel-byte/nur-packages</code></a> by the <code>nix</code> section. Skipped for a prerelease tag, and whenever <code>NUR_PACKAGES_TOKEN</code> is empty.</li>
 <li><strong>SBOMs</strong> - one per archive, via Syft.</li>
 <li><strong>Signatures</strong> - cosign <code>sigstore.json</code> bundles over the checksums file and every archive, plus registry signatures over every container image. Package signatures are configured separately through nfpm.</li>
 </ul>

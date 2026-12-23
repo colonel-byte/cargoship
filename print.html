@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-61d9263e.js";
+            window.path_to_searchindex_js = "searchindex-95102d9c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -8891,6 +8891,7 @@ FuzzAnsibleRequest/1aea00cb191b2f7c                      a group listing a host 
 <li><strong>Packages</strong> - <code>apk</code>, <code>deb</code>, and <code>rpm</code>, from the <code>nfpms</code> section. Packages can be signed when the corresponding signing keys are configured.</li>
 <li><strong>Container images</strong> - four multi-platform manifests covering <code>linux/amd64</code> and <code>linux/arm64</code>: <code>ghcr.io/colonel-byte/cargoship:&lt;tag&gt;</code> (Chainguard static, bare binary), <code>ghcr.io/colonel-byte/cargoship-ubi:&lt;tag&gt;</code> (AlmaLinux, installs the RPM), <code>ghcr.io/colonel-byte/cargoship-deb:&lt;tag&gt;</code> (Debian slim, installs the DEB), and <code>ghcr.io/colonel-byte/cargoship-ansible:&lt;tag&gt;</code> (AlmaLinux, installs the RPM and Ansible dependencies).</li>
 <li><strong>Ansible collection</strong> - a tarball, <code>colonel_byte-cargoship-&lt;version&gt;.tar.gz</code>, built from <code>ansible/colonel_byte/cargoship</code> and attached to the release with its own cosign bundle. It is not published to Galaxy: the management node that runs the playbooks is inside the airlock and installs it from the tarball.</li>
+<li><strong>Nix package</strong> - <code>pkgs/cargoship/package.nix</code>, a derivation over the released archives, committed to <a href="https://github.com/colonel-byte/nur-packages"><code>colonel-byte/nur-packages</code></a> by the <code>nix</code> section. Skipped for a prerelease tag, and whenever <code>NUR_PACKAGES_TOKEN</code> is empty.</li>
 <li><strong>SBOMs</strong> - one per archive, via Syft.</li>
 <li><strong>Signatures</strong> - cosign <code>sigstore.json</code> bundles over the checksums file and every archive, plus registry signatures over every container image. Package signatures are configured separately through nfpm.</li>
 </ul>
@@ -10259,6 +10260,7 @@ mage generate:updatePins            # refresh every line already pinned
 <p><strong>Triggers:</strong> push of any tag.</p>
 <p>The actual release pipeline (“goreleaser” job), granted <code>contents: write</code> (create release, upload archives), <code>packages: write</code> (push images), <code>id-token: write</code> (OIDC token for cosign), and <code>attestations: write</code>.</p>
 <p>Sets up Syft (SBOM), cosign, ansible-core, Go, QEMU, and Docker Buildx, then logs into two registries (GHCR, Docker Hub) before running GoReleaser (<code>goreleaser release --clean</code>), which builds and publishes binaries, packages, and container images.</p>
+<p>Just before GoReleaser runs, the job mints an app token scoped to <code>colonel-byte/nur-packages</code> alone, with <code>contents: write</code> and nothing else, and passes it as <code>NUR_PACKAGES_TOKEN</code>. GoReleaser’s <code>nix</code> publisher uses it to commit <code>pkgs/cargoship/package.nix</code> to that repository. The mint step is <code>continue-on-error</code>: an empty token makes <code>.goreleaser.yaml</code> skip the nix upload, so a problem with that repository cannot fail a release.</p>
 <p>Package signing keys (GPG for rpm/deb, a bare RSA key for apk) are written to <code>RUNNER_TEMP</code> - outside the checkout, so no <code>.goreleaser.yaml</code> glob can accidentally pick them up - and removed at the end regardless of outcome. A missing signing secret disables signing for that artifact type with a warning rather than failing the release.</p>
 <p>After GoReleaser runs, the job attests packages, images, and a generated AI-BOM (<code>.github/ai-bom.json</code>, stamped with the release version/commit/timestamp) via <code>actions/attest</code>, and uploads the resulting provenance bundles to the GitHub release.</p>
 <p>A second job, <strong>publish-example</strong>, runs after <code>goreleaser</code> completes (only for <code>v*</code> tags) and calls <code>publish-example.yaml</code> as a reusable workflow with <code>secrets: inherit</code>, so a fresh example package gets published against the release that was just cut. Its permissions are written to exactly match what the called workflow needs, since a caller’s grant is a ceiling that can only be narrowed downstream.</p>
