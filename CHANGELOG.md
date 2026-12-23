@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.49.0](https://github.com/colonel-byte/cargoship/compare/v0.48.0...v0.49.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** rename zarf_cache to cache_dir ([#1404](https://github.com/colonel-byte/cargoship/issues/1404))
+
+### Features
+
+* **config:** rename zarf_cache to cache_dir ([#1404](https://github.com/colonel-byte/cargoship/issues/1404)) ([a4d7c82](https://github.com/colonel-byte/cargoship/commit/a4d7c822c8e6b407ccf04586322a278f7e6798ab))
+* **phase:** refuse a multi-controller k3s apply with no shared datastore ([#1403](https://github.com/colonel-byte/cargoship/issues/1403)) ([37aa9b7](https://github.com/colonel-byte/cargoship/commit/37aa9b7e09cd2ab53c385680d3a377794e66dbfd))
+* **release:** publish a nix package to nur-packages ([#1417](https://github.com/colonel-byte/cargoship/issues/1417)) ([37251e9](https://github.com/colonel-byte/cargoship/commit/37251e94fb305c5c702011945a1a068a436a9d0d))
+
+
+### Bug Fixes
+
+* **cmd:** name upstream as a reset and kube-config distro ([#1400](https://github.com/colonel-byte/cargoship/issues/1400)) ([2dd41de](https://github.com/colonel-byte/cargoship/commit/2dd41de468ab33ef048e08ed36a322cb6d006413))
+* **deps:** update module github.com/nao1215/markdown to v1.3.1 ([#1413](https://github.com/colonel-byte/cargoship/issues/1413)) ([7fa2a8b](https://github.com/colonel-byte/cargoship/commit/7fa2a8bdcb7548b4942a317542fd627e306f727e))
+* **schema:** stop offering winRM, which no os module can serve ([#1402](https://github.com/colonel-byte/cargoship/issues/1402)) ([7e07a1a](https://github.com/colonel-byte/cargoship/commit/7e07a1ab027c3ccf290a8ab47d4f290afaab86a6))
+
+
+### Refactoring
+
+* **cluster:** drop the controller+worker and single roles the schema rejects ([#1401](https://github.com/colonel-byte/cargoship/issues/1401)) ([39c12c8](https://github.com/colonel-byte/cargoship/commit/39c12c82d9116d9c0ab72635a7604a1111391da0))
+
+
+### Documentation
+
+* **agents:** symlink CLAUDE.md beside each nested AGENTS.md ([#1416](https://github.com/colonel-byte/cargoship/issues/1416)) ([cc2fe99](https://github.com/colonel-byte/cargoship/commit/cc2fe992a306ae0ae6e518b10a6c3b1cf42fb9a5))
+
+
+### Miscellaneous
+
+* **deps:** update golang.org/x/telemetry digest to fabedb1 ([#1408](https://github.com/colonel-byte/cargoship/issues/1408)) ([3736225](https://github.com/colonel-byte/cargoship/commit/3736225e3e9b8feba3720ad9c94a401c5454ce71))
+* **deps:** update google to 6871568 ([#1407](https://github.com/colonel-byte/cargoship/issues/1407)) ([30eebe1](https://github.com/colonel-byte/cargoship/commit/30eebe1da11004117c0b962f474d7739c9cfb5b1))
+* **deps:** update module github.com/go-openapi/strfmt to v0.28.2 ([#1410](https://github.com/colonel-byte/cargoship/issues/1410)) ([32ca4ae](https://github.com/colonel-byte/cargoship/commit/32ca4aeb1c8f48dcfa55bac7d85a292437bd4a1c))
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.34 ([#1411](https://github.com/colonel-byte/cargoship/issues/1411)) ([cf363e4](https://github.com/colonel-byte/cargoship/commit/cf363e44399861f950ccebf4dbf0b2da510526b3))
+* **deps:** update module github.com/theupdateframework/go-tuf to v0.7.2 ([#1412](https://github.com/colonel-byte/cargoship/issues/1412)) ([78501e1](https://github.com/colonel-byte/cargoship/commit/78501e101c2e9e7b4b74f88f7736e6b571c45ce9))
+* **deps:** update openapi ([#1409](https://github.com/colonel-byte/cargoship/issues/1409)) ([7f91f73](https://github.com/colonel-byte/cargoship/commit/7f91f73019a492a8d586c1e5450f41059b808e1b))
+* **deps:** update openapi to v0.35.1 ([#1414](https://github.com/colonel-byte/cargoship/issues/1414)) ([17380d4](https://github.com/colonel-byte/cargoship/commit/17380d48d58748e67dfacc9a1f394f0b61093608))
+* **deps:** update openapi to v0.36.0 ([#1415](https://github.com/colonel-byte/cargoship/issues/1415)) ([b868b57](https://github.com/colonel-byte/cargoship/commit/b868b574cb23cbe011b36a1d495b5c492624fe86))
+* **examples:** refresh k3s examples ([#1398](https://github.com/colonel-byte/cargoship/issues/1398)) ([0ae9085](https://github.com/colonel-byte/cargoship/commit/0ae9085e92283ab03d94e8fd235127f91146f59b))
+* **examples:** refresh rke2 examples ([#1399](https://github.com/colonel-byte/cargoship/issues/1399)) ([5c1e404](https://github.com/colonel-byte/cargoship/commit/5c1e4043e885b97501fdce79ccef16ddf2e66b6c))
+
 ## [0.48.0](https://github.com/colonel-byte/cargoship/compare/v0.47.4...v0.48.0) (2026-12-21)
 
 
