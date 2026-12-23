@@ -266,6 +266,14 @@
       groupName: "containers",
       groupSlug: "containers",
     },
+    // A Go pseudo-version has no release behind it, so a `digest` update is a jump to an
+    // arbitrary upstream commit. `go mod tidy` still raises each pseudo-version as far as
+    // another module requires, and a module that later tags a release is still offered.
+    {
+      matchManagers: ["gomod"],
+      matchUpdateTypes: ["digest"],
+      enabled: false,
+    },
     // gobwas/glob v1.0.0 removed the Glob interface type; open-policy-agent/opa used it,
     // transitively via sigstore/cosign's rego policy evaluation.
     //
