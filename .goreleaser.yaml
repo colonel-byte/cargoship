@@ -95,7 +95,8 @@ nix:
     repository:
       owner: colonel-byte
       name: nur-packages
-      token: '{{ index .Env "NUR_PACKAGES_TOKEN" }}'
+      # Must be exactly {{ .Env.NAME }}: goreleaser rejects any other template in a token.
+      token: "{{ .Env.NUR_PACKAGES_TOKEN }}"
 
 checksum:
   name_template: "checksums.txt"
