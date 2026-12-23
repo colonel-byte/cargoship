@@ -6,6 +6,8 @@ This repository runs Renovate self-hosted rather than through the hosted app: th
 
 Renovate owns every updater Dependabot used to run here - `gomod` (with the vendored tree re-vendored per branch), the `docker` digests in `containers/*/Dockerfile`, `github-actions` pins, `pre-commit` hook revs, the commitlint `npm` lockfile - plus the annotated custom-regex pins, of which the load-bearing ones are the `ansible-core` and `bash-completion` RPM versions in `containers/ansible/Dockerfile` and `containers/ubi/Dockerfile`. Discovered pins (distro tags, image checksums) stay with the mage targets per [`magefiles/AGENTS.md`](https://github.com/colonel-byte/cargoship/blob/main/magefiles/AGENTS.md).
 
+Go pseudo-versions are the exception: `digest` updates are disabled for `gomod`, because each one is a jump to an arbitrary upstream commit with no release behind it. `go mod tidy` still raises a pseudo-version when another module requires a newer one, and a tagged release is still offered.
+
 Three things are load-bearing:
 
 - **The RPM pins read AlmaLinux 10 repodata directly.** The annotations use Renovate's `rpm` datasource, and a `packageRules` entry points it at the AlmaLinux 10 AppStream and BaseOS `repodata/` directories, so the version-release Renovate writes is one the image build can install. Every copy of a pin is annotated - the `ARG` defaults in both Dockerfiles and the `build_args` in `.goreleaser.yaml` - so one branch moves them together. An earlier arrangement tracked CentOS Stream 10 through repology and had `mage dev:dnfPins` correct the result in `postUpgradeTasks`; the correction only ran on branches that had Go, so the pin pull request wrote a version AlmaLinux had not shipped and the next `gomod` pull request reverted it.
