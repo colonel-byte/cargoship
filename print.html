@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ef54c7b2.js";
+            window.path_to_searchindex_js = "searchindex-436ab5cb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-82ed4c0a.js"></script>
@@ -945,7 +945,7 @@ cargoship vault decrypt --age-identity-file ~/.age/cargoship.key &lt; ct.txt
 <p>The <code>cargoship-ansible</code> image is a management node in a container: <code>ansible-core</code> on an AlmaLinux 10 base, plus the signed cargoship RPM, which carries the binary and the <code>colonel_byte.cargoship</code> collection. It exists so that a fleet can be converged from a playbook without staging Ansible, the collection and the binary onto a VM by hand. This guide covers what has to be mounted into it, why the package mount is read-only, and the two things that break a run before it reaches the fleet: the UID the container runs as, and host key checking.</p>
 <p>For the modules themselves – their parameters and what <code>changed</code> means – see <a href="#running-cargoship-as-an-ansible-module">ansible-module</a>, and for the inventory they translate, <a href="#generating-an-inventory-from-ansible">ansible-inv</a>. Nothing about either changes inside the container.</p>
 <!-- x-release-please-start-version -->
-<pre><code class="language-sh">podman pull ghcr.io/colonel-byte/cargoship-ansible:v0.49.0
+<pre><code class="language-sh">podman pull ghcr.io/colonel-byte/cargoship-ansible:v0.49.1
 </code></pre>
 <!-- x-release-please-end-version -->
 <p>The image has no <code>ENTRYPOINT</code>, because a run legitimately reaches for <code>ansible-playbook</code>, <code>ansible-inventory</code>, <code>ansible-galaxy</code> or <code>cargoship</code> itself; name the command you want. The collection is installed to <code>/usr/share/ansible/collections</code>, which is already on ansible-core’s default collections path, so <code>ansible-playbook</code> resolves <code>colonel_byte.cargoship.cargoship_apply</code> with no configuration. <code>HOME</code> is <code>/home/nonroot</code>, the working directory is <code>/workspace</code>, and the process runs as UID and GID 65532.</p>
@@ -985,7 +985,7 @@ chmod 0644 build/tmp/zarf-config.yaml
   -v "$PWD/build/tmp/zarf-config.yaml":/home/nonroot/.kube/config:ro,z \
   -e KUBECONFIG=/home/nonroot/.kube/config \
   -v "$PWD":/workspace:ro,z \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   ansible-playbook init.yaml
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -999,7 +999,7 @@ chmod 0644 kubeconfig.yaml
   --network host \
   -v "$PWD/kubeconfig.yaml":/home/nonroot/.kube/config:ro,z \
   -e KUBECONFIG=/home/nonroot/.kube/config \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   cargoship version
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -1016,7 +1016,7 @@ chmod 0644 kubeconfig.yaml
   -v ~/.ssh/fleet_ed25519:/home/nonroot/.ssh/fleet_ed25519:ro,z \
   -v ~/.ssh/known_hosts:/home/nonroot/.ssh/known_hosts:z \
   -v ~/.cargoship-cache:/home/nonroot/.cargoship-cache:z \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   ansible-playbook -i inventory.yaml converge.yaml
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -1029,7 +1029,7 @@ chmod 0644 kubeconfig.yaml
   -v ~/.cargoship-cache:/home/nonroot/.cargoship-cache:rw,z \
   -v /srv/staging:/srv/staging:ro,z \
   -v "$PWD":/workspace:ro,z \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   ansible-playbook -i inventory.yaml converge.yaml
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -1042,7 +1042,7 @@ podman run --rm \
   -v cargoship-cache:/home/nonroot/.cargoship-cache \
   -v /srv/staging:/srv/staging:ro,z \
   -v "$PWD":/workspace:ro,z \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   ansible-playbook -i inventory.yaml converge.yaml
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -1065,7 +1065,7 @@ podman run --rm \
   -e SSH_AUTH_SOCK=/run/ssh-agent.sock \
   -v /srv/staging:/srv/staging:ro,z \
   -v "$PWD":/workspace:ro,z \
-  ghcr.io/colonel-byte/cargoship-ansible:v0.49.0 \
+  ghcr.io/colonel-byte/cargoship-ansible:v0.49.1 \
   ansible-playbook -i inventory.yaml converge.yaml
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -1279,9 +1279,9 @@ cargoship apply ./package.tar.zst --config ./inventory.yaml --confirm
 <p>Installing from a tarball or a checkout instead, install the collection, then point its module files at the binary. Each release carries a built <code>colonel_byte-cargoship-&lt;version&gt;.tar.gz</code> and a cosign bundle beside it; the collection is not published to Galaxy, because the node that installs it has no route to it.</p>
 <!-- x-release-please-start-version -->
 <pre><code class="language-sh">cosign verify-blob --key cosign.pub \
-  --bundle colonel_byte-cargoship-0.49.0.tar.gz.sigstore.json \
-  colonel_byte-cargoship-0.49.0.tar.gz
-ansible-galaxy collection install colonel_byte-cargoship-0.49.0.tar.gz
+  --bundle colonel_byte-cargoship-0.49.1.tar.gz.sigstore.json \
+  colonel_byte-cargoship-0.49.1.tar.gz
+ansible-galaxy collection install colonel_byte-cargoship-0.49.1.tar.gz
 ./hack/ansible-link-modules.sh ~/.ansible/collections/ansible_collections/colonel_byte/cargoship /usr/local/bin/cargoship
 </code></pre>
 <!-- x-release-please-end-version -->
@@ -3506,7 +3506,7 @@ $ cargoship apply ./package.tar.zst --config ./cargoship-config.yaml --confirm
 <!-- x-release-please-start-version -->
 <pre><code class="language-yaml">- name: Install cargoship
   env:
-    VERSION: v0.49.0
+    VERSION: v0.49.1
   run: |
     set -euo pipefail
     curl -fsSLO "https://github.com/colonel-byte/cargoship/releases/download/${VERSION}/cargoship_Linux_x86_64.tar.gz"
@@ -12106,6 +12106,16 @@ nft add rule inet airgap out oifname enp0s3 drop
 <p>Don’t expand this into re-covering Tier 1/2 logic through a registry “for realism” – that’s duplicated effort for the same reason <code>pkg/action</code>’s punch list (<code>todo-pkg-action-unit-tests.md</code>) says not to re-prove wiring the e2e suite already proves. The value here is specifically the registry-interaction code paths (auth, tagging, index read-modify-write against a real target, oras.Copy semantics) that the Tier 2 fakes cannot exercise.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
+<h2 id="0491-2026-12-23"><a class="header" href="#0491-2026-12-23"><a href="https://github.com/colonel-byte/cargoship/compare/v0.49.0...v0.49.1">0.49.1</a> (2026-12-23)</a></h2>
+<h3 id="bug-fixes"><a class="header" href="#bug-fixes">Bug Fixes</a></h3>
+<ul>
+<li><strong>release:</strong> write the nur-packages token as a bare env template (<a href="https://github.com/colonel-byte/cargoship/issues/1421">#1421</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/db6879c1f042b44287a2807900409d7fdbc5420d">db6879c</a>)</li>
+</ul>
+<h3 id="miscellaneous"><a class="header" href="#miscellaneous">Miscellaneous</a></h3>
+<ul>
+<li><strong>deps:</strong> update github.com/azure/go-ntlmssp digest to 7703f7d (<a href="https://github.com/colonel-byte/cargoship/issues/1418">#1418</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/309623f65cb6f98639129cfac1c0b04ffb60b890">309623f</a>)</li>
+<li><strong>deps:</strong> update module github.com/sigstore/rekor-tiles/v2 to v2.4.12 (<a href="https://github.com/colonel-byte/cargoship/issues/1419">#1419</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/dfe6d0c8be96413e15ceaefffae9a9c143c35842">dfe6d0c</a>)</li>
+</ul>
 <h2 id="0490-2026-12-23"><a class="header" href="#0490-2026-12-23"><a href="https://github.com/colonel-byte/cargoship/compare/v0.48.0...v0.49.0">0.49.0</a> (2026-12-23)</a></h2>
 <h3 id="-breaking-changes"><a class="header" href="#-breaking-changes">⚠ BREAKING CHANGES</a></h3>
 <ul>
@@ -12117,7 +12127,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>phase:</strong> refuse a multi-controller k3s apply with no shared datastore (<a href="https://github.com/colonel-byte/cargoship/issues/1403">#1403</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/37aa9b7e09cd2ab53c385680d3a377794e66dbfd">37aa9b7</a>)</li>
 <li><strong>release:</strong> publish a nix package to nur-packages (<a href="https://github.com/colonel-byte/cargoship/issues/1417">#1417</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/37251e94fb305c5c702011945a1a068a436a9d0d">37251e9</a>)</li>
 </ul>
-<h3 id="bug-fixes"><a class="header" href="#bug-fixes">Bug Fixes</a></h3>
+<h3 id="bug-fixes-1"><a class="header" href="#bug-fixes-1">Bug Fixes</a></h3>
 <ul>
 <li><strong>cmd:</strong> name upstream as a reset and kube-config distro (<a href="https://github.com/colonel-byte/cargoship/issues/1400">#1400</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/2dd41de468ab33ef048e08ed36a322cb6d006413">2dd41de</a>)</li>
 <li><strong>deps:</strong> update module github.com/nao1215/markdown to v1.3.1 (<a href="https://github.com/colonel-byte/cargoship/issues/1413">#1413</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7fa2a8bdcb7548b4942a317542fd627e306f727e">7fa2a8b</a>)</li>
@@ -12131,7 +12141,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>agents:</strong> symlink CLAUDE.md beside each nested AGENTS.md (<a href="https://github.com/colonel-byte/cargoship/issues/1416">#1416</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cc2fe992a306ae0ae6e518b10a6c3b1cf42fb9a5">cc2fe99</a>)</li>
 </ul>
-<h3 id="miscellaneous"><a class="header" href="#miscellaneous">Miscellaneous</a></h3>
+<h3 id="miscellaneous-1"><a class="header" href="#miscellaneous-1">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update golang.org/x/telemetry digest to fabedb1 (<a href="https://github.com/colonel-byte/cargoship/issues/1408">#1408</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3736225e3e9b8feba3720ad9c94a401c5454ce71">3736225</a>)</li>
 <li><strong>deps:</strong> update google to 6871568 (<a href="https://github.com/colonel-byte/cargoship/issues/1407">#1407</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/30eebe1da11004117c0b962f474d7739c9cfb5b1">30eebe1</a>)</li>
@@ -12159,7 +12169,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>selinux:</strong> relabel uploaded files on enforcing hosts (<a href="https://github.com/colonel-byte/cargoship/issues/1383">#1383</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e05d2cc1fab63c16c0f5de9bef3cfb87bf76e544">e05d2cc</a>)</li>
 <li><strong>selinux:</strong> select a policy module by host operating system (<a href="https://github.com/colonel-byte/cargoship/issues/1377">#1377</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ec59972594e7a59f19abe7dcb5388ed2e3831ac7">ec59972</a>)</li>
 </ul>
-<h3 id="bug-fixes-1"><a class="header" href="#bug-fixes-1">Bug Fixes</a></h3>
+<h3 id="bug-fixes-2"><a class="header" href="#bug-fixes-2">Bug Fixes</a></h3>
 <ul>
 <li><strong>ansible:</strong> expose cluster trust, tlsSan and six missing flags to the collection (<a href="https://github.com/colonel-byte/cargoship/issues/1390">#1390</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/95211e50f2aaaf92ba713a56cc4b8ed9d3b64cd3">95211e5</a>)</li>
 <li><strong>deps:</strong> update module github.com/creasty/defaults to v1.11.1 (<a href="https://github.com/colonel-byte/cargoship/issues/1361">#1361</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3ce39e36c23ecec63eb59eb81a032ed51d8819bc">3ce39e3</a>)</li>
@@ -12175,7 +12185,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>agents:</strong> add worktree location and ansible collection sync rules (<a href="https://github.com/colonel-byte/cargoship/issues/1388">#1388</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ff9c44531516f9d432040109686ee2b41cbf6af7">ff9c445</a>)</li>
 </ul>
-<h3 id="miscellaneous-1"><a class="header" href="#miscellaneous-1">Miscellaneous</a></h3>
+<h3 id="miscellaneous-2"><a class="header" href="#miscellaneous-2">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update all-actions (<a href="https://github.com/colonel-byte/cargoship/issues/1367">#1367</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/a69ca6bbc87c7cdaa148df67067e7f733abf319f">a69ca6b</a>)</li>
 <li><strong>deps:</strong> update all-actions (<a href="https://github.com/colonel-byte/cargoship/issues/1395">#1395</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/8695a7a8db462edb67d95cabcbe3c22ee68d1b36">8695a7a</a>)</li>
@@ -12196,7 +12206,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>pins:</strong> flag and refresh upstream releases one flavor at a time (<a href="https://github.com/colonel-byte/cargoship/issues/1389">#1389</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3c812b976d8bb622e456266d5161ec3720914718">3c812b9</a>)</li>
 </ul>
 <h2 id="0474-2026-12-17"><a class="header" href="#0474-2026-12-17"><a href="https://github.com/colonel-byte/cargoship/compare/v0.47.3...v0.47.4">0.47.4</a> (2026-12-17)</a></h2>
-<h3 id="bug-fixes-2"><a class="header" href="#bug-fixes-2">Bug Fixes</a></h3>
+<h3 id="bug-fixes-3"><a class="header" href="#bug-fixes-3">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> update golang (<a href="https://github.com/colonel-byte/cargoship/issues/1346">#1346</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d20529bcc12b20b5a0f45f86359b0227eb7e5d9c">d20529b</a>)</li>
 <li><strong>deps:</strong> update k8s to v0.38.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1354">#1354</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0f94a5b79f9644b807d68e3a42ec3ef74129a995">0f94a5b</a>)</li>
@@ -12205,7 +12215,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>kube-config:</strong> do not acquire host lock during kube-config (<a href="https://github.com/colonel-byte/cargoship/issues/1359">#1359</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9a6facbf5ea95ca448701616c70ff078d78851d2">9a6facb</a>)</li>
 <li><strong>phase:</strong> propagate file permissions when uploading binaries (<a href="https://github.com/colonel-byte/cargoship/issues/1358">#1358</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c5f4121baf6f894686c0a72584780b844fa23c1a">c5f4121</a>)</li>
 </ul>
-<h3 id="miscellaneous-2"><a class="header" href="#miscellaneous-2">Miscellaneous</a></h3>
+<h3 id="miscellaneous-3"><a class="header" href="#miscellaneous-3">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update docker.io/library/alpine:3.25 docker digest to deacde4 (<a href="https://github.com/colonel-byte/cargoship/issues/1348">#1348</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/a7310320062466df09c41f46327e211df5ca987b">a731032</a>)</li>
 <li><strong>deps:</strong> update golang.org/x/telemetry digest to 4785975 (<a href="https://github.com/colonel-byte/cargoship/issues/1356">#1356</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/b165da0c18694d4ab67bd4014b8c7985ad4470a8">b165da0</a>)</li>
@@ -12223,12 +12233,12 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>selinux:</strong> create and label directories listed on a file context (<a href="https://github.com/colonel-byte/cargoship/issues/1341">#1341</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3040ab92b6554552f7ac3db84379872c5192801c">3040ab9</a>)</li>
 </ul>
-<h3 id="bug-fixes-3"><a class="header" href="#bug-fixes-3">Bug Fixes</a></h3>
+<h3 id="bug-fixes-4"><a class="header" href="#bug-fixes-4">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> update github.com/sigstore/protobuf-specs digest to 7b8eb99 (<a href="https://github.com/colonel-byte/cargoship/issues/1325">#1325</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/fadfa4995c4f8f323c3077a3bb31be3aecc842a0">fadfa49</a>)</li>
 <li><strong>deps:</strong> update module github.com/klauspost/compress to v1.21.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1331">#1331</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/39197c80620499eb2ff013d3ae5b34f31ec7d5e7">39197c8</a>)</li>
 </ul>
-<h3 id="miscellaneous-3"><a class="header" href="#miscellaneous-3">Miscellaneous</a></h3>
+<h3 id="miscellaneous-4"><a class="header" href="#miscellaneous-4">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update all-actions (<a href="https://github.com/colonel-byte/cargoship/issues/1334">#1334</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e859e893f290bf938d45de49374e0ffabecb9758">e859e89</a>)</li>
 <li><strong>deps:</strong> update github.com/azure/go-ntlmssp digest to 61011d9 (<a href="https://github.com/colonel-byte/cargoship/issues/1324">#1324</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/94bc882ab4a4a792c95c2801bedcb8419359420f">94bc882</a>)</li>
@@ -12245,7 +12255,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>examples:</strong> refresh generated examples (<a href="https://github.com/colonel-byte/cargoship/issues/1332">#1332</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/81c02ef0071d34a308637e890fe3ac10c57e5043">81c02ef</a>)</li>
 </ul>
 <h2 id="0472-2026-12-14"><a class="header" href="#0472-2026-12-14"><a href="https://github.com/colonel-byte/cargoship/compare/v0.47.1...v0.47.2">0.47.2</a> (2026-12-14)</a></h2>
-<h3 id="bug-fixes-4"><a class="header" href="#bug-fixes-4">Bug Fixes</a></h3>
+<h3 id="bug-fixes-5"><a class="header" href="#bug-fixes-5">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> update github.com/sigstore/protobuf-specs digest to 4977ba3 (<a href="https://github.com/colonel-byte/cargoship/issues/1318">#1318</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/adf2179fd10d33d11eec63dea23db51c22fd9540">adf2179</a>)</li>
 <li><strong>deps:</strong> update module github.com/pterm/pterm to v0.12.85 (<a href="https://github.com/colonel-byte/cargoship/issues/1320">#1320</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/229e5bdae0de7e03ef87ef271949ec1c4e470584">229e5bd</a>)</li>
@@ -12255,7 +12265,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>agents:</strong> add legal and comment rules, drop generated attribution (<a href="https://github.com/colonel-byte/cargoship/issues/1323">#1323</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7c37e214b192addee348de169af61d20f10f9916">7c37e21</a>)</li>
 </ul>
-<h3 id="miscellaneous-4"><a class="header" href="#miscellaneous-4">Miscellaneous</a></h3>
+<h3 id="miscellaneous-5"><a class="header" href="#miscellaneous-5">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update golang (<a href="https://github.com/colonel-byte/cargoship/issues/1310">#1310</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/907564b9ada41bf921eb61f3adf48fa34acaf92a">907564b</a>)</li>
 <li><strong>deps:</strong> update google (<a href="https://github.com/colonel-byte/cargoship/issues/1307">#1307</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d94607f166ead8f7451dbba40c1c259f546a9288">d94607f</a>)</li>
@@ -12270,7 +12280,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> update openapi (<a href="https://github.com/colonel-byte/cargoship/issues/1322">#1322</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e644b313c04b45841d9cfdb7ea2199991afeab6f">e644b31</a>)</li>
 </ul>
 <h2 id="0471-2026-12-10"><a class="header" href="#0471-2026-12-10"><a href="https://github.com/colonel-byte/cargoship/compare/v0.47.0...v0.47.1">0.47.1</a> (2026-12-10)</a></h2>
-<h3 id="bug-fixes-5"><a class="header" href="#bug-fixes-5">Bug Fixes</a></h3>
+<h3 id="bug-fixes-6"><a class="header" href="#bug-fixes-6">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> update github.com/sigstore/protobuf-specs digest to 835da66 (<a href="https://github.com/colonel-byte/cargoship/issues/1284">#1284</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d84dc6777e28e21cfedc906616540bb52ac1f9fc">d84dc67</a>)</li>
 <li><strong>deps:</strong> update golang (<a href="https://github.com/colonel-byte/cargoship/issues/1302">#1302</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d5521ecd12f5509ebde09f72ff05332c74123528">d5521ec</a>)</li>
@@ -12278,7 +12288,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> update module oras.land/oras-go/v2 to v2.7.1 (<a href="https://github.com/colonel-byte/cargoship/issues/1286">#1286</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/04d32012f18221cb25b854f7154caa9cb6fd76b1">04d3201</a>)</li>
 <li><strong>prepare:</strong> apply only cargoship’s sysctl file, and only when it changes (<a href="https://github.com/colonel-byte/cargoship/issues/1306">#1306</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f152a0882142f4da3b08cfbcb61e38ad8e4e9d95">f152a08</a>)</li>
 </ul>
-<h3 id="miscellaneous-5"><a class="header" href="#miscellaneous-5">Miscellaneous</a></h3>
+<h3 id="miscellaneous-6"><a class="header" href="#miscellaneous-6">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 (<a href="https://github.com/colonel-byte/cargoship/issues/1290">#1290</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/14266a54614310c5b5ac13c42b583c546a745344">14266a5</a>)</li>
 <li><strong>deps:</strong> update dependency centos_stream_10/ansible-core to v2.16.20-1.el10 (<a href="https://github.com/colonel-byte/cargoship/issues/1295">#1295</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6f8bc845853e83598e76c24e420ab4f94bc4cc02">6f8bc84</a>)</li>
@@ -12308,7 +12318,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> update module filippo.io/age to v1.4.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1274">#1274</a>)</li>
 <li>convert dependency updates from Dependabot to Renovate (<a href="https://github.com/colonel-byte/cargoship/issues/1246">#1246</a>)</li>
 </ul>
-<h3 id="bug-fixes-6"><a class="header" href="#bug-fixes-6">Bug Fixes</a></h3>
+<h3 id="bug-fixes-7"><a class="header" href="#bug-fixes-7">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> update golang (<a href="https://github.com/colonel-byte/cargoship/issues/1273">#1273</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0a9ddb1ff5172e4c637679c04a83328a816a5d22">0a9ddb1</a>)</li>
 <li><strong>deps:</strong> update module filippo.io/age to v1.4.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1274">#1274</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7d47197e76107d0709b073928f5d070a105d4b27">7d47197</a>)</li>
@@ -12318,7 +12328,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> update sigstore (<a href="https://github.com/colonel-byte/cargoship/issues/1257">#1257</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7f371dd2ab9f2ed58998ad2515c5402f89d29d19">7f371dd</a>)</li>
 <li><strong>renovate:</strong> strip the RPM epoch from the ansible-core update signal (<a href="https://github.com/colonel-byte/cargoship/issues/1280">#1280</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/55af7f3c50d1464426f640ad033a437deeeacf2a">55af7f3</a>)</li>
 </ul>
-<h3 id="miscellaneous-6"><a class="header" href="#miscellaneous-6">Miscellaneous</a></h3>
+<h3 id="miscellaneous-7"><a class="header" href="#miscellaneous-7">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update all-actions (<a href="https://github.com/colonel-byte/cargoship/issues/1258">#1258</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3ba4944c8ff1f62b0befa4b21c2c0c4d7fed1cd9">3ba4944</a>)</li>
 <li><strong>deps:</strong> update cgr.dev/chainguard/static:latest docker digest to 9616212 (<a href="https://github.com/colonel-byte/cargoship/issues/1248">#1248</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/396ec5894129fe2888947777152198d566febdfc">396ec58</a>)</li>
@@ -12388,7 +12398,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>config:</strong> add per-node kubelet provider-id (<a href="https://github.com/colonel-byte/cargoship/issues/1216">#1216</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/01b510f184dcbadc71cab86995ae6ae2ab8b9e77">01b510f</a>)</li>
 </ul>
-<h3 id="miscellaneous-7"><a class="header" href="#miscellaneous-7">Miscellaneous</a></h3>
+<h3 id="miscellaneous-8"><a class="header" href="#miscellaneous-8">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> refresh generated examples (<a href="https://github.com/colonel-byte/cargoship/issues/1215">#1215</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/708b2a5996d84ad6a705645f0cd2f0e34822d760">708b2a5</a>)</li>
 </ul>
@@ -12469,7 +12479,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>api:</strong> give package templates a .Cluster root, and a kube-vip flavor to spend it (<a href="https://github.com/colonel-byte/cargoship/issues/1152">#1152</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/284c4f9469cbbf980c667fdad4fa29f02ece6c6d">284c4f9</a>)</li>
 <li><strong>examples:</strong> let a flavor carry several charts, and add kube-vip’s Service load balancer (<a href="https://github.com/colonel-byte/cargoship/issues/1157">#1157</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0c7b5f0bdf78937c7beee573f341417f74250d94">0c7b5f0</a>)</li>
 </ul>
-<h3 id="miscellaneous-8"><a class="header" href="#miscellaneous-8">Miscellaneous</a></h3>
+<h3 id="miscellaneous-9"><a class="header" href="#miscellaneous-9">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> re-render the hauler manifests against the published schema (<a href="https://github.com/colonel-byte/cargoship/issues/1164">#1164</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/af98a10af6890032789ed7789a3c85f609b2b743">af98a10</a>)</li>
 <li><strong>examples:</strong> render kube-vip’s Service load balancer flavor (<a href="https://github.com/colonel-byte/cargoship/issues/1158">#1158</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ad68490d756c5ac2e97abea2849be06049cdedd7">ad68490</a>)</li>
@@ -12478,12 +12488,12 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>schema:</strong> point the hauler manifest header at hauler’s published schema (<a href="https://github.com/colonel-byte/cargoship/issues/1163">#1163</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d892f1b8eb30ab7c0fe1a4e35aebff93cac0ebc7">d892f1b</a>)</li>
 </ul>
 <h2 id="0425-2026-11-18"><a class="header" href="#0425-2026-11-18"><a href="https://github.com/colonel-byte/cargoship/compare/v0.42.4...v0.42.5">0.42.5</a> (2026-11-18)</a></h2>
-<h3 id="bug-fixes-7"><a class="header" href="#bug-fixes-7">Bug Fixes</a></h3>
+<h3 id="bug-fixes-8"><a class="header" href="#bug-fixes-8">Bug Fixes</a></h3>
 <ul>
 <li><strong>coci:</strong> pull the values files and schema layers with the package (<a href="https://github.com/colonel-byte/cargoship/issues/1162">#1162</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e272c298d2934d5f726913525d80476aa2cc447f">e272c29</a>)</li>
 <li><strong>examples:</strong> stop the release tarball digest evicting itself from the shasum cache (<a href="https://github.com/colonel-byte/cargoship/issues/1140">#1140</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3fcb9878b32feb03cc20faea79668535ace541f7">3fcb987</a>)</li>
 </ul>
-<h3 id="miscellaneous-9"><a class="header" href="#miscellaneous-9">Miscellaneous</a></h3>
+<h3 id="miscellaneous-10"><a class="header" href="#miscellaneous-10">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> record the per-release tarball digests the cache fix can now hold (<a href="https://github.com/colonel-byte/cargoship/issues/1151">#1151</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d6acb982db37bd0e428bdca246e7d0cb70687cb6">d6acb98</a>)</li>
 </ul>
@@ -12492,7 +12502,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> bump github.com/sigstore/timestamp-authority/v2 from 2.2.0 to 2.2.1 in the sigstore group (<a href="https://github.com/colonel-byte/cargoship/issues/1160">#1160</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f3cc75ae4928b98234f0900b0c468c6c89521a5a">f3cc75a</a>)</li>
 </ul>
 <h2 id="0424-2026-11-17"><a class="header" href="#0424-2026-11-17"><a href="https://github.com/colonel-byte/cargoship/compare/v0.42.3...v0.42.4">0.42.4</a> (2026-11-17)</a></h2>
-<h3 id="bug-fixes-8"><a class="header" href="#bug-fixes-8">Bug Fixes</a></h3>
+<h3 id="bug-fixes-9"><a class="header" href="#bug-fixes-9">Bug Fixes</a></h3>
 <ul>
 <li><strong>layout:</strong> load values files into the configured temp directory (<a href="https://github.com/colonel-byte/cargoship/issues/1150">#1150</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6cef8c29dbd01f2596a84f7a504a40c8a405e9a3">6cef8c2</a>)</li>
 </ul>
@@ -12507,11 +12517,11 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>deps:</strong> bump https://github.com/google/keep-sorted from v0.10.0 to 0.11.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1148">#1148</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f121415c9e9f2b32169d72db366589ae534f83a2">f121415</a>)</li>
 </ul>
 <h2 id="0423-2026-11-16"><a class="header" href="#0423-2026-11-16"><a href="https://github.com/colonel-byte/cargoship/compare/v0.42.2...v0.42.3">0.42.3</a> (2026-11-16)</a></h2>
-<h3 id="bug-fixes-9"><a class="header" href="#bug-fixes-9">Bug Fixes</a></h3>
+<h3 id="bug-fixes-10"><a class="header" href="#bug-fixes-10">Bug Fixes</a></h3>
 <ul>
 <li><strong>mirror:</strong> make –publish work, and let its record use the transport the push did (<a href="https://github.com/colonel-byte/cargoship/issues/1139">#1139</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/90a67330297dfe651d3f47d7068c85afd069b7df">90a6733</a>)</li>
 </ul>
-<h3 id="miscellaneous-10"><a class="header" href="#miscellaneous-10">Miscellaneous</a></h3>
+<h3 id="miscellaneous-11"><a class="header" href="#miscellaneous-11">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> refresh generated examples (<a href="https://github.com/colonel-byte/cargoship/issues/1125">#1125</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/542b0607c0cc1fa6e1584c19fb3e5ac3945e277e">542b060</a>)</li>
 </ul>
@@ -12556,12 +12566,12 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>mirror:</strong> record what filled a registry, and list it back (<a href="https://github.com/colonel-byte/cargoship/issues/1105">#1105</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/540848d1a27da9f87a62fea6f3a7fc3aecc865d7">540848d</a>)</li>
 <li><strong>mirror:</strong> tunnel the push through the api server (<a href="https://github.com/colonel-byte/cargoship/issues/1111">#1111</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/b077383335363f05260b189d0ba9d9ffa5a7763b">b077383</a>)</li>
 </ul>
-<h3 id="bug-fixes-10"><a class="header" href="#bug-fixes-10">Bug Fixes</a></h3>
+<h3 id="bug-fixes-11"><a class="header" href="#bug-fixes-11">Bug Fixes</a></h3>
 <ul>
 <li><strong>api:</strong> spell the authors metadata key correctly (<a href="https://github.com/colonel-byte/cargoship/issues/1113">#1113</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7e819ffe81f9c5ccda19b881d32f72fef3a3b9d7">7e819ff</a>)</li>
 <li><strong>create:</strong> remove the ingest directory even when oras left blobs in it (<a href="https://github.com/colonel-byte/cargoship/issues/1114">#1114</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/bc5828f79a9fa3d7b42214666bea5017337dc6a2">bc5828f</a>)</li>
 </ul>
-<h3 id="miscellaneous-11"><a class="header" href="#miscellaneous-11">Miscellaneous</a></h3>
+<h3 id="miscellaneous-12"><a class="header" href="#miscellaneous-12">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update to zarf v1.0.1 (<a href="https://github.com/colonel-byte/cargoship/issues/1116">#1116</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/75999ce755830387ed0ccfa3abe7fece3e19f9dd">75999ce</a>)</li>
 </ul>
@@ -12575,7 +12585,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>distro:</strong> trust a CA bundle when pulling a package (<a href="https://github.com/colonel-byte/cargoship/issues/1103">#1103</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cbaa652e28dcaaa308bfc16a1e4758a578b6e7cc">cbaa652</a>)</li>
 </ul>
-<h3 id="bug-fixes-11"><a class="header" href="#bug-fixes-11">Bug Fixes</a></h3>
+<h3 id="bug-fixes-12"><a class="header" href="#bug-fixes-12">Bug Fixes</a></h3>
 <ul>
 <li><strong>test:</strong> use cargoship’s own GetArch so zarf v1.0.0 compiles (<a href="https://github.com/colonel-byte/cargoship/issues/1104">#1104</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/650d5779b4a5fe91749da37c9a9a661d2f26b65c">650d577</a>)</li>
 </ul>
@@ -12611,7 +12621,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>cli:</strong> make config, version, and command groups discoverable from –help (<a href="https://github.com/colonel-byte/cargoship/issues/1075">#1075</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6a9198dda87f50e58669242b995077006f88ece2">6a9198d</a>)</li>
 <li><strong>cluster:</strong> let a profile inherit another instead of restating it (<a href="https://github.com/colonel-byte/cargoship/issues/1064">#1064</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/a74718b2c7bd152f79cf4dd227d63b9256bb79cf">a74718b</a>)</li>
 </ul>
-<h3 id="bug-fixes-12"><a class="header" href="#bug-fixes-12">Bug Fixes</a></h3>
+<h3 id="bug-fixes-13"><a class="header" href="#bug-fixes-13">Bug Fixes</a></h3>
 <ul>
 <li><strong>ansible:</strong> stop the role sending parameters the action does not take (<a href="https://github.com/colonel-byte/cargoship/issues/1060">#1060</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/47624d5860dfee5e9bbc5ed73f54e699d52e8827">47624d5</a>)</li>
 <li><strong>cli:</strong> decide on color from the terminal, NO_COLOR, and the flag (<a href="https://github.com/colonel-byte/cargoship/issues/1067">#1067</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3de29b0298bd098637f38865540f1ba76af0da84">3de29b0</a>)</li>
@@ -12658,7 +12668,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>render:</strong> share one definition generator between mage and a dev render subcommand (<a href="https://github.com/colonel-byte/cargoship/issues/1054">#1054</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/95f82cba5e77efc06c2a9a30be9fecba6c573af9">95f82cb</a>)</li>
 <li><strong>sha256sum:</strong> compute the digest of a file in an oci:// artifact (<a href="https://github.com/colonel-byte/cargoship/issues/1046">#1046</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/b0099758ea3b8a2321430e05a066a19e180bc32b">b009975</a>)</li>
 </ul>
-<h3 id="bug-fixes-13"><a class="header" href="#bug-fixes-13">Bug Fixes</a></h3>
+<h3 id="bug-fixes-14"><a class="header" href="#bug-fixes-14">Bug Fixes</a></h3>
 <ul>
 <li><strong>assemble:</strong> stage an extractPath that collides with its target name (<a href="https://github.com/colonel-byte/cargoship/issues/1043">#1043</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e9c363c0549eabb1175d1b31e7bf7006823af835">e9c363c</a>)</li>
 <li><strong>contentstore:</strong> match an oci:// file source against the bare ref a store records (<a href="https://github.com/colonel-byte/cargoship/issues/1055">#1055</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/62794b95e368b698cac2d2700a50d261fcbce421">62794b9</a>)</li>
@@ -12669,7 +12679,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>commands:</strong> regenerate the command reference for pflag v1.1.0 (<a href="https://github.com/colonel-byte/cargoship/issues/1042">#1042</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/23070bc4b679ded7a4c0bf7810c79ff65a1ead5b">23070bc</a>)</li>
 </ul>
-<h3 id="miscellaneous-12"><a class="header" href="#miscellaneous-12">Miscellaneous</a></h3>
+<h3 id="miscellaneous-13"><a class="header" href="#miscellaneous-13">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update rancher distro pins to v1.37.2, v1.36.6, v1.35.10 (<a href="https://github.com/colonel-byte/cargoship/issues/1040">#1040</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/4c2b9a93b50b18b5e83385c5ef0d4479f5385ebd">4c2b9a9</a>)</li>
 <li><strong>examples:</strong> add the rendered k3s-oci examples (<a href="https://github.com/colonel-byte/cargoship/issues/1053">#1053</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ce3fe1d9d640d28af1480d180cdce04e93680c1a">ce3fe1d</a>)</li>
@@ -12703,7 +12713,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>images:</strong> push a package’s images to a registry, host swapped (<a href="https://github.com/colonel-byte/cargoship/issues/1024">#1024</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c4b78f34acd076fa8b437c2384d103d62025e4ba">c4b78f3</a>)</li>
 <li><strong>pkg:</strong> allow creation from a zarf package (<a href="https://github.com/colonel-byte/cargoship/issues/1015">#1015</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f9d6921b3bd132eb0a7e963207ffff748b36ad5a">f9d6921</a>)</li>
 </ul>
-<h3 id="miscellaneous-13"><a class="header" href="#miscellaneous-13">Miscellaneous</a></h3>
+<h3 id="miscellaneous-14"><a class="header" href="#miscellaneous-14">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> render the hauler manifests with the registry annotation (<a href="https://github.com/colonel-byte/cargoship/issues/1031">#1031</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/57fcadd80702a6674ed50af495edd6e675d7e585">57fcadd</a>)</li>
 </ul>
@@ -12728,7 +12738,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>magefiles:</strong> add dev:checkTables for markdown table padding (<a href="https://github.com/colonel-byte/cargoship/issues/1003">#1003</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3b89fb8fd0448330ad6bf0ea4703426b56cc4e7a">3b89fb8</a>)</li>
 <li><strong>magefiles:</strong> expose pod security admission exemptions as package values (<a href="https://github.com/colonel-byte/cargoship/issues/1008">#1008</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3fdbe11c81382fcb68e35c77490d9f0e19041c5e">3fdbe11</a>)</li>
 </ul>
-<h3 id="bug-fixes-14"><a class="header" href="#bug-fixes-14">Bug Fixes</a></h3>
+<h3 id="bug-fixes-15"><a class="header" href="#bug-fixes-15">Bug Fixes</a></h3>
 <ul>
 <li><strong>images:</strong> fail an unresolvable image instead of silently dropping it (<a href="https://github.com/colonel-byte/cargoship/issues/985">#985</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/dabe59ea78aa2ab56d0c18a3d2997d63bd42218c">dabe59e</a>)</li>
 <li><strong>phase:</strong> keep the tag in an image tarball’s name and sweep orphans (<a href="https://github.com/colonel-byte/cargoship/issues/967">#967</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/26c397771b7614f20256f507793bd30374d2031a">26c3977</a>)</li>
@@ -12737,7 +12747,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li>correct stale references across docs/, README, AGENTS files and comments (<a href="https://github.com/colonel-byte/cargoship/issues/1004">#1004</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/1c52456ecda1ab9146f8a4607cc348f15012cda1">1c52456</a>)</li>
 </ul>
-<h3 id="miscellaneous-14"><a class="header" href="#miscellaneous-14">Miscellaneous</a></h3>
+<h3 id="miscellaneous-15"><a class="header" href="#miscellaneous-15">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> refresh generated examples (<a href="https://github.com/colonel-byte/cargoship/issues/986">#986</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/657222ecd83a89834b9915ea38492b26d9bc9348">657222e</a>)</li>
 <li><strong>examples:</strong> regenerate packages with the pod security exemption values (<a href="https://github.com/colonel-byte/cargoship/issues/1009">#1009</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/bb10bbffd34e6dc2b3adb5e8107211a91a7f1fcc">bb10bbf</a>)</li>
@@ -12777,7 +12787,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>examples:</strong> commit release image manifests and verify them against upstream (<a href="https://github.com/colonel-byte/cargoship/issues/955">#955</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9e7f2950b5d050e01970d02b8ae7eb14a96e0bfd">9e7f295</a>)</li>
 <li><strong>examples:</strong> expose the vSphere charts’ vCenter, scheduling and CA settings (<a href="https://github.com/colonel-byte/cargoship/issues/956">#956</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/2d282ea673dce885e0349e15047c0fb13a5d625c">2d282ea</a>)</li>
 </ul>
-<h3 id="bug-fixes-15"><a class="header" href="#bug-fixes-15">Bug Fixes</a></h3>
+<h3 id="bug-fixes-16"><a class="header" href="#bug-fixes-16">Bug Fixes</a></h3>
 <ul>
 <li><strong>ci:</strong> stage publish-example packages off the runner’s /tmp (<a href="https://github.com/colonel-byte/cargoship/issues/952">#952</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/43c72bad25ac2138bc816c21b6cad11238e138e9">43c72ba</a>)</li>
 <li><strong>microvm:</strong> check for a live fleet before sizing it against free memory (<a href="https://github.com/colonel-byte/cargoship/issues/959">#959</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c8408971f18503cc4fc47dba3548d53385f1e97c">c840897</a>)</li>
@@ -12788,7 +12798,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li>remove the OpenTofu provider now that it lives in its own repository (<a href="https://github.com/colonel-byte/cargoship/issues/953">#953</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/049b617c40247b0595d85d3ec7b9f7e71b0c7ed9">049b617</a>)</li>
 </ul>
-<h3 id="miscellaneous-15"><a class="header" href="#miscellaneous-15">Miscellaneous</a></h3>
+<h3 id="miscellaneous-16"><a class="header" href="#miscellaneous-16">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update fast-uri to 3.1.9 (<a href="https://github.com/colonel-byte/cargoship/issues/954">#954</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/8003ab9f85be57e9bb7d8c5c813e9d9b4a10a721">8003ab9</a>)</li>
 <li><strong>examples:</strong> regenerate the vSphere examples for the new values surface (<a href="https://github.com/colonel-byte/cargoship/issues/957">#957</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3a997aa4704aa63a8815f0a79bb194b259ba2bbc">3a997aa</a>)</li>
@@ -12809,7 +12819,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>examples:</strong> declare each chart’s images under the chart that needs them (<a href="https://github.com/colonel-byte/cargoship/issues/946">#946</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/2cd97f81005b2a2afb87767a73ccb1ef41e29f96">2cd97f8</a>)</li>
 <li><strong>phase:</strong> keep a disabled chart’s images out of the upload (<a href="https://github.com/colonel-byte/cargoship/issues/945">#945</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9960e002ecdd8d35049161b1d5c4032530f629cb">9960e00</a>)</li>
 </ul>
-<h3 id="bug-fixes-16"><a class="header" href="#bug-fixes-16">Bug Fixes</a></h3>
+<h3 id="bug-fixes-17"><a class="header" href="#bug-fixes-17">Bug Fixes</a></h3>
 <ul>
 <li><strong>phase:</strong> promote the staged engine binary in the phase that stages it (<a href="https://github.com/colonel-byte/cargoship/issues/935">#935</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e38835cb2c57a21ae6d338172c3f83944ba284d0">e38835c</a>)</li>
 </ul>
@@ -12824,7 +12834,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li>drop mdbook golang docs (<a href="https://github.com/colonel-byte/cargoship/issues/914">#914</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/b525b3805c44489248ae24891a0fceb998204e76">b525b38</a>)</li>
 <li>remove hooks comment (<a href="https://github.com/colonel-byte/cargoship/issues/911">#911</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/eecb084a4da9563c572a4804e00bf842df02cba2">eecb084</a>)</li>
 </ul>
-<h3 id="miscellaneous-16"><a class="header" href="#miscellaneous-16">Miscellaneous</a></h3>
+<h3 id="miscellaneous-17"><a class="header" href="#miscellaneous-17">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> refresh generated examples (<a href="https://github.com/colonel-byte/cargoship/issues/915">#915</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/37d163430caef844340186d8187f3bcf481af6bf">37d1634</a>)</li>
 </ul>
@@ -12878,7 +12888,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>tofu:</strong> override package values and route phase logs to tofu (<a href="https://github.com/colonel-byte/cargoship/issues/643">#643</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e922ae248310b362b70b349e82e572eb25b01b24">e922ae2</a>)</li>
 <li><strong>tofu:</strong> remove a single host from a cluster (<a href="https://github.com/colonel-byte/cargoship/issues/646">#646</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/364af842b921920375fc7b5b8a1f5fa2d4fcc230">364af84</a>)</li>
 </ul>
-<h3 id="bug-fixes-17"><a class="header" href="#bug-fixes-17">Bug Fixes</a></h3>
+<h3 id="bug-fixes-18"><a class="header" href="#bug-fixes-18">Bug Fixes</a></h3>
 <ul>
 <li><strong>cmd:</strong> remove the –fapolicyd flag and config key nothing read (<a href="https://github.com/colonel-byte/cargoship/issues/885">#885</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/dc0ea261f8780c933a9b4abc165caacf22418fdb">dc0ea26</a>)</li>
 <li><strong>config:</strong> drop the config sections nothing reads (<a href="https://github.com/colonel-byte/cargoship/issues/879">#879</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/54143c4557e5eb570db67cab28dcca48e0856ca2">54143c4</a>)</li>
@@ -12931,7 +12941,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>distro:</strong> bring the container runtime up for an upstream apply (<a href="https://github.com/colonel-byte/cargoship/issues/841">#841</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7f8a965f2372c0993173439f78327a34e440ba97">7f8a965</a>)</li>
 <li><strong>phase:</strong> warn when hosts run fapolicyd and the package carries no rules (<a href="https://github.com/colonel-byte/cargoship/issues/843">#843</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d249e822cf1068385a2720821199867fe1d9a529">d249e82</a>)</li>
 </ul>
-<h3 id="bug-fixes-18"><a class="header" href="#bug-fixes-18">Bug Fixes</a></h3>
+<h3 id="bug-fixes-19"><a class="header" href="#bug-fixes-19">Bug Fixes</a></h3>
 <ul>
 <li><strong>cli:</strong> report a missing distro instead of panicking on a nil action (<a href="https://github.com/colonel-byte/cargoship/issues/838">#838</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d41014509a23e6c22eb2e777da50e18e61bfc092">d410145</a>)</li>
 <li><strong>distro:</strong> let an upstream reset run over a host whose packages never installed (<a href="https://github.com/colonel-byte/cargoship/issues/845">#845</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f3678071b0e30c4251f89d02dc417631a1ae3138">f367807</a>)</li>
@@ -12946,7 +12956,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>microvm:</strong> fix the prepare and apply examples to pass a package (<a href="https://github.com/colonel-byte/cargoship/issues/835">#835</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/32087647efc8323a67143f28355187b55ef25e99">3208764</a>)</li>
 </ul>
-<h3 id="miscellaneous-17"><a class="header" href="#miscellaneous-17">Miscellaneous</a></h3>
+<h3 id="miscellaneous-18"><a class="header" href="#miscellaneous-18">Miscellaneous</a></h3>
 <ul>
 <li><strong>ansible:</strong> remove the zarf collection, now released from its own repository (<a href="https://github.com/colonel-byte/cargoship/issues/823">#823</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/adcd3445490d4e34d87212a09ed3f72fcd792b5d">adcd344</a>)</li>
 <li><strong>example:</strong> regenerate the examples for selector.when (<a href="https://github.com/colonel-byte/cargoship/issues/836">#836</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9d1ee6943afe04e892577359f438a701f7c2da4a">9d1ee69</a>)</li>
@@ -13009,7 +13019,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li>record the colonel-byte.dev API group move and its transition window (<a href="https://github.com/colonel-byte/cargoship/issues/798">#798</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c9ce7f102f1df92b1a66a9946cc08159fa071747">c9ce7f1</a>)</li>
 </ul>
-<h3 id="miscellaneous-18"><a class="header" href="#miscellaneous-18">Miscellaneous</a></h3>
+<h3 id="miscellaneous-19"><a class="header" href="#miscellaneous-19">Miscellaneous</a></h3>
 <ul>
 <li><strong>example:</strong> regenerate example packages for the colonel-byte.dev group (<a href="https://github.com/colonel-byte/cargoship/issues/797">#797</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0511fd3cdde7cf12883c44c9df48b52ed3acf27d">0511fd3</a>)</li>
 </ul>
@@ -13102,7 +13112,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>phase:</strong> remove the SELinux policy cargoship applied on reset (<a href="https://github.com/colonel-byte/cargoship/issues/663">#663</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6b84de927c99d531394299ca8f77a226b6c85fc8">6b84de9</a>)</li>
 <li><strong>tofu:</strong> read a fleet’s facts through the provider (<a href="https://github.com/colonel-byte/cargoship/issues/616">#616</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/4209a456df2ef10a921119547b6114c3c8ca8aec">4209a45</a>)</li>
 </ul>
-<h3 id="bug-fixes-19"><a class="header" href="#bug-fixes-19">Bug Fixes</a></h3>
+<h3 id="bug-fixes-20"><a class="header" href="#bug-fixes-20">Bug Fixes</a></h3>
 <ul>
 <li><strong>deps:</strong> bump x/net to v0.61.0 and the go directive to 1.27.2 (<a href="https://github.com/colonel-byte/cargoship/issues/687">#687</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9001e9ba7507416846a4d86a3ccb60b95515de17">9001e9b</a>)</li>
 <li><strong>distro:</strong> match a host to its node by any identifier they share (<a href="https://github.com/colonel-byte/cargoship/issues/711">#711</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ff4166ab82e40e19fe53e35056ff44c59a167f6c">ff4166a</a>)</li>
@@ -13121,7 +13131,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li>correct drift in README, docs/, and the agent rules files (<a href="https://github.com/colonel-byte/cargoship/issues/692">#692</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/33b821f5649c866297b5d482399f826eef8b254a">33b821f</a>)</li>
 <li><strong>examples:</strong> document the upstream CNI flavors (<a href="https://github.com/colonel-byte/cargoship/issues/684">#684</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/1da789cdea067bb28c0c9eea859abee1fcf3710b">1da789c</a>)</li>
 </ul>
-<h3 id="miscellaneous-19"><a class="header" href="#miscellaneous-19">Miscellaneous</a></h3>
+<h3 id="miscellaneous-20"><a class="header" href="#miscellaneous-20">Miscellaneous</a></h3>
 <ul>
 <li><strong>example:</strong> release floor for kubernetes engines (<a href="https://github.com/colonel-byte/cargoship/issues/681">#681</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cdcd038f14229b98624b3f217a24134bbf43ddfa">cdcd038</a>)</li>
 <li><strong>examples:</strong> regenerate the example packages (<a href="https://github.com/colonel-byte/cargoship/issues/666">#666</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d70614b0fbb87886d165ab7f52d4307a97b0a447">d70614b</a>)</li>
@@ -13203,7 +13213,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>upstream:</strong> apply a CNI manifest after bootstrap (<a href="https://github.com/colonel-byte/cargoship/issues/513">#513</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/bea8299a3c7a86f7fa6cc242371dd274d13b9e1a">bea8299</a>)</li>
 <li><strong>zarfmod:</strong> answer Ansible as zarf_init and zarf_package_deploy (<a href="https://github.com/colonel-byte/cargoship/issues/598">#598</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/5b96891a98b0628e0b4de2c37a56d325ce02531b">5b96891</a>)</li>
 </ul>
-<h3 id="bug-fixes-20"><a class="header" href="#bug-fixes-20">Bug Fixes</a></h3>
+<h3 id="bug-fixes-21"><a class="header" href="#bug-fixes-21">Bug Fixes</a></h3>
 <ul>
 <li><strong>distro:</strong> refuse a downgrade before any phase writes to a host (<a href="https://github.com/colonel-byte/cargoship/issues/607">#607</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9f66dda354ae09b832ac1ec5e3b0c319b14955c3">9f66dda</a>)</li>
 </ul>
@@ -13217,7 +13227,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>zarf:</strong> document the collection and record why it is a proof (<a href="https://github.com/colonel-byte/cargoship/issues/604">#604</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/77b526a0b67385de86d4c7d75020a613268df7f1">77b526a</a>)</li>
 </ul>
-<h3 id="miscellaneous-20"><a class="header" href="#miscellaneous-20">Miscellaneous</a></h3>
+<h3 id="miscellaneous-21"><a class="header" href="#miscellaneous-21">Miscellaneous</a></h3>
 <ul>
 <li><strong>git:</strong> mark every generated path linguist-generated (<a href="https://github.com/colonel-byte/cargoship/issues/597">#597</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6a552e4fbdb02b398fa458f5478d46ed558253fc">6a552e4</a>)</li>
 </ul>
@@ -13245,7 +13255,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>examples:</strong> extract rke2 files straight from the release tarball (<a href="https://github.com/colonel-byte/cargoship/issues/567">#567</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0423ca087123349ecd30288da5945ad1437dae51">0423ca0</a>)</li>
 <li>render containerd config and hosts.toml, import bundled images (<a href="https://github.com/colonel-byte/cargoship/issues/510">#510</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0bf420e5352b9a1f7e27698a3e9f0989460ecdf0">0bf420e</a>)</li>
 </ul>
-<h3 id="bug-fixes-21"><a class="header" href="#bug-fixes-21">Bug Fixes</a></h3>
+<h3 id="bug-fixes-22"><a class="header" href="#bug-fixes-22">Bug Fixes</a></h3>
 <ul>
 <li><strong>cmd:</strong> check inputs before the –confirm gate and report each failure once (<a href="https://github.com/colonel-byte/cargoship/issues/571">#571</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/0b0f17f960298dbf94e40ec20b4dc84342504e00">0b0f17f</a>)</li>
 <li><strong>config:</strong> expand a leading ~ in age identity and recipients file paths (<a href="https://github.com/colonel-byte/cargoship/issues/586">#586</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/931ed0a57eaf8edcac3a94ffa3908d7050a945fe">931ed0a</a>)</li>
@@ -13264,7 +13274,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>lang:</strong> add long help for the core lifecycle and package commands (<a href="https://github.com/colonel-byte/cargoship/issues/572">#572</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/6e479651109d7a4bc42d9d42c2ea978910260b70">6e47965</a>)</li>
 <li><strong>readme:</strong> add installation instructions and –confirm to the examples (<a href="https://github.com/colonel-byte/cargoship/issues/570">#570</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/69a763a2c8ee8d1b0184122d8ed5cefe3646fef5">69a763a</a>)</li>
 </ul>
-<h3 id="miscellaneous-21"><a class="header" href="#miscellaneous-21">Miscellaneous</a></h3>
+<h3 id="miscellaneous-22"><a class="header" href="#miscellaneous-22">Miscellaneous</a></h3>
 <ul>
 <li><strong>engine:</strong> update rke2 and k3s (<a href="https://github.com/colonel-byte/cargoship/issues/563">#563</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/26b1bd0c26573ed1731ede5a319f36815082140d">26b1bd0</a>)</li>
 <li><strong>examples:</strong> generate new distro (<a href="https://github.com/colonel-byte/cargoship/issues/564">#564</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cee3ea2fa71ec713ed4e0b3f12768e2917a04b80">cee3ea2</a>)</li>
@@ -13302,7 +13312,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>install:</strong> address issue when dnf pin is not present (<a href="https://github.com/colonel-byte/cargoship/issues/543">#543</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d27943c1816b3324985f813b72d2bb554ea1f66e">d27943c</a>)</li>
 </ul>
-<h3 id="bug-fixes-22"><a class="header" href="#bug-fixes-22">Bug Fixes</a></h3>
+<h3 id="bug-fixes-23"><a class="header" href="#bug-fixes-23">Bug Fixes</a></h3>
 <ul>
 <li><strong>gitattributes:</strong> drop stale src/ prefix from the generated Go pattern (<a href="https://github.com/colonel-byte/cargoship/issues/544">#544</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/824148639afe89b52a8ba3e99e9217c0220adefb">8241486</a>)</li>
 </ul>
@@ -13355,7 +13365,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li>walk the apply phases a second time against the installed cluster (<a href="https://github.com/colonel-byte/cargoship/issues/274">#274</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/1f04e4ed6324164e7b0a1a50411585d5f09f9a60">1f04e4e</a>)</li>
 <li>walk the phases a third time to upgrade the installed cluster (<a href="https://github.com/colonel-byte/cargoship/issues/275">#275</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c13eaa329e2c92444fe9100ed0072ba2894ca3be">c13eaa3</a>)</li>
 </ul>
-<h3 id="bug-fixes-23"><a class="header" href="#bug-fixes-23">Bug Fixes</a></h3>
+<h3 id="bug-fixes-24"><a class="header" href="#bug-fixes-24">Bug Fixes</a></h3>
 <ul>
 <li>mark engine populated only when a phase actually uploaded files (<a href="https://github.com/colonel-byte/cargoship/issues/502">#502</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9e78c0d0b93de68204430ee188774aaa2ca526c1">9e78c0d</a>)</li>
 </ul>
@@ -13373,7 +13383,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>security:</strong> annotate Binary-Artifacts scorecard finding (<a href="https://github.com/colonel-byte/cargoship/issues/491">#491</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/705db3f8d1e4e3eac7885655815af9694b9cdbc1">705db3f</a>)</li>
 <li><strong>workflows:</strong> add per-workflow explanations under docs/workflows (<a href="https://github.com/colonel-byte/cargoship/issues/525">#525</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d4467af21eaf772431540dad78c2ed7041439c67">d4467af</a>)</li>
 </ul>
-<h3 id="miscellaneous-22"><a class="header" href="#miscellaneous-22">Miscellaneous</a></h3>
+<h3 id="miscellaneous-23"><a class="header" href="#miscellaneous-23">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update Kubernetes upstream pin in thirdparty-src/pins.json (<a href="https://github.com/colonel-byte/cargoship/issues/526">#526</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/e85c04dc4d572e98873f26d2bb71ce00380df263">e85c04d</a>)</li>
 <li>regenerate example/upstream from the new generator (<a href="https://github.com/colonel-byte/cargoship/issues/520">#520</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/b4ac7c49828c5616621bde48e397fe5ab8c3a2e9">b4ac7c4</a>)</li>
@@ -13427,7 +13437,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>example:</strong> allow overriding pod sec (<a href="https://github.com/colonel-byte/cargoship/issues/470">#470</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9055c02843f68821a5601ac9097a40d0cdab5944">9055c02</a>)</li>
 <li><strong>examples:</strong> update pod sec overrides (<a href="https://github.com/colonel-byte/cargoship/issues/471">#471</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/42412ec53de9a1bf4ca1edb54837d7e0c17fc2f9">42412ec</a>)</li>
 </ul>
-<h3 id="miscellaneous-23"><a class="header" href="#miscellaneous-23">Miscellaneous</a></h3>
+<h3 id="miscellaneous-24"><a class="header" href="#miscellaneous-24">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> update shadow utils 4.15.0-11.el10 (<a href="https://github.com/colonel-byte/cargoship/issues/476">#476</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/089b468e4a56afeba7380db518af089fbb001b1b">089b468</a>)</li>
 </ul>
@@ -13461,7 +13471,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>fuzz:</strong> add ansible (<a href="https://github.com/colonel-byte/cargoship/issues/436">#436</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cbcf7c59e8e9cadbb1475115d3f2f5b869c1ebdc">cbcf7c5</a>)</li>
 <li><strong>release:</strong> add rpm, deb, and apk signing (<a href="https://github.com/colonel-byte/cargoship/issues/461">#461</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7c58b2c7f77a567fe8b3bc56ca9f4d3bc8be40be">7c58b2c</a>)</li>
 </ul>
-<h3 id="bug-fixes-24"><a class="header" href="#bug-fixes-24">Bug Fixes</a></h3>
+<h3 id="bug-fixes-25"><a class="header" href="#bug-fixes-25">Bug Fixes</a></h3>
 <ul>
 <li><strong>clustercfg:</strong> correct six YAML splice defects (<a href="https://github.com/colonel-byte/cargoship/issues/438">#438</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/f2f07302fad3c04ac01f0b5f9671a5049b110749">f2f0730</a>)</li>
 </ul>
@@ -13505,7 +13515,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li><strong>vault:</strong> add age receipts (<a href="https://github.com/colonel-byte/cargoship/issues/424">#424</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/1d814ee6033ec80947042b33c11c64a7e5a51e43">1d814ee</a>)</li>
 </ul>
-<h3 id="bug-fixes-25"><a class="header" href="#bug-fixes-25">Bug Fixes</a></h3>
+<h3 id="bug-fixes-26"><a class="header" href="#bug-fixes-26">Bug Fixes</a></h3>
 <ul>
 <li><strong>clustercfg:</strong> stop corrupting flow mappings and CRLF documents (<a href="https://github.com/colonel-byte/cargoship/issues/422">#422</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/687baea02af045c653b33a84bbe4a512ade40650">687baea</a>)</li>
 </ul>
@@ -13565,7 +13575,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>vault:</strong> support age alongside ansible vault (<a href="https://github.com/colonel-byte/cargoship/issues/386">#386</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d838275f1976736ba1a62d057e70a02c1d829958">d838275</a>)</li>
 <li><strong>vault:</strong> vendor age-keygen (<a href="https://github.com/colonel-byte/cargoship/issues/389">#389</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/4efb76cbf73fd041d6674916552ce35b3382eea3">4efb76c</a>)</li>
 </ul>
-<h3 id="miscellaneous-24"><a class="header" href="#miscellaneous-24">Miscellaneous</a></h3>
+<h3 id="miscellaneous-25"><a class="header" href="#miscellaneous-25">Miscellaneous</a></h3>
 <ul>
 <li><strong>examples:</strong> cache downloaded release asset lists (<a href="https://github.com/colonel-byte/cargoship/issues/376">#376</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/a8a04d1c42bf945a0f4008519688fecb1ff6c8c5">a8a04d1</a>)</li>
 </ul>
@@ -13638,7 +13648,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>vault:</strong> resolve anchors and aliases before walking a config (<a href="https://github.com/colonel-byte/cargoship/issues/356">#356</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/dc16a42df8740be654937b646b56d72ad4837cf1">dc16a42</a>)</li>
 <li><strong>vault:</strong> take several YAML paths per encrypt-path and decrypt-path run (<a href="https://github.com/colonel-byte/cargoship/issues/355">#355</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/3cc9b2e59b9aa85a115410858ba93f78f152ffb3">3cc9b2e</a>)</li>
 </ul>
-<h3 id="bug-fixes-26"><a class="header" href="#bug-fixes-26">Bug Fixes</a></h3>
+<h3 id="bug-fixes-27"><a class="header" href="#bug-fixes-27">Bug Fixes</a></h3>
 <ul>
 <li><strong>vault:</strong> rewrite a credential two registries share only once (<a href="https://github.com/colonel-byte/cargoship/issues/357">#357</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/a91971a1914c0d3c74f7af50eeedd06472da2e7b">a91971a</a>)</li>
 </ul>
@@ -13668,7 +13678,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>registry:</strong> support per-registry TLS configuration (<a href="https://github.com/colonel-byte/cargoship/issues/329">#329</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/46f648663c3b481f4164fee57c4dfff8071be068">46f6486</a>)</li>
 <li>respect image compress on uploaded images (<a href="https://github.com/colonel-byte/cargoship/issues/265">#265</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/c517e71ea889c378252719af6dd1b75eb02dcf24">c517e71</a>)</li>
 </ul>
-<h3 id="bug-fixes-27"><a class="header" href="#bug-fixes-27">Bug Fixes</a></h3>
+<h3 id="bug-fixes-28"><a class="header" href="#bug-fixes-28">Bug Fixes</a></h3>
 <ul>
 <li>write the registry keys the engines actually read (<a href="https://github.com/colonel-byte/cargoship/issues/327">#327</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/ab1565bbcc0ef98238a5e7c884e5b41118e287fc">ab1565b</a>)</li>
 </ul>
@@ -13696,7 +13706,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li>start work on multi-arch support (<a href="https://github.com/colonel-byte/cargoship/issues/261">#261</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/d5661d11b090f81dc10fbfcfe4cf8af6a3501a46">d5661d1</a>)</li>
 <li>walk the apply phases against a live cluster, through ModifyHosts (<a href="https://github.com/colonel-byte/cargoship/issues/271">#271</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/5886029296576fd359dc1ac7c4ec42ebdeb96b3b">5886029</a>)</li>
 </ul>
-<h3 id="bug-fixes-28"><a class="header" href="#bug-fixes-28">Bug Fixes</a></h3>
+<h3 id="bug-fixes-29"><a class="header" href="#bug-fixes-29">Bug Fixes</a></h3>
 <ul>
 <li>export image tarballs for the package architecture (<a href="https://github.com/colonel-byte/cargoship/issues/266">#266</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/dbe65d7fa8bb12243566ee443e896955678c408a">dbe65d7</a>)</li>
 <li>honour –architecture on package create and package pull (<a href="https://github.com/colonel-byte/cargoship/issues/262">#262</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/4665c850b71f89d0f7472e659f805fd70f313217">4665c85</a>)</li>
@@ -13767,7 +13777,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <ul>
 <li>make package signature verification actually run on publish and local sources (<a href="https://github.com/colonel-byte/cargoship/issues/236">#236</a>)</li>
 </ul>
-<h3 id="bug-fixes-29"><a class="header" href="#bug-fixes-29">Bug Fixes</a></h3>
+<h3 id="bug-fixes-30"><a class="header" href="#bug-fixes-30">Bug Fixes</a></h3>
 <ul>
 <li>add logging into debug on config (<a href="https://github.com/colonel-byte/cargoship/issues/238">#238</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/28a9aba305574e8e6c13976fff3ec16a4362e06c">28a9aba</a>)</li>
 <li>make package signature verification actually run on publish and local sources (<a href="https://github.com/colonel-byte/cargoship/issues/236">#236</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/bc348957d657c2780fc68a5d363dc22cadf4166f">bc34895</a>)</li>
@@ -13815,7 +13825,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li>add profile concurrency (<a href="https://github.com/colonel-byte/cargoship/issues/219">#219</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/1abcc66b9a50168c30fb9ac388a7a9800b4df872">1abcc66</a>)</li>
 <li>allow registry overrides (<a href="https://github.com/colonel-byte/cargoship/issues/215">#215</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cac56ee52a83071d4a0dbc414c5d9d4b25387ac9">cac56ee</a>)</li>
 </ul>
-<h3 id="bug-fixes-30"><a class="header" href="#bug-fixes-30">Bug Fixes</a></h3>
+<h3 id="bug-fixes-31"><a class="header" href="#bug-fixes-31">Bug Fixes</a></h3>
 <ul>
 <li>logging on rig (<a href="https://github.com/colonel-byte/cargoship/issues/217">#217</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/4e00e9959943955149f8ded82075995e55a8cddf">4e00e99</a>)</li>
 </ul>
@@ -14062,7 +14072,7 @@ nft add rule inet airgap out oifname enp0s3 drop
 <li><strong>distro:</strong> update the upgrade logic for rancher (<a href="https://github.com/colonel-byte/cargoship/issues/66">#66</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/7c4da855420d44e44fc36831cec236ce4287dfbf">7c4da85</a>)</li>
 <li>update version to include deps (<a href="https://github.com/colonel-byte/cargoship/issues/60">#60</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/9304ae98b7c8e506f1ddd573dbc96cc71d66b9b6">9304ae9</a>)</li>
 </ul>
-<h3 id="miscellaneous-25"><a class="header" href="#miscellaneous-25">Miscellaneous</a></h3>
+<h3 id="miscellaneous-26"><a class="header" href="#miscellaneous-26">Miscellaneous</a></h3>
 <ul>
 <li><strong>deps:</strong> updates rig version (<a href="https://github.com/colonel-byte/cargoship/issues/69">#69</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/cf0afc037e66ec886eb0ac52bc5d28b9b42aa877">cf0afc0</a>)</li>
 <li><strong>mage:</strong> move generate logic to mage (<a href="https://github.com/colonel-byte/cargoship/issues/70">#70</a>) (<a href="https://github.com/colonel-byte/cargoship/commit/413eea0345aed3b30adb5a97c37236598ead4d16">413eea0</a>)</li>
