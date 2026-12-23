@@ -105,6 +105,8 @@ nix:
     description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
     license: asl20
     main_program: cargoship
+    commit_msg_template: |-
+      {{ .ProjectName }}: {{ .Tag }}
     # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
     # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
     path: pkgs/cargoship_{{ replace .Version "." "_" }}/package.nix
