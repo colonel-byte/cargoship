@@ -16,6 +16,7 @@ A single `goreleaser release` run produces:
 *   **Packages** - `apk`, `deb`, and `rpm`, from the `nfpms` section. Packages can be signed when the corresponding signing keys are configured.
 *   **Container images** - four multi-platform manifests covering `linux/amd64` and `linux/arm64`: `ghcr.io/colonel-byte/cargoship:<tag>` (Chainguard static, bare binary), `ghcr.io/colonel-byte/cargoship-ubi:<tag>` (AlmaLinux, installs the RPM), `ghcr.io/colonel-byte/cargoship-deb:<tag>` (Debian slim, installs the DEB), and `ghcr.io/colonel-byte/cargoship-ansible:<tag>` (AlmaLinux, installs the RPM and Ansible dependencies).
 *   **Ansible collection** - a tarball, `colonel_byte-cargoship-<version>.tar.gz`, built from `ansible/colonel_byte/cargoship` and attached to the release with its own cosign bundle. It is not published to Galaxy: the management node that runs the playbooks is inside the airlock and installs it from the tarball.
+*   **Nix package** - `pkgs/cargoship/package.nix`, a derivation over the released archives, committed to [`colonel-byte/nur-packages`](https://github.com/colonel-byte/nur-packages) by the `nix` section. Skipped for a prerelease tag, and whenever `NUR_PACKAGES_TOKEN` is empty.
 *   **SBOMs** - one per archive, via Syft.
 *   **Signatures** - cosign `sigstore.json` bundles over the checksums file and every archive, plus registry signatures over every container image. Package signatures are configured separately through nfpm.
 
