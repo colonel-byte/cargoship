@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.49.2](https://github.com/colonel-byte/cargoship/compare/v0.49.1...v0.49.2) (2026-12-23)
+
+
+### Features
+
+* **release:** publish a per-version nix package and stop tagging images latest ([#1422](https://github.com/colonel-byte/cargoship/issues/1422)) ([12ed93a](https://github.com/colonel-byte/cargoship/commit/12ed93a5b280d8b388ff93eca601237731fd5a1d))
+
 ## [0.49.1](https://github.com/colonel-byte/cargoship/compare/v0.49.0...v0.49.1) (2026-12-23)
 
 
