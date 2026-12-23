@@ -37,7 +37,8 @@ sudo dnf install ./cargoship_*_linux_amd64.rpm    # or: sudo apt install ./cargo
 ### Container images
 
 ```bash
-podman run --rm ghcr.io/colonel-byte/cargoship:latest version
+# VERSION as set under Pre-built binaries: no latest tag is published
+podman run --rm ghcr.io/colonel-byte/cargoship:${VERSION} version
 ```
 
 | Image                                    | Contents                                              |
@@ -70,7 +71,7 @@ Release archives and container images are signed with [Cosign](https://docs.sigs
 
 ```bash
 cosign verify-blob --key cosign.pub --bundle cargoship_Linux_x86_64.tar.gz.sigstore.json cargoship_Linux_x86_64.tar.gz
-cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:latest
+cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 ```
 
 ---
