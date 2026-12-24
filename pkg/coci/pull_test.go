@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -92,6 +93,39 @@ func TestLayersFromFiles(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	require.Equal(t, filepath.Join(config.FilesDir, "0", "one.txt"), got[0].Annotations[ocispec.AnnotationTitle])
+}
+
+// TestLayersFromFilesKeepsFilesWithTheSameContent covers two entries whose bytes, and so digests, match.
+func TestLayersFromFilesKeepsFilesWithTheSameContent(t *testing.T) {
+	root := &ocispec.Manifest{}
+	fetcher := newFakeFetcher()
+	fetcher.addLayer(root, "files/0/a", []byte("same"))
+	fetcher.addLayer(root, "files/1/b", []byte("same"))
+
+	files := v1alpha1.Files{
+		{Target: "/some/a"},
+		{Target: "/some/b"},
+	}
+	got, err := LayersFromFiles(context.Background(), root, files, config.FilesDir)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	require.Equal(t, "files/0/a", got[0].Annotations[ocispec.AnnotationTitle])
+	require.Equal(t, "files/1/b", got[1].Annotations[ocispec.AnnotationTitle])
+}
+
+func TestCopyDuplicateLayersRefusesAnEscapingTitle(t *testing.T) {
+	root := &ocispec.Manifest{}
+	fetcher := newFakeFetcher()
+	fetcher.addLayer(root, "files/0/a", []byte("same"))
+	fetcher.addLayer(root, "../x", []byte("same"))
+
+	dir := filepath.Join(t.TempDir(), "package")
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "files", "0"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "files", "0", "a"), []byte("same"), 0o600))
+
+	err := copyDuplicateLayers(dir, root.Layers)
+	require.ErrorContains(t, err, "does not stay inside the package")
+	require.NoFileExists(t, filepath.Join(filepath.Dir(dir), "x"))
 }
 
 // addBlobDescriptor registers content as a fetchable blob titled at its digest-based path under

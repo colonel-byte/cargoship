@@ -34,6 +34,8 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/coci/layers"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/colonel-byte/cargoship/pkg/images"
+	"github.com/colonel-byte/cargoship/pkg/packager/layout"
+	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/oras-project/oras-go/v3/content"
 	"github.com/oras-project/oras-go/v3/content/file"
@@ -89,8 +91,59 @@ func (r *Remote) PullDistro(ctx context.Context, destinationDir string, concurre
 	if _, err = r.CopyLayers(ctx, root, layersToPull, dst, copyOpts, report); err != nil {
 		return nil, err
 	}
+	if err := copyDuplicateLayers(destinationDir, layersToPull); err != nil {
+		return nil, err
+	}
 	logger.From(ctx).Info("finished pulling package layers", "duration", time.Since(start).Round(time.Millisecond*100))
 	return layersToPull, nil
+}
+
+// copyDuplicateLayers writes the files CopyLayers leaves out: it copies each digest once, under the
+// first title it was given, so every other file holding the same bytes is copied from that one.
+func copyDuplicateLayers(dir string, pulled []ocispec.Descriptor) error {
+	written := map[digest.Digest]string{}
+	for _, desc := range pulled {
+		title := desc.Annotations[ocispec.AnnotationTitle]
+		if title == "" {
+			continue
+		}
+		// The title comes from the registry and becomes a path on this machine.
+		if !layout.IsContainedPath(title) {
+			return fmt.Errorf("layer %s declares the title %q, which does not stay inside the package", desc.Digest, title)
+		}
+		source, ok := written[desc.Digest]
+		if !ok {
+			written[desc.Digest] = title
+			continue
+		}
+		if source == title {
+			continue
+		}
+		if err := helpers.CreatePathAndCopy(filepath.Join(dir, source), filepath.Join(dir, title)); err != nil {
+			return fmt.Errorf("copying %s to %s, which holds the same bytes: %w", source, title, err)
+		}
+	}
+	return nil
+}
+
+// removeDuplicateLayers drops empty descriptors and repeats of the same file. Unlike
+// spec.RemoveDuplicateDescriptors it keeps two files that hold the same bytes under different titles.
+func removeDuplicateLayers(descs []ocispec.Descriptor) []ocispec.Descriptor {
+	type file struct {
+		digest digest.Digest
+		title  string
+	}
+	seen := make(map[file]bool, len(descs))
+	result := make([]ocispec.Descriptor, 0, len(descs))
+	for _, desc := range descs {
+		key := file{desc.Digest, desc.Annotations[ocispec.AnnotationTitle]}
+		if spec.IsEmptyDescriptor(desc) || seen[key] {
+			continue
+		}
+		seen[key] = true
+		result = append(result, desc)
+	}
+	return result
 }
 
 // AssembleLayers returns the OCI layer descriptors for the requested components.
@@ -172,7 +225,7 @@ func AssembleLayers(ctx context.Context, root *ocispec.Manifest, fetcher content
 		}
 	}
 
-	return spec.RemoveDuplicateDescriptors(layers), nil
+	return removeDuplicateLayers(layers), nil
 }
 
 // AssembleLayers returns the OCI layer descriptors for the requested components.
@@ -200,7 +253,7 @@ func LayersFromFiles(ctx context.Context, root *ocispec.Manifest, files v1alpha1
 	}
 
 	// Remove duplicate descriptors in case of shared base layers
-	return spec.RemoveDuplicateDescriptors(layers), nil
+	return removeDuplicateLayers(layers), nil
 }
 
 // LayersFromImages returns the image blob layers referenced by imageList, selecting
@@ -250,7 +303,7 @@ func LayersFromImages(ctx context.Context, root *ocispec.Manifest, fetcher conte
 		}
 	}
 	// Remove duplicate descriptors in case of shared base layers
-	return spec.RemoveDuplicateDescriptors(layers), nil
+	return removeDuplicateLayers(layers), nil
 }
 
 func layersFromManifestChildren(ctx context.Context, root *ocispec.Manifest, fetcher content.Fetcher, manifestDesc ocispec.Descriptor) ([]ocispec.Descriptor, error) {
