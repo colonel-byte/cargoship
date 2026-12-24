@@ -313,6 +313,14 @@ func AssembleDistro(ctx context.Context, d distro.Distro, distroPath string, opt
 		return nil, fmt.Errorf("unable to run component after action: %w", err)
 	}
 
+	// Scratch files under buildPath are not part of the package, so they go before it is checksummed.
+	if err := errors.Join(
+		extractor.cleanup(),
+		os.RemoveAll(filepath.Join(buildPath, config.ImagesDir, layout.IngestDir)),
+	); err != nil {
+		return nil, err
+	}
+
 	checksumContent, checksumSha, err := getChecksum(buildPath)
 	if err != nil {
 		return nil, err

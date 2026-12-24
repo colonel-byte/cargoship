@@ -127,7 +127,7 @@ func TestArchiveRemovesANonEmptyIngestDirectory(t *testing.T) {
 				Build:    v1alpha1.BuildData{Architecture: api.ArchAMD64},
 			})
 
-			ingest := filepath.Join(l.GetImageDirPath(), ingestDir)
+			ingest := filepath.Join(l.GetImageDirPath(), IngestDir)
 			require.NoError(t, os.MkdirAll(ingest, 0o750))
 			for _, f := range tt.files {
 				require.NoError(t, os.WriteFile(filepath.Join(ingest, f), []byte("staged"), 0o600))

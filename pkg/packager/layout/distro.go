@@ -33,8 +33,8 @@ import (
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
-// ingestDir is the directory ORAS uses to stage image layers while it pulls them.
-const ingestDir = "ingest"
+// IngestDir is the directory ORAS uses to stage image layers while it pulls them.
+const IngestDir = "ingest"
 
 // NewDistroLayout returns an DistroLayout object
 func NewDistroLayout(dir string, distro v1alpha1.Distro) *DistroLayout {
@@ -110,7 +110,7 @@ func (d *DistroLayout) Archive(ctx context.Context, dirPath string, _ int) (stri
 	//
 	// RemoveAll also treats an absent directory as success, so the ErrNotExist case this used
 	// to carry is no longer a case.
-	if err := os.RemoveAll(filepath.Join(d.GetImageDirPath(), ingestDir)); err != nil {
+	if err := os.RemoveAll(filepath.Join(d.GetImageDirPath(), IngestDir)); err != nil {
 		return "", err
 	}
 	logger.From(ctx).Info("writing package to disk", "path", tarballPath)
