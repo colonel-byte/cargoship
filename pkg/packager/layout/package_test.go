@@ -101,21 +101,21 @@ func TestValidateDistroIntegrity(t *testing.T) {
 	t.Run("missing distro.yaml", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		require.NoError(t, os.Remove(filepath.Join(dir, config.DistroYAML)))
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 	})
 
 	t.Run("missing checksums.txt", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		require.NoError(t, os.Remove(filepath.Join(dir, config.Checksums)))
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 	})
 
 	t.Run("aggregate checksum mismatch", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		dis.Metadata.AggregateChecksum = "0000000000000000000000000000000000000000000000000000000000000000"[:64]
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 		require.ErrorContains(t, err, "expected sha256")
 	})
@@ -123,14 +123,14 @@ func TestValidateDistroIntegrity(t *testing.T) {
 	t.Run("file content does not match its checksum", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "data.txt"), []byte("tampered"), 0o600))
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 	})
 
 	t.Run("extra file not covered by checksums", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "extra.txt"), []byte("surprise"), 0o600))
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 		require.ErrorContains(t, err, "additional files not present in the checksum")
 	})
@@ -143,21 +143,75 @@ func TestValidateDistroIntegrity(t *testing.T) {
 		require.NoError(t, err)
 		dis.Metadata.AggregateChecksum = aggSum
 
-		err = validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err = validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 		require.ErrorContains(t, err, "invalid checksum line")
 	})
 
+	for _, tt := range []struct {
+		name    string
+		absent  string
+		partial bool
+		wantErr string
+	}{
+		{
+			name:    "a listed file that is absent",
+			absent:  "data.bin",
+			wantErr: "file data.bin from checksum missing in layout",
+		},
+		{
+			name:    "a listed file that is absent from a partial package",
+			absent:  "data.bin",
+			partial: true,
+		},
+		{
+			name:   "an extraction leftover",
+			absent: "0/bin/tool",
+		},
+		{
+			name:   "an image staging leftover",
+			absent: "images/ingest/blob",
+		},
+		{
+			name:    "a numbered directory that is not at the top",
+			absent:  "files/0/tool",
+			wantErr: "file files/0/tool from checksum missing in layout",
+		},
+		{
+			name:    "an image blob",
+			absent:  "images/blobs/sha256/abc",
+			wantErr: "file images/blobs/sha256/abc from checksum missing in layout",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, dis := writeChecksummedPackage(t)
+			checksumsPath := filepath.Join(dir, config.Checksums)
+			b, err := os.ReadFile(checksumsPath)
+			require.NoError(t, err)
+			b = fmt.Appendf(b, "%064d %s\n", 0, tt.absent)
+			require.NoError(t, os.WriteFile(checksumsPath, b, 0o600))
+			dis.Metadata.AggregateChecksum, err = helpers.GetSHA256OfFile(checksumsPath)
+			require.NoError(t, err)
+
+			err = validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, tt.partial)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+
 	t.Run("valid package passes", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.NoError(t, err)
 	})
 
 	t.Run("unsafe metadata name fails path validation", func(t *testing.T) {
 		dir, dis := writeChecksummedPackage(t)
 		dis.Metadata.Name = "../escape"
-		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis})
+		err := validateDistroIntegrity(&DistroLayout{dirPath: dir, Distro: dis}, false)
 		require.Error(t, err)
 		require.ErrorContains(t, err, "invalid path")
 	})
