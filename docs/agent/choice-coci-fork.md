@@ -42,12 +42,13 @@ One exposure carried over unchanged: zarf builds its image-layer cache with `oci
 
 ## What diverges on purpose, and must survive a resync
 
-Everything else in `pkg/coci` should stay recognisably zarf's. These four are cargoship's and are not upstream bugs:
+Everything else in `pkg/coci` should stay recognisably zarf's. These are cargoship's and are not upstream bugs:
 
 1. **`updateIndexForArches` (`pkg/coci/push.go`)** stands in for zarf's `Remote.StageIndex`. A cargoship package is fat - one set of blobs, therefore one manifest, valid for every architecture it targets - so the index lists that one manifest once per architecture. Upstream's `StageIndex` takes the single platform the remote was built with and would need one call, one index fetch and one index push per architecture. Worth requesting upstream; no issue has been filed.
 2. **`fetchIndex`'s tolerance of a non-index tag (`pkg/coci/push.go`)** returns an empty index for a tag that resolves to a plain manifest, which is what a cargoship old enough to have tagged one directly left behind. Upstream errors instead, so publishing over such a tag would fail rather than migrate it. Same request as above.
 3. **`SoleManifestDigest` (`pkg/coci/fetch.go`)** falls back to the one manifest in an index when the host's architecture matches none of them.
 4. **`layersFromIndexChildren` and `layersFromManifestChildren` (`pkg/coci/pull.go`)** walk a multi-arch index when collecting image layers to publish. See [`choice-image-index.md`](choice-image-index.md) for why a package stores several architectures under one index.
+5. **`removeDuplicateLayers` and `copyDuplicateLayers` (`pkg/coci/pull.go`)** keep two files that hold the same bytes. They are two layers with one digest and different titles, and a distro package has them routinely: an RPM listed once per install method, a script listed once per architecture. Upstream's `spec.RemoveDuplicateDescriptors` compares digests alone, and `CopyLayers` copies each digest once, so the first function replaces the former and the second writes the files the latter leaves out.
 
 The cargoship-specific names are deliberate too: `CargoshipConfigMediaType`, `CargoshipLayerMediaTypeBlob`, `config.DistroYAML` in `PackageAlwaysPull`, and the `layers.LayerType` set, which describes cargoship's layout rather than zarf's components-and-sboms one.
 
@@ -55,7 +56,7 @@ The cargoship-specific names are deliberate too: `CargoshipConfigMediaType`, `Ca
 
 There is no import to revert to. `src/pkg/zoci` does not compile from here, and the fix for that upstream would not be enough by itself - see the table above. If the internal import is ever resolved, the question to ask is still whether linking `src/pkg/images`, `src/pkg/packager/layout` and `src/pkg/utils` is acceptable, and the answer is still no while those pull the Docker CLI and the Kubernetes API machinery.
 
-When resyncing `pkg/coci` with a newer zoci, re-apply exactly the four divergences listed above and take upstream's wording for everything else. The upstream asks that would narrow this fork - chiefly reusable layer helpers in zoci - have not been drafted or filed.
+When resyncing `pkg/coci` with a newer zoci, re-apply exactly the divergences listed above and take upstream's wording for everything else. The upstream asks that would narrow this fork - chiefly reusable layer helpers in zoci - have not been drafted or filed.
 
 ## Known drift inside this package
 
@@ -64,4 +65,4 @@ Recorded here rather than fixed, so it is not rediscovered as a surprise:
 - **`AssembleLayers`'s `include` parameter does nothing.** `pkg/coci/pull.go:97-98` assigns `include = layers.GetAllLayerTypes()` and never reads it, behind a `//nolint:ineffassign,staticcheck` that silences the linter which would have caught it. The doc comment above it promises filtering that does not happen, so `MetadataLayers`, `ImageLayers`, `OSLayers` and `FileLayers` are decorative. Both call sites pass `GetAllLayerTypes()`, so no caller is wrong today.
 - **Three constants are defined twice.** `CargoshipConfigMediaType` and `CargoshipLayerMediaTypeBlob` (`pkg/coci/common.go`) and `OCITimestampFormat` (`pkg/coci/push.go`) duplicate identical values in `pkg/packager/layout/oci.go:51-56`. The writer and the reader of the same format can drift apart silently.
 - **Stale zarf wording.** Comments in `pkg/coci/layers/common.go` still say "Zarf cache" and "zarf.yaml" for constants describing cargoship's layout.
-- **Registry-backed paths have no unit coverage.** `PullDistro`, `PushPackage` and `(*Remote).AssembleLayers` are the standing Tier 3 list in [`todo-pkg-coci-registry-tests.md`](todo-pkg-coci-registry-tests.md).
+- **Registry-backed paths have little unit coverage.** `PullDistro`, `PushPackage` and `(*Remote).AssembleLayers` are run once, end to end, by `TestPullKeepsFilesWithTheSameContent` in `pkg/distro`. The rest is the standing Tier 3 list in [`todo-pkg-coci-registry-tests.md`](todo-pkg-coci-registry-tests.md).
