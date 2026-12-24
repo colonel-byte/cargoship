@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.49.4](https://github.com/colonel-byte/cargoship/compare/v0.49.3...v0.49.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **assemble:** keep scratch files out of the package checksums ([#1430](https://github.com/colonel-byte/cargoship/issues/1430)) ([944f8a5](https://github.com/colonel-byte/cargoship/commit/944f8a58588a0b9b0a375f03eca3c6fef77c7692))
+* **coci:** keep files with the same content when a package is pulled ([#1431](https://github.com/colonel-byte/cargoship/issues/1431)) ([5a2888f](https://github.com/colonel-byte/cargoship/commit/5a2888f71f50ef173cfda2027a3b69c4fac21be0))
+* **layout:** refuse a package that is missing a file its checksums list ([#1432](https://github.com/colonel-byte/cargoship/issues/1432)) ([d7d0548](https://github.com/colonel-byte/cargoship/commit/d7d054853d6915e0482a8ec929c9470b8790ad7f))
+
 ## [0.49.3](https://github.com/colonel-byte/cargoship/compare/v0.49.2...v0.49.3) (2026-12-23)
 
 
