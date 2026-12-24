@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c55cfa11.js";
+            window.path_to_searchindex_js = "../searchindex-66dec77a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-82ed4c0a.js"></script>
@@ -216,24 +216,25 @@
 <p><code>MultiOS</code> and <code>PlatformForArch</code> lived in <code>src/pkg/oci</code> and moved to <code>src/pkg/zoci/v2</code>, which is no more importable than <code>zoci</code> is; <code>pkg/coci/common.go</code> defines both itself.</p>
 <p>One exposure carried over unchanged: zarf builds its image-layer cache with <code>oci.NewStorage</code> rather than as an <code>oci.Store</code>, because a <code>Store</code> maintains an index and a concurrent <code>oras.Copy</code> writing through it races on that index. Cargoship’s <code>pkg/images/pull.go</code> and <code>coci.GetOCICache</code> still construct an <code>oci.Store</code>.</p>
 <h2 id="what-diverges-on-purpose-and-must-survive-a-resync"><a class="header" href="#what-diverges-on-purpose-and-must-survive-a-resync">What diverges on purpose, and must survive a resync</a></h2>
-<p>Everything else in <code>pkg/coci</code> should stay recognisably zarf’s. These four are cargoship’s and are not upstream bugs:</p>
+<p>Everything else in <code>pkg/coci</code> should stay recognisably zarf’s. These are cargoship’s and are not upstream bugs:</p>
 <ol>
 <li><strong><code>updateIndexForArches</code> (<code>pkg/coci/push.go</code>)</strong> stands in for zarf’s <code>Remote.StageIndex</code>. A cargoship package is fat - one set of blobs, therefore one manifest, valid for every architecture it targets - so the index lists that one manifest once per architecture. Upstream’s <code>StageIndex</code> takes the single platform the remote was built with and would need one call, one index fetch and one index push per architecture. Worth requesting upstream; no issue has been filed.</li>
 <li><strong><code>fetchIndex</code>’s tolerance of a non-index tag (<code>pkg/coci/push.go</code>)</strong> returns an empty index for a tag that resolves to a plain manifest, which is what a cargoship old enough to have tagged one directly left behind. Upstream errors instead, so publishing over such a tag would fail rather than migrate it. Same request as above.</li>
 <li><strong><code>SoleManifestDigest</code> (<code>pkg/coci/fetch.go</code>)</strong> falls back to the one manifest in an index when the host’s architecture matches none of them.</li>
 <li><strong><code>layersFromIndexChildren</code> and <code>layersFromManifestChildren</code> (<code>pkg/coci/pull.go</code>)</strong> walk a multi-arch index when collecting image layers to publish. See <a href="choice-image-index.html"><code>choice-image-index.md</code></a> for why a package stores several architectures under one index.</li>
+<li><strong><code>removeDuplicateLayers</code> and <code>copyDuplicateLayers</code> (<code>pkg/coci/pull.go</code>)</strong> keep two files that hold the same bytes. They are two layers with one digest and different titles, and a distro package has them routinely: an RPM listed once per install method, a script listed once per architecture. Upstream’s <code>spec.RemoveDuplicateDescriptors</code> compares digests alone, and <code>CopyLayers</code> copies each digest once, so the first function replaces the former and the second writes the files the latter leaves out.</li>
 </ol>
 <p>The cargoship-specific names are deliberate too: <code>CargoshipConfigMediaType</code>, <code>CargoshipLayerMediaTypeBlob</code>, <code>config.DistroYAML</code> in <code>PackageAlwaysPull</code>, and the <code>layers.LayerType</code> set, which describes cargoship’s layout rather than zarf’s components-and-sboms one.</p>
 <h2 id="do-not-revert-this-to-an-upstream-import"><a class="header" href="#do-not-revert-this-to-an-upstream-import">Do not revert this to an upstream import</a></h2>
 <p>There is no import to revert to. <code>src/pkg/zoci</code> does not compile from here, and the fix for that upstream would not be enough by itself - see the table above. If the internal import is ever resolved, the question to ask is still whether linking <code>src/pkg/images</code>, <code>src/pkg/packager/layout</code> and <code>src/pkg/utils</code> is acceptable, and the answer is still no while those pull the Docker CLI and the Kubernetes API machinery.</p>
-<p>When resyncing <code>pkg/coci</code> with a newer zoci, re-apply exactly the four divergences listed above and take upstream’s wording for everything else. The upstream asks that would narrow this fork - chiefly reusable layer helpers in zoci - have not been drafted or filed.</p>
+<p>When resyncing <code>pkg/coci</code> with a newer zoci, re-apply exactly the divergences listed above and take upstream’s wording for everything else. The upstream asks that would narrow this fork - chiefly reusable layer helpers in zoci - have not been drafted or filed.</p>
 <h2 id="known-drift-inside-this-package"><a class="header" href="#known-drift-inside-this-package">Known drift inside this package</a></h2>
 <p>Recorded here rather than fixed, so it is not rediscovered as a surprise:</p>
 <ul>
 <li><strong><code>AssembleLayers</code>’s <code>include</code> parameter does nothing.</strong> <code>pkg/coci/pull.go:97-98</code> assigns <code>include = layers.GetAllLayerTypes()</code> and never reads it, behind a <code>//nolint:ineffassign,staticcheck</code> that silences the linter which would have caught it. The doc comment above it promises filtering that does not happen, so <code>MetadataLayers</code>, <code>ImageLayers</code>, <code>OSLayers</code> and <code>FileLayers</code> are decorative. Both call sites pass <code>GetAllLayerTypes()</code>, so no caller is wrong today.</li>
 <li><strong>Three constants are defined twice.</strong> <code>CargoshipConfigMediaType</code> and <code>CargoshipLayerMediaTypeBlob</code> (<code>pkg/coci/common.go</code>) and <code>OCITimestampFormat</code> (<code>pkg/coci/push.go</code>) duplicate identical values in <code>pkg/packager/layout/oci.go:51-56</code>. The writer and the reader of the same format can drift apart silently.</li>
 <li><strong>Stale zarf wording.</strong> Comments in <code>pkg/coci/layers/common.go</code> still say “Zarf cache” and “zarf.yaml” for constants describing cargoship’s layout.</li>
-<li><strong>Registry-backed paths have no unit coverage.</strong> <code>PullDistro</code>, <code>PushPackage</code> and <code>(*Remote).AssembleLayers</code> are the standing Tier 3 list in <a href="todo-pkg-coci-registry-tests.html"><code>todo-pkg-coci-registry-tests.md</code></a>.</li>
+<li><strong>Registry-backed paths have little unit coverage.</strong> <code>PullDistro</code>, <code>PushPackage</code> and <code>(*Remote).AssembleLayers</code> are run once, end to end, by <code>TestPullKeepsFilesWithTheSameContent</code> in <code>pkg/distro</code>. The rest is the standing Tier 3 list in <a href="todo-pkg-coci-registry-tests.html"><code>todo-pkg-coci-registry-tests.md</code></a>.</li>
 </ul>
 
                     </main>
