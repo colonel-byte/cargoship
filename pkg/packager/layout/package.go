@@ -29,6 +29,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,7 +83,7 @@ func LoadFromDir(ctx context.Context, dirPath string, opts DistroLayoutOptions) 
 		dirPath: dirPath,
 		Distro:  dis,
 	}
-	err = validateDistroIntegrity(disLayout)
+	err = validateDistroIntegrity(disLayout, opts.Partial)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +133,11 @@ func (d *DistroLayout) Files() (map[string]string, error) {
 	return files, nil
 }
 
-func validateDistroIntegrity(disLayout *DistroLayout) error {
+// scratchFile matches the build scratch that cargoship v0.49.3 and older could list in checksums.txt
+// and then delete. Nothing reads these paths, so a package is whole without them.
+var scratchFile = regexp.MustCompile(`^([0-9]+|` + config.ImagesDir + `/` + IngestDir + `)/`)
+
+func validateDistroIntegrity(disLayout *DistroLayout, partial bool) error {
 	_, err := os.Stat(filepath.Join(disLayout.dirPath, config.DistroYAML))
 	if err != nil {
 		return err
@@ -189,8 +194,7 @@ func validateDistroIntegrity(disLayout *DistroLayout) error {
 
 		path := filepath.Join(disLayout.dirPath, rel)
 		_, ok := packageFiles[path]
-		if !ok {
-			delete(packageFiles, path)
+		if !ok && (partial || scratchFile.MatchString(rel)) {
 			continue
 		}
 		if !ok {

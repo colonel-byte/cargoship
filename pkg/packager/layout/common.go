@@ -38,6 +38,9 @@ type DistroLayout struct {
 
 // DistroLayoutOptions struct
 type DistroLayoutOptions struct {
+	// Partial accepts a directory that is missing files checksums.txt lists. It is for a caller that
+	// fetched only a package's metadata, and leaves accounting for the absent files to that caller.
+	Partial           bool
 	VerifyBlobOptions *signing.VerifyBlobOptions
 	// VerificationStrategy specifies whether verification is enforced
 	VerificationStrategy VerificationStrategy
