@@ -23,7 +23,7 @@ require (
 	github.com/klauspost/compress v1.21.0
 	github.com/magefile/mage v1.17.2
 	github.com/mholt/archives v0.1.5
-	github.com/nao1215/markdown v1.3.1
+	github.com/nao1215/markdown v1.3.2
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/oras-project/oras-go/v3 v3.1.0
