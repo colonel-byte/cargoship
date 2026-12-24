@@ -27,11 +27,13 @@ import (
 	"time"
 
 	"github.com/colonel-byte/cargoship/api"
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/fileoverride"
 	"github.com/colonel-byte/cargoship/pkg/images"
 	"github.com/k0sproject/dig"
+	zarf "github.com/zarf-dev/zarf/src/api/v1alpha1" //nolint:staticcheck // SA1019: v1alpha1 is load-bearing here; see docs/dev/zarf-v1alpha1-surface.md
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -404,5 +406,56 @@ func TestAssembleDistroStagesSourcedSELinuxModules(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(l.DirPath(), config.SELinuxDir, "0")); !os.IsNotExist(err) {
 		t.Fatalf("an inline module staged something: %v", err)
+	}
+}
+
+// TestAssembleDistroChecksumsOnlyWhatShips holds checksums.txt to the files the archive really carries.
+func TestAssembleDistroChecksumsOnlyWhatShips(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	isolateCacheDirectory(t)
+	distroPath := t.TempDir()
+	tarball := tarGz(t, tarGzEntry{name: "bin/tool", content: "tool"})
+	if err := os.WriteFile(filepath.Join(distroPath, "tool.tar.gz"), tarball, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	d := distro.Distro{}
+	d.Metadata.Name = "extract-path"
+	d.Metadata.Version = "1.0.0"
+	d.Metadata.Architecture = "amd64"
+	d.Spec.Config.Files = v1alpha1.Files{
+		{
+			Source:      "tool.tar.gz",
+			ExtractPath: "bin/tool",
+			Target:      "/opt/tool",
+		},
+	}
+	// Stands in for a blob an image pull staged and did not collect.
+	d.Spec.Actions.OnCreate.After = []zarf.ZarfComponentAction{
+		{
+			Cmd: `for d in "$TMPDIR"/*/files; do mkdir -p "$d/../images/ingest" && echo staged > "$d/../images/ingest/blob"; done`,
+		},
+	}
+
+	l, err := AssembleDistro(context.Background(), d, distroPath, AssembleOptions{Reproducible: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Archive(context.Background(), t.TempDir(), 0); err != nil {
+		t.Fatal(err)
+	}
+
+	checksums, err := os.ReadFile(filepath.Join(l.DirPath(), config.Checksums))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(checksums), " files/0/tool\n") {
+		t.Fatalf("checksums.txt does not list the extracted file:\n%s", checksums)
+	}
+	for line := range strings.Lines(string(checksums)) {
+		_, rel, _ := strings.Cut(strings.TrimSpace(line), " ")
+		if _, err := os.Stat(filepath.Join(l.DirPath(), rel)); err != nil {
+			t.Errorf("checksums.txt lists a file the package does not hold: %v", err)
+		}
 	}
 }
