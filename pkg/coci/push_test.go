@@ -82,6 +82,54 @@ func TestUpdateIndexForArches(t *testing.T) {
 	})
 }
 
+// TestTagArches covers the tags that name a package's manifest rather than the index listing it.
+func TestTagArches(t *testing.T) {
+	resolve := func(t *testing.T, remote *Remote, tag string) ocispec.Descriptor {
+		t.Helper()
+		desc, err := remote.Repo().Resolve(context.Background(), tag)
+		require.NoError(t, err)
+		return desc
+	}
+
+	t.Run("each architecture resolves to the one manifest", func(t *testing.T) {
+		remote := testRemote(t, "0.0.1")
+		desc := pushManifest(t, remote, "package")
+
+		require.NoError(t, remote.tagArches(context.Background(), "0.0.1", desc, api.Arches{"amd64", "arm64"}))
+
+		for _, tag := range []string{"0.0.1-amd64", "0.0.1-arm64"} {
+			got := resolve(t, remote, tag)
+			require.Equal(t, ocispec.MediaTypeImageManifest, got.MediaType)
+			require.Equal(t, desc.Digest, got.Digest)
+		}
+	})
+
+	t.Run("publishing a second architecture leaves the first tag alone", func(t *testing.T) {
+		ctx := context.Background()
+		remote := testRemote(t, "0.0.1")
+		amd64Desc := pushManifest(t, remote, "amd64 package")
+		arm64Desc := pushManifest(t, remote, "arm64 package")
+
+		require.NoError(t, remote.tagArches(ctx, "0.0.1", amd64Desc, api.Arches{"amd64"}))
+		require.NoError(t, remote.tagArches(ctx, "0.0.1", arm64Desc, api.Arches{"arm64"}))
+
+		require.Equal(t, amd64Desc.Digest, resolve(t, remote, "0.0.1-amd64").Digest)
+		require.Equal(t, arm64Desc.Digest, resolve(t, remote, "0.0.1-arm64").Digest)
+	})
+
+	t.Run("republishing moves the tag", func(t *testing.T) {
+		ctx := context.Background()
+		remote := testRemote(t, "0.0.1")
+		first := pushManifest(t, remote, "first build")
+		second := pushManifest(t, remote, "second build")
+
+		require.NoError(t, remote.tagArches(ctx, "0.0.1", first, api.Arches{"amd64"}))
+		require.NoError(t, remote.tagArches(ctx, "0.0.1", second, api.Arches{"amd64"}))
+
+		require.Equal(t, second.Digest, resolve(t, remote, "0.0.1-amd64").Digest)
+	})
+}
+
 // TestFetchIndexUntaggedVersion covers the first publish of a version, where there is no index to
 // read and one has to be started from nothing.
 func TestFetchIndexUntaggedVersion(t *testing.T) {

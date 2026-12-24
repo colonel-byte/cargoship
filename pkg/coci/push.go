@@ -116,7 +116,11 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 				return copyErr
 			}
 
-			return r.updateIndexForArches(ctx, r.Reference().GetReference(), publishedDesc, arches)
+			tag := r.Reference().GetReference()
+			if err := r.updateIndexForArches(ctx, tag, publishedDesc, arches); err != nil {
+				return err
+			}
+			return r.tagArches(ctx, tag, publishedDesc, arches)
 		},
 	)
 	if err != nil {
@@ -164,6 +168,18 @@ func (r *Remote) updateIndexForArches(ctx context.Context, tag string, published
 	}
 
 	return r.pushIndex(ctx, index, tag)
+}
+
+// tagArches tags publishedDesc itself as <tag>-<arch>, for a client such as zarf that finds no linux
+// platform in the index and so cannot use the tag that names it.
+func (r *Remote) tagArches(ctx context.Context, tag string, publishedDesc ocispec.Descriptor, arches api.Arches) error {
+	for _, arch := range arches {
+		archTag := fmt.Sprintf("%s-%s", tag, arch)
+		if err := r.Repo().Tag(ctx, publishedDesc, archTag); err != nil {
+			return fmt.Errorf("tagging the package manifest as %s: %w", archTag, err)
+		}
+	}
+	return nil
 }
 
 // fetchIndex reads the index already tagged at tag. A tag that resolves to nothing, or to a plain

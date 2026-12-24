@@ -94,6 +94,17 @@ func TestPullKeepsFilesWithTheSameContent(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, pulled.Cleanup()) })
 	requireBothDuplicates(t, pulled)
+
+	// The tag that names the manifest directly is as good a source as the index.
+	byArch, err := Load(ctx, "oci://"+ref.String()+"-amd64", LoadOptions{
+		Architecture:         "amd64",
+		CachePath:            t.TempDir(),
+		RemoteOptions:        remote,
+		VerificationStrategy: layout.VerifyNever,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, byArch.Cleanup()) })
+	require.Equal(t, pulled.Digest(), byArch.Digest())
 }
 
 func TestImportKeepsFilesWithTheSameContent(t *testing.T) {
