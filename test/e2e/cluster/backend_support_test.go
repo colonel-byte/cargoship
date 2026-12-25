@@ -509,9 +509,9 @@ const apiDialTimeout = 5 * time.Second
 // reachesClusterAPI reports whether this machine can open a connection to the cluster's API
 // server at the address the inventory names.
 //
-// Most of the suite drives the hosts over SSH, which is all any backend guarantees. Three
-// steps instead talk to Kubernetes from here -- the kubeconfig the install writes, the node
-// labelling that reads it, and the health check that counts Ready nodes -- and those need a
+// Most of the suite drives the hosts over SSH, which is all any backend guarantees. Two
+// steps instead talk to Kubernetes from here -- the kubeconfig the install writes and the
+// health check that counts Ready nodes -- and those need a
 // route to the load balancer address, which is a property of the environment rather than of
 // cargoship.
 //

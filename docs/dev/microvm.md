@@ -208,7 +208,7 @@ It is not enough for the phases that talk to the Kubernetes API from the managem
 *   The inventory's `loadbalancer` is the leader's address on the fleet's private segment, because that is the address the other nodes join through. Nothing outside the qemu processes can route to that segment, so a phase that dials the load balancer from here gets a timeout.
 *   Once `--firewall` has run, firewalld's `public` zone -- which holds both of a node's interfaces -- allows ssh and nothing else. Node-to-node traffic works because the trusted zone admits the private addresses by source, so the leader's forwarded API port reaches the guest and is then dropped. This is the firewall behaving correctly.
 
-In practice that means `cargoship apply --label-nodes` fails at `Labeling nodes with their profile group`, and a kubeconfig written for this fleet does not work from here. Drive `kubectl` from inside a node instead:
+In practice that means a kubeconfig written for this fleet does not work from here. `cargoship apply --label-nodes` does work, since it runs `kubectl` on a controller. Drive `kubectl` from inside a node instead:
 
 ```sh
 mage dev:vmShell kc0
@@ -289,7 +289,7 @@ Four things to get right, each of which is a property of the fleet rather than o
 *   **`key_path` must be absolute.** The inventory already holds an absolute path for this reason; OpenTofu runs from wherever you invoke it.
 *   **`load_balancer` is the leader's private address**, not a forwarded loopback port. It is the address the other nodes join through, and they reach each other on the private segment rather than through your machine.
 *   **Export `SSH_KNOWN_HOSTS=""`** before `tofu apply`. Host keys are regenerated on every bring-up, so a known-hosts entry is wrong by construction.
-*   **Leave `export_kubeconfig` and `label_nodes` off.** Both need the management node to reach the API server, which it cannot on a fleet whose load balancer is private -- see above. A provider run that sets either will fail there rather than in anything it is testing.
+*   **Leave `export_kubeconfig` off.** The kubeconfig it hands back names the API server, which the management node cannot reach on a fleet whose load balancer is private -- see above. `label_nodes` needs a provider built against a cargoship release that labels over SSH.
 
 The `hosts` key orders the run: controllers are acted on first, and the controller whose key sorts first becomes the leader. Keying the map by the fleet's own hostnames keeps that in step with how `mage dev:vmUp` numbers them.
 

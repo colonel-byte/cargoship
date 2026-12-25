@@ -58,7 +58,7 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
   -H, --hosts[=true|false]                   Whether to update every host node's /etc/hosts file.
   -k, --key string                           Path to public key file for validating signed packages
       --kubeconfig string                    Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
-      --label-nodes[=true|false]             Check and add the node-role.kubernetes.io/PROFILE label on nodes. Reads admin credentials off a controller.
+      --label-nodes[=true|false]             Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH.
       --node-ready-interval string           Time between checks that a restarted node is Ready, as a duration. (default "10s")
       --node-ready-passes int                Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
       --receipt-path string                  Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.

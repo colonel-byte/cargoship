@@ -269,8 +269,7 @@ func TestKubeConfigBytesBeforeTheRun(t *testing.T) {
 
 // TestApplyLabelsNodesWithoutWritingAKubeConfig covers a gate that was wrong rather than missing.
 // LabelNodes used to be enabled only when UpdateKubeConfig was also set, which read as a
-// dependency and is not one: the phase reads the cluster's admin credentials off a controller
-// itself (see LabelNodes.clientset) and dials the load balancer with them, so the operator's own
+// dependency and is not one: the phase runs kubectl on a controller, so the operator's own
 // kubeconfig has nothing to do with it. Labelling a fleet meant writing a kubeconfig nobody asked
 // for, and an OpenTofu apply has no business writing one at all.
 func TestApplyLabelsNodesWithoutWritingAKubeConfig(t *testing.T) {

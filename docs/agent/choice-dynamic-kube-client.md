@@ -25,11 +25,11 @@ What worked was avoiding the scheme:
 
 ## What each place does instead
 
-**`pkg/phase/81_label_nodes.go`** uses `dynamic.Interface` against `schema.GroupVersionResource{Version: "v1", Resource: "nodes"}`. It lists nodes and patches one label, and `unstructured.Unstructured` serves both directly: `GetName` and `GetLabels` are methods on it, and `Patch` takes the same merge-patch bytes the typed client took. The phase reads no field that needs a typed struct.
+**`pkg/phase/81_label_nodes.go`** does not use a client. It reads the nodes the way phase 13 below does and runs `kubectl label` on the leader, so it works where only SSH reaches the cluster.
 
 **`pkg/phase/13_detect_removed_hosts.go`** does not use a client at all. It shells out to `kubectl get nodes -o json` on the leader over SSH - deliberately, so the check works against a cluster whose firewall admits only SSH - and used `corev1.NodeList` purely as a JSON decoding target. `kubectlNodeList` and `kubectlNode` are that shape in twelve lines. `kubectlNodeAddress` carries only the address, because the comparison matches any address a node reports against any identifier a host carries and never looks at the type discriminator.
 
-**`test/kube.go`** and the cluster suite read the Ready condition and `spec.unschedulable` through `unstructured.NestedSlice` and `NestedBool`. A missing or malformed field reads as not-ready and not-cordoned, which are the right answers while a node is still coming up. `NodesResource` is exported so the suite and the phase do not disagree about the GVR.
+**`test/kube.go`** and the cluster suite read the Ready condition and `spec.unschedulable` through `unstructured.NestedSlice` and `NestedBool`. A missing or malformed field reads as not-ready and not-cordoned, which are the right answers while a node is still coming up.
 
 ## Do not replace these with the typed client
 

@@ -16,43 +16,29 @@ package phase
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
+	"github.com/k0sproject/rig/v2/sh"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	apitypes "k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/dynamic"
-	"k8s.io/client-go/rest"
 )
 
 // nodeRoleLabelPrefix prefixes the Kubernetes node label cargoship uses to mark which
 // profile group a node belongs to.
 const nodeRoleLabelPrefix = "node-role.kubernetes.io/"
 
-// nodesResource names the resource this phase reads and patches.
-//
-// The node list goes through the dynamic client rather than the typed clientset,
-// because every typed client imports k8s.io/client-go/kubernetes/scheme, which
-// registers every Kubernetes API group and linked about 24MB of k8s.io/api and
-// client-go into the binary. This phase reads two fields off a node and patches one
-// label, which unstructured serves directly through GetName and GetLabels.
-var nodesResource = schema.GroupVersionResource{Version: "v1", Resource: "nodes"}
+// labelNode sets one label on a node, replacing any other value it holds.
+const labelNode = "label node %s %s --overwrite"
 
 // LabelNodes phase state
 type LabelNodes struct {
 	GenericPhase
-	Distro    distrocfg.Distro
-	ClusterLB string
-	Enabled   bool
-	leader    *cluster.Host
+	Distro  distrocfg.Distro
+	Enabled bool
+	leader  *cluster.Host
 }
 
 // Title for the phase
@@ -66,7 +52,7 @@ func (p *LabelNodes) Explanation() string {
 }
 
 // Prepare the phase
-func (p *LabelNodes) Prepare(ctx context.Context, c *cluster.Cluster, _ *distro.Distro) error {
+func (p *LabelNodes) Prepare(ctx context.Context, _ *cluster.Cluster, _ *distro.Distro) error {
 	control := p.manager.Config.Spec.Hosts.Filter(func(h *cluster.Host) bool {
 		return h.ServiceIsRunning(ctx, p.Distro.GetControllerService()) && h.IsController()
 	})
@@ -76,7 +62,6 @@ func (p *LabelNodes) Prepare(ctx context.Context, c *cluster.Cluster, _ *distro.
 		logger.From(ctx).Warn("there is no running controllers")
 		return ErrNoControllers
 	}
-	p.ClusterLB = c.Spec.Config.LoadBalancer
 	return nil
 }
 
@@ -89,20 +74,9 @@ func (p *LabelNodes) ShouldRun() bool {
 func (p *LabelNodes) Run(ctx context.Context) error {
 	l := logger.From(ctx)
 
-	client, err := p.dynamicClient()
+	nodes, err := listClusterNodes(p.leader, p.Distro)
 	if err != nil {
-		return fmt.Errorf("failed to build kubernetes client: %w", err)
-	}
-	nodeClient := client.Resource(nodesResource)
-
-	nodes, err := nodeClient.List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return fmt.Errorf("failed to list nodes: %w", err)
-	}
-
-	byName := make(map[string]*unstructured.Unstructured, len(nodes.Items))
-	for i := range nodes.Items {
-		byName[strings.ToLower(nodes.Items[i].GetName())] = &nodes.Items[i]
+		return err
 	}
 
 	for _, h := range p.manager.Config.Spec.Hosts {
@@ -110,62 +84,38 @@ func (p *LabelNodes) Run(ctx context.Context) error {
 			continue
 		}
 
-		name := strings.ToLower(h.Metadata.Hostname)
-		if name == "" {
-			name = strings.ToLower(h.Hostname)
-		}
-
-		node, ok := byName[name]
-		if !ok {
-			l.Warn("node not found for host, skipping label check", "host", h, "node", name)
+		node := nodeOf(h, nodes)
+		if node == nil {
+			l.Warn("node not found for host, skipping label check", "host", h)
 			continue
 		}
 
 		labelKey := nodeRoleLabelPrefix + h.Profile
-		if node.GetLabels()[labelKey] == "true" {
+		if node.Metadata.Labels[labelKey] == "true" {
 			continue
 		}
 
-		patch, err := json.Marshal(map[string]any{
-			"metadata": map[string]any{
-				"labels": map[string]string{
-					labelKey: "true",
-				},
-			},
-		})
-		if err != nil {
-			return fmt.Errorf("failed to build label patch for node %s: %w", node.GetName(), err)
+		name := node.Metadata.Name
+		if err := p.leader.SudoExec(p.Distro.KubectlCmdf(p.leader, p.Distro.DataDirPath(), labelNode, name, sh.Quote(labelKey+"=true"))); err != nil {
+			return fmt.Errorf("failed to label node %s with %s=true: %w", name, labelKey, err)
 		}
 
-		if _, err := nodeClient.Patch(ctx, node.GetName(), apitypes.MergePatchType, patch, metav1.PatchOptions{}); err != nil {
-			return fmt.Errorf("failed to label node %s with %s=true: %w", node.GetName(), labelKey, err)
-		}
-
-		l.Info("labeled node with profile group", "node", node.GetName(), "label", labelKey)
+		l.Info("labeled node with profile group", "node", name, "label", labelKey)
 	}
 
 	return nil
 }
 
-// dynamicClient builds a Kubernetes client from the leader's admin certificates.
-func (p *LabelNodes) dynamicClient() (dynamic.Interface, error) {
-	if p.leader == nil {
-		return nil, errors.New("no leader host resolved")
+// nodeOf is the node a host runs, or nil when it has not joined the cluster.
+func nodeOf(h *cluster.Host, nodes []kubectlNode) *kubectlNode {
+	for i := range nodes {
+		identities := map[string]struct{}{strings.ToLower(nodes[i].Metadata.Name): {}}
+		for _, addr := range nodes[i].Status.Addresses {
+			identities[strings.ToLower(addr.Address)] = struct{}{}
+		}
+		if hostMatchesIdentities(h, identities) {
+			return &nodes[i]
+		}
 	}
-
-	creds, err := p.Distro.AdminCredentials(p.leader, p.Distro.DataDirPath())
-	if err != nil {
-		return nil, fmt.Errorf("failed to read admin credentials: %w", err)
-	}
-
-	restConfig := &rest.Config{
-		Host: fmt.Sprintf("https://%s:6443", p.ClusterLB),
-		TLSClientConfig: rest.TLSClientConfig{
-			CAData:   creds.CertificateAuthority,
-			CertData: creds.ClientCertificate,
-			KeyData:  creds.ClientKey,
-		},
-	}
-
-	return dynamic.NewForConfig(restConfig)
+	return nil
 }

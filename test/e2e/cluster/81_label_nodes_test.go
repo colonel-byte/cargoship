@@ -15,27 +15,23 @@
 package cluster
 
 import (
-	"context"
 	"strings"
 
 	"github.com/colonel-byte/cargoship/pkg/phase"
-	cargoshiptest "github.com/colonel-byte/cargoship/test"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // nodeRoleLabel is the label prefix phase/81_label_nodes.go adds each host's profile under.
 const nodeRoleLabel = "node-role.kubernetes.io/"
 
 // labelNodes covers phase/81_label_nodes.go. It reads each host's profile from the
-// inventory and marks the matching Kubernetes node with it, so the assertion goes through
-// the API server: every host that declares a profile has a node carrying that label set to
+// inventory and marks the matching Kubernetes node with it, so the assertion asks
+// the cluster, over SSH as the phase does: every host that declares a profile has a node carrying that label set to
 // "true". The generated inventory gives each host a profile matching its role, so this is
 // the controller/worker split as the cluster sees it.
 //
 // Both walks assert the same thing here, so the body is shared: see phaseWalk.
 func (s *phaseWalk) labelNodes() {
 	s.T().Helper()
-	s.requireClusterAPI()
 
 	p := &phase.LabelNodes{
 		Distro:  s.harness.distro,
@@ -49,25 +45,16 @@ func (s *phaseWalk) labelNodes() {
 		return
 	}
 
-	cs, err := e2e.KubeClient(s.T())
-	s.Require().NoError(err)
-
-	nodes, err := cs.Resource(cargoshiptest.NodesResource).List(context.Background(), metav1.ListOptions{})
-	s.Require().NoError(err)
-
-	labels := make(map[string]map[string]string, len(nodes.Items))
-	for _, node := range nodes.Items {
-		labels[strings.ToLower(node.GetName())] = node.GetLabels()
-	}
-
+	leader := s.harness.controllers()[0]
 	for _, host := range s.harness.hosts() {
 		if host.Profile == "" {
 			continue
 		}
 		name := strings.ToLower(host.Metadata.Hostname)
-		s.Require().Containsf(labels, name, "%s: no node registered as %q", host, name)
-		s.Require().Equalf("true", labels[name][nodeRoleLabel+host.Profile],
-			"%s: node is not labelled %s", host, nodeRoleLabel+host.Profile)
+		out, err := leader.SudoExecOutput(s.harness.distro.KubectlCmdf(leader, s.harness.distro.DataDirPath(),
+			"get node %s --show-labels --no-headers", name))
+		s.Require().NoErrorf(err, "%s: no node registered as %q", host, name)
+		s.Require().Containsf(out, nodeRoleLabel+host.Profile+"=true", "%s: node is not labelled", host)
 	}
 }
 
