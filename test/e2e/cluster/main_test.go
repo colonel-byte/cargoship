@@ -267,30 +267,19 @@ var (
 // They share one cluster and one kubeconfig, so they are subtests of one parent rather than
 // top-level tests whose order would depend on declaration order.
 //
+// With fromReleaseEnvVar set, a published release does the install and the walks after it are the same.
+//
 // The join walk runs before the upgrade rather than after it so that the upgrade has to carry
 // the node that joined late as well as the nodes the install bootstrapped.
 func TestClusterPhases(t *testing.T) {
-	// The dry-run walk goes first because it is the only walk whose assertions are negative:
-	// it asserts the hosts carry nothing, which is only meaningful before the apply walk puts
-	// something on them. A failure here does not stop the install, since a dry run that wrote
-	// to a host is a bug in the dry run rather than a cluster the later walks cannot use.
-	t.Run("dryrun", func(t *testing.T) { suite.Run(t, new(DryRunSuite)) })
-
-	if !t.Run("apply", func(t *testing.T) { suite.Run(t, new(ApplyPhaseSuite)) }) {
-		t.Log("apply failed: the join, upgrade and reset walks all need the cluster it installs")
+	if os.Getenv(fromReleaseEnvVar) != "" {
+		if !t.Run("release", func(t *testing.T) { suite.Run(t, new(ReleaseSuite)) }) {
+			t.Log("the release did not install, or this checkout could not take its cluster over")
+			return
+		}
+	} else if !installWalks(t) {
 		return
 	}
-
-	// The later walks start from the cluster the apply walk installed, so a stage-only run has
-	// nothing for them to act on. The apply walk skips its own engine steps one at a time; these
-	// are skipped whole, because reaching them would mean provisioning the extra machine and
-	// walking every phase again to arrive at suites of uniformly skipped tests.
-	if stageOnly() {
-		t.Log("stage-only run: the join, upgrade and reset walks all need a started cluster")
-		return
-	}
-
-	t.Run("config-sync", func(t *testing.T) { suite.Run(t, new(ConfigSyncSuite)) })
 
 	// The later walks run whatever the walk before them did. A half-joined or half-upgraded
 	// cluster is still a cluster reset has to be able to tear down, and TestMain deletes the
@@ -308,6 +297,36 @@ func TestClusterPhases(t *testing.T) {
 		t.Log("the removal walk takes out the machine the join walk added, and none joined")
 	}
 	t.Run("reset", func(t *testing.T) { suite.Run(t, new(ResetSuite)) })
+}
+
+// installWalks installs the cluster with this checkout, and reports whether the later walks have one
+// to start from.
+func installWalks(t *testing.T) bool {
+	t.Helper()
+
+	// The dry-run walk goes first because it is the only walk whose assertions are negative:
+	// it asserts the hosts carry nothing, which is only meaningful before the apply walk puts
+	// something on them. A failure here does not stop the install, since a dry run that wrote
+	// to a host is a bug in the dry run rather than a cluster the later walks cannot use.
+	t.Run("dryrun", func(t *testing.T) { suite.Run(t, new(DryRunSuite)) })
+
+	if !t.Run("apply", func(t *testing.T) { suite.Run(t, new(ApplyPhaseSuite)) }) {
+		t.Log("apply failed: the join, upgrade and reset walks all need the cluster it installs")
+		return false
+	}
+
+	// The later walks start from the cluster the apply walk installed, so a stage-only run has
+	// nothing for them to act on. The apply walk skips its own engine steps one at a time; these
+	// are skipped whole, because reaching them would mean provisioning the extra machine and
+	// walking every phase again to arrive at suites of uniformly skipped tests.
+	if stageOnly() {
+		t.Log("stage-only run: the join, upgrade and reset walks all need a started cluster")
+		return false
+	}
+
+	t.Run("config-sync", func(t *testing.T) { suite.Run(t, new(ConfigSyncSuite)) })
+
+	return true
 }
 
 func TestMain(m *testing.M) {

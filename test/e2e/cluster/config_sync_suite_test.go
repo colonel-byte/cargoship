@@ -108,6 +108,12 @@ func (s *ConfigSyncSuite) Test_0_Package() {
 // Test_1_AddRegistry rolls a registry out to nodes that are already running.
 func (s *ConfigSyncSuite) Test_1_AddRegistry() {
 	s.Require().True(s.sync(s.registry()).Changed(), "a new registry changed nothing")
+	s.requireRegistry()
+}
+
+// requireRegistry asserts every node carries the files registry puts on it, and is healthy.
+func (s *ConfigSyncSuite) requireRegistry() {
+	s.T().Helper()
 
 	s.eachHost(func(host *apicluster.Host) {
 		content, err := host.ReadFile(s.registriesPath())
