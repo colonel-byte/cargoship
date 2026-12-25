@@ -32,12 +32,6 @@ import (
 type PrepareOptions struct {
 	// Manager is the phase manager
 	Manager *phase.Manager
-	// NoDrain is not read: prepare drains nothing
-	NoDrain bool
-	// ModifyHosts is not read: only an apply updates /etc/hosts
-	ModifyHosts bool
-	// ModifyFirewall is not read: only an apply updates the firewall
-	ModifyFirewall bool
 	// ModifyModules whether to update the host kernel modules
 	ModifyModules bool
 }

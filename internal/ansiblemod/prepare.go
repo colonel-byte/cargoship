@@ -21,16 +21,15 @@ import (
 
 // prepareParams is the cargoship_prepare module's parameter surface.
 //
-// Prepare stages a package onto the fleet and readies the hosts. It takes no key material: it
+// Prepare readies the hosts for an install. It takes no key material: it
 // neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no
 // age identity to name.
 type prepareParams struct {
 	common
-	hostUpdates
 	verification
 	staging
 
-	// Package is the distro package to stage, the positional argument of the command.
+	// Package is the distro package to read, the positional argument of the command.
 	Package string `json:"package"`
 
 	Concurrency *int     `json:"concurrency"`
@@ -39,14 +38,14 @@ type prepareParams struct {
 	ReceiptPath string   `json:"receipt_path"`
 }
 
-// runPrepare stages a package across the fleet described by an Ansible inventory.
+// runPrepare readies the fleet described by an Ansible inventory.
 func runPrepare(ctx context.Context, exec Exec, args *Args, resp *Response) error {
 	var p prepareParams
 	if err := args.Params(&p); err != nil {
 		return err
 	}
 	if p.Package == "" {
-		return errors.New(`the "package" parameter is required: it is the distro package to stage`)
+		return errors.New(`the "package" parameter is required: it is the distro package that says what the hosts need`)
 	}
 	if err := p.validate(); err != nil {
 		return err
@@ -68,7 +67,6 @@ func buildPrepareArgs(p *prepareParams, inventory string, control Control) []str
 		surface{confirm: true, dryRun: true})
 
 	c.intFlag(flagConcurrency, p.Concurrency)
-	c.updates(p.hostUpdates)
 	c.repeated(flagValues, p.Values)
 	c.flag(flagTimeout, p.Timeout)
 	c.flag(flagReceiptPath, p.ReceiptPath)

@@ -86,7 +86,7 @@ type common struct {
 	AgeRecipientFiles []string `json:"age_recipients_file"`
 }
 
-// hostUpdates are the three host preparation switches apply and prepare share.
+// hostUpdates are the two switches for what apply rewrites on a host.
 //
 // They are pointers for the reason all the optional flags are: an unset parameter has to render
 // no flag at all, or the module overrules whatever the cargoship configuration file set, which is

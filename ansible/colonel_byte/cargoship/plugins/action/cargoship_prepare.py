@@ -72,18 +72,6 @@ options:
     type: int
     required: false
     cli_flag: "--concurrency"
-  hosts:
-    description:
-      - "Has no effect here. Set it on C(cargoship_apply), which manages C(/etc/hosts)."
-    type: bool
-    required: false
-    cli_flag: "--hosts"
-  firewall:
-    description:
-      - "Has no effect here. Set it on C(cargoship_apply), which manages the firewall."
-    type: bool
-    required: false
-    cli_flag: "--firewall"
   values:
     description:
       - "Package values files to apply, one flag per entry."

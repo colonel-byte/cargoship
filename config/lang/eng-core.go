@@ -113,7 +113,7 @@ const (
 	// CmdDistroPrepareLong prepare long
 	CmdDistroPrepareLong = "Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.\n\n" +
 		"Run this first when the package lists kernel modules under spec.config.os.kernel: an apply does not enable them. For any other package it is optional, because an apply runs the rest of the same preparation itself.\n\n" +
-		"It uploads nothing, and it leaves the firewall and /etc/hosts alone: --hosts and --firewall are accepted here but do nothing. Pass them to apply instead.\n\n" +
+		"It uploads nothing, and it leaves the firewall and /etc/hosts to apply.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead."
 	// CmdDistroResetShort reset short
 	CmdDistroResetShort = "Reset a cluster, stopping, uninstalling, and removing all data for an engine"
@@ -163,10 +163,6 @@ const (
 	CmdInstallFlagNodeReadyInterval = "Time between checks that a restarted node is Ready, as a duration."
 	// CmdInstallFlagNodeReadyPasses install flag node ready passes
 	CmdInstallFlagNodeReadyPasses = "Checks in a row that must find a restarted node Ready before moving on to the next."
-	// CmdPrepareHostUpdate is CmdInstallHostUpdate for prepare, which has no phase that reads the flag
-	CmdPrepareHostUpdate = "Has no effect on prepare. Pass it to apply, which updates /etc/hosts."
-	// CmdPrepareFirewallUpdate is CmdInstallFirewallUpdate for prepare, which has no phase that reads the flag
-	CmdPrepareFirewallUpdate = "Has no effect on prepare. Pass it to apply, which updates the firewall."
 	// CmdInstallHostUpdate install flag host
 	CmdInstallHostUpdate = "Whether to update every host node's /etc/hosts file."
 	// CmdInstallAllowUnmanagedNodes install flag allow unmanaged nodes

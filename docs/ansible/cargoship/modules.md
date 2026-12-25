@@ -12,7 +12,7 @@ Five modules ship, one per fleet action. Package creation is not among them -- i
 
 ## The surfaces differ because the commands do
 
-`cargoship prepare` reads no encrypted value, so it takes no `vault_password_file`. `cargoship reset` installs nothing, so it takes no package and no `values`. `cargoship engine-config-sync` does not update the hosts themselves, so it takes neither host switch, `hosts` or `firewall`. `cargoship prepare` accepts both and acts on neither. A parameter offered to the wrong module is an error naming it, rather than a flag quietly dropped.
+`cargoship prepare` reads no encrypted value, so it takes no `vault_password_file`. `cargoship reset` installs nothing, so it takes no package and no `values`. `cargoship engine-config-sync` does not update the hosts themselves, and `cargoship prepare` leaves the firewall and `/etc/hosts` to an apply, so neither takes the `hosts` or `firewall` switch. A parameter offered to the wrong module is an error naming it, rather than a flag quietly dropped.
 
 Each module's page lists its full parameter set and the flag each parameter renders. A parameter that renders no flag is listed as `None`: it is either the command's positional argument, or something consumed before the command line is built.
 

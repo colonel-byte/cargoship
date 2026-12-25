@@ -10,7 +10,7 @@ Brings every host the cluster configuration names up to the prerequisites the pa
 
 Run this first when the package lists kernel modules under spec.config.os.kernel: an apply does not enable them. For any other package it is optional, because an apply runs the rest of the same preparation itself.
 
-It uploads nothing, and it leaves the firewall and /etc/hosts alone: --hosts and --firewall are accepted here but do nothing. Pass them to apply instead.
+It uploads nothing, and it leaves the firewall and /etc/hosts to apply.
 
 This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead.
 
@@ -34,21 +34,19 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 ### Options
 
 ```
-  -a, --architecture string     Architecture for OCI images and cargoship packages
-      --cache-dir string        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -c, --concurrency int         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
-  -f, --config string           Config file used to bootstrap a cluster.
-      --confirm[=true|false]    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --dry-run[=true|false]    Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-  -F, --firewall[=true|false]   Has no effect on prepare. Pass it to apply, which updates the firewall.
-  -h, --help[=true|false]       help for prepare
-  -H, --hosts[=true|false]      Has no effect on prepare. Pass it to apply, which updates /etc/hosts.
-  -k, --key string              Path to public key file for validating signed packages
-      --receipt-path string     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string          Set the timeout for how long functions will last. (default "60m")
-      --tmpdir string           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --values stringArray      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
-      --verify verifyMode       Verify the Cargoship package signature. (default if-possible)
+  -a, --architecture string    Architecture for OCI images and cargoship packages
+      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -c, --concurrency int        Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
+  -f, --config string          Config file used to bootstrap a cluster.
+      --confirm[=true|false]   Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
+      --dry-run[=true|false]   Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
+  -h, --help[=true|false]      help for prepare
+  -k, --key string             Path to public key file for validating signed packages
+      --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
+      --timeout string         Set the timeout for how long functions will last. (default "60m")
+      --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
+      --values stringArray     YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
 ```
 
 ### Options inherited from parent commands

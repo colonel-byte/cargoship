@@ -160,10 +160,8 @@ func (s *DryRunSuite) Test_3_PrepareDryRunLeavesTheHostsAlone() {
 	defer cleanup()
 
 	err := action.NewPrepare(action.PrepareOptions{
-		Manager:        manager,
-		ModifyHosts:    true,
-		ModifyFirewall: true,
-		ModifyModules:  true,
+		Manager:       manager,
+		ModifyModules: true,
 	}).Run(s.ctx)
 	s.Require().NoError(err)
 
