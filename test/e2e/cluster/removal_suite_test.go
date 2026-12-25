@@ -16,6 +16,7 @@ package cluster
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -99,7 +100,9 @@ func (s *RemovalSuite) Test_1_ApplyRefusesTheMissingHost() {
 	err := s.applyWithoutRemovedHost()
 	s.Require().ErrorIs(err, phase.ErrUnmanagedNodes)
 	s.Require().ErrorContains(err, clusterConfig().joinHostname())
-	s.Require().Contains(s.nodeNames(), clusterConfig().joinHostname(), "a refused apply removed the node")
+	nodes, err := nodeStatuses(s.ctx)
+	s.Require().NoError(err)
+	s.Require().Contains(nodes, clusterConfig().joinHostname(), "a refused apply removed the node")
 }
 
 // Test_2_TargetedReset removes the one host, and drains it first, which the whole-cluster reset
@@ -210,37 +213,14 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 func (s *RemovalSuite) requireRemainingNodes() {
 	s.T().Helper()
 
-	nodes := s.nodeNames()
+	nodes, err := nodeStatuses(s.ctx)
+	s.Require().NoError(err)
 	s.Require().Len(nodes, clusterNodeCount)
 	s.Require().NotContains(nodes, clusterConfig().joinHostname())
 	for name, status := range nodes {
 		// Exactly Ready: a cordoned node reads Ready,SchedulingDisabled.
 		s.Require().Equalf("Ready", status, "%s is not a healthy, schedulable node", name)
 	}
-}
-
-// nodeNames maps each node in the cluster to its status. It asks kubectl on a controller, so it
-// works on a backend whose API this machine cannot reach.
-func (s *RemovalSuite) nodeNames() map[string]string {
-	s.T().Helper()
-
-	manager := s.bareManager()
-	defer disconnectAll(manager.Config.Spec.Hosts)
-	s.Require().NoError(reconnectHosts(s.ctx, manager))
-
-	dis, err := action.DistroModule(distroID())
-	s.Require().NoError(err)
-	leader := manager.Config.Spec.Hosts.Controllers().First()
-	out, err := leader.SudoExecOutput(dis.KubectlCmdf(leader, dis.DataDirPath(), "get nodes --no-headers"))
-	s.Require().NoError(err)
-
-	nodes := map[string]string{}
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		fields := strings.Fields(line)
-		s.Require().GreaterOrEqualf(len(fields), 2, "unexpected node line %q", line)
-		nodes[fields[0]] = fields[1]
-	}
-	return nodes
 }
 
 // bareManager builds a manager over the whole inventory, the host being removed included.
@@ -258,4 +238,37 @@ func isRemoved(host *apicluster.Host) bool {
 
 func isKept(host *apicluster.Host) bool {
 	return !isRemoved(host)
+}
+
+// nodeStatuses maps each node in the cluster to its status. It asks kubectl on a controller, so it
+// works on a backend whose API this machine cannot reach.
+func nodeStatuses(ctx context.Context) (map[string]string, error) {
+	manager, err := newBareManager(ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
+	if err != nil {
+		return nil, err
+	}
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	if err := reconnectHosts(ctx, manager); err != nil {
+		return nil, err
+	}
+
+	dis, err := action.DistroModule(distroID())
+	if err != nil {
+		return nil, err
+	}
+	leader := manager.Config.Spec.Hosts.Controllers().First()
+	out, err := leader.SudoExecOutput(dis.KubectlCmdf(leader, dis.DataDirPath(), "get nodes --no-headers"))
+	if err != nil {
+		return nil, err
+	}
+
+	nodes := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			return nil, fmt.Errorf("unexpected node line %q", line)
+		}
+		nodes[fields[0]] = fields[1]
+	}
+	return nodes, nil
 }

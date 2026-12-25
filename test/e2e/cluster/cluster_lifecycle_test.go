@@ -106,6 +106,54 @@ func (s *ApplyPhaseSuite) Test_01_Prepare() {
 	s.Require().NoError(err)
 }
 
+// e2eKernelModule is one the engine needs and a fresh image has not loaded.
+const e2eKernelModule = "br_netfilter"
+
+// Test_02_PrepareLoadsKernelModules runs prepare with a module to add, which reboots every host.
+// The hosts have to be back, with the module loaded, by the time prepare returns, and a second
+// prepare has to leave them alone. The rest of the walk then installs on hosts that rebooted.
+func (s *ApplyPhaseSuite) Test_02_PrepareLoadsKernelModules() {
+	if name, err := backend(); err != nil || (name != backendMicroVM && name != backendIncus) {
+		s.T().Skip("rebooting a host needs a virtual machine this suite created")
+	}
+	prepare := func() {
+		manager, cleanup := s.newManager(e2e.ClusterConfigPath)
+		defer cleanup()
+		manager.Distro.Spec.Config.OS.Kernel = []string{e2eKernelModule}
+		s.Require().NoError(action.NewPrepare(action.PrepareOptions{
+			Manager:       manager,
+			ModifyModules: true,
+		}).Run(s.ctx))
+	}
+	// One attempt per host with no retry, so a host still on its way down or up is a failure.
+	bootIDs := func(moduleLoaded bool) map[string]string {
+		manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
+		s.Require().NoError(err)
+		ids := map[string]string{}
+		for _, host := range manager.Config.Spec.Hosts {
+			s.Require().NoErrorf(host.Connect(s.ctx), "%s is not reachable", host)
+			ids[host.Hostname], err = host.ReadFile("/proc/sys/kernel/random/boot_id")
+			s.Require().NoError(err)
+			if moduleLoaded {
+				_, err = host.Stat("/sys/module/" + e2eKernelModule)
+				s.Require().NoErrorf(err, "%s: %s is not loaded", host, e2eKernelModule)
+			}
+			host.Disconnect()
+		}
+		return ids
+	}
+
+	before := bootIDs(false)
+	prepare()
+	rebooted := bootIDs(true)
+	for name, id := range before {
+		s.Require().NotEqualf(id, rebooted[name], "%s did not reboot", name)
+	}
+
+	prepare()
+	s.Require().Equal(rebooted, bootIDs(true), "a prepare with nothing to add rebooted a host")
+}
+
 // Test_ZZ1_ClusterHealthy waits for every node the inventory named to report Ready, proving
 // the phases the suite just walked produced a working cluster and not only the right files.
 func (s *ApplyPhaseSuite) Test_ZZ1_ClusterHealthy() {

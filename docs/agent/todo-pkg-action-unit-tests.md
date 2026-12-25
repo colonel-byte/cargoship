@@ -17,13 +17,13 @@ Every action in the lifecycle test runs with a single, fixed set of options:
 - `Test_01_Prepare` — `ModifyHosts`, `ModifyFirewall`, `ModifyModules` all `true`. The `false` path for each is never run.
 - `Test_ZZ2_ApplyIsIdempotent` — `ModifyHosts`, `ModifyFirewall`, `UpdateKubeConfig`, `LabelNodes` all `true`. `DisableDowngradeCheck` is never set to `true`, so the downgrade-check phase is never *omitted* by a test, only ever included.
 - `Test_1_Reset` — `NoWait: true, NoDrain: true` always. The wait-for-drain and actual-drain branches never run in this suite.
-- `engine_config_sync.go`'s action has no call site anywhere in `test/e2e/cluster`. That grep has now been run, and the answer is a split one: the *phases* are covered -- `71_engine_config_sync_controller_test.go` and `72_engine_config_sync_worker_test.go` assert `EngineConfigSyncController` and `EngineConfigSyncWorker` across the apply, join and upgrade walks -- but `action.NewEngineConfigSync`, which wires them together, is called only from `cmd/install_engine_config_sync.go`. So its wiring has no coverage of any kind, fast or slow, and it is the first thing on this list.
+- `engine_config_sync.go` runs whole in `ConfigSyncSuite`, with `LabelNodes` and `UpdateKubeConfig` off. Neither is run on.
 
 So the gap is narrow and specific: the conditional wiring inside each action -- "if this flag is set, add this phase; if not, don't" -- is proven for exactly one combination per action, and the untested combinations fail silently. A regression in, say, the `DisableDowngradeCheck` branch of `apply.go` would not be caught by the cluster suite as it is currently written, because that suite never sets the flag the other way.
 
 ## What to actually do about it
 
-1. Close the `engine_config_sync` gap. The grep above has been run and the gap is real: the phases are covered, `action.NewEngineConfigSync`'s own wiring is not.
+1. Done: `ConfigSyncSuite` closes the `engine_config_sync` gap.
 2. Read `pkg/action/apply.go`, `prepare.go`, `reset.go` end to end and enumerate every option field that changes which phases get added, not just the ones named above from a first pass.
 3. Write narrow, table-driven unit tests per action, following `newTestApply` in `pkg/action/apply_test.go`: one table entry per option flag, asserting the phase list differs only in the way that flag controls, for every flag identified in step 2 -- not the whole option struct at once, and not by asserting the actions produce a working cluster, which is what the e2e suite is for.
 

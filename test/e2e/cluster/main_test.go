@@ -257,12 +257,13 @@ var (
 	kubeconfigPath string //nolint:gochecknoglobals
 )
 
-// TestClusterPhases runs the six walks in the only order they work in. The dry-run walk reports
-// over nodes with nothing on them and asserts it left them that way, the apply walk
-// installs the distro on the shared bootloose cluster, the join walk adds a machine to it, the
-// upgrade walk moves that cluster to a newer package, the removal walk takes the joined machine
-// out again, and the reset walk takes the distro back off. They share one cluster and one
-// kubeconfig, so they are subtests of one parent rather than six top-level tests whose order would depend on declaration order.
+// TestClusterPhases runs the walks in the only order they work in. The dry-run walk reports over
+// nodes with nothing on them and asserts it left them that way, the apply walk installs the distro
+// on the shared cluster, the config-sync walk rolls a registry out to it and takes it back, the
+// join walk adds a machine to it, the upgrade walk moves that cluster to a newer package, the
+// removal walk takes the joined machine out again, and the reset walk takes the distro back off.
+// They share one cluster and one kubeconfig, so they are subtests of one parent rather than
+// top-level tests whose order would depend on declaration order.
 //
 // The join walk runs before the upgrade rather than after it so that the upgrade has to carry
 // the node that joined late as well as the nodes the install bootstrapped.
@@ -286,6 +287,8 @@ func TestClusterPhases(t *testing.T) {
 		t.Log("stage-only run: the join, upgrade and reset walks all need a started cluster")
 		return
 	}
+
+	t.Run("config-sync", func(t *testing.T) { suite.Run(t, new(ConfigSyncSuite)) })
 
 	// The later walks run whatever the walk before them did. A half-joined or half-upgraded
 	// cluster is still a cluster reset has to be able to tear down, and TestMain deletes the

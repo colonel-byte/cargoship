@@ -1,1 +1,2 @@
 generated-cluster*.yaml
+testdata/*.crt
