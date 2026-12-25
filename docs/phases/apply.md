@@ -39,7 +39,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext
     - Dry run: reported, not run
 1. Updating hosts file for clusters nodes
-    - If enabled, then this will modify the `/etc/hosts` file on the remote nodes with the fully qualified domain name for each node in the cluster
+    - If enabled, then this will modify the `/etc/hosts` file on the remote nodes with the fully qualified domain name for each node in the cluster, and remove the entries it added for hosts no longer in the config
     - Dry run: reported, not run
 1. Updating hosts firewall
     - If enabled, this configures the firewall on each node that runs one, firewalld, ufw, or nftables, preferring the front end the node's OS ships. It trusts every other node in the cluster along with the engine's pod and service CIDRs, opens the ports in the `.host.ports` section, and applies the rules in the `.host.firewall.rules` section

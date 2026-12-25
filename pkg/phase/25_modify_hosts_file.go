@@ -50,7 +50,7 @@ func (p *ModifyHosts) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *ModifyHosts) Explanation() string {
-	return "If enabled, then this will modify the `/etc/hosts` file on the remote nodes with the fully qualified domain name for each node in the cluster"
+	return "If enabled, then this will modify the `/etc/hosts` file on the remote nodes with the fully qualified domain name for each node in the cluster, and remove the entries it added for hosts no longer in the config"
 }
 
 // Prepare the phase
@@ -82,23 +82,14 @@ func (p *ModifyHosts) configureHostsFile(_ context.Context, h *cluster.Host) err
 	if err != nil {
 		return err
 	}
-	hostfile, err := txeh.NewHosts(&txeh.HostsConfig{
-		RawText: &hostsCon,
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, k := range slices.Sorted(maps.Keys(p.hosts)) {
-		hostfile.RemoveAddress(k)
-		hostfile.AddHostsWithComment(k, p.hosts[k], hostComment)
-	}
-
 	// Rendering is deterministic, so a host whose file already names every node renders back
 	// byte for byte. Comparing rather than writing regardless is what lets this phase answer
 	// whether it changed anything, and it skips a write on the common case of a re-run over a
 	// fleet that is already correct.
-	rendered := hostfile.RenderHostsFile()
+	rendered, err := renderHostsFile(hostsCon, p.hosts)
+	if err != nil {
+		return err
+	}
 	if rendered == hostsCon {
 		p.observed(h)
 		return nil
@@ -109,4 +100,22 @@ func (p *ModifyHosts) configureHostsFile(_ context.Context, h *cluster.Host) err
 	}
 	p.changedFile(h, hostsFilePath, reasonOutOfSync, unifiedDiff(hostsFilePath, hostsCon, rendered))
 	return nil
+}
+
+// renderHostsFile returns content with cargoship's entries replaced by one per address in nodes.
+func renderHostsFile(content string, nodes map[string][]string) (string, error) {
+	hostfile, err := txeh.NewHosts(&txeh.HostsConfig{
+		RawText: &content,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	// Every marked entry goes first, or a host that left the config would stay in the file.
+	hostfile.RemoveByComment(hostComment)
+	for _, k := range slices.Sorted(maps.Keys(nodes)) {
+		hostfile.RemoveAddress(k)
+		hostfile.AddHostsWithComment(k, nodes[k], hostComment)
+	}
+	return hostfile.RenderHostsFile(), nil
 }
