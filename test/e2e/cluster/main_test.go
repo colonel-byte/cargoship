@@ -178,6 +178,8 @@ func clusterConfig() fleetSpec {
 		return spec
 	case name == backendMicroVM:
 		return vmOS
+	case name == backendIncus && controllersOnly():
+		return incusControllers
 	case name == backendIncus:
 		return incusOS
 	}
@@ -296,11 +298,11 @@ func TestClusterPhases(t *testing.T) {
 	joined := false
 	if canJoin() {
 		joined = t.Run("join", func(t *testing.T) { suite.Run(t, new(JoinPhaseSuite)) })
-	} else {
+	} else if !removesController() {
 		t.Logf("the join walk needs a host that was not in the cluster when the install ran; this backend creates none, so name one with %s", joinHostEnvVar)
 	}
 	t.Run("upgrade", func(t *testing.T) { suite.Run(t, new(UpgradePhaseSuite)) })
-	if joined {
+	if joined || removesController() {
 		t.Run("removal", func(t *testing.T) { suite.Run(t, new(RemovalSuite)) })
 	} else {
 		t.Log("the removal walk takes out the machine the join walk added, and none joined")

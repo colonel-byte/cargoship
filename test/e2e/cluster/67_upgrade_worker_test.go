@@ -51,7 +51,7 @@ func (s *UpgradePhaseSuite) Test_67_UpgradeWorkers() {
 		WorkerConcurrent: s.harness.opts.WorkerConcurrent,
 	}
 	s.runPhase(p)
-	s.Require().True(ran(p), "the workers run an older version but the upgrade phase skipped them")
+	s.Require().Equal(len(s.harness.workers()) > 0, ran(p), "the phase did not run exactly when there are workers on an older version")
 
 	service := s.harness.distro.GetWorkerService()
 	for _, host := range s.harness.workers() {

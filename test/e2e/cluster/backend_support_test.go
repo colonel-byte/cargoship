@@ -198,6 +198,27 @@ var incusOS = fleetSpec{ //nolint:gochecknoglobals
 	},
 }
 
+// controllersOnlyEnvVar gives the incus backend three controllers and no worker, which is the
+// fleet that has an etcd quorum to keep: the removal walk then takes out the first controller.
+//
+// It needs a distro that forms a multi-controller cluster as packaged, which is rke2. The k3s
+// example does not set cluster-init, and phase 61 refuses it.
+const controllersOnlyEnvVar = "CARGOSHIP_E2E_CONTROLLERS_ONLY"
+
+// controllersOnly reports whether the run was asked for that fleet.
+func controllersOnly() bool {
+	on, err := strconv.ParseBool(os.Getenv(controllersOnlyEnvVar))
+	return err == nil && on
+}
+
+// incusControllers is the fleet controllersOnlyEnvVar asks for.
+var incusControllers = fleetSpec{ //nolint:gochecknoglobals
+	name: "cargoship-e2e",
+	machines: []machineSpec{
+		{nameTemplate: bootKC, osID: "rocky", count: 3},
+	},
+}
+
 // incusSpec is the fleet spec as the incus backend wants it: the suite's spec is the
 // authority on the role and family counts, the rest is the backend's default.
 func incusSpec(f fleetSpec) incus.Spec {
@@ -475,9 +496,9 @@ func provisions() bool {
 }
 
 // canJoin reports whether the join walk has a host to join: one the backend will create, or
-// one the operator created and named.
+// one the operator created and named. A fleet with no worker group has nothing to grow.
 func canJoin() bool {
-	return provisions() || joinHost() != ""
+	return joinHost() != "" || (provisions() && clusterConfig().joinHostname() != "")
 }
 
 // apiDialTimeout bounds the reachability probe below. It is a TCP connect to a host that is
