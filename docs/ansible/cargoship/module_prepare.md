@@ -2,13 +2,15 @@
 
 ## cargoship_prepare
 
-Stage a package onto the fleet and ready the hosts.
+Ready the hosts for an install.
 
 Write it as `colonel_byte.cargoship.cargoship_prepare`. It runs on the management node; nothing is installed on the fleet.
 
 Added in `colonel_byte.cargoship` 0.26.0.
 
 Runs `cargoship prepare` against the fleet described by an Ansible inventory.
+
+Needed when the package lists kernel modules under `spec.config.os.kernel`, because only this module enables them, and it reboots any host that gains one. Optional otherwise: `cargoship_apply` runs the rest of the same preparation itself. It uploads nothing.
 
 It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name.
 
@@ -18,10 +20,10 @@ It takes no key material: it neither reads an encrypted value nor writes a kubec
 | --------------------- | --------------- | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `inventory`           | `dict`          | yes      | None             | The resolved Ansible inventory the module translates into a Cluster document: `groups`, `hostvars`, and a `cluster` block. The action plugin fills `groups` and `hostvars` in from the play, so a task normally sets only `cluster`. Renders no flag of its own. The translated document is passed to the command as `--config`. |
 | `parameters`          | `dict`          | no       | None             | Further module parameters, merged into the ones given directly. It is how the `cluster` role passes a caller-supplied set without templating a whole task's arguments. A parameter given both directly and inside `parameters` is an error naming it. The action plugin consumes this key; the module never sees it.             |
-| `package`             | `str`           | yes      | None             | The distro package to stage. The positional argument of the command, so it renders no flag.                                                                                                                                                                                                                                      |
+| `package`             | `str`           | yes      | None             | The distro package that says what the hosts need. It is read on the management node and not uploaded. The positional argument of the command, so it renders no flag.                                                                                                                                                             |
 | `concurrency`         | `int`           | no       | `--concurrency`  | How many hosts to work on at once.                                                                                                                                                                                                                                                                                               |
-| `hosts`               | `bool`          | no       | `--hosts`        | Whether to manage `/etc/hosts` entries on the fleet.                                                                                                                                                                                                                                                                             |
-| `firewall`            | `bool`          | no       | `--firewall`     | Whether to manage the host firewall on the fleet.                                                                                                                                                                                                                                                                                |
+| `hosts`               | `bool`          | no       | `--hosts`        | Has no effect here. Set it on `cargoship_apply`, which manages `/etc/hosts`.                                                                                                                                                                                                                                                     |
+| `firewall`            | `bool`          | no       | `--firewall`     | Has no effect here. Set it on `cargoship_apply`, which manages the firewall.                                                                                                                                                                                                                                                     |
 | `values`              | `list` of `str` | no       | `--values`       | Package values files to apply, one flag per entry.                                                                                                                                                                                                                                                                               |
 | `timeout`             | `str`           | no       | `--timeout`      | How long the run may take before it is abandoned, as a Go duration such as `45m`.                                                                                                                                                                                                                                                |
 | `receipt_path`        | `str`           | no       | `--receipt-path` | Where to write a JSON record of the run. Takes the `{command}` and `{timestamp}` placeholders. The record names every host.                                                                                                                                                                                                      |
@@ -46,14 +48,13 @@ It takes no key material: it neither reads an encrypted value nor writes a kubec
 ### Example
 
 ```yaml
-- name: Stage the package onto the fleet
+- name: Ready the hosts for an install
   colonel_byte.cargoship.cargoship_prepare:
     package: /srv/staging/rke2-1.31.tar.zst
     inventory:
       cluster:
         name: bubbles
         loadbalancer: bubbles-kc.test.com
-    firewall: true
   delegate_to: localhost
   run_once: true
   no_log: true

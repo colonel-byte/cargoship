@@ -105,9 +105,9 @@ type DistroOptions struct {
 	OCIConcurrency int `json:"oci_concurrency,omitempty" mapstructure:"oci_concurrency"`
 	// Concurrency how many nodes we will try to interact with at a time, 0 means that all nodes will be done at once
 	Concurrency int `json:"concurrency,omitempty" mapstructure:"concurrency" jsonschema:"minimum=0"`
-	// FirewallUpdate whether we will update the host firewall
+	// FirewallUpdate whether apply updates the host firewall
 	FirewallUpdate bool `json:"firewall,omitempty" mapstructure:"firewall"`
-	// HostUpdate whether we will update the etc host file
+	// HostUpdate whether apply updates the /etc/hosts file on every host
 	HostUpdate bool `json:"hosts,omitempty" mapstructure:"hosts"`
 	// AllowUnmanagedNodes whether an apply continues when the cluster holds a node that no host
 	// in the config accounts for

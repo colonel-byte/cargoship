@@ -106,11 +106,11 @@
           "description": "are options used by the create subcommand"
         },
         "firewall": {
-          "description": "whether we will update the host firewall",
+          "description": "whether apply updates the host firewall",
           "type": "boolean"
         },
         "hosts": {
-          "description": "whether we will update the etc host file",
+          "description": "whether apply updates the /etc/hosts file on every host",
           "type": "boolean"
         },
         "kubeconfig": {
