@@ -18,6 +18,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -81,9 +82,13 @@ func (p *GenericPhase) startAndEnableService(ctx context.Context, h *cluster.Hos
 
 // drainClusterNode drains nodeName through the leader, retrying for the manager's timeout.
 func (p *GenericPhase) drainClusterNode(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
-	return p.manager.RetryTimeout(ctx, func(_ context.Context) error {
+	err := p.manager.RetryTimeout(ctx, func(_ context.Context) error {
 		return leader.Sudo().Exec(d.KubectlCmdf(leader, d.DataDirPath(), drainNode, nodeName))
 	})
+	if err != nil {
+		return fmt.Errorf("failed to drain node %s, it may still be cordoned: %w", nodeName, err)
+	}
+	return nil
 }
 
 // waitNodeReady blocks until the cluster reports nodeName Ready on enough checks in a row, or the

@@ -71,6 +71,18 @@ func (p *GenericPhase) SetManager(m *Manager) {
 	p.manager = m
 }
 
+// everyStep runs all of steps on a host even when one fails, where a parallel run given them
+// separately would skip the rest for that host.
+func everyStep(steps ...func(context.Context, *cluster.Host) error) func(context.Context, *cluster.Host) error {
+	return func(ctx context.Context, h *cluster.Host) error {
+		var errs []error
+		for _, step := range steps {
+			errs = append(errs, step(ctx, h))
+		}
+		return errors.Join(errs...)
+	}
+}
+
 func (p *GenericPhase) parallelDo(ctx context.Context, hosts cluster.Hosts, funcs ...func(context.Context, *cluster.Host) error) error {
 	if p.manager.Concurrency == 0 {
 		return hosts.ParallelEach(ctx, funcs...)

@@ -74,8 +74,8 @@ func (p *UninstallEngine) Run(ctx context.Context) error {
 		"uninstalling engine files",
 		p.hosts,
 		p.WorkerConcurrent,
-		p.stopService,
-		p.uninstallNode,
+		// a service that will not stop is no reason to leave the engine's files behind
+		everyStep(p.stopService, p.uninstallNode),
 	)
 }
 

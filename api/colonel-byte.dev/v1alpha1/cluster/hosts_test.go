@@ -168,6 +168,28 @@ func TestHostsParallelEach(t *testing.T) {
 		require.ErrorContains(t, err, "error from context")
 	})
 
+	t.Run("a host that fails a filter gets none of the later ones", func(t *testing.T) {
+		var mu sync.Mutex
+		var stopped []string
+
+		drain := func(_ context.Context, h *Host) error {
+			if h.Role == "worker" {
+				return errors.New("cannot evict pod")
+			}
+			return nil
+		}
+		stop := func(_ context.Context, h *Host) error {
+			mu.Lock()
+			defer mu.Unlock()
+			stopped = append(stopped, h.Role)
+			return nil
+		}
+
+		err := hosts.ParallelEach(context.Background(), drain, stop)
+		require.ErrorContains(t, err, "cannot evict pod")
+		require.Equal(t, []string{"controller"}, stopped)
+	})
+
 	t.Run("runs filters in order across all hosts", func(t *testing.T) {
 		var mu sync.Mutex
 		var order []string
