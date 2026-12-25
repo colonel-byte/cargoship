@@ -38,15 +38,17 @@ type engineConfigSyncParams struct {
 	// command.
 	Package string `json:"package"`
 
-	Concurrency      *int     `json:"concurrency"`
-	WorkConcurrency  string   `json:"work_concurrency"`
-	LabelNodes       *bool    `json:"label_nodes"`
-	AllowDowngrade   *bool    `json:"allow_downgrade"`
-	UpdateKubeconfig *bool    `json:"update_kubeconfig"`
-	Kubeconfig       string   `json:"kubeconfig"`
-	Values           []string `json:"values"`
-	Timeout          string   `json:"timeout"`
-	ReceiptPath      string   `json:"receipt_path"`
+	Concurrency       *int     `json:"concurrency"`
+	WorkConcurrency   string   `json:"work_concurrency"`
+	NodeReadyInterval string   `json:"node_ready_interval"`
+	NodeReadyPasses   *int     `json:"node_ready_passes"`
+	LabelNodes        *bool    `json:"label_nodes"`
+	AllowDowngrade    *bool    `json:"allow_downgrade"`
+	UpdateKubeconfig  *bool    `json:"update_kubeconfig"`
+	Kubeconfig        string   `json:"kubeconfig"`
+	Values            []string `json:"values"`
+	Timeout           string   `json:"timeout"`
+	ReceiptPath       string   `json:"receipt_path"`
 
 	// Key material is named by path, never by value. A module's parameters are written into the
 	// arguments file Ansible leaves on disk, so a password passed by value would be a password
@@ -87,6 +89,8 @@ func buildEngineConfigSyncArgs(p *engineConfigSyncParams, inventory string, cont
 
 	c.intFlag(flagConcurrency, p.Concurrency)
 	c.flag(flagWorkConcurrency, p.WorkConcurrency)
+	c.flag(flagNodeReadyInterval, p.NodeReadyInterval)
+	c.intFlag(flagNodeReadyPasses, p.NodeReadyPasses)
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
 	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)

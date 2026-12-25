@@ -131,6 +131,8 @@ type DistroOptions struct {
 	// WorkerConcurrency number of worker nodes that will be upgraded at once, as a fixed count
 	// ("5") or a percentage of the batch ("25%")
 	WorkerConcurrency string `json:"worker_concurrency,omitempty" mapstructure:"worker_concurrency" jsonschema:"oneof_type=string;integer" jsonschema_extras:"examples=1,examples=5,examples=25%,examples=100%"`
+	// NodeReady is how a node has to look after its engine restarts before apply and engine-config-sync move on to the next one
+	NodeReady NodeReadyOptions `json:"node_ready,omitempty" mapstructure:"node_ready"`
 	// Retry how many times an operation is retried before the run fails, including a
 	// package push to an OCI registry -- it is what --retries defaults to on publish
 	// and sign
@@ -143,6 +145,14 @@ type DistroOptions struct {
 	Verify string `json:"verify,omitempty" mapstructure:"-" jsonschema:"enum=never,enum=if-possible,enum=always"` // mapstructure:"-": common_verify.go needs v.IsSet to distinguish "unset" from "set to zero value" (never read from the resolved struct)
 	// PublicKey path to public key file for validating signed packages
 	PublicKey string `json:"public_key,omitempty" mapstructure:"public_key"`
+}
+
+// NodeReadyOptions sets how a restarted node is checked before a rollout moves on.
+type NodeReadyOptions struct {
+	// Interval is the time between two checks, as a Go duration
+	Interval string `json:"interval,omitempty" mapstructure:"interval" jsonschema:"default=10s,example=5s,example=30s"`
+	// Passes is how many checks in a row have to find the node Ready. One that does not starts the count again
+	Passes int `json:"passes,omitempty" mapstructure:"passes" jsonschema:"minimum=1,default=3"`
 }
 
 // DistroCreateOptions holds the values for the `.distro.create` section of the config file

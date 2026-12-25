@@ -535,6 +535,8 @@ type Manager struct {
 	Writer            io.Writer
 	TempDirectory     string
 	Timeout           time.Duration
+	// NodeReady is what upgrade and engine-config-sync wait for before moving on from a restarted node.
+	NodeReady NodeReady
 	// Result is what the last Run did, phase by phase. Run fills it in whether it succeeded or
 	// failed, so a caller reading it after an error sees the phases the run got through. It is
 	// a field rather than a return value because Run has five call sites and one caller that

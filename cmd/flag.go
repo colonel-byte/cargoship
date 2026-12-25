@@ -18,10 +18,12 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/colonel-byte/cargoship/cmd/flags"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/config/lang"
+	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	zlang "github.com/zarf-dev/zarf/src/config/lang"
@@ -124,4 +126,29 @@ func addRegistryFlags(cmd *cobra.Command) {
 // cluster read Timeout.
 func addTimeoutFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&Timeout, RootTimeout, v.GetString(RootTimeout), lang.CmdInstallFlagTimeout)
+}
+
+// nodeReadyFlags holds how a restarted node is checked, for the commands that restart one.
+type nodeReadyFlags struct {
+	interval string
+	passes   int
+}
+
+func addNodeReadyFlags(cmd *cobra.Command, o *nodeReadyFlags) {
+	cmd.Flags().StringVar(&o.interval, InstallNodeReadyInterval, resolvedConfig.DistroOpts.NodeReady.Interval, lang.CmdInstallFlagNodeReadyInterval)
+	cmd.Flags().IntVar(&o.passes, InstallNodeReadyPasses, resolvedConfig.DistroOpts.NodeReady.Passes, lang.CmdInstallFlagNodeReadyPasses)
+}
+
+func (o nodeReadyFlags) parse() (phase.NodeReady, error) {
+	interval, err := time.ParseDuration(o.interval)
+	if err != nil {
+		return phase.NodeReady{}, fmt.Errorf("unable to parse --%s %q: %w", InstallNodeReadyInterval, o.interval, err)
+	}
+	if interval <= 0 {
+		return phase.NodeReady{}, fmt.Errorf("--%s must be more than zero, got %q", InstallNodeReadyInterval, o.interval)
+	}
+	if o.passes < 1 {
+		return phase.NodeReady{}, fmt.Errorf("--%s must be at least 1, got %d", InstallNodeReadyPasses, o.passes)
+	}
+	return phase.NodeReady{Interval: interval, Passes: o.passes}, nil
 }

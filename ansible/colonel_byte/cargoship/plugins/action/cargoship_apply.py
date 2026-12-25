@@ -77,6 +77,18 @@ options:
     type: str
     required: false
     cli_flag: "--work-concurrency"
+  node_ready_interval:
+    description:
+      - "Time between checks that a restarted node is Ready, as a Go duration such as C(10s)."
+    type: str
+    required: false
+    cli_flag: "--node-ready-interval"
+  node_ready_passes:
+    description:
+      - "How many checks in a row must find a restarted node Ready before the run moves on to the next. One that does not starts the count again."
+    type: int
+    required: false
+    cli_flag: "--node-ready-passes"
   hosts:
     description:
       - "Whether to manage C(/etc/hosts) entries on the fleet."

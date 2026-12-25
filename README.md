@@ -230,6 +230,15 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 
 [Image Tarballs on a Node](./docs/guides/image-tarballs.md) covers the naming, both cleanups, and how a kept file is reported.
 
+After restarting a node's engine, `apply` and `engine-config-sync` wait for the node to be Ready on several checks in a row before moving on to the next, because a restarted node can read Ready, drop to NotReady, then come back. Raise `passes` for a fleet whose nodes take longer to settle, in the config file or with `--node-ready-interval` and `--node-ready-passes`. `passes: 1` moves on at the first Ready, and `--timeout` still bounds the whole wait:
+
+```yaml
+distro:
+  node_ready:
+    interval: 10s
+    passes: 3
+```
+
 ### 4. Fetch the Kubeconfig
 
 Retrieve the admin `kubeconfig` securely from the primary controller:

@@ -122,6 +122,10 @@
           "description": "whether we will check and add the node-role.kubernetes.io/\u003cprofile\u003e label on nodes",
           "type": "boolean"
         },
+        "node_ready": {
+          "$ref": "#/$defs/NodeReadyOptions",
+          "description": "is how a node has to look after its engine restarts before apply and engine-config-sync move on to the next one"
+        },
         "oci_concurrency": {
           "description": "is how many concurrent oci artifacts that will be pushed at a time",
           "type": "integer"
@@ -239,6 +243,31 @@
         },
         "https://rpm.rancher.io": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "NodeReadyOptions": {
+      "additionalProperties": false,
+      "description": "sets how a restarted node is checked before a rollout moves on.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "interval": {
+          "default": "10s",
+          "description": "is the time between two checks, as a Go duration",
+          "examples": [
+            "5s",
+            "30s"
+          ],
+          "type": "string"
+        },
+        "passes": {
+          "default": 3,
+          "description": "is how many checks in a row have to find the node Ready. One that does not starts the count again",
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "type": "object"

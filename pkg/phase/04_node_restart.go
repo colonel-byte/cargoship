@@ -15,6 +15,7 @@
 package phase
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -85,19 +86,66 @@ func (p *GenericPhase) drainClusterNode(ctx context.Context, leader *cluster.Hos
 	})
 }
 
-// waitNodeReady blocks until the cluster reports nodeName's Ready condition true, or the
+// waitNodeReady blocks until the cluster reports nodeName Ready on enough checks in a row, or the
 // manager's timeout runs out.
+//
+// One check is not enough: the cluster keeps reporting a stopped node Ready until its lease runs
+// out, so the first answer after a restart can be the one from before it.
 func (p *GenericPhase) waitNodeReady(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
-	return p.manager.RetryTimeout(ctx, func(_ context.Context) error {
-		out, err := leader.Sudo().ExecOutput(d.KubectlCmdf(leader, d.DataDirPath(), readyNode, nodeName))
-		if err != nil {
-			return err
-		}
-		if strings.ToLower(out) != "true" {
-			return errors.New("node not ready")
-		}
-		return nil
+	return p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
+		return p.manager.NodeReady.wait(ctx, func() error {
+			out, err := leader.Sudo().ExecOutput(d.KubectlCmdf(leader, d.DataDirPath(), readyNode, nodeName))
+			if err != nil {
+				return err
+			}
+			if strings.ToLower(out) != "true" {
+				return errors.New("node not ready")
+			}
+			return nil
+		})
 	})
+}
+
+// The NodeReady a zero value stands for.
+const (
+	DefaultNodeReadyInterval = 10 * time.Second
+	DefaultNodeReadyPasses   = 3
+)
+
+// NodeReady is how a restarted node has to look before a phase moves on to the next one.
+type NodeReady struct {
+	// Interval is the time between two checks. Zero means DefaultNodeReadyInterval.
+	Interval time.Duration
+	// Passes is how many checks in a row have to find the node Ready. Zero means DefaultNodeReadyPasses.
+	Passes int
+}
+
+// wait runs check every Interval until it succeeds Passes times in a row or ctx ends.
+func (r NodeReady) wait(ctx context.Context, check func() error) error {
+	interval := cmp.Or(r.Interval, DefaultNodeReadyInterval)
+	passes := cmp.Or(r.Passes, DefaultNodeReadyPasses)
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for passed := 0; ; {
+		err := check()
+		if err == nil {
+			passed++
+		} else {
+			if passed > 0 {
+				logger.From(ctx).Info("node stopped being ready, starting the count again", "passed", passed, "wanted", passes, "error", err)
+			}
+			passed = 0
+		}
+		if passed >= passes {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return errors.Join(ctx.Err(), err)
+		case <-ticker.C:
+		}
+	}
 }
 
 // uncordonClusterNode puts nodeName back into scheduling. No retry: it is the last step of a

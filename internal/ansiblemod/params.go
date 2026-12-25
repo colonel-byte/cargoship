@@ -39,6 +39,8 @@ const (
 	flagDistro              = "distro"
 	flagConcurrency         = "concurrency"
 	flagWorkConcurrency     = "work-concurrency"
+	flagNodeReadyInterval   = "node-ready-interval"
+	flagNodeReadyPasses     = "node-ready-passes"
 	flagHosts               = "hosts"
 	flagFirewall            = "firewall"
 	flagLabelNodes          = "label-nodes"

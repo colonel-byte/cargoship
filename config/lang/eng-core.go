@@ -159,6 +159,10 @@ const (
 	CmdInstallFlagVaultPasswordFile = "File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD."
 	// CmdInstallFlagWorkerConcurrency install flag worker concurrency
 	CmdInstallFlagWorkerConcurrency = "Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md."
+	// CmdInstallFlagNodeReadyInterval install flag node ready interval
+	CmdInstallFlagNodeReadyInterval = "Time between checks that a restarted node is Ready, as a duration."
+	// CmdInstallFlagNodeReadyPasses install flag node ready passes
+	CmdInstallFlagNodeReadyPasses = "Checks in a row that must find a restarted node Ready before moving on to the next."
 	// CmdInstallHostUpdate install flag host
 	CmdInstallHostUpdate = "Whether to update every host node's /etc/hosts file."
 	// CmdInstallAllowUnmanagedNodes install flag allow unmanaged nodes

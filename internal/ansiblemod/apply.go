@@ -35,6 +35,8 @@ type applyParams struct {
 
 	Concurrency         *int     `json:"concurrency"`
 	WorkConcurrency     string   `json:"work_concurrency"`
+	NodeReadyInterval   string   `json:"node_ready_interval"`
+	NodeReadyPasses     *int     `json:"node_ready_passes"`
 	LabelNodes          *bool    `json:"label_nodes"`
 	AllowUnmanagedNodes *bool    `json:"allow_unmanaged_nodes"`
 	AllowDowngrade      *bool    `json:"allow_downgrade"`
@@ -79,6 +81,8 @@ func buildApplyArgs(p *applyParams, inventory string, control Control) []string 
 
 	c.intFlag(flagConcurrency, p.Concurrency)
 	c.flag(flagWorkConcurrency, p.WorkConcurrency)
+	c.flag(flagNodeReadyInterval, p.NodeReadyInterval)
+	c.intFlag(flagNodeReadyPasses, p.NodeReadyPasses)
 	c.updates(p.hostUpdates)
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
 	c.boolFlag(flagAllowUnmanagedNodes, p.AllowUnmanagedNodes)

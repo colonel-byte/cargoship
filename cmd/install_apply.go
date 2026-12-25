@@ -44,6 +44,7 @@ type installApplyOptions struct {
 	allowUnmanaged   bool
 	updateKubeConfig bool
 	kubeConfigPath   string
+	nodeReady        nodeReadyFlags
 	keyFlags
 	// source is where the package comes from. The zero value loads a built package, which is
 	// what `apply` does; `dev apply` sets it to build a definition in this same process.
@@ -131,6 +132,7 @@ func addInstallApplyFlags(cmd *cobra.Command, o *installApplyOptions) {
 
 	addBuildFlags(cmd)
 	addTimeoutFlag(cmd)
+	addNodeReadyFlags(cmd, &o.nodeReady)
 }
 
 func (o *installApplyOptions) run(ctx context.Context, cmd *cobra.Command, args []string) error {
@@ -155,6 +157,11 @@ func (o *installApplyOptions) run(ctx context.Context, cmd *cobra.Command, args 
 		return runErr
 	}
 
+	nodeReady, runErr := o.nodeReady.parse()
+	if runErr != nil {
+		return runErr
+	}
+
 	if runErr = riglogger.RigLogger(ctx); runErr != nil {
 		return runErr
 	}
@@ -172,6 +179,7 @@ func (o *installApplyOptions) run(ctx context.Context, cmd *cobra.Command, args 
 	}()
 
 	manager.SetTimeout(d)
+	manager.NodeReady = nodeReady
 
 	// Allowed to come back empty: a configuration holding no encrypted credential needs no key,
 	// and demanding one would break every plaintext configuration that works today.
