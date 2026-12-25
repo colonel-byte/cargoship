@@ -33,6 +33,13 @@ func (s *phaseWalk) connect() {
 		out, err := host.ExecOutput("echo connected")
 		s.Require().NoErrorf(err, "%s: not reachable after the connect phase", host)
 		s.Require().Equal("connected", strings.TrimSpace(out))
+
+		if incusFleet != nil && incusFleet.Bastion != nil {
+			from, err := host.ExecOutput("echo $SSH_CONNECTION")
+			s.Require().NoError(err)
+			s.Require().Truef(strings.HasPrefix(from, incusFleet.Bastion.PrivateAddress+" "),
+				"%s: connected from %q, not through the bastion at %s", host, from, incusFleet.Bastion.PrivateAddress)
+		}
 	}
 }
 

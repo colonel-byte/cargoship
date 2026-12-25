@@ -142,6 +142,10 @@ var vmOS = fleetSpec{ //nolint:gochecknoglobals
 // vmRocky9 names the VM fleet's Rocky 9 workers, matching the prefix test/microvm gives them.
 const vmRocky9 = "r9w%d"
 
+// bastionNetworkEnvVar names the Incus network the incus backend puts its nodes on, behind a bastion
+// that every connection then goes through. Unset means the nodes are reached directly.
+const bastionNetworkEnvVar = "CARGOSHIP_E2E_BASTION_NETWORK"
+
 // vmMemoryEnvVar overrides the per-node memory the microvm and incus backends ask for, in MiB.
 //
 // The fleet is brought up at the size the join walk needs, so the default of 4096 asks for 16GiB
@@ -223,8 +227,9 @@ var incusControllers = fleetSpec{ //nolint:gochecknoglobals
 // authority on the role and family counts, the rest is the backend's default.
 func incusSpec(f fleetSpec) incus.Spec {
 	s := incus.Spec{
-		Fleet:  f.name,
-		Remote: os.Getenv(incusRemoteEnvVar),
+		Fleet:          f.name,
+		Remote:         os.Getenv(incusRemoteEnvVar),
+		PrivateNetwork: os.Getenv(bastionNetworkEnvVar),
 	}
 	if mib := vmMemoryMiB(); mib > 0 {
 		s.Memory = fmt.Sprintf("%dMiB", mib)

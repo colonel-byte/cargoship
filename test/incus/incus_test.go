@@ -118,6 +118,47 @@ func TestInventory(t *testing.T) {
 	}
 }
 
+// TestInventoryBehindABastion holds every host to the jump host, and to the jump host's own user.
+func TestInventoryBehindABastion(t *testing.T) {
+	inv := Inventory(Fleet{
+		KeyPath: "/tmp/key",
+		Nodes: []Node{
+			{
+				Name:    "kc0",
+				Address: "10.84.10.20",
+			},
+			{
+				Name:    "uw0",
+				Address: "10.84.10.21",
+			},
+		},
+		Bastion: &Bastion{
+			Address:        "10.3.10.130",
+			PrivateAddress: "10.84.10.2",
+		},
+	})
+	for _, host := range inv.Spec.Hosts {
+		require.Equal(t, "root", host.ConnectionConfig.SSH.User)
+		require.Equal(t, 22, host.ConnectionConfig.SSH.Port)
+		require.NotNil(t, host.ConnectionConfig.SSH.Bastion)
+		require.Equal(t, "10.3.10.130", host.ConnectionConfig.SSH.Bastion.Address)
+		require.Equal(t, bastionUser, host.ConnectionConfig.SSH.Bastion.User)
+	}
+
+	data, err := renderUserData("bastion", seedView{Name: bastionName, User: bastionUser, PublicKey: "ssh-ed25519 AAAA test"})
+	require.NoError(t, err)
+	require.Contains(t, data, "name: "+bastionUser)
+	require.Contains(t, data, "ssh-ed25519 AAAA test")
+}
+
+// TestAddressesByInterface covers a guest on two networks, which incus quotes over two lines.
+func TestAddressesByInterface(t *testing.T) {
+	require.Equal(t, map[string]string{
+		"eth0": "10.3.10.130",
+		"eth1": "10.84.10.2",
+	}, addressesByInterface("\"10.84.10.2 (eth1)\n10.3.10.130 (eth0)\"\n"))
+}
+
 // TestUserData covers the seeding decisions: the key authorized for root, the services the
 // gated phases need running, and -- on Ubuntu -- SSH allowed before ufw comes up, because
 // enabling a default-deny firewall first locks the node out before the key is ever used.

@@ -37,7 +37,7 @@ const sshUser = "root"
 func Inventory(f Fleet) apicluster.Cluster {
 	hosts := make(apicluster.Hosts, 0, len(f.Nodes))
 	for _, n := range f.Nodes {
-		hosts = append(hosts, hostFromNode(n, f.KeyPath))
+		hosts = append(hosts, hostFromNode(n, f))
 	}
 
 	return apicluster.Cluster{
@@ -65,7 +65,7 @@ func Inventory(f Fleet) apicluster.Cluster {
 }
 
 // hostFromNode maps one node onto an inventory host.
-func hostFromNode(n Node, keyPath string) *apicluster.Host {
+func hostFromNode(n Node, f Fleet) *apicluster.Host {
 	return &apicluster.Host{
 		Hostname:         n.Name,
 		PrivateAddress:   n.Address,
@@ -87,7 +87,8 @@ func hostFromNode(n Node, keyPath string) *apicluster.Host {
 					Address: n.Address,
 					User:    sshUser,
 					Port:    22,
-					KeyPath: &keyPath,
+					KeyPath: &f.KeyPath,
+					Bastion: f.sshConfig(),
 				},
 			},
 		},

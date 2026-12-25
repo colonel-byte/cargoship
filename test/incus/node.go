@@ -77,6 +77,9 @@ type Spec struct {
 	// StateDir is where the fleet's key and inventory are written. Empty means build/incus,
 	// the repository's scratch directory, for the same reasons microvm uses build/microvm.
 	StateDir string
+	// PrivateNetwork, when set, is the Incus network the nodes go on in place of the default
+	// profile's, with a bastion on both as the way in. Nothing else about the fleet changes.
+	PrivateNetwork string
 }
 
 // Node is one virtual machine in a fleet.

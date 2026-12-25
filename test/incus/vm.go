@@ -114,6 +114,12 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 		return Fleet{}, err
 	}
 
+	if spec.PrivateNetwork != "" {
+		if err := launchBastion(ctx, spec, fleet, publicKey); err != nil {
+			Down(fleet.Name, fleet.Remote, fleet.Dir) //nolint:errcheck // the launch failure is the one worth reporting
+			return Fleet{}, err
+		}
+	}
 	for _, n := range fleet.Nodes {
 		if err := launch(ctx, spec, fleet, n, publicKey); err != nil {
 			// A half-started fleet is torn down rather than left for the developer, and the
@@ -132,6 +138,13 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 			return Fleet{}, err
 		}
 		progressf("  ready: %-5s %s\n", n.Name, time.Since(started).Round(time.Second))
+	}
+
+	if spec.PrivateNetwork != "" {
+		if fleet.Bastion, err = bastionOf(waitCtx, fleet); err != nil {
+			return Fleet{}, err
+		}
+		progressf("  ready: %s at %s\n", bastionName, fleet.Bastion.Address)
 	}
 
 	if err := enforceSELinux(waitCtx, fleet); err != nil {
@@ -159,14 +172,18 @@ func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey string) e
 		return err
 	}
 	name := f.instanceName(n)
+	create := []string{
+		"create", imageFor(n), name, "--vm",
+		"-c", "limits.cpu=" + fmt.Sprint(spec.CPUs),
+		"-c", "limits.memory=" + spec.Memory,
+		"-d", "root,size=" + rootDiskSize,
+		"-c", "cloud-init.user-data=" + data,
+	}
+	if spec.PrivateNetwork != "" {
+		create = append(create, "--network", spec.PrivateNetwork)
+	}
 	for _, args := range [][]string{
-		{
-			"create", imageFor(n), name, "--vm",
-			"-c", "limits.cpu=" + fmt.Sprint(spec.CPUs),
-			"-c", "limits.memory=" + spec.Memory,
-			"-d", "root,size=" + rootDiskSize,
-			"-c", "cloud-init.user-data=" + data,
-		},
+		create,
 		// Enterprise Linux kernels ship no 9p, so their images refuse to start without the agent disk.
 		{"config", "device", "add", name, "agent", "disk", "source=agent:config"},
 		{"start", name},

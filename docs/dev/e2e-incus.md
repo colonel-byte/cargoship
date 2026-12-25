@@ -22,6 +22,16 @@ CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClu
 
 This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs `rke2`: the k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it.
 
+## Running it through a jump host
+
+```sh
+CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
+```
+
+The nodes go on the Incus network this names instead of the default profile's, and a small bastion container joins both networks. The inventory gives every node an `ssh.bastion`, with a user of its own on the bastion, so each connection the suite makes goes through it, and `Test_07_Connect` asserts that each node sees its connection come from the bastion's address. The network has to give out addresses and reach the internet, since the nodes install packages from it; the `incusbr0` that `incus admin init` creates does both.
+
+The cluster API is not reachable from the suite's machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.
+
 ## The developer targets
 
 ```sh

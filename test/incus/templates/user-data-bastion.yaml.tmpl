@@ -1,0 +1,10 @@
+#cloud-config
+hostname: {{.Name}}
+# Not root, so a connection that reused the node's user for the jump host would be refused.
+users:
+  - name: {{.User}}
+    shell: /bin/sh
+    ssh_authorized_keys:
+      - {{.PublicKey}}
+packages:
+  - openssh-server
