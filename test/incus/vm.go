@@ -134,12 +134,16 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 		progressf("  ready: %-5s %s\n", n.Name, time.Since(started).Round(time.Second))
 	}
 
+	if err := enforceSELinux(waitCtx, fleet); err != nil {
+		return Fleet{}, err
+	}
+
 	for i, n := range fleet.Nodes {
-		addr, err := addressOf(ctx, fleet, n)
+		addr, iface, err := addressOf(waitCtx, fleet, n)
 		if err != nil {
 			return Fleet{}, err
 		}
-		fleet.Nodes[i].Address = addr
+		fleet.Nodes[i].Address, fleet.Nodes[i].Interface = addr, iface
 	}
 
 	if err := writeInventory(fleet); err != nil {
@@ -154,11 +158,24 @@ func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey string) e
 	if err != nil {
 		return err
 	}
-	_, err = incusCmd(ctx, "launch", imageFor(n), f.instanceName(n), "--vm",
-		"-c", "limits.cpu="+fmt.Sprint(spec.CPUs),
-		"-c", "limits.memory="+spec.Memory,
-		"-c", "cloud-init.user-data="+data)
-	return err
+	name := f.instanceName(n)
+	for _, args := range [][]string{
+		{
+			"create", imageFor(n), name, "--vm",
+			"-c", "limits.cpu=" + fmt.Sprint(spec.CPUs),
+			"-c", "limits.memory=" + spec.Memory,
+			"-d", "root,size=" + rootDiskSize,
+			"-c", "cloud-init.user-data=" + data,
+		},
+		// Enterprise Linux kernels ship no 9p, so their images refuse to start without the agent disk.
+		{"config", "device", "add", name, "agent", "disk", "source=agent:config"},
+		{"start", name},
+	} {
+		if _, err := incusCmd(ctx, args...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // waitForCloudInit blocks until cloud-init has finished on a node, asking through the Incus
@@ -194,6 +211,42 @@ func waitForCloudInit(ctx context.Context, f Fleet, n Node) error {
 	}
 }
 
+// enforceSELinux restarts the Rocky nodes and waits for each to come back enforcing.
+//
+// The community image carries no policy: cloud-init installs it as a dependency, after a boot
+// that ran without one, and leaves /.autorelabel behind. The restart relabels permissively and
+// then reboots itself, so only an enforcing answer means the node is done.
+func enforceSELinux(ctx context.Context, f Fleet) error {
+	var rocky []Node
+	for _, n := range f.Nodes {
+		if n.OSID == "rocky" {
+			rocky = append(rocky, n)
+		}
+	}
+	for _, n := range rocky {
+		if _, err := incusCmd(ctx, "restart", f.instanceName(n)); err != nil {
+			return err
+		}
+	}
+	progressf("waiting for %d Rocky node(s) to relabel and enforce SELinux\n", len(rocky))
+	for _, n := range rocky {
+		for {
+			out, err := exec.CommandContext(ctx, "incus", "exec", f.instanceName(n), "--", "getenforce").Output()
+			if err == nil && strings.TrimSpace(string(out)) == "Enforcing" {
+				progressf("  enforcing: %s\n", n.Name)
+				break
+			}
+			select {
+			case <-ctx.Done():
+				return fmt.Errorf("%s did not come back enforcing SELinux; read `incus console --show-log %s`, and `mage dev:incusDown` removes the fleet",
+					n.Name, f.instanceName(n))
+			case <-time.After(pollInterval):
+			}
+		}
+	}
+	return nil
+}
+
 // parseCloudInitStatus pulls the status out of `cloud-init status` output. An unparseable or
 // empty answer reads as "running", since that is what a node still coming up gives.
 func parseCloudInitStatus(out string) string {
@@ -205,37 +258,43 @@ func parseCloudInitStatus(out string) string {
 	return "running"
 }
 
-// ipv4 matches the first IPv4 address in incus's column output.
-var ipv4 = regexp.MustCompile(`([0-9]{1,3}\.){3}[0-9]{1,3}`) //nolint:gochecknoglobals
+// ipv4 matches the first IPv4 address in incus's column output and the interface it is on,
+// which incus renders as "10.0.0.5 (enp5s0)".
+var ipv4 = regexp.MustCompile(`((?:[0-9]{1,3}\.){3}[0-9]{1,3}) \(([^)]+)\)`) //nolint:gochecknoglobals
 
-// addressOf is a node's IPv4 address, asked of the daemon. The wait is only for DHCP being a
-// beat behind cloud-init; by this point the guest has long been up.
-func addressOf(ctx context.Context, f Fleet, n Node) (string, error) {
+// addressOf is a node's IPv4 address and its interface, asked of the daemon. The wait is only
+// for DHCP being a beat behind cloud-init; by this point the guest has long been up.
+func addressOf(ctx context.Context, f Fleet, n Node) (addr, iface string, err error) {
 	for {
-		out, err := incusCmd(ctx, "list", f.instanceName(n), "-f", "csv", "-c", "4")
+		out, err := incusCmd(ctx, listArgs(f.Remote, f.Name+"-"+n.Name, "4")...)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
-		if addr := ipv4.FindString(out); addr != "" {
-			return addr, nil
+		if m := ipv4.FindStringSubmatch(out); m != nil {
+			return m[1], m[2], nil
 		}
 		select {
 		case <-ctx.Done():
-			return "", fmt.Errorf("%s has no IPv4 address", f.instanceName(n))
+			return "", "", fmt.Errorf("%s has no IPv4 address", f.instanceName(n))
 		case <-time.After(pollInterval):
 		}
 	}
 }
 
-// instanceNames lists the fleet's instances on the daemon, by name prefix.
-func instanceNames(ctx context.Context, remote, fleet string) ([]string, error) {
+// listArgs is an `incus list` of the instances whose names start with prefix. The remote is an
+// argument of its own: joined to the prefix as remote:name, the way every other command takes
+// it, list matches nothing and still exits zero.
+func listArgs(remote, prefix, columns string) []string {
 	args := []string{"list"}
 	if remote != "" {
 		args = append(args, remote+":")
 	}
-	// The filter is a prefix match on the instance name, which is exactly the fleet's claim.
-	args = append(args, fleet+"-", "-f", "csv", "-c", "n")
-	out, err := incusCmd(ctx, args...)
+	return append(args, prefix, "-f", "csv", "-c", columns)
+}
+
+// instanceNames lists the fleet's instances on the daemon, by name prefix.
+func instanceNames(ctx context.Context, remote, fleet string) ([]string, error) {
+	out, err := incusCmd(ctx, listArgs(remote, fleet+"-", "n")...)
 	if err != nil {
 		return nil, err
 	}
@@ -296,12 +355,7 @@ func List(fleet, remote string) ([]Status, error) {
 		return nil, err
 	}
 
-	args := []string{"list"}
-	if spec.Remote != "" {
-		args = append(args, spec.Remote+":")
-	}
-	args = append(args, spec.Fleet+"-", "-f", "csv", "-c", "ns")
-	out, err := incusCmd(context.Background(), args...)
+	out, err := incusCmd(context.Background(), listArgs(spec.Remote, spec.Fleet+"-", "ns")...)
 	if err != nil {
 		return nil, err
 	}

@@ -158,8 +158,8 @@ func (Dev) VMImage(
 //
 // The fleet is Rocky unless asked otherwise. The two Ubuntu counts are how the branches a
 // single-distribution fleet cannot reach get exercised - the APT upload phase, the ufw
-// backend, and the SELinux and fapolicyd gates correctly doing nothing. Note that rke2 cannot
-// run on an Ubuntu node at all, so a mixed fleet wants `-distro=k3s` or an upstream package.
+// backend, and the SELinux and fapolicyd gates correctly doing nothing. An rke2
+// package reaches an Ubuntu node as its tarball rather than as RPMs, and the node joins.
 func (Dev) VMUp(
 	ctx context.Context,
 	// control-plane nodes (default 1)
@@ -225,13 +225,13 @@ func (Dev) VMShell(
 	return microvmrun.SSH(ctx, stringOr(fleet, ""), node)
 }
 
-// IncusUp brings up a mixed-family VM fleet on an Incus daemon - local, or named with
-// -remote - and writes a Cluster inventory pointing at it. It is the fleet that is both real
-// VMs (SELinux, fapolicyd, firewalld) and mixed OS families. See docs/dev/e2e-incus.md.
-// Note that rke2 cannot run on the Ubuntu worker; point k3s or upstream packages at it.
+// IncusUp brings up a mixed-family VM fleet on an Incus daemon - the incus CLI's
+// current remote, or the one named with -remote - and writes a Cluster inventory pointing at
+// it. It is the fleet that is both real VMs (SELinux, fapolicyd, firewalld) and mixed OS
+// families. See docs/dev/e2e-incus.md.
 func (Dev) IncusUp(
 	ctx context.Context,
-	// Incus remote to create the fleet on (default the local daemon)
+	// Incus remote to create the fleet on (default the incus CLI's current remote)
 	remote *string,
 	// Rocky control-plane nodes (default 1)
 	control *int,
@@ -258,7 +258,7 @@ func (Dev) IncusUp(
 // when the e2e suite has been run: CARGOSHIP_E2E_BACKEND=incus brings up the default
 // "cargoship-e2e" fleet, which is also what this removes by default.
 func (Dev) IncusDown(
-	// Incus remote the fleet is on (default the local daemon)
+	// Incus remote the fleet is on (default the incus CLI's current remote)
 	remote *string,
 	// fleet to tear down (default cargoship-e2e)
 	fleet *string,
@@ -268,7 +268,7 @@ func (Dev) IncusDown(
 
 // IncusList prints an Incus fleet's instances and their states.
 func (Dev) IncusList(
-	// Incus remote the fleet is on (default the local daemon)
+	// Incus remote the fleet is on (default the incus CLI's current remote)
 	remote *string,
 	// fleet to list (default cargoship-e2e)
 	fleet *string,

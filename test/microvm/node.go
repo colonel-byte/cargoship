@@ -212,9 +212,7 @@ type group struct {
 //
 // Controllers come first so that index 1 is always the leader, which is what the inventory's
 // load balancer points at -- and the Rocky controllers come before the Ubuntu ones, so a
-// mixed fleet's leader is the guest that can run either engine. rke2 ships RPMs and links
-// against glibc, so an Ubuntu node cannot run it at all; k3s installs from a binary and runs
-// on both.
+// mixed fleet's leader is the guest the SELinux, fapolicyd and firewalld phases apply to.
 //
 // Infra comes last so that adding infra nodes does not renumber the workers ahead of them,
 // and a fleet asking for neither Ubuntu nodes nor infra is numbered exactly as it was before

@@ -29,7 +29,7 @@ import (
 
 // Options is what dev:incusUp was asked for, after its flag defaults have been applied.
 type Options struct {
-	// Remote is the Incus remote to create the fleet on. Empty means the local daemon.
+	// Remote is the Incus remote to create the fleet on. Empty means the CLI's current remote.
 	Remote string
 	// Controllers and Workers are how many Rocky nodes of each role to create.
 	Controllers int

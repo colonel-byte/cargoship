@@ -26,7 +26,7 @@ import (
 type Fleet struct {
 	// Name is the fleet name, and the prefix of every instance on the Incus host.
 	Name string
-	// Remote is the Incus remote the instances are on. Empty means the local daemon.
+	// Remote is the Incus remote the instances are on. Empty means the CLI's current remote.
 	Remote string
 	// Dir is the fleet's local state directory.
 	Dir string

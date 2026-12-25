@@ -66,7 +66,7 @@ const (
 )
 
 // incusRemoteEnvVar names the Incus remote the incus backend creates its fleet on. Unset
-// means the local daemon.
+// means the incus CLI's current remote.
 const incusRemoteEnvVar = "INCUS_REMOTE"
 
 // inventoryEnvVar names the Cluster document backendInventory runs against.
@@ -142,7 +142,7 @@ var vmOS = fleetSpec{ //nolint:gochecknoglobals
 // vmRocky9 names the VM fleet's Rocky 9 workers, matching the prefix test/microvm gives them.
 const vmRocky9 = "r9w%d"
 
-// vmMemoryEnvVar overrides the per-node memory the microvm backend asks for, in MiB.
+// vmMemoryEnvVar overrides the per-node memory the microvm and incus backends ask for, in MiB.
 //
 // The fleet is brought up at the size the join walk needs, so the default of 4096 asks for 16GiB
 // at once and the bring-up refuses rather than letting the OOM killer choose. That makes the
@@ -204,6 +204,9 @@ func incusSpec(f fleetSpec) incus.Spec {
 	s := incus.Spec{
 		Fleet:  f.name,
 		Remote: os.Getenv(incusRemoteEnvVar),
+	}
+	if mib := vmMemoryMiB(); mib > 0 {
+		s.Memory = fmt.Sprintf("%dMiB", mib)
 	}
 	for _, m := range f.machines {
 		switch {
@@ -509,6 +512,15 @@ func reachesClusterAPI(loadBalancer string) bool {
 	}
 	conn.Close() //nolint:errcheck // the probe is the dial; a close error says nothing about reachability
 	return true
+}
+
+// TestIncusSpecTakesTheMemoryOverride holds the shared knob to the incus backend.
+func TestIncusSpecTakesTheMemoryOverride(t *testing.T) {
+	t.Setenv(vmMemoryEnvVar, "3072")
+	require.Equal(t, "3072MiB", incusSpec(incusOS).Memory)
+
+	t.Setenv(vmMemoryEnvVar, "")
+	require.Empty(t, incusSpec(incusOS).Memory)
 }
 
 // TestVMMemoryMiB covers the knob's own parsing, which is the whole of it: a bad value has to

@@ -36,6 +36,11 @@ type seedView struct {
 // fapolicyd or ufw absent is a fleet where those branches never run. Ubuntu allows SSH
 // before enabling ufw, because the image's default-deny would otherwise lock the node out at
 // port 22 before the key is ever used.
+//
+// The community images carry no SSH server. ssh_pwauth stays unset because it makes cloud-init
+// write an sshd_config before the package is installed, which then displaces the packaged one
+// and its UsePAM, without which sshd refuses root's locked account even with a key. Rocky's image
+// sets it by default, so that template puts the packaged file back.
 func userData(n Node, publicKey string) (string, error) {
 	name := fmt.Sprintf("templates/user-data-%s.yaml.tmpl", n.OSID)
 	tmpl, err := template.ParseFS(templateFS, name)

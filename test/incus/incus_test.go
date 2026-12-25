@@ -74,26 +74,28 @@ func TestNormalizeRejects(t *testing.T) {
 }
 
 // TestInventory covers the rendering the suite consumes: the leader as load balancer, the
-// firewall-expansion sources, and each host reachable at its own real address with no
-// PrivateInterface override.
+// firewall-expansion sources, and each host reachable at its own real address, on the
+// interface that address was reported on.
 func TestInventory(t *testing.T) {
 	f := Fleet{
 		Name:    "cargoship-e2e",
 		KeyPath: "/tmp/key",
 		Nodes: []Node{
 			{
-				Name:    "kc0",
-				OSID:    "rocky",
-				Role:    apicluster.RoleController,
-				Profile: apicluster.RoleController,
-				Address: "10.158.0.10",
+				Name:      "kc0",
+				OSID:      "rocky",
+				Role:      apicluster.RoleController,
+				Profile:   apicluster.RoleController,
+				Address:   "10.158.0.10",
+				Interface: "enp5s0",
 			},
 			{
-				Name:    "uw0",
-				OSID:    "ubuntu",
-				Role:    apicluster.RoleWorker,
-				Profile: apicluster.RoleWorker,
-				Address: "10.158.0.11",
+				Name:      "uw0",
+				OSID:      "ubuntu",
+				Role:      apicluster.RoleWorker,
+				Profile:   apicluster.RoleWorker,
+				Address:   "10.158.0.11",
+				Interface: "enp5s0",
 			},
 		},
 	}
@@ -106,11 +108,14 @@ func TestInventory(t *testing.T) {
 	worker := inv.Spec.Hosts[1]
 	require.Equal(t, "uw0", worker.Hostname)
 	require.Equal(t, "10.158.0.11", worker.PrivateAddress)
-	require.Empty(t, worker.PrivateInterface)
+	require.Equal(t, "enp5s0", worker.PrivateInterface)
 	require.Equal(t, apicluster.RoleWorker, worker.Role)
 	require.Equal(t, "10.158.0.11", worker.ConnectionConfig.SSH.Address)
 	require.Equal(t, "root", worker.ConnectionConfig.SSH.User)
 	require.Equal(t, "/tmp/key", *worker.ConnectionConfig.SSH.KeyPath)
+	for _, host := range inv.Spec.Hosts {
+		require.Equal(t, []apicluster.HostPort{{Port: "6443", Protocol: "tcp"}}, host.Host.Ports)
+	}
 }
 
 // TestUserData covers the seeding decisions: the key authorized for root, the services the
@@ -128,6 +133,12 @@ func TestUserData(t *testing.T) {
 	ubuntu, err := userData(Node{Name: "uw0", OSID: "ubuntu"}, "ssh-ed25519 AAAA test")
 	require.NoError(t, err)
 	require.Contains(t, ubuntu, "ssh-ed25519 AAAA test")
+	for _, data := range []string{rocky, ubuntu} {
+		require.Contains(t, data, "openssh-server")
+		require.NotContains(t, data, "6443", "opening it is the firewall phase's work, from the inventory")
+		require.NotContains(t, data, "ssh_pwauth", "it displaces the packaged sshd_config")
+	}
+	require.Contains(t, rocky, "/etc/ssh/sshd_config.rpmnew")
 	allow := strings.Index(ubuntu, `[ufw, allow, "22/tcp"]`)
 	enable := strings.Index(ubuntu, "[ufw, --force, enable]")
 	require.GreaterOrEqual(t, allow, 0)
@@ -139,4 +150,16 @@ func TestInstanceName(t *testing.T) {
 	n := Node{Name: "kc0"}
 	require.Equal(t, "cargoship-e2e-kc0", Fleet{Name: "cargoship-e2e"}.instanceName(n))
 	require.Equal(t, "lab:cargoship-e2e-kc0", Fleet{Name: "cargoship-e2e", Remote: "lab"}.instanceName(n))
+}
+
+// TestListArgs holds the remote apart from the name filter, which list silently matches nothing without.
+func TestListArgs(t *testing.T) {
+	require.Equal(t, []string{"list", "lab:", "cargoship-e2e-kc0", "-f", "csv", "-c", "4"}, listArgs("lab", "cargoship-e2e-kc0", "4"))
+	require.Equal(t, []string{"list", "cargoship-e2e-", "-f", "csv", "-c", "n"}, listArgs("", "cargoship-e2e-", "n"))
+}
+
+// TestIPv4 covers reading both halves of the address column.
+func TestIPv4(t *testing.T) {
+	require.Equal(t, []string{"10.3.10.52", "enp5s0"}, ipv4.FindStringSubmatch("10.3.10.52 (enp5s0)\n")[1:])
+	require.Nil(t, ipv4.FindStringSubmatch("\n"))
 }

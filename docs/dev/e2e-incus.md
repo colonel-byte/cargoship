@@ -1,15 +1,15 @@
 # Running the cluster e2e suite on Incus virtual machines
 
-`CARGOSHIP_E2E_BACKEND=incus` provisions the cluster suite's hosts as virtual machines on an Incus daemon - the local one, or a remote named by `INCUS_REMOTE`. It is the one backend that is both real VMs and mixed OS families: the SELinux, fapolicyd and firewalld phases run as the paths they are (which containers cannot give), on a fleet that also exercises the dnf/apt and firewalld/ufw splits (which the single-distribution [microvm](microvm.md) fleet cannot), and it is the only backend that can put the fleet on another machine's capacity.
+`CARGOSHIP_E2E_BACKEND=incus` provisions the cluster suite's hosts as virtual machines on an Incus daemon - the `incus` CLI's current remote, or the one named by `INCUS_REMOTE`. The current remote is the local daemon until `incus remote switch` changes it, so check `incus remote get-default` before relying on an unset `INCUS_REMOTE`. It is the one backend that is both real VMs and mixed OS families: the SELinux, fapolicyd and firewalld phases run as the paths they are (which containers cannot give), on a fleet that also exercises the dnf/apt and firewalld/ufw splits (which the single-distribution [microvm](microvm.md) fleet cannot), and it is the only backend that can put the fleet on another machine's capacity.
 
 ```sh
-mage test:endToEndClusterIncus                       # the suite, against the local daemon
+mage test:endToEndClusterIncus                       # the suite, against the current remote
 INCUS_REMOTE=lab mage test:endToEndClusterIncus      # against the remote named "lab"
 ```
 
 The suite brings the fleet up itself, at the size the join walk needs - a Rocky controller, an Ubuntu worker, and two Rocky workers, the last held out of the apply walk as the join machine - and tears it down afterward. Nothing needs root; everything goes through the `incus` CLI, so the only prerequisites are that CLI on `PATH` and a reachable daemon (a remote one already added with `incus remote add`).
 
-The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, because the fleet carries an Ubuntu worker and rke2 cannot run on it at all (RPMs, glibc). Note that the shipped k3s examples have failed on an SELinux-enforcing Enterprise Linux host before - the `k3s-selinux` RPM staged as a binary rather than installed, see `Test.EndToEndClusterVM`'s comment in `magefiles/test.go` - and this backend is where that packaging question surfaces, since it is the first provisioned fleet that is both SELinux-enforcing and Ubuntu.
+The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see [microvm](microvm.md). The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through `spec.config.os.selinux.modules`.
 
 ## The developer targets
 
@@ -26,8 +26,15 @@ A fleet a killed run left behind comes down with `mage dev:incusDown` (add `-rem
 
 ## What the suite reaches here that it cannot elsewhere
 
-*   SSH is to each VM's own bridge address, not a forwarded loopback port, so the suite's machine needs a route to the daemon's bridge. Local daemons give this for free; on a remote, the fleet's addresses must be reachable from where the suite runs - that routing is the operator's, and the cluster-API-dependent steps probe for it (`reachesClusterAPI`) rather than assuming it.
+*   SSH is to each VM's own address on the network its default profile names, not a forwarded loopback port, so the suite's machine needs a route to that network. Local daemons give this for free; on a remote, the fleet's addresses must be reachable from where the suite runs - a profile on a physical network does it, and a NATed bridge like `incusbr0` does not without a route - and that is the operator's to arrange.
+*   The cluster API needs more than that route. By default cargoship's firewall phase trusts only the fleet's nodes, so the inventory asks for 6443/tcp on every node through `.host.ports`, and the phase opens it for the suite's machine. `Test_26_ConfigureFirewall` asserts each node's firewall lists the port. The steps that talk to Kubernetes probe for it (`reachesClusterAPI`) and skip rather than fail, so read the skips before calling a run a pass.
 *   Host log monitoring gets an out-of-band channel. The suite streams every host's journal over SSH on all backends; on this one it additionally streams through the Incus guest agent (`incus exec`, which rides vsock rather than the guest's network) and captures each node's serial console at teardown. The agent-borne stream keeps recording through events that kill an SSH-borne one - a firewall coming up, the network settling after a sysctl apply - which is the evidence trail for the known CNI-traffic drop around `sysctl --system`. Captures land under `e2e-logs/<timestamp>/`; failed runs keep them, and `CARGOSHIP_E2E_KEEP_HOST_LOGS=1` keeps them for passing runs too.
+
+## What the user-data adds to the images
+
+The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky's ships without an SELinux policy. The bring-up supplies what is missing, in `test/incus/templates/` and `test/incus/vm.go`: an SSH server, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the `agent:config` disk Rocky's image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as `unconfined_service_t`; nothing cargoship or the engine runs is exempted.
+
+`CARGOSHIP_E2E_VM_MEMORY` sets the per-node memory in MiB. The suite brings up four nodes at 4096 each, so a host with less than about 18GiB needs it lowered. Each node gets a 20GiB root disk, because an RKE2 upgrade fills the 10GiB an Incus VM has by default.
 
 ## Image pins
 

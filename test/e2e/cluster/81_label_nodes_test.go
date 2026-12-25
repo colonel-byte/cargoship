@@ -37,7 +37,10 @@ func (s *phaseWalk) labelNodes() {
 	s.T().Helper()
 	s.requireClusterAPI()
 
-	p := &phase.LabelNodes{Enabled: s.harness.opts.UpdateKubeConfig && s.harness.opts.LabelNodes}
+	p := &phase.LabelNodes{
+		Distro:  s.harness.distro,
+		Enabled: s.harness.opts.UpdateKubeConfig && s.harness.opts.LabelNodes,
+	}
 	s.runPhase(p)
 	s.Require().Equal(s.harness.opts.UpdateKubeConfig && s.harness.opts.LabelNodes, ran(p),
 		"phase did not follow its enabled flag")

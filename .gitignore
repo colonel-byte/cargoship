@@ -49,3 +49,5 @@ __pycache__/
 *.py[cod]
 
 store/
+
+e2e-logs/

@@ -49,6 +49,9 @@ const (
 	rockyImage  = "images:rockylinux/10/cloud"
 	ubuntuImage = "images:ubuntu/26.04/cloud"
 
+	// rootDiskSize fits an upgrade, which holds the images of both versions. Incus defaults to 10GiB.
+	rootDiskSize = "20GiB"
+
 	// maxNodes caps a fleet, for the same reason microvm's cap exists: a typo should be an
 	// error, not a fleet that exhausts somebody's Incus host.
 	maxNodes = 32
@@ -60,7 +63,7 @@ type Spec struct {
 	// Fleet names the fleet. It prefixes every instance on the Incus host, so two fleets with
 	// different names coexist and two checkouts using the same name deliberately collide.
 	Fleet string
-	// Remote is the Incus remote to create the fleet on. Empty means the local daemon.
+	// Remote is the Incus remote to create the fleet on. Empty means the CLI's current remote.
 	Remote string
 	// Controllers and Workers are how many Rocky nodes of each role to create.
 	Controllers int
@@ -88,10 +91,11 @@ type Node struct {
 	// Profile matches Role; see the microvm inventory for what the field exercises.
 	Profile string
 	// Address is the instance's IPv4 address, filled in by Up once the guest has one. It is
-	// both how SSH reaches the node and the node's address toward its peers: an Incus bridge
-	// gives one real routable address per node, so there is no management/private split and
-	// no PrivateInterface override to make -- fact gathering discovers the right interface.
+	// both how SSH reaches the node and the node's address toward its peers: an Incus network
+	// gives one real routable address per node, so there is no management/private split.
 	Address string
+	// Interface is the guest interface Address is on, filled in with it.
+	Interface string
 }
 
 // Normalize fills in the defaults a Spec leaves empty and reports what it cannot default.

@@ -1,15 +1,32 @@
 #cloud-config
 hostname: {{.Name}}
-ssh_pwauth: false
+# Enterprise Linux's cloud-init prefers the instance name Incus supplies as the FQDN.
+prefer_fqdn_over_hostname: false
 disable_root: false
 users:
   - name: root
     ssh_authorized_keys:
       - {{.PublicKey}}
+# The guest agent runs as init_t, which an enforcing policy denies the vsock it serves on. Only the
+# agent is moved to an unconfined domain, so the policy cargoship is tested against is unchanged.
+write_files:
+  - path: /etc/systemd/system/incus-agent.service.d/selinux.conf
+    content: |
+      [Service]
+      SELinuxContext=system_u:system_r:unconfined_service_t:s0
+  - path: /root/incus_agent.cil
+    content: |
+      (allow unconfined_service_t init_exec_t (file (entrypoint)))
+      (allow unconfined_service_t var_run_t (file (entrypoint)))
 packages:
+  - openssh-server
   - firewalld
   - fapolicyd
   - python3-dnf-plugin-versionlock
 runcmd:
+  - [semodule, -i, /root/incus_agent.cil]
+  # The image's cloud-init defaults wrote an sshd_config first, so the package left its own aside.
+  - [mv, -f, /etc/ssh/sshd_config.rpmnew, /etc/ssh/sshd_config]
+  - [systemctl, enable, --now, sshd]
   - [systemctl, enable, --now, firewalld]
   - [systemctl, enable, --now, fapolicyd]

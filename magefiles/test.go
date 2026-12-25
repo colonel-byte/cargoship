@@ -84,17 +84,14 @@ func (Test) EndToEndClusterVM() error {
 }
 
 // EndToEndClusterIncus runs the cluster suite against virtual machines on an Incus daemon,
-// local or named by INCUS_REMOTE. The fleet is mixed-family real VMs, so the SELinux,
+// the incus CLI's current remote or the one named by INCUS_REMOTE. The fleet is mixed-family real VMs, so the SELinux,
 // fapolicyd and firewalld paths run for real on hosts that also exercise the dnf/apt and
 // firewalld/ufw splits. See docs/dev/e2e-incus.md.
 func (Test) EndToEndClusterIncus() error {
 	if err := os.Setenv("CARGOSHIP_E2E_BACKEND", "incus"); err != nil {
 		return err
 	}
-	// k3s rather than rke2, because the fleet carries an Ubuntu worker and rke2 cannot run on
-	// it at all (RPMs, glibc). Note the k3s examples have failed on an SELinux-enforcing host
-	// before -- see EndToEndClusterVM's comment -- so this backend is where that packaging
-	// question surfaces. An explicit CARGOSHIP_E2E_DISTRO still wins.
+	// An explicit CARGOSHIP_E2E_DISTRO still wins.
 	if os.Getenv("CARGOSHIP_E2E_DISTRO") == "" {
 		if err := os.Setenv("CARGOSHIP_E2E_DISTRO", "k3s"); err != nil {
 			return err

@@ -31,9 +31,9 @@ const sshUser = "root"
 
 // Inventory renders a Cluster inventory for a fleet.
 //
-// PrivateAddress is set to the node's one address, and no PrivateInterface: unlike the
-// microvm fleet's slirp management interface, an Incus bridge address is real, routable and
-// per-node, so fact gathering discovers the right interface on its own.
+// PrivateAddress and PrivateInterface are both set. Discovery passes over the address SSH uses,
+// which is the only one these nodes have, and does not look for an interface once an address is
+// given.
 func Inventory(f Fleet) apicluster.Cluster {
 	hosts := make(apicluster.Hosts, 0, len(f.Nodes))
 	for _, n := range f.Nodes {
@@ -67,10 +67,20 @@ func Inventory(f Fleet) apicluster.Cluster {
 // hostFromNode maps one node onto an inventory host.
 func hostFromNode(n Node, keyPath string) *apicluster.Host {
 	return &apicluster.Host{
-		Hostname:       n.Name,
-		PrivateAddress: n.Address,
-		Role:           n.Role,
-		Profile:        n.Profile,
+		Hostname:         n.Name,
+		PrivateAddress:   n.Address,
+		PrivateInterface: n.Interface,
+		Role:             n.Role,
+		Profile:          n.Profile,
+		// The suite's machine reaches the API server from outside the fleet the firewall phase trusts.
+		Host: apicluster.HostConfig{
+			Ports: []apicluster.HostPort{
+				{
+					Port:     "6443",
+					Protocol: "tcp",
+				},
+			},
+		},
 		ClientWithConfig: rig.ClientWithConfig{
 			ConnectionConfig: rig.CompositeConfig{
 				SSH: &ssh.Config{
