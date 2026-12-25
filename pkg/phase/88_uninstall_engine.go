@@ -200,14 +200,14 @@ func (p *UninstallEngine) cleanManagedDirs(ctx context.Context, h *cluster.Host)
 		return
 	}
 
-	// Remove stale or all managed files in managed directories
-	if err := distrocfg.RemoveStaleFiles(h, p.Distro.ManagedDirs(), nil); err != nil {
+	// Everything the record names goes, before the directory holding the record does
+	if err := distrocfg.RemoveStaleFiles(h, nil); err != nil {
 		logger.From(ctx).Warn("failed to remove managed files", "host", h, "error", err)
 	}
 
-	// Remove directories wholly owned by cargoship (non-globbed ManagedDirs)
+	// Remove directories wholly owned by cargoship
 	for _, md := range p.Distro.ManagedDirs() {
-		if md.Glob != "" || md.Path == "" {
+		if md.Path == "" {
 			continue
 		}
 		if pathExists(h, md.Path) {

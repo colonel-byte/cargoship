@@ -280,11 +280,8 @@ func (d *Upstream) DesiredFiles(ctx context.Context, host *cluster.Host, run clu
 	return files, nil
 }
 
-// ManagedDirs returns the directories on a host cargoship prunes: the shared CA directory
-// registryCAFiles writes to. The per-registry hosts.toml directories under containerdCertsDir are
-// not included -- ManagedDir only prunes files directly inside a directory, not ones nested a
-// level down in a registry's own subdirectory, so a removed registry's hosts.toml is left behind
-// rather than risk pruning the wrong thing.
+// ManagedDirs returns the directories cargoship created on a host: the shared CA directory
+// registryCAFiles writes to.
 func (d *Upstream) ManagedDirs() []ManagedDir {
 	return []ManagedDir{
 		{Path: registryTLSDir},

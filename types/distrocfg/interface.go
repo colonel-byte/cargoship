@@ -62,10 +62,8 @@ type Distro interface {
 	// pss.yaml -- used both to pre-seed a fresh host and, by the engine-config-sync phases, to
 	// detect drift on an already-running host.
 	DesiredFiles(context.Context, *cluster.Host, cluster.RuntimeMeta, distro.Distro) (map[string]DesiredFile, error)
-	// ManagedDirs returns the directories on a host cargoship prunes, so that a file in one of
-	// them that DesiredFiles no longer names can be removed rather than left behind. A
-	// directory cargoship shares with the engine names the files that are its own. A distro
-	// that keeps no such directory returns nil.
+	// ManagedDirs returns the directories cargoship created on a host and owns outright, which an
+	// uninstall removes. A distro that keeps no such directory returns nil.
 	ManagedDirs() []ManagedDir
 	// PackageStagingDir returns the directory staged .rpm/.deb package files are uploaded to,
 	// so the uninstall phase knows where to recover installed package names from. A distro that

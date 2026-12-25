@@ -153,6 +153,8 @@ Set `ca` or `caFile`, not both. `apply` rejects an entry that sets both, and one
 
 Cargoship owns `/etc/cargoship/tls` outright: every file in it was written for a registry entry. Drop the `ca` from an entry, or drop the entry itself, and the next `apply` removes the certificate that was written for it along with the reference to it, rather than leaving it on every node for however long the cluster lives.
 
+Dropping the last entry removes `registries.yaml` itself, credentials included. Cargoship only removes a `registries.yaml` it wrote, so one put there by hand on a cluster with no `registries` configured is left alone.
+
 ### Keeping the Nodes in Step
 
 `apply` compares what it would write against what is already on each node, and syncs only the nodes that differ. Both halves of a file count: contents, and the mode it is written with. A `registries.yaml` that someone has since widened to `0644` is rewritten the same as one with the wrong mirror in it, since the mode is what keeps the credentials in it off limits.

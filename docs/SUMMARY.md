@@ -197,6 +197,7 @@
 - [choice-selinux-policy](agent/choice-selinux-policy.md)
 - [choice-shared-archive-extraction](agent/choice-shared-archive-extraction.md)
 - [choice-signing-fork](agent/choice-signing-fork.md)
+- [choice-stale-file-record](agent/choice-stale-file-record.md)
 - [choice-tofu-provider-removal](agent/choice-tofu-provider-removal.md)
 - [choice-unpinnable-hosts](agent/choice-unpinnable-hosts.md)
 - [choice-upstream-cni-manifests](agent/choice-upstream-cni-manifests.md)
