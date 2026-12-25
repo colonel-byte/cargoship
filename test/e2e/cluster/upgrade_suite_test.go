@@ -168,6 +168,7 @@ func (s *UpgradePhaseSuite) Test_01_Reconnect() {
 // The upgrade phases already waited for each node they touched, so this is the check that the
 // cluster is whole afterwards rather than only node by node during.
 func (s *UpgradePhaseSuite) Test_ZZ1_ClusterHealthy() {
+	s.requireClusterAPI()
 	t := s.T()
 	cs, err := e2e.KubeClient(t)
 	s.Require().NoError(err)
