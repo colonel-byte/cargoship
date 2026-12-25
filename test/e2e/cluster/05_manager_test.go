@@ -109,10 +109,10 @@ const (
 // an engine -- so a stage-only run still takes the lock, releases it and disconnects cleanly, and
 // still fails if any of that regresses. See stageOnlyEnvVar for why the halves are separated.
 //
-// The suite is one of four walks TestClusterPhases runs against the same cluster, in the only
+// The suite is one of the walks TestClusterPhases runs against the same cluster, in the only
 // order they work in: this one installs, JoinPhaseSuite adds a machine to what it installed,
-// UpgradePhaseSuite moves the whole cluster to a newer package, and ResetSuite takes it off
-// again. A stage-only run installs nothing, so it runs this walk alone.
+// UpgradePhaseSuite moves the whole cluster to a newer package, RemovalSuite takes the joined
+// machine out, and ResetSuite takes it off again. A stage-only run installs nothing, so it runs this walk alone.
 type ApplyPhaseSuite struct {
 	phaseWalk
 }

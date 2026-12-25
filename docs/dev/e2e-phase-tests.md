@@ -2,7 +2,7 @@
 
 The cluster suite in `test/e2e/cluster` walks the apply phase list one phase at a time against a live bootloose cluster and asserts what each phase left on the hosts. Adding a phase to `pkg/action/apply.go` without adding a test here leaves a gap that nothing else covers, so this page is the checklist for closing it.
 
-One top-level test, `TestClusterPhases`, runs five walks against the same cluster in the order they work in: `dryrun` runs whole actions with `--dry-run` over nodes with nothing on them and asserts it left them that way, `apply` installs the distro, `join` starts one more machine and brings it into the running cluster, `upgrade` walks the same phases again with a newer package, and `reset` takes the distro back off. A new phase needs a test in the apply walk, and usually one in the join and upgrade walks too -- see [Adding the join half](#adding-the-join-half) and [Adding the upgrade half](#adding-the-upgrade-half).
+One top-level test, `TestClusterPhases`, runs six walks against the same cluster in the order they work in: `dryrun` runs whole actions with `--dry-run` over nodes with nothing on them and asserts it left them that way, `apply` installs the distro, `join` starts one more machine and brings it into the running cluster, `upgrade` walks the same phases again with a newer package, `removal` takes the joined machine out again with a targeted reset, and `reset` takes the distro back off. A new phase needs a test in the apply walk, and usually one in the join and upgrade walks too -- see [Adding the join half](#adding-the-join-half) and [Adding the upgrade half](#adding-the-upgrade-half).
 
 For why the suite is built this way, see [choice-phase-e2e-tests](../agent/choice-phase-e2e-tests.md). For running the e2e suites generally, see [e2e-tests](e2e-tests.md).
 
@@ -211,6 +211,12 @@ $ CARGOSHIP_E2E_UPGRADE=1 go test -mod=vendor -count=1 -v -timeout=195m ./test/e
 ```
 
 Without it, `TestClusterPhases/upgrade` skips with a message naming the variable, and the reset walk runs against the installed cluster as before.
+
+## The removal walk
+
+`RemovalSuite` in `removal_suite_test.go` follows [Removing a Host from the Cluster](../guides/removing-hosts.md) against the machine the join walk added. An apply that no longer names the host has to refuse, a reset with `TargetHosts` set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when no machine joined.
+
+It removes a worker. Removing a controller is not walked: it needs a fleet with more than one, and carries its own rules about etcd membership.
 
 ## Prerequisites and running it
 

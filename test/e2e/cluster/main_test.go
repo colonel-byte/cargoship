@@ -257,12 +257,12 @@ var (
 	kubeconfigPath string //nolint:gochecknoglobals
 )
 
-// TestClusterPhases runs the five walks in the only order they work in. The dry-run walk reports
+// TestClusterPhases runs the six walks in the only order they work in. The dry-run walk reports
 // over nodes with nothing on them and asserts it left them that way, the apply walk
 // installs the distro on the shared bootloose cluster, the join walk adds a machine to it, the
-// upgrade walk moves that cluster to a newer package, and the reset walk takes the distro back
-// off. They share one cluster and one kubeconfig, so they are subtests of one parent rather
-// than five top-level tests whose order would depend on declaration order.
+// upgrade walk moves that cluster to a newer package, the removal walk takes the joined machine
+// out again, and the reset walk takes the distro back off. They share one cluster and one
+// kubeconfig, so they are subtests of one parent rather than six top-level tests whose order would depend on declaration order.
 //
 // The join walk runs before the upgrade rather than after it so that the upgrade has to carry
 // the node that joined late as well as the nodes the install bootstrapped.
@@ -290,12 +290,18 @@ func TestClusterPhases(t *testing.T) {
 	// The later walks run whatever the walk before them did. A half-joined or half-upgraded
 	// cluster is still a cluster reset has to be able to tear down, and TestMain deletes the
 	// containers either way.
+	joined := false
 	if canJoin() {
-		t.Run("join", func(t *testing.T) { suite.Run(t, new(JoinPhaseSuite)) })
+		joined = t.Run("join", func(t *testing.T) { suite.Run(t, new(JoinPhaseSuite)) })
 	} else {
 		t.Logf("the join walk needs a host that was not in the cluster when the install ran; this backend creates none, so name one with %s", joinHostEnvVar)
 	}
 	t.Run("upgrade", func(t *testing.T) { suite.Run(t, new(UpgradePhaseSuite)) })
+	if joined {
+		t.Run("removal", func(t *testing.T) { suite.Run(t, new(RemovalSuite)) })
+	} else {
+		t.Log("the removal walk takes out the machine the join walk added, and none joined")
+	}
 	t.Run("reset", func(t *testing.T) { suite.Run(t, new(ResetSuite)) })
 }
 
