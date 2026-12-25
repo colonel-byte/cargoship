@@ -397,7 +397,7 @@ github.com/go-openapi/core/json/lexers/internal/scan
 github.com/go-openapi/core/json/lexers/token
 github.com/go-openapi/core/json/stores/values
 github.com/go-openapi/core/json/types
-# github.com/go-openapi/errors v0.22.9
+# github.com/go-openapi/errors v0.23.0
 ## explicit; go 1.26.0
 github.com/go-openapi/errors
 # github.com/go-openapi/go-yaml v0.0.8
