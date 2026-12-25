@@ -72,6 +72,7 @@ func newInstallPrepareCommand() *cobra.Command {
 
 func (o *installPrepareOptions) run(ctx context.Context, cmd *cobra.Command, args []string) error {
 	l := logger.From(ctx)
+	l.Warn("prepare is deprecated and will be removed; use apply instead, which runs the same preparation")
 
 	// Opened before anything that can fail, so a run that never reaches its phases still leaves
 	// a receipt saying so. runErr is what the receipt records as the outcome, which is why every

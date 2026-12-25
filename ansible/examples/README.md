@@ -35,7 +35,7 @@ They are separate variables rather than keys of one `cargoship_cluster` dict bec
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `playbooks/bootstrap.yml`          | Makes a staged binary and collection usable by Ansible: installs both, creates the five module symlinks. Not needed after a package install. |
 | `playbooks/apply.yml`              | `cargoship apply`. Installs or converges the whole cluster, with profiles, a registry mirror, and package values.                            |
-| `playbooks/prepare.yml`            | `cargoship prepare`. Readies the hosts ahead of the install, kernel modules included.                                                        |
+| `playbooks/prepare.yml`            | `cargoship prepare`. Deprecated, use `playbooks/apply.yml`. Readies the hosts.                                                               |
 | `playbooks/engine-config-sync.yml` | `cargoship engine-config-sync`. The run to put on a schedule, and the one whose `changed` is worth acting on.                                |
 | `playbooks/kube-config.yml`        | `cargoship kube-config`, then `kubernetes.core.k8s_info` against what it fetched.                                                            |
 | `playbooks/reset.yml`              | `cargoship reset`. Removes the cluster, behind a guard that has to be typed.                                                                 |

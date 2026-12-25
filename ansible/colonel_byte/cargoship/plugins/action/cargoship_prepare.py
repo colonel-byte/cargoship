@@ -30,10 +30,10 @@ __metaclass__ = type
 # docs/agent/choice-ansible-module.md.
 DOCUMENTATION = r"""
 module: cargoship_prepare
-short_description: Ready the hosts for an install
+short_description: Deprecated, use cargoship_apply. Ready the hosts for an install
 description:
   - "Runs C(cargoship prepare) against the fleet described by an Ansible inventory."
-  - "Optional: C(cargoship_apply) runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use C(cargoship_apply), which drains a node first."
+  - "Deprecated, and will be removed: use C(cargoship_apply), which runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use C(cargoship_apply), which drains a node first."
   - "It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name."
 version_added: "0.26.0"
 author:
