@@ -311,7 +311,7 @@ type OS struct {
 	SELinux SELinux `json:"selinux,omitempty"`
 	// Files lists files cargoship uploads to a host.
 	Files v1alpha1.Files `json:"files,omitempty"`
-	// Kernel lists the kernel modules `cargoship prepare` enables on the host, rebooting it when one is added. An apply does not enable them.
+	// Kernel lists the kernel modules cargoship enables on the host. A host missing one is rebooted, and an apply drains it first when it is already in the cluster.
 	Kernel []string `json:"kernel,omitempty"`
 	// Environment maps environment variables cargoship sets on the host.
 	Environment map[string]string `json:"env,omitempty"`

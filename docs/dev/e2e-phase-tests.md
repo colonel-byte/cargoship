@@ -218,7 +218,7 @@ The phase walks only assert that the engine-config-sync phases find nothing to d
 
 ## Rebooting a host
 
-`Test_02_PrepareLoadsKernelModules` gives `prepare` a kernel module to add, which reboots every host before anything is installed. It runs on the `microvm` and `incus` backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. It does not reboot a node that is already in a cluster.
+`Test_02_PrepareLoadsKernelModules` gives `prepare` a kernel module to add, which reboots every host before anything is installed. It runs on the `microvm` and `incus` backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. `Test_ZZ4_ApplyLoadsKernelModules` does the same to the running cluster through a whole apply, which has to drain each node, reboot it and uncordon it, one at a time.
 
 ## The removal walk
 

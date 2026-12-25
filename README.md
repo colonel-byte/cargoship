@@ -205,7 +205,7 @@ Run logs and the local dev fleet's images are never removed, and neither is an a
 
 ### 2. Prepare Target Nodes
 
-A package that lists kernel modules under `spec.config.os.kernel` needs this step: only `prepare` enables them, rebooting any host that gains one. For any other package it is optional, because `apply` runs the rest of the same preparation itself. `prepare` sets environment variables and sysctls, installs `container-selinux`, applies the package's SELinux policy and `fapolicyd` rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and `/etc/hosts` to `apply`:
+This step is optional: `apply` runs the same preparation itself. Run `prepare` first when a new host's reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs `container-selinux`, applies the package's SELinux policy and `fapolicyd` rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and `/etc/hosts` to `apply`:
 
 ```bash
 cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
@@ -238,6 +238,8 @@ distro:
     interval: 10s
     passes: 3
 ```
+
+A package that lists kernel modules under `spec.config.os.kernel` has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down.
 
 ### 4. Fetch the Kubeconfig
 

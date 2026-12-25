@@ -203,14 +203,14 @@ holds settings applied to a host.
 
 <div class="schema-table">
 
-| Property    | Type                            | Required | Default | Description                                                                                                                      |
-| ----------- | ------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `env`       | map[string]`string`             | no       |         | maps environment variables cargoship sets on the host.                                                                           |
-| `fapolicyd` | `string`                        | no       |         | holds the fapolicyd config file contents cargoship writes to a host.                                                             |
-| `files`     | [Files](#files)                 | no       |         | lists files cargoship uploads to a host.                                                                                         |
-| `kernel`    | array of `string`               | no       |         | lists the kernel modules `cargoship prepare` enables on the host, rebooting it when one is added. An apply does not enable them. |
-| `selinux`   | [SELinux](#selinux)             | no       |         | holds the custom SELinux policy cargoship applies to a host.                                                                     |
-| `sysctl`    | map[string]`string` or `number` | no       |         | maps sysctl keys to the values cargoship applies to a host.                                                                      |
+| Property    | Type                            | Required | Default | Description                                                                                                                                             |
+| ----------- | ------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env`       | map[string]`string`             | no       |         | maps environment variables cargoship sets on the host.                                                                                                  |
+| `fapolicyd` | `string`                        | no       |         | holds the fapolicyd config file contents cargoship writes to a host.                                                                                    |
+| `files`     | [Files](#files)                 | no       |         | lists files cargoship uploads to a host.                                                                                                                |
+| `kernel`    | array of `string`               | no       |         | lists the kernel modules cargoship enables on the host. A host missing one is rebooted, and an apply drains it first when it is already in the cluster. |
+| `selinux`   | [SELinux](#selinux)             | no       |         | holds the custom SELinux policy cargoship applies to a host.                                                                                            |
+| `sysctl`    | map[string]`string` or `number` | no       |         | maps sysctl keys to the values cargoship applies to a host.                                                                                             |
 
 </div>
 

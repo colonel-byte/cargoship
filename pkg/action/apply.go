@@ -129,6 +129,11 @@ func NewApply(opts ApplyOptions) (*Apply, error) {
 			&phase.PrepareSelinux{},
 			&phase.PrepareFapolicy{},
 			&phase.PrepareSelinuxPolicy{},
+			// Before anything is uploaded, so that a reboot interrupts nothing this run started.
+			&phase.PrepareKernelModules{
+				Distro:  d,
+				Enabled: true,
+			},
 			&phase.ModifyHosts{
 				Enabled: opts.ModifyHosts,
 			},

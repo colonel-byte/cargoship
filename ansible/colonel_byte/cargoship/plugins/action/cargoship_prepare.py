@@ -33,7 +33,7 @@ module: cargoship_prepare
 short_description: Ready the hosts for an install
 description:
   - "Runs C(cargoship prepare) against the fleet described by an Ansible inventory."
-  - "Needed when the package lists kernel modules under C(spec.config.os.kernel), because only this module enables them, and it reboots any host that gains one. Optional otherwise: C(cargoship_apply) runs the rest of the same preparation itself. It uploads nothing."
+  - "Optional: C(cargoship_apply) runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use C(cargoship_apply), which drains a node first."
   - "It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name."
 version_added: "0.26.0"
 author:

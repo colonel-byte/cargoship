@@ -3,10 +3,10 @@
 #
 #   ansible-playbook -i ../inventories/fleet prepare.yml
 #
-# Run it before apply.yml when the package lists kernel modules under spec.config.os.kernel: an
-# apply does not enable them. A host that gains one is rebooted, one host at a time and without
-# being drained. For any other package this is optional, because an apply runs the rest of the same
-# preparation itself. It uploads nothing, and it leaves the firewall and /etc/hosts to the apply.
+# Optional: an apply runs the same preparation itself. Run this first to get a new host's reboot
+# done ahead of the install, which any host that gains a kernel module gets. It does not drain a
+# node first, so on a running cluster use apply.yml, which does. It uploads nothing, and it leaves
+# the firewall and /etc/hosts to the apply.
 #
 # It reads no encrypted value, so it takes no vault_password_file. That is not an omission: a
 # parameter offered to a module that has no use for it is an error naming the parameter, rather
