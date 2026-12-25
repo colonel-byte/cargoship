@@ -35,6 +35,8 @@ const (
 	firewalldClusterIPSet = "k8s-subnets"
 	// firewalldPortService is the firewalld service cargoship writes the inventory ports into.
 	firewalldPortService = "distro-exposed-ports"
+	// firewalldPortServicePath is that service's file, which cargoship owns outright.
+	firewalldPortServicePath = "/etc/firewalld/services/" + firewalldPortService + ".xml"
 	// firewalldPolicyShort is the description cargoship stamps on the policies it writes.
 	firewalldPolicyShort = "Cargoship Policy"
 	// firewalldRulePrefix names the policy files cargoship writes for neutral forward rules,
@@ -160,10 +162,20 @@ func (f *Firewalld) applyClusterTrust(h *cluster.Host, p Plan) error {
 	return nil
 }
 
-// applyPorts opens the inventory ports on the public zone.
+// applyPorts opens the inventory ports on the public zone, and closes the ones an earlier run opened
+// when the plan has no ports left.
 func (f *Firewalld) applyPorts(h *cluster.Host, p Plan) error {
 	if len(p.Ports) == 0 {
-		return nil
+		if !h.FileExist(firewalldPortServicePath) {
+			return nil
+		}
+		// The zone lets go of the service first: firewalld refuses a service it has no file for.
+		cmd := fmt.Sprintf("firewall-cmd --permanent --zone=public --remove-service=%s", firewalldPortService)
+		if err := h.Sudo().Exec(cmd); err != nil {
+			return err
+		}
+
+		return h.DeleteFile(firewalldPortServicePath)
 	}
 
 	output, err := xml.MarshalIndent(portServiceConfig{
@@ -174,8 +186,12 @@ func (f *Firewalld) applyPorts(h *cluster.Host, p Plan) error {
 		return err
 	}
 
-	path := fmt.Sprintf("/etc/firewalld/services/%s.xml", firewalldPortService)
-	if err := h.WriteFile(path, string(output)+"\n", "0600"); err != nil {
+	if err := h.WriteFile(firewalldPortServicePath, string(output)+"\n", "0600"); err != nil {
+		return err
+	}
+
+	// A running firewalld does not know a service from a file written behind its back until it reloads.
+	if err := h.Sudo().Exec("firewall-cmd --reload"); err != nil {
 		return err
 	}
 
