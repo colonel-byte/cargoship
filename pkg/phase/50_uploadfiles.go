@@ -23,6 +23,7 @@ package phase
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -42,6 +43,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/images"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/containerd/platforms"
 	"github.com/google/go-containerregistry/pkg/name"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
@@ -86,6 +88,26 @@ type UploadFiles struct {
 // images cargoship does own: those are still uploaded, still recorded, and still pruned when the
 // package stops carrying them.
 const KeepImagesMarker = "cargoship-keep-images"
+
+// ErrImagesControllersOnly marks a cluster asking for controllers-only image upload from a
+// package whose workers would have nothing to pull from. cmd maps it to ExitInvalidInput.
+var ErrImagesControllersOnly = errors.New("spec.config.images.controllersOnly")
+
+// ValidateImagesControllersOnly refuses controllers-only image upload unless the package is k3s
+// or rke2 with embedded-registry enabled in its engine config, since nothing else serves images
+// to the workers the upload skips. It runs before any phase so no host is touched.
+func ValidateImagesControllersOnly(c *cluster.Cluster, d *distro.Distro) error {
+	if !c.Spec.Config.Images.ControllersOnly {
+		return nil
+	}
+	if t := d.Spec.Type; t != distrocfg.DistroK3S && t != distrocfg.DistroRKE2 {
+		return fmt.Errorf("%w: needs a k3s or rke2 package, got %q", ErrImagesControllersOnly, t)
+	}
+	if !distrocfg.EmbeddedRegistryEnabled(*d) {
+		return fmt.Errorf("%w: the package's engine config does not enable embedded-registry", ErrImagesControllersOnly)
+	}
+	return nil
+}
 
 // imageTarBallSuffixes are the filename endings the sweep treats as an image tarball. They are
 // the three ImageConfig.TarballSuffix can produce, rather than only the one this package uses,
@@ -581,6 +603,9 @@ func (p *UploadFiles) uploadDistroFiles(ctx context.Context, h *cluster.Host) er
 	}
 
 	images := p.imgFiles[arch]
+	if p.manager.Config.Spec.Config.Images.ControllersOnly && !h.IsController() {
+		images = nil // workers pull through the embedded registry mirror
+	}
 	for i, f := range images {
 		logger.From(ctx).Debug("image", "num", i+1, "count", len(images), "arch", arch)
 		if err := p.uploadFile(ctx, h, &f); err != nil {

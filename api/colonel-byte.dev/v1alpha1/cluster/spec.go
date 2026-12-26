@@ -115,6 +115,8 @@ type Config struct {
 	TLSSan []string `json:"tlsSan,omitempty"`
 	// Trust groups what every node's firewall trusts, on top of the discovered node addresses and the cluster's pod and service CIDRs that cargoship trusts itself.
 	Trust Trust `json:"trust,omitempty"`
+	// Images groups how the package's container image tarballs reach the hosts.
+	Images Images `json:"images,omitempty"`
 	// Registries lists the container registries the cluster uses.
 	Registries []Registries `json:"registries,omitempty"`
 	// Profiles maps a profile name to host and engine overrides that a host can select.
@@ -132,6 +134,12 @@ type Trust struct {
 	Sources []string `json:"sources,omitempty" jsonschema:"example=10.0.0.0/16,example=10.1.2.2-10.1.2.150"`
 	// Interfaces lists network interface names every node's firewall trusts fully, typically a CNI's host devices, `cilium_host` and `lxc+`, so traffic a CNI forwards through the host, such as NodePort and LoadBalancer traffic DNAT'd toward local pods, is classified as trusted on its way out. A trailing `+` matches an interface-name prefix on firewalld and nftables; ufw cannot match a prefix and skips such entries. All traffic arriving on a listed interface reaches the host unfiltered, so list only interfaces the cluster's own workloads sit behind.
 	Interfaces []string `json:"interfaces,omitempty" jsonschema:"example=cilium_host,example=lxc+"`
+}
+
+// Images holds how the package's container image tarballs reach the hosts.
+type Images struct {
+	// ControllersOnly uploads the package's image tarballs only to controller hosts. Workers pull images through the engine's embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with `embedded-registry` enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror
+	ControllersOnly bool `json:"controllersOnly,omitempty"`
 }
 
 // Profiles holds the host and engine overrides for one profile.

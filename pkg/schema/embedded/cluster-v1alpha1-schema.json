@@ -29,6 +29,10 @@
         "^x-": {}
       },
       "properties": {
+        "images": {
+          "$ref": "#/$defs/Images",
+          "description": "groups how the package's container image tarballs reach the hosts."
+        },
         "loadbalancer": {
           "description": "is the hostname clients use to reach the cluster control plane.",
           "format": "hostname",
@@ -498,6 +502,20 @@
         "$ref": "#/$defs/Host"
       },
       "type": "array"
+    },
+    "Images": {
+      "additionalProperties": false,
+      "description": "holds how the package's container image tarballs reach the hosts.",
+      "patternProperties": {
+        "^x-": {}
+      },
+      "properties": {
+        "controllersOnly": {
+          "description": "uploads the package's image tarballs only to controller hosts. Workers pull images through the engine's embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with `embedded-registry` enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
     },
     "Metadata": {
       "additionalProperties": false,

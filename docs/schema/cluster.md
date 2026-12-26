@@ -38,6 +38,7 @@ holds cluster-wide configuration.
 
 | Property       | Type                               | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | ---------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images`       | [Images](#images)                  | no       |         | groups how the package's container image tarballs reach the hosts.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `loadbalancer` | `string`                           | yes      |         | is the hostname clients use to reach the cluster control plane.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `profiles`     | map[string][Profiles](#profiles)   | no       |         | maps a profile name to host and engine overrides that a host can select.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `registries`   | array of [Registries](#registries) | no       |         | lists the container registries the cluster uses.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -217,6 +218,18 @@ is a port cargoship opens on the public side of the firewall.
 ### Hosts
 
 is an ordered list of hosts that cargoship manages together.
+
+### Images
+
+holds how the package's container image tarballs reach the hosts.
+
+<div class="schema-table">
+
+| Property          | Type      | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `controllersOnly` | `boolean` | no       |         | uploads the package's image tarballs only to controller hosts. Workers pull images through the engine's embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with `embedded-registry` enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror |
+
+</div>
 
 ### Metadata
 

@@ -31,6 +31,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/containerd/platforms"
 	"github.com/google/go-containerregistry/pkg/v1/layout"
 	"github.com/k0sproject/dig"
@@ -104,6 +105,71 @@ func newImageStore(ctx context.Context, t *testing.T) *oci.Store {
 		t.Fatalf("failed to create the store: %v", err)
 	}
 	return store
+}
+
+func TestValidateImagesControllersOnly(t *testing.T) {
+	rancherDistro := func(id string, engine dig.Mapping) *distro.Distro {
+		return &distro.Distro{
+			Spec: distro.Spec{
+				Type: id,
+				Config: distro.Config{
+					Engine: engine,
+				},
+			},
+		}
+	}
+	mirrorOn := dig.Mapping{
+		config.EngineConfig: dig.Mapping{"embedded-registry": true},
+	}
+	mirrorOnString := dig.Mapping{
+		config.EngineConfig: dig.Mapping{"embedded-registry": "true"},
+	}
+
+	cases := map[string]struct {
+		flag    bool
+		dis     *distro.Distro
+		wantErr bool
+	}{
+		"flag off passes any package": {
+			flag:    false,
+			dis:     rancherDistro(distrocfg.DistroUpstream, nil),
+			wantErr: false,
+		},
+		"upstream package is refused": {
+			flag:    true,
+			dis:     rancherDistro(distrocfg.DistroUpstream, mirrorOn),
+			wantErr: true,
+		},
+		"k3s without embedded-registry is refused": {
+			flag:    true,
+			dis:     rancherDistro(distrocfg.DistroK3S, nil),
+			wantErr: true,
+		},
+		"rke2 with embedded-registry passes": {
+			flag:    true,
+			dis:     rancherDistro(distrocfg.DistroRKE2, mirrorOn),
+			wantErr: false,
+		},
+		"k3s with embedded-registry as a string passes": {
+			flag:    true,
+			dis:     rancherDistro(distrocfg.DistroK3S, mirrorOnString),
+			wantErr: false,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			c := &cluster.Cluster{}
+			c.Spec.Config.Images.ControllersOnly = tc.flag
+
+			err := ValidateImagesControllersOnly(c, tc.dis)
+			if tc.wantErr {
+				require.ErrorIs(t, err, ErrImagesControllersOnly)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
 }
 
 func TestResolveImageManifestReturnsAManifestUnchanged(t *testing.T) {
