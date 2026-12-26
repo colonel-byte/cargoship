@@ -63,7 +63,7 @@ func (s *ReleaseSuite) Test_1_AddRegistry() {
 
 	cache, err := cachePath()
 	s.Require().NoError(err)
-	definition, err := test.ContainerSafeDefinition(examplePackage(), dir)
+	definition, err := definitionFor(examplePackage(), dir)
 	s.Require().NoError(err)
 	_, _, err = release.Cargoship(t, "create", definition, "--output", dir, "--cache-dir", cache, "--confirm")
 	s.Require().NoError(err)

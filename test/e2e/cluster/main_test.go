@@ -386,6 +386,7 @@ func requireCluster(t *testing.T) {
 			return
 		}
 		watchHosts(t, inv)
+		testClusterErr = blockRegistries(inv)
 	})
 	require.NoError(t, testClusterErr)
 }
@@ -412,6 +413,7 @@ func requireJoinMachine(t *testing.T) {
 			return
 		}
 		watchHosts(t, inv)
+		joinErr = blockRegistries(inv)
 	})
 	require.NoError(t, joinErr)
 }
@@ -428,6 +430,7 @@ func requireJoinMachine(t *testing.T) {
 func writeInventories(inv apicluster.Cluster) error {
 	invDir := filepath.Join(rootDir, "test/e2e/cluster")
 	enableEtcdctl(&inv)
+	inv.Spec.Config.Images.ControllersOnly = embeddedRegistry()
 
 	fullPath := filepath.Join(invDir, withRunID("generated-cluster-full")+".yaml")
 	if err := writeClusterInventory(inv, fullPath); err != nil {

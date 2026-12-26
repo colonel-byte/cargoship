@@ -29,7 +29,6 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/firewall"
 	"github.com/colonel-byte/cargoship/pkg/phase"
-	"github.com/colonel-byte/cargoship/test"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/suite"
 )
@@ -87,7 +86,7 @@ func (s *RemovalSuite) Test_0_Package() {
 	if upgradeEnabled() {
 		source = exampleUpgradePackage()
 	}
-	definition, err := test.ContainerSafeDefinition(source, s.pkgDir)
+	definition, err := definitionFor(source, s.pkgDir)
 	s.Require().NoError(err)
 
 	s.pkgPath, err = distro.Create(s.ctx, definition, s.pkgDir, distro.CreateOptions{

@@ -90,7 +90,7 @@ func (s *ApplyPhaseSuite) Test_00_CreatePackage() {
 	cache, err := cachePath()
 	s.Require().NoError(err)
 
-	definition, err := test.ContainerSafeDefinition(examplePackage(), s.pkgDir)
+	definition, err := definitionFor(examplePackage(), s.pkgDir)
 	s.Require().NoError(err)
 
 	pkgPath, err := distro.Create(s.ctx, definition, s.pkgDir, distro.CreateOptions{
