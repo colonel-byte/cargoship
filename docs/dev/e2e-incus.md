@@ -13,6 +13,14 @@ The suite brings the fleet up itself, at the size the join walk needs - a Rocky 
 
 The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see [microvm](microvm.md). The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through `spec.config.os.selinux.modules`.
 
+## Running it on controllers only
+
+```sh
+CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
+```
+
+This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs `rke2`: the k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it.
+
 ## The developer targets
 
 ```sh

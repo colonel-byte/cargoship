@@ -30,7 +30,7 @@ func (s *ApplyPhaseSuite) Test_62_InitializeWorkers() {
 		WorkerConcurrent: s.harness.opts.WorkerConcurrent,
 	}
 	s.runPhase(p)
-	s.Require().True(ran(p), "the inventory has workers but the phase was skipped")
+	s.Require().Equal(clusterWorkers > 0, ran(p), "the phase did not run exactly when the inventory has workers")
 
 	service := s.harness.distro.GetWorkerService()
 	for _, host := range s.harness.engineWorkers() {

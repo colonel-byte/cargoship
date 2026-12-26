@@ -33,7 +33,8 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-// RemovalSuite takes the worker the join walk added back out of the cluster, following
+// RemovalSuite takes a host back out of the cluster: the worker the join walk added or, on a fleet
+// of controllers, the first controller, which is the one the others joined through. It follows
 // docs/guides/removing-hosts.md: an apply that no longer names the host refuses, a reset
 // targeted at it removes it, and the apply after that goes through.
 //
@@ -99,10 +100,10 @@ func (s *RemovalSuite) Test_0_Package() {
 func (s *RemovalSuite) Test_1_ApplyRefusesTheMissingHost() {
 	err := s.applyWithoutRemovedHost()
 	s.Require().ErrorIs(err, phase.ErrUnmanagedNodes)
-	s.Require().ErrorContains(err, clusterConfig().joinHostname())
+	s.Require().ErrorContains(err, removedHostname())
 	nodes, err := nodeStatuses(s.ctx)
 	s.Require().NoError(err)
-	s.Require().Contains(nodes, clusterConfig().joinHostname(), "a refused apply removed the node")
+	s.Require().Contains(nodes, removedHostname(), "a refused apply removed the node")
 }
 
 // Test_2_TargetedReset removes the one host, and drains it first, which the whole-cluster reset
@@ -112,7 +113,7 @@ func (s *RemovalSuite) Test_2_TargetedReset() {
 	reset, err := action.NewReset(action.ResetOptions{
 		Manager:          manager,
 		WorkerConcurrent: applyWorkerConcurrent,
-		TargetHosts:      []string{clusterConfig().joinHostname()},
+		TargetHosts:      []string{removedHostname()},
 	})
 	s.Require().NoError(err)
 	s.Require().NoError(reset.Run(s.ctx))
@@ -144,6 +145,33 @@ func (s *RemovalSuite) Test_3_OnlyTheTargetIsGone() {
 		}
 	}
 
+	s.requireRemainingNodes()
+}
+
+// Test_3a_KeptControllersRestart restarts each controller that stayed. One still naming the removed
+// controller as the server it joins through runs until then, and does not come back after it.
+func (s *RemovalSuite) Test_3a_KeptControllersRestart() {
+	if !removesController() {
+		s.T().Skip("no controller was removed")
+	}
+
+	manager := s.bareManager()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+
+	for _, host := range manager.Config.Spec.Hosts.Filter(isKept) {
+		config, err := host.ReadFile(dis.ConfigPath())
+		s.Require().NoError(err)
+		s.Require().NotContainsf(config, "https://"+removedHostname(), "%s joins through the removed controller", host)
+
+		members, err := host.SudoExecOutput(etcdMembers)
+		s.Require().NoError(err)
+		s.Require().Lenf(strings.Split(strings.TrimSpace(members), "\n"), clusterNodeCount-1, "etcd members:\n%s", members)
+
+		s.Require().NoErrorf(host.RestartService(s.ctx, dis.GetControllerService()), "%s did not come back", host)
+	}
 	s.requireRemainingNodes()
 }
 
@@ -182,6 +210,10 @@ func (s *RemovalSuite) Test_5_PeersForgetTheHost() {
 		s.Require().NoError(err)
 		s.Falsef(address.MatchString(rules), "%s: %s still trusts %s:\n%s", host, backend.Name(), removed, rules)
 	}
+
+	// The reset walk reads the inventory next, which has to name the cluster as it now is.
+	withoutRemovedHost(&manager.Config.Spec)
+	s.Require().NoError(writeInventories(*manager.Config))
 }
 
 // applyWithoutRemovedHost runs the apply an operator runs once the host is out of the config.
@@ -193,7 +225,7 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
 
 	all := len(manager.Config.Spec.Hosts)
-	manager.Config.Spec.Hosts = manager.Config.Spec.Hosts.Filter(isKept)
+	withoutRemovedHost(&manager.Config.Spec)
 	s.Require().Len(manager.Config.Spec.Hosts, all-1)
 	defer disconnectAll(manager.Config.Spec.Hosts)
 
@@ -215,8 +247,12 @@ func (s *RemovalSuite) requireRemainingNodes() {
 
 	nodes, err := nodeStatuses(s.ctx)
 	s.Require().NoError(err)
-	s.Require().Len(nodes, clusterNodeCount)
-	s.Require().NotContains(nodes, clusterConfig().joinHostname())
+	want := clusterNodeCount
+	if removesController() {
+		want--
+	}
+	s.Require().Len(nodes, want)
+	s.Require().NotContains(nodes, removedHostname())
 	for name, status := range nodes {
 		// Exactly Ready: a cordoned node reads Ready,SchedulingDisabled.
 		s.Require().Equalf("Ready", status, "%s is not a healthy, schedulable node", name)
@@ -232,8 +268,37 @@ func (s *RemovalSuite) bareManager() *phase.Manager {
 	return manager
 }
 
+// etcdMembers lists the etcd membership one member per line, from the member it runs on. The rke2
+// package puts etcdctl on every host; see enableEtcdctl.
+const etcdMembers = "/usr/local/bin/etcdctl --endpoints https://127.0.0.1:2379" +
+	" --cacert /var/lib/rancher/rke2/server/tls/etcd/server-ca.crt" +
+	" --cert /var/lib/rancher/rke2/server/tls/etcd/server-client.crt" +
+	" --key /var/lib/rancher/rke2/server/tls/etcd/server-client.key member list"
+
+// removesController reports whether the host the walk takes out is a controller. That needs a fleet
+// that keeps a quorum without it, and one this suite made.
+func removesController() bool {
+	return provisions() && clusterWorkers == 0 && clusterControllers > 2
+}
+
+func removedHostname() string {
+	if removesController() {
+		return clusterConfig().hostnames()[0]
+	}
+	return clusterConfig().joinHostname()
+}
+
+// withoutRemovedHost edits an inventory the way an operator does. The cluster's address goes with
+// the controller that held it, so it moves to one that stays.
+func withoutRemovedHost(spec *apicluster.Spec) {
+	spec.Hosts = spec.Hosts.Filter(isKept)
+	if removesController() {
+		spec.Config.LoadBalancer = spec.Hosts.Controllers().First().PrivateAddress
+	}
+}
+
 func isRemoved(host *apicluster.Host) bool {
-	return host.Hostname == clusterConfig().joinHostname()
+	return host.Hostname == removedHostname()
 }
 
 func isKept(host *apicluster.Host) bool {
@@ -256,7 +321,12 @@ func nodeStatuses(ctx context.Context) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	leader := manager.Config.Spec.Hosts.Controllers().First()
+	leader := manager.Config.Spec.Hosts.Controllers().Find(func(h *apicluster.Host) bool {
+		return h.ServiceIsRunning(ctx, dis.GetControllerService())
+	})
+	if leader == nil {
+		return nil, fmt.Errorf("no controller is running %s", dis.GetControllerService())
+	}
 	out, err := leader.SudoExecOutput(dis.KubectlCmdf(leader, dis.DataDirPath(), "get nodes --no-headers"))
 	if err != nil {
 		return nil, err

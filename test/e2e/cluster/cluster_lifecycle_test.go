@@ -319,7 +319,7 @@ func (s *ResetSuite) Test_0_ResetDryRunLeavesTheClusterUp() {
 	if reachesClusterAPI(manager.Config.Spec.Config.LoadBalancer) {
 		cs, err := e2e.KubeClient(s.T())
 		s.Require().NoError(err)
-		s.Require().NoError(test.WaitForNodesReady(context.Background(), cs, clusterNodeCount, time.Minute),
+		s.Require().NoError(test.WaitForNodesReady(context.Background(), cs, len(manager.Config.Spec.Hosts), time.Minute),
 			"a reset dry run took nodes out of the cluster")
 	}
 

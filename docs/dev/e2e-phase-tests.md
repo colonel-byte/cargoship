@@ -222,9 +222,9 @@ The phase walks only assert that the engine-config-sync phases find nothing to d
 
 ## The removal walk
 
-`RemovalSuite` in `removal_suite_test.go` follows [Removing a Host from the Cluster](../guides/removing-hosts.md) against the machine the join walk added. An apply that no longer names the host has to refuse, a reset with `TargetHosts` set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when no machine joined.
+`RemovalSuite` in `removal_suite_test.go` follows [Removing a Host from the Cluster](../guides/removing-hosts.md) against the machine the join walk added or, on a fleet of controllers, the first controller. An apply that no longer names the host has to refuse, a reset with `TargetHosts` set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when there is neither.
 
-It removes a worker. Removing a controller is not walked: it needs a fleet with more than one, and carries its own rules about etcd membership.
+The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster's address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its `server:` keeps running until its next restart and does not come back from it. See [Running it on controllers only](e2e-incus.md#running-it-on-controllers-only).
 
 ## Prerequisites and running it
 
