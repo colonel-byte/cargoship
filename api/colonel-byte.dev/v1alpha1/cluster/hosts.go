@@ -134,29 +134,36 @@ func (hosts Hosts) Each(ctx context.Context, filters ...func(context.Context, *H
 }
 
 // ParallelEach runs each filter on every host in parallel. It runs the filters in the order given, completing one filter across all hosts before it starts the next.
+// A host that fails a filter gets none of the later ones, so a node that could not be drained is not stopped; the other hosts carry on.
 // It collects every error and returns them combined.
 func (hosts Hosts) ParallelEach(ctx context.Context, filters ...func(context.Context, *Host) error) error {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var failures []error
+	failed := make([]bool, len(hosts))
 
 	for _, filter := range filters {
-		for _, h := range hosts {
+		for i, h := range hosts {
+			if failed[i] {
+				continue
+			}
 			wg.Add(1)
-			go func(h *Host) {
+			go func(i int, h *Host) {
 				defer wg.Done()
 				if err := ctx.Err(); err != nil {
 					mu.Lock()
+					failed[i] = true
 					failures = append(failures, fmt.Errorf("error from context: %w", err))
 					mu.Unlock()
 					return
 				}
 				if err := filter(ctx, h); err != nil {
 					mu.Lock()
+					failed[i] = true
 					failures = append(failures, fmt.Errorf("%s: %w", h.String(), err))
 					mu.Unlock()
 				}
-			}(h)
+			}(i, h)
 		}
 		wg.Wait()
 	}

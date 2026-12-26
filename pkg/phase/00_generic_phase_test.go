@@ -17,6 +17,7 @@ package phase
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -118,4 +119,20 @@ func TestTickerHelperDoesNotClaimCompletion(t *testing.T) {
 		return strings.Contains(buf.String(), "finished: deleting nodes")
 	}, time.Second, 10*time.Millisecond)
 	require.NotContains(t, buf.String(), "completed task")
+}
+
+func TestEveryStepRunsPastAFailure(t *testing.T) {
+	stopErr, removeErr := errors.New("stop"), errors.New("remove")
+	ran := 0
+	step := func(err error) func(context.Context, *cluster.Host) error {
+		return func(context.Context, *cluster.Host) error {
+			ran++
+			return err
+		}
+	}
+
+	err := everyStep(step(stopErr), step(nil), step(removeErr))(t.Context(), &cluster.Host{})
+	require.ErrorIs(t, err, stopErr)
+	require.ErrorIs(t, err, removeErr)
+	require.Equal(t, 3, ran)
 }

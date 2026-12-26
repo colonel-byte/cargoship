@@ -70,12 +70,15 @@ func (p *ValidateHosts) Run(ctx context.Context) error {
 	err := p.parallelDo(
 		ctx,
 		p.manager.Config.Spec.Hosts,
-		p.validateUniqueHostname,
-		p.validateUniquePrivateAddress,
-		p.validateSudo,
-		p.validateConfigurer,
-		p.validateFirewallRules,
-		p.validateHostArch,
+		// every check, so that one run reports everything wrong with a host
+		everyStep(
+			p.validateUniqueHostname,
+			p.validateUniquePrivateAddress,
+			p.validateSudo,
+			p.validateConfigurer,
+			p.validateFirewallRules,
+			p.validateHostArch,
+		),
 	)
 	if err != nil {
 		return err
