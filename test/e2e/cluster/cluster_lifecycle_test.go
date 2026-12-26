@@ -111,9 +111,7 @@ const e2eKernelModule = "br_netfilter"
 // The hosts have to be back, with the module loaded, by the time prepare returns, and a second
 // prepare has to leave them alone. The rest of the walk then installs on hosts that rebooted.
 func (s *ApplyPhaseSuite) Test_02_PrepareLoadsKernelModules() {
-	if name, err := backend(); err != nil || (name != backendMicroVM && name != backendIncus) {
-		s.T().Skip("rebooting a host needs a virtual machine this suite created")
-	}
+	s.requireRebootableHosts()
 	prepare := func() {
 		manager, cleanup := s.newManager(e2e.ClusterConfigPath)
 		defer cleanup()
@@ -123,33 +121,42 @@ func (s *ApplyPhaseSuite) Test_02_PrepareLoadsKernelModules() {
 			ModifyModules: true,
 		}).Run(s.ctx))
 	}
-	// One attempt per host with no retry, so a host still on its way down or up is a failure.
-	bootIDs := func(moduleLoaded bool) map[string]string {
-		manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
-		s.Require().NoError(err)
-		ids := map[string]string{}
-		for _, host := range manager.Config.Spec.Hosts {
-			s.Require().NoErrorf(host.Connect(s.ctx), "%s is not reachable", host)
-			ids[host.Hostname], err = host.ReadFile("/proc/sys/kernel/random/boot_id")
-			s.Require().NoError(err)
-			if moduleLoaded {
-				_, err = host.Stat("/sys/module/" + e2eKernelModule)
-				s.Require().NoErrorf(err, "%s: %s is not loaded", host, e2eKernelModule)
-			}
-			host.Disconnect()
-		}
-		return ids
-	}
 
-	before := bootIDs(false)
+	before := s.bootIDs("")
 	prepare()
-	rebooted := bootIDs(true)
+	rebooted := s.bootIDs(e2eKernelModule)
 	for name, id := range before {
 		s.Require().NotEqualf(id, rebooted[name], "%s did not reboot", name)
 	}
 
 	prepare()
-	s.Require().Equal(rebooted, bootIDs(true), "a prepare with nothing to add rebooted a host")
+	s.Require().Equal(rebooted, s.bootIDs(e2eKernelModule), "a prepare with nothing to add rebooted a host")
+}
+
+func (s *ApplyPhaseSuite) requireRebootableHosts() {
+	if name, err := backend(); err != nil || (name != backendMicroVM && name != backendIncus) {
+		s.T().Skip("rebooting a host needs a virtual machine this suite created")
+	}
+}
+
+// bootIDs returns the boot every host is on, having checked that module is loaded there when one is
+// named. One attempt per host with no retry, so a host still on its way down or up is a failure.
+func (s *ApplyPhaseSuite) bootIDs(module string) map[string]string {
+	s.T().Helper()
+	manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
+	s.Require().NoError(err)
+	ids := map[string]string{}
+	for _, host := range manager.Config.Spec.Hosts {
+		s.Require().NoErrorf(host.Connect(s.ctx), "%s is not reachable", host)
+		ids[host.Hostname], err = host.ReadFile("/proc/sys/kernel/random/boot_id")
+		s.Require().NoError(err)
+		if module != "" {
+			_, err = host.Stat("/sys/module/" + module)
+			s.Require().NoErrorf(err, "%s: %s is not loaded", host, module)
+		}
+		host.Disconnect()
+	}
+	return ids
 }
 
 // Test_ZZ1_ClusterHealthy waits for every node the inventory named to report Ready, proving
@@ -229,6 +236,45 @@ func (s *ApplyPhaseSuite) Test_ZZ3_ApplyDryRunConverges() {
 	s.Require().Lessf(planned, dryRunPlannedFresh,
 		"a dry run over an installed cluster reported %d phases, the same run over fresh nodes reported %d: the report is not derived from host state",
 		planned, dryRunPlannedFresh)
+}
+
+// e2eApplyKernelModule is a second module, so that the running cluster has one to gain.
+const e2eApplyKernelModule = "ip_vs"
+
+// Test_ZZ4_ApplyLoadsKernelModules gives a running cluster's package a module to add. Every node is
+// drained, rebooted and put back, one at a time, and a second apply leaves them alone.
+func (s *ApplyPhaseSuite) Test_ZZ4_ApplyLoadsKernelModules() {
+	s.requireEngine()
+	s.requireRebootableHosts()
+	apply := func() {
+		manager, cleanup := s.newManager(e2e.ClusterConfigPath)
+		defer cleanup()
+		manager.Distro.Spec.Config.OS.Kernel = []string{e2eKernelModule, e2eApplyKernelModule}
+		apply, err := action.NewApply(action.ApplyOptions{
+			Manager:          manager,
+			ModifyHosts:      true,
+			ModifyFirewall:   true,
+			WorkerConcurrent: applyWorkerConcurrent,
+		})
+		s.Require().NoError(err)
+		s.Require().NoError(apply.Run(s.ctx))
+	}
+
+	before := s.bootIDs("")
+	apply()
+	rebooted := s.bootIDs(e2eApplyKernelModule)
+	for name, id := range before {
+		s.Require().NotEqualf(id, rebooted[name], "%s did not reboot", name)
+	}
+	nodes, err := nodeStatuses(s.ctx)
+	s.Require().NoError(err)
+	s.Require().Len(nodes, len(before))
+	for name, status := range nodes {
+		s.Require().Equalf("Ready", status, "%s came back from its reboot unready or cordoned", name)
+	}
+
+	apply()
+	s.Require().Equal(rebooted, s.bootIDs(e2eApplyKernelModule), "an apply with nothing to add rebooted a host")
 }
 
 // newManager builds a package-loading manager for one of the actions above, along with the

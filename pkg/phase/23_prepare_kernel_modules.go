@@ -22,6 +22,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -41,7 +42,11 @@ type PrepareKernelModules struct {
 	// absent, so there is never a prior version to diff against.
 	hostChanges
 	Enabled bool
+	// Distro is what a node already in a cluster is drained through before its reboot. Nil reboots
+	// without draining, which is what prepare does.
+	Distro  distrocfg.Distro
 	modules []string
+	hosts   cluster.Hosts
 }
 
 // Title for the phase
@@ -51,49 +56,110 @@ func (p *PrepareKernelModules) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *PrepareKernelModules) Explanation() string {
-	return "Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down"
+	return "Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first"
 }
 
 // Prepare the phase
-func (p *PrepareKernelModules) Prepare(_ context.Context, _ *cluster.Cluster, _ *distro.Distro) error {
+func (p *PrepareKernelModules) Prepare(ctx context.Context, _ *cluster.Cluster, _ *distro.Distro) error {
 	p.modules = p.manager.Distro.Spec.Config.OS.Kernel
+	if !p.Enabled || len(p.modules) == 0 {
+		return nil
+	}
+	p.hosts = p.manager.Config.Spec.Hosts.Filter(func(h *cluster.Host) bool {
+		return len(p.missingModules(h)) > 0
+	})
+	logger.From(ctx).Debug("number of hosts missing a kernel module", "hosts", len(p.hosts))
 	return nil
 }
 
-// ShouldRun is true when we need to enable kernel modules
+// ShouldRun is true when a host is missing a module
 func (p *PrepareKernelModules) ShouldRun() bool {
-	return p.Enabled && len(p.modules) > 0
+	return len(p.hosts) > 0
 }
 
 // Run the phase
 func (p *PrepareKernelModules) Run(ctx context.Context) error {
+	for _, h := range p.manager.Config.Spec.Hosts {
+		p.observed(h)
+	}
+	leader, nodes, err := p.clusterNodes(ctx)
+	if err != nil {
+		return err
+	}
 	return p.batchedParallelWithMessage(
 		ctx,
 		"enabling kernel modules",
-		p.manager.Config.Spec.Hosts,
+		p.hosts,
 		1,
-		// One step rather than two: a later step still runs on a host an earlier one failed on.
 		func(ctx context.Context, h *cluster.Host) error {
-			if err := p.enableModules(ctx, h); err != nil {
+			node, ok := nodes[h.String()]
+			if !ok {
+				return p.enableAndReboot(ctx, h)
+			}
+			// Drained before the module file is written: that file is what a later run takes for done.
+			logger.From(ctx).Info("draining node to load the kernel modules", "node", h)
+			if err := p.drainClusterNode(ctx, leader, p.Distro, node); err != nil {
 				return err
 			}
-			return p.rebootNode(ctx, h)
+			if err := p.enableAndReboot(ctx, h); err != nil {
+				return fmt.Errorf("node %s is still cordoned: %w", node, err)
+			}
+			if err := p.waitNodeReady(ctx, leader, p.Distro, node); err != nil {
+				return fmt.Errorf("node %s is still cordoned: %w", node, err)
+			}
+			return uncordonClusterNode(leader, p.Distro, node)
 		},
 	)
 }
 
-func (p *PrepareKernelModules) enableModules(ctx context.Context, h *cluster.Host) error {
-	p.observed(h)
+// clusterNodes returns a running controller and the node name of every host already in its cluster.
+// Both are empty before an install, when there is nothing to drain.
+func (p *PrepareKernelModules) clusterNodes(ctx context.Context) (*cluster.Host, map[string]string, error) {
+	if p.Distro == nil {
+		return nil, nil, nil
+	}
+	leader := p.manager.Config.Spec.Hosts.Controllers().Find(func(h *cluster.Host) bool {
+		return h.ServiceIsRunning(ctx, p.Distro.GetControllerService())
+	})
+	if leader == nil {
+		return nil, nil, nil
+	}
+	nodes := resolveNodeNames(ctx, leader, p.Distro, p.manager.Config.Spec.Hosts)
+	if nodes == nil {
+		return nil, nil, fmt.Errorf("%s runs a cluster whose nodes could not be listed, so no host can be drained before its reboot", leader)
+	}
+	return leader, nodes, nil
+}
+
+func moduleFile(module string) string {
+	return fmt.Sprintf("/etc/modules-load.d/%s.conf", module)
+}
+
+func (p *PrepareKernelModules) missingModules(h *cluster.Host) []string {
+	var missing []string
 	for _, m := range p.modules {
-		load := fmt.Sprintf("/etc/modules-load.d/%s.conf", m)
-		if !h.FileExist(load) {
-			logger.From(ctx).Info("enabling kernel module", "host", h, "modules", m)
-			if err := h.WriteFile(load, m, "0600"); err != nil {
-				return fmt.Errorf("enabling kernel module %s: %w", m, err)
-			}
-			h.Metadata.ModulesAdded = true
-			p.changedFile(h, load, reasonMissing, "")
+		if !h.FileExist(moduleFile(m)) {
+			missing = append(missing, m)
 		}
+	}
+	return missing
+}
+
+func (p *PrepareKernelModules) enableAndReboot(ctx context.Context, h *cluster.Host) error {
+	if err := p.enableModules(ctx, h); err != nil {
+		return err
+	}
+	return p.rebootNode(ctx, h)
+}
+
+func (p *PrepareKernelModules) enableModules(ctx context.Context, h *cluster.Host) error {
+	for _, m := range p.missingModules(h) {
+		logger.From(ctx).Info("enabling kernel module", "host", h, "modules", m)
+		if err := h.WriteFile(moduleFile(m), m, "0600"); err != nil {
+			return fmt.Errorf("enabling kernel module %s: %w", m, err)
+		}
+		h.Metadata.ModulesAdded = true
+		p.changedFile(h, moduleFile(m), reasonMissing, "")
 	}
 	return nil
 }

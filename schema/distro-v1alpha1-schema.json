@@ -576,7 +576,7 @@
           "description": "lists files cargoship uploads to a host."
         },
         "kernel": {
-          "description": "lists the kernel modules `cargoship prepare` enables on the host, rebooting it when one is added. An apply does not enable them.",
+          "description": "lists the kernel modules cargoship enables on the host. A host missing one is rebooted, and an apply drains it first when it is already in the cluster.",
           "items": {
             "type": "string"
           },

@@ -106,13 +106,14 @@ const (
 	// CmdDistroApplyLong apply long
 	CmdDistroApplyLong = "Bootstraps a cluster from a package and a cluster configuration, or upgrades one that is already running, by stepping through the apply phases against every host the configuration names. One command does both: the engine version already on each host is what tells an upgrade apart from an install, and a downgrade is refused rather than attempted, before any phase has written to a host. Pass --allow-downgrade when the move backwards is deliberate.\n\n" +
 		"Cargoship opens every SSH connection itself, from the machine it runs on, and nothing is installed on a target host beyond what a phase uploads.\n\n" +
+		"A host missing a kernel module the package lists is rebooted, one host at a time, and drained first if it is already in the cluster.\n\n" +
 		"An apply never removes a node. A host deleted from the configuration leaves its node in the cluster and stops the run rather than having the difference reconciled, so that no machine is drained or uninstalled by a configuration edit alone. Pass --allow-unmanaged-nodes when the extra nodes were joined deliberately and cargoship should leave them alone.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run instead to connect to every host and run the preflight checks for real, reporting what the run would change without changing it."
 	// CmdDistroPrepareShort prepare short
 	CmdDistroPrepareShort = "Prepares the nodes, including restarting the node if new kernel modules are enabled"
 	// CmdDistroPrepareLong prepare long
 	CmdDistroPrepareLong = "Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.\n\n" +
-		"Run this first when the package lists kernel modules under spec.config.os.kernel: an apply does not enable them. For any other package it is optional, because an apply runs the rest of the same preparation itself.\n\n" +
+		"Running this is optional: an apply runs the same preparation itself. Run it first to get a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.\n\n" +
 		"It uploads nothing, and it leaves the firewall and /etc/hosts to apply.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead."
 	// CmdDistroResetShort reset short

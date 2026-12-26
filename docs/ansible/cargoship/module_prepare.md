@@ -10,7 +10,7 @@ Added in `colonel_byte.cargoship` 0.26.0.
 
 Runs `cargoship prepare` against the fleet described by an Ansible inventory.
 
-Needed when the package lists kernel modules under `spec.config.os.kernel`, because only this module enables them, and it reboots any host that gains one. Optional otherwise: `cargoship_apply` runs the rest of the same preparation itself. It uploads nothing.
+Optional: `cargoship_apply` runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use `cargoship_apply`, which drains a node first.
 
 It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name.
 
