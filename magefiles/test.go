@@ -100,6 +100,22 @@ func (Test) EndToEndClusterIncus() error {
 	return testrunner.RunE2ENoBuild("2h", "github.com/colonel-byte/cargoship/test/e2e/cluster/...")
 }
 
+// EndToEndClusterLXC runs the cluster suite against system containers on an Incus daemon, for a change
+// that needs a cluster and nothing a virtual machine adds: no SELinux, fapolicyd, firewall or reboot is
+// covered. See docs/dev/e2e-incus.md.
+func (Test) EndToEndClusterLXC() error {
+	for key, value := range map[string]string{
+		"CARGOSHIP_E2E_BACKEND":    "incus",
+		"CARGOSHIP_E2E_CONTAINERS": "1",
+		"CARGOSHIP_E2E_DISTRO":     "rke2",
+	} {
+		if err := os.Setenv(key, value); err != nil {
+			return err
+		}
+	}
+	return testrunner.RunE2ENoBuild("2h", "github.com/colonel-byte/cargoship/test/e2e/cluster/...")
+}
+
 // EndToEndClusterInventory runs the cluster suite against hosts that already exist, named by
 // the Cluster document at the given path. Nothing is provisioned and nothing is torn down:
 // it changes those hosts and does not change them back. See docs/dev/e2e-external-inventory.md.

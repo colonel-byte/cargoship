@@ -43,8 +43,15 @@ type seedView struct {
 // write an sshd_config before the package is installed, which then displaces the packaged one
 // and its UsePAM, without which sshd refuses root's locked account even with a key. Rocky's image
 // sets it by default, so that template puts the packaged file back.
-func userData(n Node, publicKey string) (string, error) {
-	return renderUserData(n.OSID, seedView{
+//
+// A container gets a template of its own: no fapolicyd or firewall, and the iptables an RPM install
+// would have pulled in. See docs/guides/lxc-containers.md.
+func userData(n Node, publicKey string, container bool) (string, error) {
+	kind := n.OSID
+	if container {
+		kind += "-container"
+	}
+	return renderUserData(kind, seedView{
 		Name:      n.Name,
 		PublicKey: publicKey,
 	})

@@ -152,6 +152,12 @@ func TestInventoryBehindABastion(t *testing.T) {
 	require.Contains(t, data, "ssh-ed25519 AAAA test")
 }
 
+// TestMemberName covers the location column on a cluster and on a daemon of its own.
+func TestMemberName(t *testing.T) {
+	require.Equal(t, "jupiter-01", memberName("jupiter-01\n"))
+	require.Empty(t, memberName("none\n"))
+}
+
 // TestAddressesByInterface covers a guest on two networks, which incus quotes over two lines.
 func TestAddressesByInterface(t *testing.T) {
 	require.Equal(t, map[string]string{
@@ -164,7 +170,7 @@ func TestAddressesByInterface(t *testing.T) {
 // gated phases need running, and -- on Ubuntu -- SSH allowed before ufw comes up, because
 // enabling a default-deny firewall first locks the node out before the key is ever used.
 func TestUserData(t *testing.T) {
-	rocky, err := userData(Node{Name: "kc0", OSID: "rocky"}, "ssh-ed25519 AAAA test")
+	rocky, err := userData(Node{Name: "kc0", OSID: "rocky"}, "ssh-ed25519 AAAA test", false)
 	require.NoError(t, err)
 	require.Contains(t, rocky, "ssh-ed25519 AAAA test")
 	require.Contains(t, rocky, "hostname: kc0")
@@ -172,7 +178,7 @@ func TestUserData(t *testing.T) {
 	require.Contains(t, rocky, "firewalld")
 	require.Contains(t, rocky, "python3-dnf-plugin-versionlock")
 
-	ubuntu, err := userData(Node{Name: "uw0", OSID: "ubuntu"}, "ssh-ed25519 AAAA test")
+	ubuntu, err := userData(Node{Name: "uw0", OSID: "ubuntu"}, "ssh-ed25519 AAAA test", false)
 	require.NoError(t, err)
 	require.Contains(t, ubuntu, "ssh-ed25519 AAAA test")
 	for _, data := range []string{rocky, ubuntu} {
@@ -185,6 +191,21 @@ func TestUserData(t *testing.T) {
 	enable := strings.Index(ubuntu, "[ufw, --force, enable]")
 	require.GreaterOrEqual(t, allow, 0)
 	require.Greater(t, enable, allow, "ufw must allow SSH before it is enabled")
+}
+
+// TestContainerUserData holds a container to what it can run: no fapolicyd or firewall, and the
+// iptables the CNI needs, which no RPM brings in.
+func TestContainerUserData(t *testing.T) {
+	for _, osID := range []string{"rocky", "ubuntu"} {
+		data, err := userData(Node{Name: "n0", OSID: osID}, "ssh-ed25519 AAAA test", true)
+		require.NoError(t, err)
+		require.Contains(t, data, "ssh-ed25519 AAAA test")
+		require.Contains(t, data, "openssh-server")
+		require.Contains(t, data, "iptables")
+		for _, absent := range []string{"fapolicyd", "firewalld", "ufw", "semodule", "ssh_pwauth"} {
+			require.NotContains(t, data, absent, osID)
+		}
+	}
 }
 
 // TestInstanceName covers the remote qualification every CLI call goes through.
@@ -209,6 +230,21 @@ func TestInstancesOf(t *testing.T) {
 	for _, name := range []string{"cargoship-e2e-quorum-kc0", "cargoship-e2e-bastion-bastion", "cargoship-e2e-kc0-kc0", "cargoship-e2e-other"} {
 		require.False(t, own.MatchString(name), name)
 	}
+}
+
+// TestSpansMembers decides whether the nodes are held to the bastion's cluster member.
+func TestSpansMembers(t *testing.T) {
+	for network, want := range map[string]bool{
+		`{"type": "bridge"}`:   false,
+		`{"type": "ovn"}`:      true,
+		`{"type": "physical"}`: true,
+	} {
+		got, err := spansMembers(network)
+		require.NoError(t, err)
+		require.Equal(t, want, got, network)
+	}
+	_, err := spansMembers("")
+	require.Error(t, err)
 }
 
 // TestStateDirPerFleet keeps one fleet's bring-up from clearing the SSH key of another.

@@ -59,16 +59,28 @@ var exampleDefinitions = map[string]struct { //nolint:gochecknoglobals
 	// Upstream kubeadm. Cilium to match the rke2 entry, and the same minor as the other
 	// two so a walk against one distro is comparable to a walk against another.
 	"upstream": {path: "example/upstream-cilium/v1_36/v1.36.5", version: "1.36.5"},
+	// rke2 for a fleet of containers; see containersEnvVar. It is a package and not a distro ID.
+	lxcDefinition: {path: "example/rke2-lxc/v1_37/v1.37.4-rke2r1", version: "1.37.4-rke2r1"},
+}
+
+const lxcDefinition = "rke2-lxc"
+
+// definitionKey is the exampleDefinitions entry this run installs.
+func definitionKey() string {
+	if containers() {
+		return lxcDefinition
+	}
+	return distroID()
 }
 
 // examplePackage is the distro definition the suite packages and installs.
 func examplePackage() string {
-	return exampleDefinitions[distroID()].path
+	return exampleDefinitions[definitionKey()].path
 }
 
 // installedVersion is the engine version examplePackage ships.
 func installedVersion() string {
-	return exampleDefinitions[distroID()].version
+	return exampleDefinitions[definitionKey()].version
 }
 
 // Test_00_CreatePackage builds the distro package every later step installs. It builds it
@@ -134,7 +146,7 @@ func (s *ApplyPhaseSuite) Test_02_PrepareLoadsKernelModules() {
 }
 
 func (s *ApplyPhaseSuite) requireRebootableHosts() {
-	if name, err := backend(); err != nil || (name != backendMicroVM && name != backendIncus) {
+	if name, err := backend(); err != nil || containers() || (name != backendMicroVM && name != backendIncus) {
 		s.T().Skip("rebooting a host needs a virtual machine this suite created")
 	}
 }

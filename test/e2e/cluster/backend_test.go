@@ -111,6 +111,28 @@ func TestClusterConfigFollowsTheBackend(t *testing.T) {
 	}
 }
 
+// TestContainerFleet covers what containersEnvVar changes, and the runs it refuses.
+func TestContainerFleet(t *testing.T) {
+	t.Setenv(backendEnvVar, backendIncus)
+	t.Setenv(containersEnvVar, "1")
+	t.Setenv(distroEnvVar, "rke2")
+	t.Setenv(upgradeEnvVar, "")
+
+	require.NoError(t, checkContainers())
+	require.True(t, incusSpec(clusterConfig()).Containers)
+	require.Equal(t, exampleDefinitions[lxcDefinition].path, examplePackage())
+
+	t.Setenv(upgradeEnvVar, "1")
+	require.ErrorContains(t, checkContainers(), upgradeEnvVar)
+	t.Setenv(upgradeEnvVar, "")
+
+	t.Setenv(distroEnvVar, "k3s")
+	require.ErrorContains(t, checkContainers(), distroEnvVar)
+
+	t.Setenv(backendEnvVar, backendMicroVM)
+	require.False(t, containers(), "only the incus backend can make containers")
+}
+
 // TestRunID covers what lets two runs share a checkout and an Incus host.
 func TestRunID(t *testing.T) {
 	t.Setenv(runIDEnvVar, "")

@@ -1,0 +1,8 @@
+# A container takes its MTU from the bridge it is on, which can be a jumbo one whose frames do not reach
+# another cluster member. TLS handshakes are then lost while ping and a bare connect still work. 1400
+# also fits an OVN network, whose tunnel takes 58 bytes of the usual 1500.
+version: 2
+ethernets:
+  eth0:
+    dhcp4: true
+    mtu: 1400

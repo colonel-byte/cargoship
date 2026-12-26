@@ -1,0 +1,25 @@
+#cloud-config
+hostname: {{.Name}}
+# Enterprise Linux's cloud-init prefers the instance name Incus supplies as the FQDN.
+prefer_fqdn_over_hostname: false
+disable_root: false
+users:
+  - name: root
+    ssh_authorized_keys:
+      - {{.PublicKey}}
+# NetworkManager runs DHCP on each pod interface and drops the pod's route when that times out.
+write_files:
+  - path: /etc/NetworkManager/conf.d/rke2-canal.conf
+    content: |
+      [keyfile]
+      unmanaged-devices=interface-name:flannel*;interface-name:cali*;interface-name:tunl*;interface-name:vxlan.calico
+packages:
+  - openssh-server
+  - iptables-nft
+  - tar
+runcmd:
+  # The image's cloud-init defaults wrote an sshd_config first, so the package left its own aside.
+  - "[ ! -e /etc/ssh/sshd_config.rpmnew ] || mv -f /etc/ssh/sshd_config.rpmnew /etc/ssh/sshd_config"
+  - [systemctl, enable, sshd]
+  - [systemctl, restart, sshd]
+  - [systemctl, reload, NetworkManager]

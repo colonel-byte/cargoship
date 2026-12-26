@@ -81,6 +81,9 @@ type Spec struct {
 	// PrivateNetwork, when set, is the Incus network the nodes go on in place of the default
 	// profile's, with a bastion on both as the way in. Nothing else about the fleet changes.
 	PrivateNetwork string
+	// Containers makes the nodes privileged system containers instead of VMs. They start in seconds
+	// and have no SELinux, fapolicyd or firewall, so only a package built for them installs there.
+	Containers bool
 }
 
 // Node is one virtual machine in a fleet.

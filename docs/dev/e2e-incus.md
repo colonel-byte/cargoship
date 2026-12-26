@@ -28,17 +28,39 @@ This brings up three Rocky controllers and no worker, which is the only fleet he
 CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
 ```
 
-The nodes go on the Incus network this names instead of the default profile's, and a small bastion container joins both networks. The inventory gives every node an `ssh.bastion`, with a user of its own on the bastion, so each connection the suite makes goes through it, and `Test_07_Connect` asserts that each node sees its connection come from the bastion's address. The network has to give out addresses and reach the internet, since the nodes install packages from it; the `incusbr0` that `incus admin init` creates does both.
+The nodes go on the Incus network this names instead of the default profile's, and a small bastion container joins both networks. The inventory gives every node an `ssh.bastion`, with a user of its own on the bastion, so each connection the suite makes goes through it, and `Test_07_Connect` asserts that each node sees its connection come from the bastion's address. The network has to give out addresses, and nothing else: the nodes install their packages on the default profile's network and are moved once that is done, so one with no way out works and is closer to an air gap. A node whose network hands out no default route is given one that leads nowhere, because k3s and RKE2 [need one to exist](https://docs.k3s.io/installation/airgap).
+
+On an Incus cluster, an OVN network is the one to use, since it is a single network across every member. A bridge such as `incusbr0` is a separate network on each, so with one of those the nodes all go on the member the bastion was scheduled on.
 
 The cluster API is not reachable from the suite's machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.
+
+## Running it on containers
+
+```sh
+mage test:endToEndClusterLXC
+```
+
+For a change that needs a cluster and nothing a virtual machine adds, `CARGOSHIP_E2E_CONTAINERS=1` makes the same fleet out of Incus system containers. They start in seconds, have no memory reserved for them, and install [`example/rke2-lxc`](../guides/lxc-containers.md), the package built for a container. The mage target sets that variable, the backend and `CARGOSHIP_E2E_DISTRO=rke2`; any other distro is refused before anything is created.
+
+A pass here says nothing about SELinux, fapolicyd, a firewall, the RPM install, a reboot, or an upgrade. The containers have none of the first three, the package installs from a binary only, a container cannot load a kernel module, and there is one version of the package, so `CARGOSHIP_E2E_UPGRADE=1` is refused too. Use the virtual machines for those.
+
+`CARGOSHIP_E2E_CONTROLLERS_ONLY=1` and `CARGOSHIP_E2E_BASTION_NETWORK` work on the containers as they do on the virtual machines. To put them on an isolated network, reached through the jump host only:
+
+```sh
+CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
+```
+
+The containers' MTU is set to 1400. A container otherwise takes the MTU of the bridge it is on, and on a cluster whose bridges are jumbo and whose links are not, a TLS handshake between nodes on two members is lost while `ping` works.
+
+**Security:** the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.
 
 ## Running several at once
 
 `CARGOSHIP_E2E_ID` names a run. It is added to the fleet's name, so the instances become `cargoship-e2e-quorum-kc0` and so on, and to the generated inventories and the `e2e-logs/` directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two `mage` commands that compile at the same moment overwrite each other's scratch file:
 
 ```console
-$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
-$ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
+$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 mage test:endToEndClusterLXC
+$ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
 ```
 
 An ID is at most 32 lowercase letters, digits and hyphens. A fleet that a killed run left behind comes down by its full name: `mage dev:incusDown -fleet=cargoship-e2e-quorum`. The runs share the Incus host's CPU and disks, so a wait that times out only when several are going is likely load and not a defect.

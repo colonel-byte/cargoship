@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -137,12 +138,28 @@ func newManager(
 		return nil, nil, fmt.Errorf("failed to build the phase manager for %s: %w", pkgPath, err)
 	}
 
+	manager.NodeReady.Passes = nodeReadyPasses()
+
 	dis, err := action.DistroModule(manager.DistroID)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	return manager, dis, nil
+}
+
+// containersEnvVar makes the incus backend's nodes system containers instead of virtual machines,
+// for a change that needs a cluster and none of what a VM adds: SELinux, fapolicyd, a firewall, a
+// reboot. The walks then install example/rke2-lxc, the one package built for a container.
+const containersEnvVar = "CARGOSHIP_E2E_CONTAINERS"
+
+// nodeReadyPasses outlasts the 50s the cluster goes on calling a stopped node Ready, on a fleet of
+// containers: an agent there is still importing images when the default's 20s are up. Zero is the default.
+func nodeReadyPasses() int {
+	if on, err := strconv.ParseBool(os.Getenv(containersEnvVar)); err == nil && on {
+		return 7
+	}
+	return 0
 }
 
 // newBareManager builds the manager reset and kube-config build: an inventory and a distro

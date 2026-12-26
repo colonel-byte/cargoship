@@ -1,0 +1,12 @@
+#cloud-config
+hostname: {{.Name}}
+disable_root: false
+users:
+  - name: root
+    ssh_authorized_keys:
+      - {{.PublicKey}}
+packages:
+  - openssh-server
+  - iptables
+runcmd:
+  - [systemctl, enable, --now, ssh]
