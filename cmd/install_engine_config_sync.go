@@ -32,6 +32,7 @@ type installEngineConfigSyncOptions struct {
 	labelNodes       bool
 	updateKubeConfig bool
 	kubeConfigPath   string
+	nodeReady        nodeReadyFlags
 	keyFlags
 }
 
@@ -71,6 +72,7 @@ func newInstallEngineConfigSyncCommand() *cobra.Command {
 
 	addBuildFlags(cmd)
 	addTimeoutFlag(cmd)
+	addNodeReadyFlags(cmd, &o.nodeReady)
 
 	return cmd
 }
@@ -95,6 +97,11 @@ func (o *installEngineConfigSyncOptions) run(ctx context.Context, cmd *cobra.Com
 		return runErr
 	}
 
+	nodeReady, runErr := o.nodeReady.parse()
+	if runErr != nil {
+		return runErr
+	}
+
 	if runErr = riglogger.RigLogger(ctx); runErr != nil {
 		return runErr
 	}
@@ -105,6 +112,7 @@ func (o *installEngineConfigSyncOptions) run(ctx context.Context, cmd *cobra.Com
 	}
 
 	manager.SetTimeout(d)
+	manager.NodeReady = nodeReady
 
 	// Allowed to come back empty: a configuration holding no encrypted credential needs no key,
 	// and demanding one would break every plaintext configuration that works today.

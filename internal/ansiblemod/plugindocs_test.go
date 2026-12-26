@@ -225,7 +225,7 @@ func fullVerification() verification {
 }
 
 func fullApplyParams() *applyParams {
-	concurrency, yes := 4, true
+	concurrency, passes, yes := 4, 5, true
 	return &applyParams{
 		common:              fullCommon(),
 		hostUpdates:         fullHostUpdates(),
@@ -236,6 +236,8 @@ func fullApplyParams() *applyParams {
 		Package:             "/srv/staging/rke2.tar.zst",
 		Concurrency:         &concurrency,
 		WorkConcurrency:     "50%",
+		NodeReadyInterval:   "5s",
+		NodeReadyPasses:     &passes,
 		LabelNodes:          &yes,
 		AllowUnmanagedNodes: &yes,
 		UpdateKubeconfig:    &yes,
@@ -263,7 +265,7 @@ func fullPrepareParams() *prepareParams {
 }
 
 func fullEngineConfigSyncParams() *engineConfigSyncParams {
-	concurrency, yes := 4, true
+	concurrency, passes, yes := 4, 5, true
 	return &engineConfigSyncParams{
 		common:            fullCommon(),
 		verification:      fullVerification(),
@@ -273,6 +275,8 @@ func fullEngineConfigSyncParams() *engineConfigSyncParams {
 		Package:           "/srv/staging/rke2.tar.zst",
 		Concurrency:       &concurrency,
 		WorkConcurrency:   "50%",
+		NodeReadyInterval: "5s",
+		NodeReadyPasses:   &passes,
 		LabelNodes:        &yes,
 		UpdateKubeconfig:  &yes,
 		Kubeconfig:        "/srv/staging/cluster.kubeconfig",

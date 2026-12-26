@@ -17,6 +17,12 @@ distro:
   oci_concurrency: 10
   concurrency: 300
   worker_concurrency: 5
+  # How a node has to look after its engine restarts before apply and engine-config-sync move
+  # on to the next one. A restarted node can read Ready, drop to NotReady, then come back, so
+  # it has to be Ready this many checks in a row; a check that fails starts the count again.
+  node_ready:
+    interval: 10s
+    passes: 3
   hosts: true
   firewall: true
   output: ~/cargoship

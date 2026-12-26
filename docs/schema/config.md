@@ -68,6 +68,7 @@ holds the values for the `.distro` section of the config file
 | `hosts`                 | `boolean`                                     | no       |         | whether we will update the etc host file                                                                                                                                                                                                                                                                                                                                                       |
 | `kubeconfig`            | `string`                                      | no       |         | path of the kubeconfig file the admin creds are merged into, the standard<br>location -- KUBECONFIG, else ~/.kube/config -- when empty                                                                                                                                                                                                                                                         |
 | `label_nodes`           | `boolean`                                     | no       | `true`  | whether we will check and add the node-role.kubernetes.io/&lt;profile&gt; label on nodes                                                                                                                                                                                                                                                                                                       |
+| `node_ready`            | [NodeReadyOptions](#nodereadyoptions)         | no       |         | is how a node has to look after its engine restarts before apply and engine-config-sync move on to the next one                                                                                                                                                                                                                                                                                |
 | `oci_concurrency`       | `integer`                                     | no       |         | is how many concurrent oci artifacts that will be pushed at a time                                                                                                                                                                                                                                                                                                                             |
 | `output`                | `string`                                      | no       |         | the folder that we will create the distro tar balls in                                                                                                                                                                                                                                                                                                                                         |
 | `public_key`            | `string`                                      | no       |         | path to public key file for validating signed packages                                                                                                                                                                                                                                                                                                                                         |
@@ -107,6 +108,19 @@ maps a source URL prefix to the location cargoship downloads from instead.
 | `https://github.com`          | `string` | no       |         |             |
 | `https://pkgs.k8s.io`         | `string` | no       |         |             |
 | `https://rpm.rancher.io`      | `string` | no       |         |             |
+
+</div>
+
+### NodeReadyOptions
+
+sets how a restarted node is checked before a rollout moves on.
+
+<div class="schema-table">
+
+| Property   | Type      | Required | Default | Description                                                                                       |
+| ---------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `interval` | `string`  | no       | `10s`   | is the time between two checks, as a Go duration                                                  |
+| `passes`   | `integer` | no       | `3.0`   | is how many checks in a row have to find the node Ready. One that does not starts the count again |
 
 </div>
 

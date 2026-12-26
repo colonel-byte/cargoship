@@ -80,6 +80,10 @@ const (
 	InstallConcurrency = "concurrency"
 	// InstallWorkConcurrency flag
 	InstallWorkConcurrency = "work-concurrency"
+	// InstallNodeReadyInterval flag
+	InstallNodeReadyInterval = "node-ready-interval"
+	// InstallNodeReadyPasses flag
+	InstallNodeReadyPasses = "node-ready-passes"
 	// InstallUpdateHost flag
 	InstallUpdateHost = "hosts"
 	// InstallUpdateFirewall flag

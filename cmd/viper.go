@@ -25,6 +25,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/config/lang"
+	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/colonel-byte/cargoship/types"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/spf13/pflag"
@@ -326,6 +327,8 @@ func setDefaults() {
 	v.SetDefault(configPath("DistroOpts", "AllowUnmanagedNodes"), false)
 	v.SetDefault(configPath("DistroOpts", "AllowDowngrade"), false)
 	v.SetDefault(configPath("DistroOpts", "UpdateKubeConfig"), true)
+	v.SetDefault(configPath("DistroOpts", "NodeReady", "Interval"), phase.DefaultNodeReadyInterval.String())
+	v.SetDefault(configPath("DistroOpts", "NodeReady", "Passes"), phase.DefaultNodeReadyPasses)
 
 	// The keys below have no real default value beyond the Go zero value -- they're
 	// registered anyway (not skipped) because v.Unmarshal(&resolvedConfig) only picks
