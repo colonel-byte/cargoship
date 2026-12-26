@@ -39,7 +39,7 @@ The list is read by running `kubectl get nodes -o json` on the leader over the e
 Two guards keep it from becoming a nuisance, and both exist because a false positive would stop an apply on a working cluster:
 
 - Nodes are matched to hosts by any shared identifier: the node's name or any address it reports, against the host's hostname, private address, or connection address. Names alone are not enough, because an operator can set `node-name` in the engine config, and matching on names would then report every node in the cluster as removed.
-- Only positive evidence stops the run. Failing to reach the cluster says nothing about whether a host was removed, so a failure to list the nodes warns and continues.
+- Only positive evidence stops the run. Failing to reach the cluster says nothing about whether a host was removed, so a failure to list the nodes warns and continues. The same goes for a cluster with an engine installed on a controller but no controller running, which is stopped or still starting: there is nobody to ask, so it names those controllers, tells the operator to investigate them, and continues. That warning is repeated at the end of the run and recorded in the receipt. Only a first install, where no controller has an engine, skips the check silently.
 
 The phase is read-only, so a dry run executes it. That is the run where being told about a host you deleted from the config costs nothing.
 

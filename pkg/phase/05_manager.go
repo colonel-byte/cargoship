@@ -408,11 +408,12 @@ func Titles(results []PhaseResult) []string {
 	return out
 }
 
-// merge appends every phase of other onto r, keeping order.
+// merge appends every phase and warning of other onto r, keeping order.
 func (r RunResult) merge(other RunResult) RunResult {
 	r.Ran = append(r.Ran, other.Ran...)
 	r.Planned = append(r.Planned, other.Planned...)
 	r.Skipped = append(r.Skipped, other.Skipped...)
+	r.Warnings = append(r.Warnings, other.Warnings...)
 	return r
 }
 
