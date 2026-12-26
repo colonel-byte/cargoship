@@ -41,14 +41,11 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
 	CmdDistroPrepareExample = `# Prepare every node in the config for an install
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 
-# Update /etc/hosts, the firewall, and fapolicyd on every node
-$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm -H -F -f
+# Report what a run would change, without changing any host
+$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --dry-run
 
 # Prepare at most five hosts at a time
-$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5
-
-# Prepare workers 25% at a time
-$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --work-concurrency 25%`
+$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5`
 
 	// CmdDistroResetExample reset example
 	CmdDistroResetExample = `# Reset an RKE2 cluster, uninstalling the engine and removing its data

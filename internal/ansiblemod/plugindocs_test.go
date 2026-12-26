@@ -253,7 +253,6 @@ func fullPrepareParams() *prepareParams {
 	concurrency := 4
 	return &prepareParams{
 		common:       fullCommon(),
-		hostUpdates:  fullHostUpdates(),
 		verification: fullVerification(),
 		staging:      fullStaging(),
 		ReceiptPath:  "/srv/staging/receipt.json",

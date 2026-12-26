@@ -6,11 +6,11 @@ Prepares the nodes, including restarting the node if new kernel modules are enab
 
 ### Synopsis
 
-Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the fapolicyd rules the distro supplies, and the kernel modules the package asks for. A host that gained a module is rebooted, because the module has to be loaded before an apply can use it.
+Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.
 
-Running this is optional. An apply runs the same preparation phases itself, and this command exists so that the disruptive half can be done on its own schedule -- ahead of a maintenance window rather than inside it.
+Run this first when the package lists kernel modules under spec.config.os.kernel: an apply does not enable them. For any other package it is optional, because an apply runs the rest of the same preparation itself.
 
---hosts and --firewall each opt into rewriting a part of the host that cargoship otherwise leaves alone. The fapolicyd rules are not one of them: they are written wherever a host runs fapolicyd and the package carries rules for it.
+It uploads nothing, and it leaves the firewall and /etc/hosts to apply.
 
 This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead.
 
@@ -24,34 +24,29 @@ cargoship prepare [Distro Package] [flags]
 # Prepare every node in the config for an install
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 
-# Update /etc/hosts, the firewall, and fapolicyd on every node
-$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm -H -F -f
+# Report what a run would change, without changing any host
+$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --dry-run
 
 # Prepare at most five hosts at a time
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5
-
-# Prepare workers 25% at a time
-$ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --work-concurrency 25%
 ```
 
 ### Options
 
 ```
-  -a, --architecture string     Architecture for OCI images and cargoship packages
-      --cache-dir string        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -c, --concurrency int         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
-  -f, --config string           Config file used to bootstrap a cluster.
-      --confirm[=true|false]    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --dry-run[=true|false]    Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-  -F, --firewall[=true|false]   Whether to update every host node's firewall configuration.
-  -h, --help[=true|false]       help for prepare
-  -H, --hosts[=true|false]      Whether to update every host node's /etc/hosts file.
-  -k, --key string              Path to public key file for validating signed packages
-      --receipt-path string     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string          Set the timeout for how long functions will last. (default "60m")
-      --tmpdir string           Specify the temporary directory to use for intermediate files (default "/tmp")
-      --values stringArray      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
-      --verify verifyMode       Verify the Cargoship package signature. (default if-possible)
+  -a, --architecture string    Architecture for OCI images and cargoship packages
+      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -c, --concurrency int        Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
+  -f, --config string          Config file used to bootstrap a cluster.
+      --confirm[=true|false]   Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
+      --dry-run[=true|false]   Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
+  -h, --help[=true|false]      help for prepare
+  -k, --key string             Path to public key file for validating signed packages
+      --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
+      --timeout string         Set the timeout for how long functions will last. (default "60m")
+      --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
+      --values stringArray     YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
 ```
 
 ### Options inherited from parent commands

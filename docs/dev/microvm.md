@@ -56,7 +56,7 @@ cargoship prepare ./build/cargoship-rancher-rke2-multi-cni-cilium-multi-1.36.1-r
 cargoship apply ./build/cargoship-rancher-rke2-multi-cni-cilium-multi-1.36.1-rke2r1.tar.zst --config build/microvm/dev/inventory.yaml --confirm
 ```
 
-`prepare` is optional -- an apply runs the same preparation phases itself. Both change every host they are pointed at, which is what `--confirm` acknowledges; pass `--dry-run` instead to see what they would change.
+`prepare` is optional unless the package lists kernel modules under `spec.config.os.kernel`, which an apply does not enable -- an apply runs the rest of the same preparation itself. Both change every host they are pointed at, which is what `--confirm` acknowledges; pass `--dry-run` instead to see what they would change.
 
 ## What a bring-up is doing while it waits
 

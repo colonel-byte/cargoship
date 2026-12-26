@@ -32,12 +32,6 @@ import (
 type PrepareOptions struct {
 	// Manager is the phase manager
 	Manager *phase.Manager
-	// NoDrain skips draining worker nodes
-	NoDrain bool
-	// ModifyHosts updates the /etc/hosts file with all the nodes in the cluster
-	ModifyHosts bool
-	// ModifyFirewall updates the firewall, firewalld, ufw, or nftables, on the nodes
-	ModifyFirewall bool
 	// ModifyModules whether to update the host kernel modules
 	ModifyModules bool
 }

@@ -30,9 +30,10 @@ __metaclass__ = type
 # docs/agent/choice-ansible-module.md.
 DOCUMENTATION = r"""
 module: cargoship_prepare
-short_description: Stage a package onto the fleet and ready the hosts
+short_description: Ready the hosts for an install
 description:
   - "Runs C(cargoship prepare) against the fleet described by an Ansible inventory."
+  - "Needed when the package lists kernel modules under C(spec.config.os.kernel), because only this module enables them, and it reboots any host that gains one. Optional otherwise: C(cargoship_apply) runs the rest of the same preparation itself. It uploads nothing."
   - "It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name."
 version_added: "0.26.0"
 author:
@@ -60,7 +61,7 @@ options:
     cli_flag: None
   package:
     description:
-      - "The distro package to stage."
+      - "The distro package that says what the hosts need. It is read on the management node and not uploaded."
       - "The positional argument of the command, so it renders no flag."
     type: str
     required: true
@@ -71,18 +72,6 @@ options:
     type: int
     required: false
     cli_flag: "--concurrency"
-  hosts:
-    description:
-      - "Whether to manage C(/etc/hosts) entries on the fleet."
-    type: bool
-    required: false
-    cli_flag: "--hosts"
-  firewall:
-    description:
-      - "Whether to manage the host firewall on the fleet."
-    type: bool
-    required: false
-    cli_flag: "--firewall"
   values:
     description:
       - "Package values files to apply, one flag per entry."
@@ -181,14 +170,13 @@ options:
 """
 
 EXAMPLES = r"""
-- name: Stage the package onto the fleet
+- name: Ready the hosts for an install
   colonel_byte.cargoship.cargoship_prepare:
     package: /srv/staging/rke2-1.31.tar.zst
     inventory:
       cluster:
         name: bubbles
         loadbalancer: bubbles-kc.test.com
-    firewall: true
   delegate_to: localhost
   run_once: true
   no_log: true

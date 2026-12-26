@@ -21,7 +21,7 @@ body:
       description: The commands you ran, in order. Include the distro config or the relevant part of it when a package build or a phase is involved.
       placeholder: |
         1. cargoship create ./distro.yaml
-        2. cargoship prepare --inventory ./inventory.yaml
+        2. cargoship prepare ./cargoship-distro-amd64.tar.zst --config ./cluster.yaml --confirm
         3. ...
     validations:
       required: true

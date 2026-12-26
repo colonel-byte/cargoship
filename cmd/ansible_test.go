@@ -83,8 +83,6 @@ var moduleArgs = map[string]string{
 		"package": "./package.tar.zst",
 		"inventory": ` + moduleInventory + `,
 		"concurrency": 4,
-		"hosts": true,
-		"firewall": false,
 		"values": ["/tmp/values.yaml"],
 		"timeout": "45m",
 		"receipt_path": "/tmp/receipt.json",

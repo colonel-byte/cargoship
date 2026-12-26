@@ -207,7 +207,7 @@ Run logs and the local dev fleet's images are never removed, and neither is an a
 
 ### 2. Prepare Target Nodes
 
-Verify and configure OS-level prerequisites (such as kernel modules, firewall ports, `fapolicyd` rules, and `/etc/hosts`) across target machines using your cluster configuration inventory:
+A package that lists kernel modules under `spec.config.os.kernel` needs this step: only `prepare` enables them, rebooting any host that gains one. For any other package it is optional, because `apply` runs the rest of the same preparation itself. `prepare` sets environment variables and sysctls, installs `container-selinux`, applies the package's SELinux policy and `fapolicyd` rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and `/etc/hosts` to `apply`:
 
 ```bash
 cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm

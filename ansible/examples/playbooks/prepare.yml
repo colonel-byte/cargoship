@@ -1,16 +1,17 @@
 ---
-# Stage a package onto the fleet and ready the hosts, without installing the cluster.
+# Ready the hosts for an install, without installing the cluster.
 #
 #   ansible-playbook -i ../inventories/fleet prepare.yml
 #
-# This is the half of an apply that takes the longest and changes the least: uploading images and
-# binaries, and applying the host, firewall, and fapolicyd settings. Running it the day before a
-# maintenance window leaves the apply itself short enough to fit in one.
+# Run it before apply.yml when the package lists kernel modules under spec.config.os.kernel: an
+# apply does not enable them. A host that gains one is rebooted, one host at a time and without
+# being drained. For any other package this is optional, because an apply runs the rest of the same
+# preparation itself. It uploads nothing, and it leaves the firewall and /etc/hosts to the apply.
 #
 # It reads no encrypted value, so it takes no vault_password_file. That is not an omission: a
 # parameter offered to a module that has no use for it is an error naming the parameter, rather
 # than a flag quietly dropped.
-- name: Stage the package onto the fleet
+- name: Ready the hosts for an install
   hosts: localhost
   connection: local
   gather_facts: false
@@ -27,27 +28,20 @@
     mirror_password: "{{ lookup('ansible.builtin.env', 'MIRROR_PASSWORD') }}"
 
   tasks:
-    - name: Upload the package and ready the hosts
+    - name: Ready the hosts
       ansible.builtin.include_role:
         name: colonel_byte.cargoship.cluster
       vars:
         cargoship_action: prepare
         cargoship_package: /srv/staging/rke2-1.31.tar.zst
         cargoship_args:
-          # The three host switches. Each one is left unset by default, and unset means the module
-          # passes no flag at all, so whatever your cargoship configuration file says still
-          # applies. That is why `firewall: false` and omitting `firewall` are different.
-          hosts: true
-          firewall: true
-
           # Signature verification, key-based. A Cosign key pair is cargoship's only signing
           # method; keyless verification was removed because identifying a signer against a
           # Fulcio root and a transparency log needs network an airlocked node does not have.
           public_key: /srv/staging/keys/cosign.pub
           verify: always
 
-          # Uploads run per host; the package is large and the fleet is not. Raise this before you
-          # raise anything else if staging is the slow part. See docs/guides/profile-concurrency.md.
+          # Hosts to work on at once. Reboots are always one at a time.
           concurrency: 10
           timeout: 90m
         cargoship_show_result: true

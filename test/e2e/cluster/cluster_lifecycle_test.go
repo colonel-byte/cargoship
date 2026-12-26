@@ -98,10 +98,8 @@ func (s *ApplyPhaseSuite) Test_01_Prepare() {
 	defer cleanup()
 
 	err := action.NewPrepare(action.PrepareOptions{
-		Manager:        manager,
-		ModifyHosts:    true,
-		ModifyFirewall: true,
-		ModifyModules:  true,
+		Manager:       manager,
+		ModifyModules: true,
 	}).Run(s.ctx)
 	s.Require().NoError(err)
 }
