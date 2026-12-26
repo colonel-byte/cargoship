@@ -178,6 +178,8 @@ func clusterConfig() fleetSpec {
 		return spec
 	case name == backendMicroVM:
 		return vmOS
+	case name == backendIncus:
+		return incusOS
 	}
 	if stageOnly() {
 		return stageOS
@@ -340,6 +342,12 @@ func requireCluster(t *testing.T) {
 	t.Helper()
 
 	clusterOnce.Do(func() {
+		// Every backend that creates hosts regenerates their SSH host keys each time, so a
+		// known-hosts entry is wrong by construction. Set before anything connects, watchHosts
+		// included, or the first connection writes to the developer's own known_hosts.
+		if testClusterErr = os.Setenv("SSH_KNOWN_HOSTS", ""); testClusterErr != nil {
+			return
+		}
 		var inv apicluster.Cluster
 		if inv, testClusterErr = provision(context.Background(), clusterConfig()); testClusterErr != nil {
 			return
@@ -348,11 +356,6 @@ func requireCluster(t *testing.T) {
 			return
 		}
 		watchHosts(t, inv)
-
-		// Both backends regenerate each host's SSH host key every time they create it, so a
-		// known-hosts entry is wrong by construction. Ignore host key checking for the
-		// cargoship subprocesses this test binary spawns.
-		testClusterErr = os.Setenv("SSH_KNOWN_HOSTS", "")
 	})
 	require.NoError(t, testClusterErr)
 }

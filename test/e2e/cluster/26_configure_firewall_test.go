@@ -15,6 +15,8 @@
 package cluster
 
 import (
+	"strings"
+
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/pkg/firewall"
 	"github.com/colonel-byte/cargoship/pkg/phase"
@@ -32,7 +34,9 @@ var firewallDump = map[string]string{ //nolint:gochecknoglobals
 	// The sets are enumerated rather than named, so that the test does not carry a copy of a
 	// name owned by pkg/firewall and drift from it.
 	firewall.FirewalldService: "firewall-cmd --list-all --zone=trusted; " +
-		"for s in $(firewall-cmd --get-ipsets); do firewall-cmd --info-ipset=\"$s\"; done",
+		"for s in $(firewall-cmd --get-ipsets); do firewall-cmd --info-ipset=\"$s\"; done; " +
+		// Only services the public zone enables: one that is defined and never enabled opens nothing.
+		"for s in $(firewall-cmd --zone=public --list-services); do firewall-cmd --info-service=\"$s\"; done",
 	firewall.UFWService:      "ufw status verbose",
 	firewall.NftablesService: "nft list ruleset",
 }
@@ -49,7 +53,7 @@ var firewallDump = map[string]string{ //nolint:gochecknoglobals
 // it arrived.
 //
 // Against containers the gate is what gets tested, because nothing in a container runs a
-// firewall. Only the microvm backend reaches the assertions below; see
+// firewall. Only the virtual machine backends reach the assertions below; see
 // docs/agent/choice-microvm-backend.md.
 //
 // Both walks that run this phase assert the same thing, so the body is shared: see phaseWalk.
@@ -99,8 +103,15 @@ func (s *phaseWalk) configureFirewall() {
 		expanded, err := apicluster.ExpandTrustedSources(s.harness.manager.Config.Spec.Config.Trust.Sources)
 		s.Require().NoError(err, "the inventory's trust.sources do not expand")
 		for _, cidr := range expanded {
-			s.Require().Containsf(rules, cidr,
+			// ufw prints a single address without the /32 the expansion gives it.
+			s.Require().Containsf(rules, strings.TrimSuffix(cidr, "/32"),
 				"%s: %s does not trust the configured source %s", host, backend.Name(), cidr)
+		}
+
+		for _, port := range host.Host.Ports {
+			// ufw writes a range with a colon where the inventory has a hyphen.
+			s.Require().Containsf(strings.ReplaceAll(rules, ":", "-"), port.Port,
+				"%s: %s does not open port %s/%s", host, backend.Name(), port.Port, port.Protocol)
 		}
 	}
 }

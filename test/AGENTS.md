@@ -4,12 +4,13 @@
 
 Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 
-## The three backends
+## The four backends
 
 | Backend               | What provides the hosts                                 | Target                                      |
 | --------------------- | ------------------------------------------------------- | ------------------------------------------- |
 | `bootloose` (default) | privileged containers, several OS families              | `mage test:endToEndCluster`                 |
 | `microvm`             | Rocky 10 and Rocky 9 qemu VMs here, one distribution    | `mage test:endToEndClusterVM`               |
+| `incus`               | mixed-family VMs on an Incus daemon, local or remote    | `mage test:endToEndClusterIncus`            |
 | `inventory`           | hosts that already exist, named by a `Cluster` document | `mage test:endToEndClusterInventory <path>` |
 
 `provision` in `backend_support_test.go` is the only place they differ. Everything downstream of the inventory it returns is identical, which is the point: a phase assertion cannot tell which backend it is running against, and should not.
@@ -21,6 +22,8 @@ Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 **The VM backend cannot reach the cluster API from the host.** The fleet's nodes sit on a private segment and only the leader's forwarded ports reach the machine, so `requireClusterAPI` skips every step that talks to Kubernetes: `80_KubeConfig`, `81_LabelNodes`, `ZZ1_ClusterHealthy`. A VM run proves the phases did their work over SSH; it proves nothing about what the API server then thought. Those paths need a reachable cluster - a `k3d` cluster is enough to exercise a client change on its own.
 
 **The VM backend runs one distribution.** Every family-routed branch that a mixed container fleet exercises - which phase claims which host, the `dnf` and `apt` splits - collapses to one answer. The two backends are additive, not alternatives. What it does vary is the release: the suite's fleet is a Rocky 10 controller, a Rocky 10 worker and a Rocky 9 worker, with the join walk adding a second Rocky 10 worker, so a per-release SELinux module is selected and loaded on two Enterprise Linux majors. Enterprise Linux 8 has no guest - it is near the end of its life - so an `el8` entry is covered by the selection unit tests and by nothing that installs it.
+
+**The incus backend covers both of those gaps at once** - real VMs with SELinux enforcing, and both OS families. The default k3s walk completes on it. rke2 reaches the Ubuntu worker as a tarball rather than as RPMs, so phase 59 claims that node and phase 57 the Rocky ones. What it cannot cover is anything about *this* machine's reachability when the daemon is remote - SSH and the cluster API both need a route to the fleet's addresses, and `reachesClusterAPI` probes rather than assumes. It also runs no upload-only musl node, so the BIN upload path keeps its coverage from the container fleets. See [e2e-incus.md](../docs/dev/e2e-incus.md).
 
 **The external backend provisions nothing**, so the join walk is skipped. It also changes somebody's real hosts and does not change them back.
 
@@ -50,7 +53,7 @@ The join walk needs a host that was not there when the install ran. bootloose gi
 
 `microvm.Up` deliberately refuses a fleet that is already up rather than adopting it, because a node carrying the state of a previous run is the one thing that makes a phase failure impossible to reason about. A second provision is therefore a no-op plus one container on bootloose and a refusal on the VMs.
 
-So the VM backend brings the fleet up **once, at the size the join walk will need**, and every later call selects out of it with `hostsNamedBy` instead of provisioning again. The apply walk is handed `clusterConfig()` and sees three hosts; the join walk is handed `clusterConfig().withJoinMachine()` and sees four. Holding a host out of a walk by narrowing the inventory is how the external backend already worked, so this reuses it rather than adding a second mechanism.
+So the VM backend brings the fleet up **once, at the size the join walk will need** - and the incus backend does exactly the same, for the same refusal-over-adoption reason - and every later call selects out of it with `hostsNamedBy` instead of provisioning again. The apply walk is handed `clusterConfig()` and sees three hosts; the join walk is handed `clusterConfig().withJoinMachine()` and sees four. Holding a host out of a walk by narrowing the inventory is how the external backend already worked, so this reuses it rather than adding a second mechanism.
 
 Two consequences to keep in mind:
 
