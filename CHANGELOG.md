@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.50.0](https://github.com/colonel-byte/cargoship/compare/v0.49.4...v0.50.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **prepare:** deprecate the command in favour of apply ([#1449](https://github.com/colonel-byte/cargoship/issues/1449))
+* **apply:** enable kernel modules, draining a node before its reboot ([#1448](https://github.com/colonel-byte/cargoship/issues/1448))
+* **prepare:** remove the --hosts and --firewall flags it never acted on ([#1447](https://github.com/colonel-byte/cargoship/issues/1447))
+* **phase:** leave a node alone once a step on it has failed ([#1446](https://github.com/colonel-byte/cargoship/issues/1446))
+
+### Features
+
+* **apply:** enable kernel modules, draining a node before its reboot ([#1448](https://github.com/colonel-byte/cargoship/issues/1448)) ([35f7a23](https://github.com/colonel-byte/cargoship/commit/35f7a23b349d33486eab5960f368af188a46872b))
+* **phase:** wait for a restarted node to stay Ready before moving on ([#1445](https://github.com/colonel-byte/cargoship/issues/1445)) ([a957edd](https://github.com/colonel-byte/cargoship/commit/a957edd94e8316703d8aacbecb6c9a41637b5313))
+* **prepare:** deprecate the command in favour of apply ([#1449](https://github.com/colonel-byte/cargoship/issues/1449)) ([62b04a5](https://github.com/colonel-byte/cargoship/commit/62b04a5c35f6f50c6c7ee01b541d52c2c8ef46d7))
+* **prepare:** remove the --hosts and --firewall flags it never acted on ([#1447](https://github.com/colonel-byte/cargoship/issues/1447)) ([f86b37d](https://github.com/colonel-byte/cargoship/commit/f86b37d359370f56f47cafbf62b4bb98ad3f4a54))
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/nao1215/markdown to v1.3.2 ([#1435](https://github.com/colonel-byte/cargoship/issues/1435)) ([fd32532](https://github.com/colonel-byte/cargoship/commit/fd32532406978868729a0644ffd93d4d81794233))
+* **distrocfg:** remove config files cargoship wrote once nothing asks for them ([#1441](https://github.com/colonel-byte/cargoship/issues/1441)) ([30f71ba](https://github.com/colonel-byte/cargoship/commit/30f71ba7894f8160e42707d5705f3e52ad8fb3f2))
+* **firewall:** close firewalld ports that left the inventory ([#1450](https://github.com/colonel-byte/cargoship/issues/1450)) ([cdfaa82](https://github.com/colonel-byte/cargoship/commit/cdfaa82bd2ee50a05d28bd73781feaaa1b3c712d))
+* **phase:** drop /etc/hosts entries for hosts no longer in the config ([#1439](https://github.com/colonel-byte/cargoship/issues/1439)) ([e5602cc](https://github.com/colonel-byte/cargoship/commit/e5602cc10a730fe3488339c76f1325cc9f219d53))
+* **phase:** label nodes with kubectl on a controller, so it works through a jump host ([#1452](https://github.com/colonel-byte/cargoship/issues/1452)) ([40d52ac](https://github.com/colonel-byte/cargoship/commit/40d52ac671d2e4709637c5d814b95d2f0b15f67b))
+* **phase:** leave a node alone once a step on it has failed ([#1446](https://github.com/colonel-byte/cargoship/issues/1446)) ([284e8a5](https://github.com/colonel-byte/cargoship/commit/284e8a511952232677a2253900f8d168a4dc4f53))
+* **phase:** wait for each host to come back after a kernel module reboot ([#1442](https://github.com/colonel-byte/cargoship/issues/1442)) ([83c1b05](https://github.com/colonel-byte/cargoship/commit/83c1b057985de248507e9658ff94b28304e4ff95))
+
+
+### Miscellaneous
+
+* **deps:** update module github.com/go-openapi/errors to v0.23.0 ([#1437](https://github.com/colonel-byte/cargoship/issues/1437)) ([91733d0](https://github.com/colonel-byte/cargoship/commit/91733d0c7ef755db69929153587de0ec67894ffa))
+* **deps:** update module github.com/huandu/xstrings to v1.7.0 ([#1455](https://github.com/colonel-byte/cargoship/issues/1455)) ([fffa9ba](https://github.com/colonel-byte/cargoship/commit/fffa9baffc9ac05e2ce952103052bc0432aa42c9))
+
 ## [0.49.4](https://github.com/colonel-byte/cargoship/compare/v0.49.3...v0.49.4) (2026-12-24)
 
 
