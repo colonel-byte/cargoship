@@ -35,6 +35,8 @@ Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 
 **The upgrade walk is opt-in**, behind `CARGOSHIP_E2E_UPGRADE=1`, and combines with any backend: `CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus`. It completes on the incus fleet for both `k3s` and `rke2`, moving a Rocky controller, two Rocky workers and an Ubuntu worker from 1.36 to 1.37, so a failure in it there is a regression rather than a known gap. It has not been walked to the end on the other backends. [#850](https://github.com/colonel-byte/cargoship/issues/850) (the manifest keeping the previous engine's RPMs after an install consumes them) and [#865](https://github.com/colonel-byte/cargoship/issues/865) (phase 66 draining a node by a name the cluster does not have) were both found by it and are fixed.
 
+**The install can come from a published release instead**, with `CARGOSHIP_E2E_FROM_RELEASE=latest` or a tag. It replaces the dry-run, apply and config-sync walks with one `release` walk, whose install is a downloaded binary and whose other steps are the config sync's own. Reach for it when a change alters something cargoship reads back off a node, which a cluster installed by the same checkout cannot test.
+
 Each walk builds its own package. The archives an `extractPath` entry is taken from are cached between runs, so only the first build on a machine needs the network for them; a cold cache and a momentary DNS failure still fail the walk at `Test_00_UpgradePackage` or `Test_00_JoinMachine` with nothing wrong in the phases.
 
 ## Reading a result
