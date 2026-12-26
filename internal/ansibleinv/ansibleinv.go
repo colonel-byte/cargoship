@@ -65,6 +65,8 @@ type ClusterMeta struct {
 	TLSSan []string `json:"tlsSan,omitempty"`
 	// Trust holds the sources and interfaces every node's firewall trusts fully.
 	Trust cluster.Trust `json:"trust,omitempty"`
+	// Images groups how the package's container image tarballs reach the hosts.
+	Images cluster.Images `json:"images,omitzero"`
 	// Profiles maps a profile name to the host and engine overrides a host can select.
 	Profiles map[string]cluster.Profiles `json:"profiles,omitempty"`
 	// Registries lists the container registries the cluster uses.
@@ -121,6 +123,7 @@ func Translate(in Input, meta ClusterMeta) (*cluster.Cluster, error) {
 				LoadBalancer: meta.LoadBalancer,
 				TLSSan:       meta.TLSSan,
 				Trust:        meta.Trust,
+				Images:       meta.Images,
 				Registries:   meta.Registries,
 				Profiles:     profiles,
 				Values:       meta.Values,
