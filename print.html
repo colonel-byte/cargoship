@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7f8fc229.js";
+            window.path_to_searchindex_js = "searchindex-e627f19a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-79662bc9.js"></script>
+        <script src="toc-8b5ff0a4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2402,6 +2402,66 @@ crane pull --format=oci registry.example.com/cargoship/my-package:1.0.0 ./my-pac
 <p>If the package was signed before export, pass <code>--key</code> and <code>--verify</code> to validate its Cosign signature as part of the import:</p>
 <pre><code class="language-sh">cargoship import my-package.tar --verify=always --key ./cosign.pub
 </code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="testing-rke2-in-lxc-containers"><a class="header" href="#testing-rke2-in-lxc-containers">Testing RKE2 in LXC Containers</a></h1>
+<p><code>example/rke2-lxc</code> is a testing tool: an RKE2 package that installs into LXC system containers (Incus, LXD, Proxmox VE), so you can try a cargoship install without a full virtual machine per node.</p>
+<p><strong>Do not use it for production.</strong> A container shares its host’s kernel, and this package carries none of the hardening the other RKE2 examples do. A run here also says nothing about the SELinux, fapolicyd or RPM install paths, because the package leaves all three out.</p>
+<h2 id="what-it-leaves-out"><a class="header" href="#what-it-leaves-out">What it leaves out</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>Other RKE2 examples</th><th><code>example/rke2-lxc</code></th></tr>
+</thead>
+<tbody>
+<tr><td>CIS profile, <code>protect-kernel-defaults</code></td><td>on</td><td>not set</td></tr>
+<tr><td>Pod security admission</td><td><code>restricted</code></td><td>not set, so RKE2’s own unrestricted default applies</td></tr>
+<tr><td>API server, controller manager, scheduler, kubelet flags</td><td>TLS, audit and authorization flags</td><td>not set, so RKE2’s defaults apply</td></tr>
+<tr><td>SELinux and fapolicyd</td><td>policy and rules carried</td><td>none</td></tr>
+<tr><td>Install method</td><td>RPM or binary</td><td>binary only, because the RKE2 RPMs require <code>rke2-selinux</code></td></tr>
+<tr><td>Sysctls</td><td>host-wide tuning</td><td>IP forwarding only</td></tr>
+</tbody>
+</table>
+</div>
+<p>It adds two things. The kubelet runs with the <code>KubeletInUserNamespace</code> feature gate, which in an unprivileged container lets it carry on when it cannot write kernel settings or read <code>/dev/kmsg</code>, and kube-proxy is told to leave the conntrack limits alone.</p>
+<h2 id="prepare-the-container-host"><a class="header" href="#prepare-the-container-host">Prepare the container host</a></h2>
+<p>A container cannot load kernel modules or change host-wide settings itself, so both have to come from outside it.</p>
+<h3 id="incus-including-incusos"><a class="header" href="#incus-including-incusos">Incus, including IncusOS</a></h3>
+<p>Incus loads the modules a container names in <code>linux.kernel_modules</code> before starting it, so nothing has to be run on the host. That matters on IncusOS, which has no shell and exposes only a fixed set of kernel settings: no arbitrary modules or sysctls.</p>
+<p>Each container also needs systemd, an SSH server cargoship can reach, and permission to run containers of its own. This privileged profile is a starting point to adjust:</p>
+<pre><code class="language-sh">incus profile create rke2
+incus profile set rke2 linux.kernel_modules=overlay,br_netfilter,nf_conntrack,vxlan
+incus profile set rke2 security.nesting=true security.privileged=true
+incus profile set rke2 raw.lxc="$(printf '%s\n' 'lxc.apparmor.profile=unconfined' 'lxc.cap.drop=' 'lxc.mount.auto=proc:rw sys:rw')"
+incus profile device add rke2 kmsg unix-char source=/dev/kmsg path=/dev/kmsg
+incus launch images:rockylinux/9 rke2-control-1 --profile default --profile rke2
+</code></pre>
+<p>The <code>kmsg</code> device is required. A privileged container has no user namespace, so the feature gate above does not apply, and without the device the kubelet exits with <code>open /dev/kmsg: no such file or directory</code>.</p>
+<p><strong>Security:</strong> root in a privileged, unconfined container is effectively root on the container host. Run only workloads you trust with that host.</p>
+<h3 id="other-container-hosts"><a class="header" href="#other-container-hosts">Other container hosts</a></h3>
+<p>Where you have a shell on the host and the container manager does not load modules, load them at boot:</p>
+<pre><code class="language-sh">printf '%s\n' overlay br_netfilter nf_conntrack vxlan | sudo tee /etc/modules-load.d/rke2-lxc.conf
+sudo systemctl restart systemd-modules-load
+</code></pre>
+<h3 id="inside-each-container"><a class="header" href="#inside-each-container">Inside each container</a></h3>
+<p>The Rocky image is minimal. It has no SSH server for cargoship to connect to, and no <code>iptables</code>, which the CNI’s port mapping needs and an RPM install would have pulled in:</p>
+<pre><code class="language-sh">incus exec rke2-control-1 -- dnf -y install openssh-server iptables-nft tar
+incus exec rke2-control-1 -- systemctl enable --now sshd
+</code></pre>
+<p>Add your public key to <code>/root/.ssh/authorized_keys</code> in the container as well.</p>
+<p>Where the image runs NetworkManager, as Rocky’s does, tell it to leave the pod interfaces alone before installing. Otherwise it tries DHCP on each one and removes the pod’s route when that times out, so pods work for under a minute and then fail with <code>connect: invalid argument</code>:</p>
+<pre><code class="language-sh">incus exec rke2-control-1 -- sh -c 'cat &gt; /etc/NetworkManager/conf.d/rke2-canal.conf &amp;&amp; systemctl reload NetworkManager' &lt;&lt;'EOF'
+[keyfile]
+unmanaged-devices=interface-name:flannel*;interface-name:cali*;interface-name:tunl*;interface-name:vxlan.calico
+EOF
+</code></pre>
+<h3 id="host-sysctls-are-optional"><a class="header" href="#host-sysctls-are-optional">Host sysctls are optional</a></h3>
+<p>The package is built to install without changing any host sysctl. If pods later fail with <code>too many open files</code> from inotify, raise <code>fs.inotify.max_user_instances</code> and <code>fs.inotify.max_user_watches</code> on the host. IncusOS documents no setting for those, but already ships them at 1048576.</p>
+<h2 id="install"><a class="header" href="#install">Install</a></h2>
+<p>Build the package and apply it as you would any other. The inventory needs nothing specific to containers:</p>
+<pre><code class="language-sh">cargoship create example/rke2-lxc/v1_37/v1.37.4-rke2r1
+</code></pre>
+<p>See <a href="#inventory-configuration-guide">Inventory Configuration Guide</a> for the inventory, and <a href="#package-values">Package values</a> for the settings the package exposes.</p>
+<p>Do not add <code>net.netfilter.*</code>, <code>vm.*</code>, <code>fs.*</code> or <code>kernel.*</code> keys to the package’s <code>spec.config.os.sysctl</code>. Cargoship loads that file with <code>sysctl -p</code>, and a key the container may not write fails the apply.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="mirroring-to-a-registry-guide"><a class="header" href="#mirroring-to-a-registry-guide">Mirroring to a Registry Guide</a></h1>
 <p>This guide explains how to publish the contents of a built package into an OCI registry with <code>cargoship mirror</code>, what reference each item lands under, and when this is the right tool rather than <a href="#registry-override-guide"><code>--registry-override</code></a> or <a href="#building-from-a-local-content-store"><code>--content-store</code></a>.</p>
@@ -9407,7 +9467,7 @@ mage test:fuzz                  # replay the fuzz seed corpus
 <p><code>UpdatePins</code> - Runs <code>LatestTag</code> over every minor line already pinned in <code>thirdparty-src/pins.json</code>, refreshing each to its newest patch release. Touches the network.</p>
 </li>
 <li>
-<p><code>Examples</code> - Renders <code>magefiles/templates/&lt;distro&gt;-distro.yaml.tmpl</code> into <code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/v&lt;version&gt;/distro.yaml</code>, one flavor per CNI (<code>example/k3s-flannel/</code>) plus a multi-architecture flavor per CNI (<code>example/rke2-multi-cni-canal/</code>, <code>example/rke2-multi-cni-cilium/</code>, <code>example/k3s-multi/</code>) and single-purpose flavors that vary one setting (<code>example/rke2-cilium-vsphere/</code>), grouped by minor line (<code>v1_35/</code>, matching <code>thirdparty-src/&lt;distro&gt;/</code> and <code>pkg/engineconfig/gen/&lt;distro&gt;/</code>) and creating those directories as needed. Per flavor it renders once per tag of that distro pinned in <code>thirdparty-src/pins.json</code> and once per example directory that flavor already has on disk, so a template edit reaches the older examples instead of leaving them to drift. Everything that varies between versions is derived from the tag, except <code>imageConfig.images</code> and the digests, which come from that release’s published assets. Touches the network the first time it renders a version: each release’s text assets are cached under <code>&lt;cache_dir&gt;/examples/</code>, one flat file per asset URL named the way phase 50 names an image tarball from an image reference, so re-rendering a version already on disk fetches nothing. An entry is only used while the URL it was fetched from still matches, and <code>CARGOSHIP_EXAMPLES_NO_CACHE=1</code> refetches everything for a run - needed when Rancher re-cuts a release’s assets in place, since the URL does not change when it does.</p>
+<p><code>Examples</code> - Renders <code>magefiles/templates/&lt;distro&gt;-distro.yaml.tmpl</code> into <code>example/&lt;distro&gt;-&lt;cni&gt;/&lt;minor&gt;/v&lt;version&gt;/distro.yaml</code>, one flavor per CNI (<code>example/k3s-flannel/</code>) plus a multi-architecture flavor per CNI (<code>example/rke2-multi-cni-canal/</code>, <code>example/rke2-multi-cni-cilium/</code>, <code>example/k3s-multi/</code>) and single-purpose flavors that vary one setting (<code>example/rke2-cilium-vsphere/</code>, <code>example/rke2-lxc/</code>), grouped by minor line (<code>v1_35/</code>, matching <code>thirdparty-src/&lt;distro&gt;/</code> and <code>pkg/engineconfig/gen/&lt;distro&gt;/</code>) and creating those directories as needed. Per flavor it renders once per tag of that distro pinned in <code>thirdparty-src/pins.json</code> and once per example directory that flavor already has on disk, so a template edit reaches the older examples instead of leaving them to drift. Everything that varies between versions is derived from the tag, except <code>imageConfig.images</code> and the digests, which come from that release’s published assets. Touches the network the first time it renders a version: each release’s text assets are cached under <code>&lt;cache_dir&gt;/examples/</code>, one flat file per asset URL named the way phase 50 names an image tarball from an image reference, so re-rendering a version already on disk fetches nothing. An entry is only used while the URL it was fetched from still matches, and <code>CARGOSHIP_EXAMPLES_NO_CACHE=1</code> refetches everything for a run - needed when Rancher re-cuts a release’s assets in place, since the URL does not change when it does.</p>
 <p>Distros and their flavors are declared together in <code>exampleDistros</code> in <code>magefiles/pkg/gen/examples/distros.go</code>. Flavors differ by more than their image list: cilium replaces kube-proxy (<code>disable-kube-proxy: true</code>) and is configured through an <code>rke2-cilium</code> HelmChartConfig manifest, while canal and flannel run alongside kube-proxy and carry no manifest of their own. Adding a CNI means adding a flavor entry there, and a <code>{{ if }}</code> in that distro’s template for anything specific to it.</p>
 <p>A flavor also names values templates, which are rendered next to <code>distro.yaml</code> under the same name minus <code>.tmpl</code>. They are grouped per distro rather than per flavor – <code>magefiles/templates/rke2/</code> and <code>magefiles/templates/k3s/</code> – because a package carries a single schema, so everything its flavors expose has to be described in one document. The templates are rendered against the same <code>exampleVersion</code> the definition is, so a <code>{{ if eq .CNI "cilium" }}</code> in them covers what only the cilium flavors expose. Those values are what let one example stand in for several: which bundled charts the engine installs, and for cilium encryption, L2 announcements, and the Hubble UI, are chosen at install time through the cluster’s <code>spec.config.values</code> rather than baked into a separate flavor at render time.</p>
 <p>The rendered schema suggests <code>addons.disabled</code> values from <code>exampleVersion.Addons</code>, which is that distro/minor’s packaged-component vocabulary as <code>EngineConfig</code> extracted it – so a v1.37 example offers <code>rke2-gateway-api-crd</code> and a v1.34 one does not. They are <code>examples</code> rather than an <code>enum</code>: the vocabulary comes from the engine’s <code>--disable</code> help text, which does not name every chart the build bundles, so restricting to it would reject charts the engine would have honored. A version whose source has never been pulled has no vocabulary, and rendering its values files fails rather than writing a values file an editor can offer nothing for. Pull that minor line (<code>Generate.PullEngineSource</code>) and re-run <code>EngineConfig</code> first.</p>
