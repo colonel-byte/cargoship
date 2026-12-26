@@ -16,9 +16,16 @@ package firewall
 
 import (
 	"context"
+	"io"
+	"io/fs"
+	"strings"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/k0sproject/rig/v2"
+	"github.com/k0sproject/rig/v2/cmd"
+	"github.com/k0sproject/rig/v2/protocol"
+	"github.com/k0sproject/rig/v2/remotefs"
 	"github.com/stretchr/testify/require"
 )
 
@@ -84,6 +91,84 @@ func TestFirewalldZoneCmd(t *testing.T) {
 		_, err := firewalldZoneCmd(cluster.FirewallRule{Action: "drop", Port: "80", Protocol: "tcp"})
 		require.ErrorContains(t, err, "unknown firewall action")
 	})
+}
+
+// fakeFirewalldHost is a host's filesystem and connection, recording what is done to it in order.
+type fakeFirewalldHost struct {
+	remotefs.FS
+	files     map[string]string
+	performed []string
+}
+
+func (f *fakeFirewalldHost) FileExist(path string) bool {
+	_, ok := f.files[path]
+	return ok
+}
+
+func (f *fakeFirewalldHost) WriteFile(path string, data []byte, _ fs.FileMode) error {
+	f.files[path] = string(data)
+	f.performed = append(f.performed, "write "+path)
+	return nil
+}
+
+func (f *fakeFirewalldHost) Remove(path string) error {
+	delete(f.files, path)
+	f.performed = append(f.performed, "delete "+path)
+	return nil
+}
+
+func (f *fakeFirewalldHost) String() string                { return "kc0" }
+func (f *fakeFirewalldHost) Protocol() string              { return "fake" }
+func (f *fakeFirewalldHost) ProtocolName() string          { return "fake" }
+func (f *fakeFirewalldHost) IPAddress() string             { return "10.0.0.1" }
+func (f *fakeFirewalldHost) IsConnected() bool             { return true }
+func (f *fakeFirewalldHost) IsWindows() bool               { return false }
+func (f *fakeFirewalldHost) Connect(context.Context) error { return nil }
+func (f *fakeFirewalldHost) Disconnect()                   {}
+func (f *fakeFirewalldHost) Wait() error                   { return nil }
+
+func (f *fakeFirewalldHost) StartProcess(_ context.Context, cmd string, _ io.Reader, _, _ io.Writer) (protocol.Waiter, error) {
+	if _, arg, ok := strings.Cut(cmd, "--zone=public "); ok {
+		f.performed = append(f.performed, strings.TrimSuffix(arg, "'"))
+	} else if strings.Contains(cmd, "firewall-cmd --reload") {
+		f.performed = append(f.performed, "reload")
+	}
+	return f, nil
+}
+
+func TestFirewalldPortsFollowThePlan(t *testing.T) {
+	fake := &fakeFirewalldHost{files: map[string]string{}}
+	client, err := rig.NewClient(
+		rig.WithConnection(fake),
+		rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
+	)
+	require.NoError(t, err)
+	h := &cluster.Host{}
+	h.Client = client
+	h.SetFS(fake)
+	apply := func(ports ...cluster.HostPort) []string {
+		fake.performed = nil
+		require.NoError(t, (&Firewalld{}).applyPorts(h, Plan{Ports: ports}))
+		return fake.performed
+	}
+
+	require.Empty(t, apply(), "a node cargoship never opened a port on")
+
+	require.Equal(t, []string{
+		"write " + firewalldPortServicePath,
+		"reload",
+		"--add-service=" + firewalldPortService,
+	}, apply(cluster.HostPort{Port: "6443", Protocol: "tcp"}, cluster.HostPort{Port: "9345", Protocol: "tcp"}))
+	require.Contains(t, fake.files[firewalldPortServicePath], "9345")
+	apply(cluster.HostPort{Port: "6443", Protocol: "tcp"})
+	require.Contains(t, fake.files[firewalldPortServicePath], "6443")
+	require.NotContains(t, fake.files[firewalldPortServicePath], "9345", "a dropped port outlived the rewrite")
+
+	require.Equal(t, []string{
+		"--remove-service=" + firewalldPortService,
+		"delete " + firewalldPortServicePath,
+	}, apply())
+	require.Empty(t, apply(), "a second run found something to remove")
 }
 
 func TestFirewalldPolicy(t *testing.T) {

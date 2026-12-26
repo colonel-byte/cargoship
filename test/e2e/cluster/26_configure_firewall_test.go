@@ -125,3 +125,32 @@ func (s *ApplyPhaseSuite) Test_26_ConfigureFirewall() {
 func (s *JoinPhaseSuite) Test_26_ConfigureFirewall() {
 	s.configureFirewall()
 }
+
+// Test_26b_ClosesDroppedPorts takes every port out of the inventory and expects the firewalls to
+// close them, then puts them back for the walks that need the API server.
+func (s *ApplyPhaseSuite) Test_26b_ClosesDroppedPorts() {
+	dropped := map[*apicluster.Host][]apicluster.HostPort{}
+	for _, host := range s.harness.hosts() {
+		if len(host.Host.Ports) > 0 && firewall.Select(s.ctx, host).Backend != nil {
+			dropped[host] = host.Host.Ports
+			host.Host.Ports = nil
+		}
+	}
+	if len(dropped) == 0 {
+		s.T().Skip("no host in this fleet has both a running firewall and a port to close")
+	}
+
+	s.configureFirewall()
+	for host, ports := range dropped {
+		name := firewall.Select(s.ctx, host).Backend.Name()
+		rules, err := host.ExecOutput(firewallDump[name])
+		s.Require().NoError(err)
+		for _, port := range ports {
+			s.Require().NotContainsf(strings.ReplaceAll(rules, ":", "-"), port.Port,
+				"%s: %s still opens port %s after it left the inventory", host, name, port.Port)
+		}
+		host.Host.Ports = ports
+	}
+
+	s.configureFirewall()
+}
