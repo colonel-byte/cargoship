@@ -1,0 +1,10 @@
+# The image configures eth0 alone. The default route stays on it, since the fleet's network has one too.
+version: 2
+ethernets:
+  eth0:
+    dhcp4: true
+  eth1:
+    dhcp4: true
+    dhcp4-overrides:
+      use-routes: false
+      use-dns: false

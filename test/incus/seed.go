@@ -28,6 +28,8 @@ var templateFS embed.FS
 type seedView struct {
 	Name      string
 	PublicKey string
+	// User is the account the bastion's template creates.
+	User string
 }
 
 // userData renders a node's cloud-init user-data: the fleet key authorized for root, and the
@@ -42,14 +44,22 @@ type seedView struct {
 // and its UsePAM, without which sshd refuses root's locked account even with a key. Rocky's image
 // sets it by default, so that template puts the packaged file back.
 func userData(n Node, publicKey string) (string, error) {
-	name := fmt.Sprintf("templates/user-data-%s.yaml.tmpl", n.OSID)
+	return renderUserData(n.OSID, seedView{
+		Name:      n.Name,
+		PublicKey: publicKey,
+	})
+}
+
+// renderUserData renders the user-data template of the given kind.
+func renderUserData(kind string, view seedView) (string, error) {
+	name := fmt.Sprintf("templates/user-data-%s.yaml.tmpl", kind)
 	tmpl, err := template.ParseFS(templateFS, name)
 	if err != nil {
 		return "", fmt.Errorf("parsing %s: %w", name, err)
 	}
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, seedView{Name: n.Name, PublicKey: publicKey}); err != nil {
-		return "", fmt.Errorf("rendering user-data for %s: %w", n.Name, err)
+	if err := tmpl.Execute(&buf, view); err != nil {
+		return "", fmt.Errorf("rendering user-data for %s: %w", view.Name, err)
 	}
 	return buf.String(), nil
 }

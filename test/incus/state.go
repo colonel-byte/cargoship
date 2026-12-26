@@ -34,6 +34,8 @@ type Fleet struct {
 	KeyPath string
 	// Nodes are the fleet's nodes, controllers first, with addresses filled in.
 	Nodes []Node
+	// Bastion is the jump host in front of the nodes, nil when they are reached directly.
+	Bastion *Bastion
 }
 
 // InventoryPath is where Up writes the fleet's Cluster inventory.
