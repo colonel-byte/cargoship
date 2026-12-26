@@ -158,6 +158,7 @@ kubeVip:
   # controller has, the VIP included.
   metricsAddress: "{{ .MetricsAddress }}"
 {{- end }}
+{{- if not .LXC }}
 podSecurity:
   defaults:
     enforce: restricted
@@ -174,6 +175,7 @@ podSecurity:
       - kube-system
       - rook-ceph
       - zarf
+{{- end }}
 tools:
   etcdctl:
     # Optional debug CLI installed on control-plane hosts.

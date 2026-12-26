@@ -293,6 +293,19 @@ var exampleDistros = []exampleDistroSpec{
 				minors:     exampleMultiMinors,
 				values:     exampleRKE2Values,
 			},
+			{
+				// A testing tool for LXC system containers: none of the CIS hardening the other flavors
+				// carry, and no setting a container is refused. Binary install only, because the
+				// RPMs require rke2-selinux. canal because it is rke2's default and loads no
+				// BPF. The newest line alone, since nothing here varies by Kubernetes version.
+				cni:        "canal",
+				name:       "lxc",
+				dir:        "example/rke2-lxc",
+				lxc:        true,
+				imageLists: []exampleImageList{{asset: "rke2-images-canal.linux-amd64.txt"}},
+				minors:     []string{"v1_37"},
+				values:     exampleRKE2Values,
+			},
 		},
 		derive: func(v *exampleVersion) {
 			v.SelinuxRPM = exampleRKE2SelinuxRPM

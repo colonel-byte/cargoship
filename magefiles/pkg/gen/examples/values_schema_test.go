@@ -45,6 +45,7 @@ func TestValuesTemplatesMatchTheirSchemas(t *testing.T) {
 					"Name":          f.flavorName(),
 					"CNI":           f.cni,
 					"CloudProvider": f.cloudProvider,
+					"LXC":           f.lxc,
 					"Minor":         "v1.35",
 					"Addons":        []string{"rke2-coredns"},
 				}

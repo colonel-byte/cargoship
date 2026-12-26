@@ -18,6 +18,7 @@
 - [generating-definitions](guides/generating-definitions.md)
 - [image-tarballs](guides/image-tarballs.md)
 - [importing-archives](guides/importing-archives.md)
+- [lxc-containers](guides/lxc-containers.md)
 - [mirror-registry](guides/mirror-registry.md)
 - [multi-architecture](guides/multi-architecture.md)
 - [oci-file-source](guides/oci-file-source.md)

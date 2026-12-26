@@ -19,6 +19,9 @@
 apiVersion: colonel-byte.dev/v1alpha1
 kind: Distro
 metadata:
+{{- if .LXC }}
+  # A testing tool, not for production: it carries no hardening. See docs/guides/lxc-containers.md.
+{{- end }}
   name: rancher-rke2-{{ .Name }}
   version: {{ .Version }}
 {{- if .MultiArch }}
@@ -46,6 +49,7 @@ spec:
       # names under addons.disabled become the engine's own disable list.
       - source: .addons.disabled
         target: .config.disable
+{{- if not .LXC }}
       - source: .podSecurity.defaults.enforce
         target: .podSecurity.plugins[0].configuration.defaults.enforce
       - source: .podSecurity.defaults.audit
@@ -58,6 +62,7 @@ spec:
         target: .podSecurity.plugins[0].configuration.exemptions.runtimeClasses
       - source: .podSecurity.exemptions.namespaces
         target: .podSecurity.plugins[0].configuration.exemptions.namespaces
+{{- end }}
 {{- if eq .CloudProvider "rancher-vsphere" }}
       # Chart enablement is an ordinary place for a value to land, and mappings are applied
       # before any phase runs -- so by the time the upload phase picks images, a cluster's
@@ -159,6 +164,7 @@ spec:
         etcd-arg:
           - "quota-backend-bytes=8589934592" # 8GB
           - "auto-compaction-retention=1h"
+{{- if not .LXC }}
         kube-apiserver-arg:
           - anonymous-auth=false
           - audit-log-mode=blocking-strict
@@ -185,8 +191,22 @@ spec:
         profile: cis
         protect-kernel-defaults: true
         selinux: true
+{{- else }}
+        # kube-proxy raises the host's conntrack limits at startup, which a container may not
+        # do. Zero leaves each one as the host has it.
+        kube-proxy-arg:
+          - conntrack-max-per-core=0
+          - conntrack-tcp-timeout-established=0s
+          - conntrack-tcp-timeout-close-wait=0s
+        # In an unprivileged container, lets the kubelet carry on when it cannot write vm.* and
+        # kernel.* or open /dev/kmsg. It does nothing in a privileged one, which has to be given
+        # /dev/kmsg. See docs/guides/lxc-containers.md.
+        kubelet-arg:
+          - feature-gates=KubeletInUserNamespace=true
+{{- end }}
         service-cidr: 10.43.0.0/16
         write-kubeconfig-mode: "0600"
+{{- if not .LXC }}
       audit:
         rules:
           - level: None
@@ -210,6 +230,7 @@ spec:
                   - kube-system
                   - rook-ceph
                   - zarf
+{{- end }}
 {{- if or (eq .CNI "cilium") .CloudProvider }}
       manifest:
 {{- end }}
@@ -425,6 +446,7 @@ spec:
         RKE2_CONFIG_FILE: |-
           /etc/rancher/rke2/config.yaml
       sysctl:
+{{- if not .LXC }}
         # Istio related sysctl overrides
         "fs.inotify.max_user_watches": 11048576
         "fs.inotify.max_user_instances": 8192
@@ -469,6 +491,13 @@ spec:
           # A boolean is the part the RPM cannot do: a policy module can declare one but not set
           # it persistently. This one lets the kubelet's containers manage their own cgroups.
           container_manage_cgroup: true
+{{- else }}
+        # Only what belongs to the container's own network namespace. The apply loads this file
+        # with `sysctl -p`, which fails on a key the container may not write, so host-wide
+        # settings belong on the container host. See docs/guides/lxc-containers.md.
+        "net.ipv4.ip_forward": 1
+        "net.ipv6.conf.all.forwarding": 1
+{{- end }}
       files:
 {{- $selinuxRPM := .SelinuxRPM }}
 {{- if .MultiArch }}
@@ -476,6 +505,7 @@ spec:
         # The selector decides which set a host receives; an entry without an arch selector
         # goes to every host.
 {{- end }}
+{{- if not .LXC }}
 {{- range $arch := .Arches }}
         - source: {{ $arch.CommonRPM }}
           target: /var/lib/rancher/rke2/rpm/rke2-common-{{ $.RPMVersion }}-0.el9.{{ $arch.RPMArch }}.rpm
@@ -522,6 +552,7 @@ spec:
 {{- if $.MultiArch }}
             arch:
               - {{ $arch.Arch }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- range $arch := .Arches }}
@@ -603,6 +634,7 @@ spec:
               - {{ $arch.Arch }}
 {{- end }}
 {{- end }}
+{{- if not .LXC }}
         - source: {{ $selinuxRPM }}
           target: /var/lib/rancher/rke2/rpm/rke2-selinux-0.22-1.el9.noarch.rpm
 {{- with sha256 $selinuxRPM }}
@@ -610,6 +642,7 @@ spec:
 {{- end }}
           selector:
             package: binary
+{{- end }}
     imageConfig:
       path: /var/lib/rancher/rke2/agent/images
       compression: none

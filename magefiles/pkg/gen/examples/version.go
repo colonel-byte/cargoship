@@ -35,6 +35,7 @@ type exampleVersion struct {
 	CNI               string // cilium
 	Name              string // flannel -- what the example's metadata.name ends in
 	ReplacesKubeProxy bool   // whether to set disable-kube-proxy
+	LXC               bool   // whether the hardening and the host-wide settings are left out
 	CloudProvider     string // rancher-vsphere -- what cloud-provider-name selects, when the flavor sets one
 
 	// BinaryOCI says the engine binary is taken out of an OCI artifact rather than
@@ -136,6 +137,7 @@ func newExampleVersion(tag string, spec exampleDistroSpec, f exampleFlavor, sums
 		Name:              f.flavorName(),
 		ReplacesKubeProxy: f.replacesKubeProxy,
 		CloudProvider:     f.cloudProvider,
+		LXC:               f.lxc,
 	}
 	for _, arch := range f.architectures() {
 		rpmArch, ok := exampleRPMArches[arch]

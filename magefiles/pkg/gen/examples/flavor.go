@@ -45,6 +45,7 @@ type exampleFlavor struct {
 	minors            []string           // v1_36 -- the minor lines it renders, all of them when empty
 	binaryOCI         bool               // whether the engine binary is taken out of an OCI artifact rather than a release download
 	kubeVip           bool               // whether it carries a kube-vip static pod for the control-plane VIP
+	lxc               bool               // whether it is for system containers: no hardening, and nothing a container may not set
 	chart             chartSource        // where the Helm chart it carries comes from; none when empty
 }
 

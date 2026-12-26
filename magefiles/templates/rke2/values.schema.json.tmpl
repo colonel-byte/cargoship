@@ -517,6 +517,7 @@
       "additionalProperties": false
     },
 {{- end }}
+{{- if not .LXC }}
     "podSecurity": {
       "type": "object",
       "properties": {
@@ -562,6 +563,7 @@
       },
       "additionalProperties": false
     },
+{{- end }}
     "tools": {
       "type": "object",
       "properties": {
