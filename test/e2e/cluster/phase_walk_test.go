@@ -108,7 +108,7 @@ func (s *phaseWalk) runPhase(p phase.Phase) {
 // whose firewall drops it. See docs/agent/choice-microvm-backend.md.
 // requireClusterAPI skips the step when this machine cannot reach the cluster's API server.
 //
-// Three steps talk to Kubernetes from the management node rather than to a host over SSH, and
+// Two steps talk to Kubernetes from the management node rather than to a host over SSH, and
 // whether that works is a property of where the hosts are. Skipping is right rather than
 // failing: the phase under test did its work over SSH like every other, and a failure here
 // would report an unroutable network as a defect in it. The reason is logged so a run that

@@ -172,7 +172,7 @@ const (
 	// CmdInstallAllowDowngrade install flag allow downgrade
 	CmdInstallAllowDowngrade = "Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back."
 	// CmdInstallLabelNodes install flag label nodes
-	CmdInstallLabelNodes = "Check and add the node-role.kubernetes.io/PROFILE label on nodes. Reads admin credentials off a controller."
+	CmdInstallLabelNodes = "Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH."
 	// CmdInstallKubeConfigPath install flag kubeconfig path
 	CmdInstallKubeConfigPath = "Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config."
 	// CmdInstallUpdateKubeConfig install flag update kubeconfig

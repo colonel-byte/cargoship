@@ -235,7 +235,7 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 		ModifyFirewall:   true,
 		WorkerConcurrent: applyWorkerConcurrent,
 		UpdateKubeConfig: true,
-		LabelNodes:       reachesClusterAPI(manager.Config.Spec.Config.LoadBalancer),
+		LabelNodes:       true,
 	})
 	s.Require().NoError(err)
 	return apply.Run(s.ctx)

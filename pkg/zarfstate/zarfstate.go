@@ -69,7 +69,7 @@ const (
 // secretsResource names the resource Load reads.
 //
 // Reading it goes through the dynamic client rather than the typed clientset for the reason
-// pkg/phase/81_label_nodes.go records: every typed client imports
+// docs/agent/choice-dynamic-kube-client.md records: every typed client imports
 // k8s.io/client-go/kubernetes/scheme, which registers every Kubernetes API group and links
 // about 24MB into the binary. This reads one key out of one secret, which unstructured serves
 // directly.

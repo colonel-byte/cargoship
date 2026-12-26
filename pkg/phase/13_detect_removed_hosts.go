@@ -120,7 +120,7 @@ func (p *DetectRemovedHosts) ShouldRun() bool {
 // an unreachable cluster as a refusal would turn a transient failure into a failed apply that had
 // nothing to do with removals. Those cases warn and continue.
 func (p *DetectRemovedHosts) Run(ctx context.Context) error {
-	nodes, err := p.listNodes()
+	nodes, err := listClusterNodes(p.leader, p.Distro)
 	if err != nil {
 		logger.From(ctx).Warn("cannot check for removed hosts, skipping the check", "error", err)
 		return nil
@@ -170,15 +170,13 @@ type kubectlNodeAddress struct {
 	Address string `json:"address"`
 }
 
-// listNodes returns every node joined to the cluster, read with kubectl on the leader.
-func (p *DetectRemovedHosts) listNodes() ([]kubectlNode, error) {
-	if p.leader == nil {
+// listClusterNodes returns every node joined to the cluster, read with kubectl on the leader.
+func listClusterNodes(leader *cluster.Host, d distrocfg.Distro) ([]kubectlNode, error) {
+	if leader == nil {
 		return nil, ErrNoControllers
 	}
 
-	out, err := p.leader.SudoExecOutput(
-		p.Distro.KubectlCmdf(p.leader, p.Distro.DataDirPath(), listNodes),
-	)
+	out, err := leader.SudoExecOutput(d.KubectlCmdf(leader, d.DataDirPath(), listNodes))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list nodes: %w", err)
 	}
