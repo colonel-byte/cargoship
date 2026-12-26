@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/config"
@@ -104,6 +105,57 @@ func (s *RemovalSuite) Test_1_ApplyRefusesTheMissingHost() {
 	nodes, err := nodeStatuses(s.ctx)
 	s.Require().NoError(err)
 	s.Require().Contains(nodes, removedHostname(), "a refused apply removed the node")
+}
+
+// Test_1a_ApplyWarnsWhenNoControllerRuns takes the same config to a cluster whose controllers are
+// stopped. There is nobody to ask for the node list, so the run has to say the check did not
+// happen. It is a dry run, since a real one fails later for want of a running controller.
+func (s *RemovalSuite) Test_1a_ApplyWarnsWhenNoControllerRuns() {
+	manager := s.bareManager()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	service := dis.GetControllerService()
+
+	controllers := manager.Config.Spec.Hosts.Controllers()
+	for _, host := range controllers {
+		s.Require().NoError(host.StopService(s.ctx, service))
+	}
+
+	ctx, sink := phase.WithResultSink(s.ctx)
+	applyErr := s.runWithoutRemovedHost(ctx, true)
+
+	// Together, because a controller waits for its etcd peers. Before any assertion, so that a
+	// failure leaves the cluster running.
+	s.Require().NoError(controllers.ParallelEach(s.ctx, func(ctx context.Context, h *apicluster.Host) error {
+		return h.StartService(ctx, service)
+	}))
+	s.Require().Eventually(func() bool {
+		nodes, err := nodeStatuses(s.ctx)
+		if err != nil || len(nodes) == 0 {
+			return false
+		}
+		for _, status := range nodes {
+			if status != "Ready" {
+				return false
+			}
+		}
+		return true
+	}, applyTimeout, 10*time.Second, "the cluster did not come back")
+
+	s.Require().NoError(applyErr)
+	var warned []string
+	for _, w := range sink.Result().Warnings {
+		if w.Phase == (&phase.DetectRemovedHosts{}).Title() {
+			warned = append(warned, w.Host)
+		}
+	}
+	var want []string
+	for _, host := range controllers.Filter(isKept) {
+		want = append(want, host.ConfiguredAddress())
+	}
+	s.Require().ElementsMatch(want, warned)
 }
 
 // Test_2_TargetedReset removes the one host, and drains it first, which the whole-cluster reset
@@ -219,11 +271,17 @@ func (s *RemovalSuite) Test_5_PeersForgetTheHost() {
 // applyWithoutRemovedHost runs the apply an operator runs once the host is out of the config.
 func (s *RemovalSuite) applyWithoutRemovedHost() error {
 	s.T().Helper()
+	return s.runWithoutRemovedHost(s.ctx, false)
+}
 
-	manager, _, err := newManager(s.ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
+func (s *RemovalSuite) runWithoutRemovedHost(ctx context.Context, dryRun bool) error {
+	s.T().Helper()
+
+	manager, _, err := newManager(ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
 	s.Require().NoError(err)
 	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
 
+	manager.DryRun = dryRun
 	all := len(manager.Config.Spec.Hosts)
 	withoutRemovedHost(&manager.Config.Spec)
 	s.Require().Len(manager.Config.Spec.Hosts, all-1)
@@ -238,7 +296,7 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 		LabelNodes:       true,
 	})
 	s.Require().NoError(err)
-	return apply.Run(s.ctx)
+	return apply.Run(ctx)
 }
 
 // requireRemainingNodes asserts the cluster holds one node per kept host, each Ready.

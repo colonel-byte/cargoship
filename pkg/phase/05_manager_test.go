@@ -565,6 +565,18 @@ func TestResultSinkCollectsTheRun(t *testing.T) {
 	require.Equal(t, []string{"ran"}, Titles(sink.Result().Ran))
 }
 
+// TestResultSinkKeepsWarnings covers the path the run receipt reads warnings through.
+func TestResultSinkKeepsWarnings(t *testing.T) {
+	ctx, sink := WithResultSink(context.Background())
+
+	m := Manager{Config: &cluster.Cluster{Spec: cluster.Spec{}}}
+	m.SetPhases(Phases{&warningPhase{warnings: []Warning{{Reason: "kept, unmanaged"}}}})
+	require.NoError(t, m.Run(ctx))
+
+	require.Len(t, sink.Result().Warnings, 1)
+	require.Equal(t, m.Result.Warnings, sink.Result().Warnings)
+}
+
 // TestResultSinkObservesNothingBeforeThePhases pins the difference between "no phase changed
 // anything" and "no phase ran". A command that failed on its configuration has to read as the
 // second, or a playbook is told nothing happened when nothing was ever attempted.

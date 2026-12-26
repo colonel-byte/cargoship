@@ -15,11 +15,14 @@
 package phase
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
 // joinedNode is a node joined to the cluster with the labels its role implies.
@@ -153,14 +156,33 @@ func TestUnmanagedNodesIgnoresEmptyIdentifiers(t *testing.T) {
 // running, so there is no leader to ask, and a cluster that does not exist cannot have lost a
 // host. Prepare must not fail on the way to that, since it runs before ShouldRun is consulted.
 func TestDetectRemovedHostsSkipsWithoutARunningController(t *testing.T) {
-	p := &DetectRemovedHosts{}
+	p := &DetectRemovedHosts{Distro: fakeServiceDistro{}}
 	m := &Manager{Config: &cluster.Cluster{Spec: cluster.Spec{
-		Hosts: cluster.Hosts{{Hostname: "node1", Configurer: &stoppedConfigurer{}}},
+		Hosts: cluster.Hosts{newServiceHost("control1", true, false)},
 	}}}
 	p.SetManager(m)
 
 	require.NoError(t, p.Prepare(context.Background(), m.Config, nil))
 	require.False(t, p.ShouldRun())
+}
+
+// TestDetectRemovedHostsWarnsWhenAnInstalledControllerIsNotRunning is #1454: a stopped or starting
+// cluster is not a first install, so the skipped check has to be reported.
+func TestDetectRemovedHostsWarnsWhenAnInstalledControllerIsNotRunning(t *testing.T) {
+	var buf bytes.Buffer
+	ctx := logger.WithContext(context.Background(), slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+
+	h := newServiceHost("control1", true, false)
+	h.Metadata.DistroVersion = "v1.34.0"
+	p := &DetectRemovedHosts{Distro: fakeServiceDistro{}}
+	m := &Manager{Config: &cluster.Cluster{Spec: cluster.Spec{Hosts: cluster.Hosts{h}}}}
+	p.SetManager(m)
+
+	require.NoError(t, p.Prepare(ctx, m.Config, nil))
+	require.True(t, p.ShouldRun())
+	require.NoError(t, p.Run(ctx))
+	require.Contains(t, buf.String(), controllerDown)
+	require.Equal(t, []Warning{{Host: h.ConfiguredAddress(), Reason: controllerDown}}, p.Warnings())
 }
 
 // TestDetectRemovedHostsIsReadOnly pins the phase into the dry run. A dry run is the run where
