@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-363b823d.js";
+            window.path_to_searchindex_js = "../searchindex-7f8fc229.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -192,7 +192,7 @@ run `cargoship reset` against it, or pass --allow-unmanaged-nodes to
 apply anyway: worker3 (worker)
 </code></pre>
 <p>Each node is named with its role, because a leftover controller is the more dangerous case. The check is read-only, so <code>--dry-run</code> runs it too, which is where you want to find out about a removal you did not intend.</p>
-<p>A node is matched to a host by any identifier they share: the node’s name or any address it reports, against the host’s hostname, private address, or connection address. That is deliberately generous, since a false positive would stop an apply on a working cluster – it means a node whose name you overrode with <code>node-name</code> in the engine config still matches its host through its address. If the cluster cannot be reached at all, the check warns and the apply continues, because failing to reach it is not evidence that a host was removed. The node list is read with <code>kubectl</code> on a controller over the existing SSH connection, so the check works on a cluster whose firewall admits nothing but SSH from outside.</p>
+<p>A node is matched to a host by any identifier they share: the node’s name or any address it reports, against the host’s hostname, private address, or connection address. That is deliberately generous, since a false positive would stop an apply on a working cluster – it means a node whose name you overrode with <code>node-name</code> in the engine config still matches its host through its address. If the cluster cannot be reached at all, the check warns and the apply continues, because failing to reach it is not evidence that a host was removed. The same goes when a controller has the engine installed but no controller is running it: the apply names those controllers at the check and again at the end of the run. Investigate them before trusting that apply, since a host you removed from the config may still be joined. The node list is read with <code>kubectl</code> on a controller over the existing SSH connection, so the check works on a cluster whose firewall admits nothing but SSH from outside.</p>
 <h2 id="why-apply-refuses-instead-of-reconciling"><a class="header" href="#why-apply-refuses-instead-of-reconciling">Why apply refuses instead of reconciling</a></h2>
 <p>Removing a node properly is two jobs, and an apply can only do one of them.</p>
 <p>Draining a node and deleting its <code>Node</code> object needs the node’s name, which the API server will happily give us. Uninstalling the engine – stopping the service, removing the packages, deleting the data directory and certificates – needs an SSH connection to the machine, and the address, user and key for that lived in the <code>hosts</code> entry you just deleted. An apply has no memory of previous runs, so it has no way to reach a machine the config no longer describes.</p>
