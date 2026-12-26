@@ -219,7 +219,7 @@ func TestBuildRegistriesConfigNoAuth(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	want := dig.Mapping{
 		keyMirrors: dig.Mapping{
@@ -246,7 +246,7 @@ func TestBuildRegistriesConfigWithAuth(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	want := dig.Mapping{
 		keyMirrors: dig.Mapping{
@@ -283,7 +283,7 @@ func TestBuildRegistriesConfigWithUserPass(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	want := dig.Mapping{
 		keyMirrors: dig.Mapping{
@@ -364,7 +364,7 @@ func TestBuildRegistriesConfigWithRewrite(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	want := dig.Mapping{
 		keyMirrors: dig.Mapping{
@@ -396,7 +396,7 @@ func TestBuildRegistriesConfigMultiple(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	mirrors, ok := got[keyMirrors].(dig.Mapping)
 	if !ok || len(mirrors) != 2 {
@@ -412,11 +412,79 @@ func TestBuildRegistriesConfigMultiple(t *testing.T) {
 }
 
 func TestBuildRegistriesConfigEmpty(t *testing.T) {
-	got := buildRegistriesConfig(nil)
+	got := buildRegistriesConfig(nil, nil)
 
 	want := dig.Mapping{}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("buildRegistriesConfig() = %+v, want %+v", got, want)
+	}
+}
+
+func TestBuildRegistriesConfigMirrorHosts(t *testing.T) {
+	registries := []cluster.Registries{
+		{
+			Name:  "docker.io",
+			Proxy: &cluster.RegistryProxy{URL: "mirror-docker-hub.example.com"},
+		},
+	}
+
+	got := buildRegistriesConfig(registries, []string{"docker.io", "quay.io"})
+
+	want := dig.Mapping{
+		keyMirrors: dig.Mapping{
+			// The operator's explicit mirror wins over the bare embedded-registry entry.
+			"docker.io": dig.Mapping{
+				keyEndpoint: []string{"https://mirror-docker-hub.example.com"},
+			},
+			"quay.io": dig.Mapping{},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("buildRegistriesConfig() = %+v, want %+v", got, want)
+	}
+}
+
+func TestEmbeddedRegistryEnabled(t *testing.T) {
+	cases := map[string]struct {
+		value any
+		want  bool
+	}{
+		"absent": {
+			value: nil,
+			want:  false,
+		},
+		"true": {
+			value: true,
+			want:  true,
+		},
+		"false": {
+			value: false,
+			want:  false,
+		},
+		"string true": {
+			value: "true",
+			want:  true,
+		},
+		"string false": {
+			value: "false",
+			want:  false,
+		},
+		"not a boolean": {
+			value: 1,
+			want:  false,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			dis := distro.Distro{}
+			if tc.value != nil {
+				dis.Spec.Config.Engine = dig.Mapping{
+					config.EngineConfig: dig.Mapping{keyEmbeddedRegistry: tc.value},
+				}
+			}
+			require.Equal(t, tc.want, EmbeddedRegistryEnabled(dis))
+		})
 	}
 }
 
@@ -968,6 +1036,29 @@ func TestDesiredFilesIncludesDistroReleaseMetadata(t *testing.T) {
 	require.Contains(t, parsed.ManagedFiles, filepath.Join(filepath.Dir(d.Config), "audit.yaml"))
 }
 
+func TestDesiredFilesEmbeddedRegistryMirrors(t *testing.T) {
+	d := newTestRancher()
+	dis := distro.Distro{}
+	dis.Spec.Config.ImagesConfig.Images = []string{
+		"rancher/rke2-runtime:v1.31.0",
+		"rancher/pause:3.9",
+		"quay.io/cilium/cilium:v1.16.0",
+	}
+	dis.Spec.Config.Engine = dig.Mapping{
+		config.EngineConfig: dig.Mapping{keyEmbeddedRegistry: true},
+	}
+
+	got, err := d.DesiredFiles(context.Background(), &cluster.Host{}, cluster.RuntimeMeta{}, dis)
+	require.NoError(t, err)
+
+	file, ok := got[filepath.Join(filepath.Dir(d.Config), "registries.yaml")]
+	require.True(t, ok, "registries.yaml must be written when embedded-registry is enabled, even with no spec.config.registries")
+
+	var parsed map[string]map[string]any
+	require.NoError(t, yaml.Unmarshal(file.Content, &parsed))
+	require.ElementsMatch(t, []string{"docker.io", "quay.io"}, slices.Collect(maps.Keys(parsed[keyMirrors])))
+}
+
 func TestDesiredFilesRegistriesAuditPSS(t *testing.T) {
 	d := newTestRancher()
 	dis := distro.Distro{}
@@ -1016,7 +1107,7 @@ func TestDesiredFilesRegistriesAuditPSS(t *testing.T) {
 		t.Errorf("pss.yaml = %+v, want kind=AdmissionConfiguration apiVersion=apiserver.config.k8s.io/v1", pssYAML)
 	}
 
-	wantRegistries, err := marshalRegistriesYAML(buildRegistriesConfig(run.Registries))
+	wantRegistries, err := marshalRegistriesYAML(buildRegistriesConfig(run.Registries, nil))
 	if err != nil {
 		t.Fatalf("marshalRegistriesYAML() error = %v", err)
 	}
@@ -1245,7 +1336,7 @@ func TestMarshalRegistriesYAMLQuotesKeys(t *testing.T) {
 		},
 	}
 
-	got, err := marshalRegistriesYAML(buildRegistriesConfig(registries))
+	got, err := marshalRegistriesYAML(buildRegistriesConfig(registries, nil))
 	if err != nil {
 		t.Fatalf("marshalRegistriesYAML() error = %v", err)
 	}
@@ -1278,7 +1369,7 @@ func TestBuildRegistriesConfigKeysConfigsByHost(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	configs, ok := got[keyConfigs].(dig.Mapping)
 	if !ok {
@@ -1319,7 +1410,7 @@ func TestBuildRegistriesConfigWithoutProxy(t *testing.T) {
 			},
 		},
 	}
-	require.Equal(t, want, buildRegistriesConfig(registries),
+	require.Equal(t, want, buildRegistriesConfig(registries, nil),
 		"a registry without a proxy gets credentials but no mirror")
 }
 
@@ -1340,7 +1431,7 @@ func TestBuildRegistriesConfigWithTLS(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	want := dig.Mapping{
 		keyMirrors: dig.Mapping{
@@ -1380,7 +1471,7 @@ func TestBuildRegistriesConfigInlineCA(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	configs, ok := got[keyConfigs].(dig.Mapping)
 	require.True(t, ok, "buildRegistriesConfig() has no configs entry: %+v", got)
@@ -1405,7 +1496,7 @@ func TestBuildRegistriesConfigCAFile(t *testing.T) {
 		},
 	}
 
-	got := buildRegistriesConfig(registries)
+	got := buildRegistriesConfig(registries, nil)
 
 	configs, ok := got[keyConfigs].(dig.Mapping)
 	require.True(t, ok, "buildRegistriesConfig() has no configs entry: %+v", got)

@@ -19,8 +19,11 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,6 +34,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/riglogger"
 	"github.com/k0sproject/dig"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
+	"github.com/zarf-dev/zarf/src/pkg/transform"
 	"gopkg.in/yaml.v3"
 )
 
@@ -111,6 +115,9 @@ const (
 	keyDisable = "disable"
 	// keyETCD passes flags through to etcd. Controllers only.
 	keyETCD = "etcd-arg"
+	// keyEmbeddedRegistry is the config.yaml key that turns on the engine's embedded registry
+	// mirror (Spegel). Servers only.
+	keyEmbeddedRegistry = "embedded-registry"
 	// keyEndpoint is the mirrors key holding the addresses to pull from, in order.
 	keyEndpoint = "endpoint"
 	// keyIdentityToken is the auth key holding a token the registry issued, as opposed to a
@@ -365,8 +372,17 @@ func (d *RancherCommon) engineServiceRunning(ctx context.Context, h *cluster.Hos
 func (d *RancherCommon) DesiredFiles(_ context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) (map[string]DesiredFile, error) {
 	files := map[string]DesiredFile{}
 
-	if len(run.Registries) > 0 {
-		b, err := marshalRegistriesYAML(buildRegistriesConfig(run.Registries))
+	var mirrorHosts []string
+	if EmbeddedRegistryEnabled(dis) {
+		hosts, err := embeddedRegistryMirrorHosts(dis)
+		if err != nil {
+			return nil, err
+		}
+		mirrorHosts = hosts
+	}
+
+	if len(run.Registries) > 0 || len(mirrorHosts) > 0 {
+		b, err := marshalRegistriesYAML(buildRegistriesConfig(run.Registries, mirrorHosts))
 		if err != nil {
 			return nil, err
 		}
@@ -588,8 +604,47 @@ func disabledCharts(nodeConfig dig.Mapping) map[string]bool {
 	return disabled
 }
 
+// EmbeddedRegistryEnabled reports whether the package's engine config turns on the engine's
+// embedded registry mirror (Spegel). A string value is read the way the engine reads a boolean
+// flag; anything else is off.
+func EmbeddedRegistryEnabled(dis distro.Distro) bool {
+	// Dig rather than DigMapping: the latter writes missing levels into the shared mapping,
+	// and panics when the engine config is absent entirely.
+	cfg, ok := dis.Spec.Config.Engine.Dig(config.EngineConfig).(dig.Mapping)
+	if !ok {
+		return false
+	}
+	switch v := cfg[keyEmbeddedRegistry].(type) {
+	case bool:
+		return v
+	case string:
+		on, err := strconv.ParseBool(v)
+		return err == nil && on
+	default:
+		return false
+	}
+}
+
+// embeddedRegistryMirrorHosts returns the distinct registry hosts of the package's enabled
+// images, sorted. The embedded registry mirror only serves registries listed under mirrors in
+// registries.yaml, so each of these must be there for a node to pull the package's images
+// through it.
+func embeddedRegistryMirrorHosts(dis distro.Distro) ([]string, error) {
+	hosts := map[string]struct{}{}
+	for _, ref := range dis.Spec.Config.EnabledImages() {
+		img, err := transform.ParseImageRef(ref)
+		if err != nil {
+			return nil, fmt.Errorf("parsing image reference %q: %w", ref, err)
+		}
+		hosts[img.Host] = struct{}{}
+	}
+	return slices.Sorted(maps.Keys(hosts)), nil
+}
+
 // buildRegistriesConfig builds the registry mapping (mirrors/configs) rke2 and k3s read from
 // registries.yaml, based on the registry mirrors configured in `.spec.config.registries`.
+// mirrorHosts lists registries the embedded registry mirror must serve; each gets an empty
+// mirrors entry unless the operator already configured a mirror for it, which wins.
 //
 // The key names are the ones wharfie -- the library both engines parse this file with --
 // unmarshals: auth, username, password, and identity_token under auth, and ca_file, cert_file, key_file,
@@ -597,7 +652,7 @@ func disabledCharts(nodeConfig dig.Mapping) map[string]bool {
 // https://docs.rke2.io/install/private_registry. Unmarshalling is not strict, so a key spelled
 // any other way is dropped silently and the engine goes on to pull anonymously, which surfaces
 // far away from here as a 401.
-func buildRegistriesConfig(registries []cluster.Registries) dig.Mapping {
+func buildRegistriesConfig(registries []cluster.Registries, mirrorHosts []string) dig.Mapping {
 	mirrors := dig.Mapping{}
 	configs := dig.Mapping{}
 
@@ -626,6 +681,14 @@ func buildRegistriesConfig(registries []cluster.Registries) dig.Mapping {
 		}
 		if len(entry) > 0 {
 			configs[host] = entry
+		}
+	}
+
+	// A bare entry is all the embedded registry mirror needs: the engine keeps the registry's
+	// own endpoint and consults the mirror first.
+	for _, host := range mirrorHosts {
+		if _, ok := mirrors[host]; !ok {
+			mirrors[host] = dig.Mapping{}
 		}
 	}
 

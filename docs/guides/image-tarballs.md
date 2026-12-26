@@ -23,6 +23,29 @@ Every file an upload phase puts on a node is also recorded in that node's upload
 ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 ```
 
+## Uploading images to controllers only
+
+A cluster whose package enables the engine's embedded registry mirror ([Spegel](https://docs.rke2.io/install/registry_mirror), `embedded-registry: true` in the package's engine config) can skip uploading image tarballs to its workers entirely: the workers pull every image through the mirror from the nodes that have them. Opt in from the cluster inventory:
+
+```yaml
+spec:
+  config:
+    images:
+      controllersOnly: true
+```
+
+From the Ansible collection the same key goes under `cargoship_cluster`:
+
+```yaml
+cargoship_cluster:
+  images:
+    controllersOnly: true
+```
+
+With the flag set, image tarballs go only to hosts whose role is `controller`, `controller+worker` or `single`; everything else the upload phase carries -- binaries, packages, extra files -- still reaches every host. `apply` refuses to start, before touching any host, unless the package is k3s or rke2 with `embedded-registry` enabled, because without the mirror the skipped workers would have no images at all.
+
+Two things follow from flipping it on for an existing cluster. The workers' previously uploaded tarballs are deleted on the next apply, by the same reconcile described below. And whenever `embedded-registry` is enabled, Cargoship lists each registry the package's images come from -- `docker.io`, `quay.io`, and so on -- under `mirrors:` in the nodes' `registries.yaml`, which is what tells the engine to ask the embedded mirror for those images; a mirror you configured yourself under `.spec.config.registries` for the same registry is left as you wrote it.
+
 ## What a later apply removes
 
 Two different cleanups run during the upload phase, and the difference between them is whether the manifest knows about the file.

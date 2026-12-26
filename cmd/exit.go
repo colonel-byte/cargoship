@@ -92,6 +92,11 @@ func ExitCode(err error) int {
 	// Both the schema failures from validate and a config file the strict decode rejected.
 	case errors.Is(err, ErrInvalidInput):
 		return ExitInvalidInput
+
+	// A cluster asking for controllers-only image upload from a package that cannot serve the
+	// workers. Raised before any phase runs, so nothing on any host was touched.
+	case errors.Is(err, phase.ErrImagesControllersOnly):
+		return ExitInvalidInput
 	}
 
 	// validate's own failures are typed rather than sentinel-wrapped, because their messages are
