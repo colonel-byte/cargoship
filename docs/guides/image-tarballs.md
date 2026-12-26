@@ -23,7 +23,11 @@ Every file an upload phase puts on a node is also recorded in that node's upload
 ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 ```
 
-## Uploading images to controllers only
+## Uploading images to controllers only (experimental)
+
+**Experimental: do not rely on this for an air-gapped cluster yet.** Cargoship uploads the right files, but the engine's embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on `hardened-calico`, a 14-part image the controller held in full. They were still `NotReady` 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see [spegel#1469](https://github.com/spegel-org/spegel/issues/1469) and [k3s#15185](https://github.com/k3s-io/k3s/issues/15185).
+
+If workers stay `NotReady` with `ErrImagePull`, set `controllersOnly` back to `false` and apply again, which uploads the tarballs to every host.
 
 A cluster whose package enables the engine's embedded registry mirror ([Spegel](https://docs.rke2.io/install/registry_mirror), `embedded-registry: true` in the package's engine config) can skip uploading image tarballs to its workers entirely: the workers pull every image through the mirror from the nodes that have them. Opt in from the cluster inventory:
 

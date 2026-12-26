@@ -138,7 +138,7 @@ type Trust struct {
 
 // Images holds how the package's container image tarballs reach the hosts.
 type Images struct {
-	// ControllersOnly uploads the package's image tarballs only to controller hosts. Workers pull images through the engine's embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with `embedded-registry` enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror
+	// ControllersOnly is experimental: on RKE2 v1.37.4 the mirror it relies on can fail to serve an image the controllers have, which leaves workers NotReady. It uploads the package's image tarballs only to controller hosts. Workers pull images through the engine's embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with `embedded-registry` enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror
 	ControllersOnly bool `json:"controllersOnly,omitempty"`
 }
 

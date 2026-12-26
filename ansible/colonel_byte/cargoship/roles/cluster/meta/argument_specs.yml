@@ -73,7 +73,7 @@ argument_specs:
             type: dict
             description:
               - "How the package's image tarballs reach the hosts."
-              - "C(controllersOnly: true) uploads them to controllers only and leaves workers to pull through the engine's embedded registry mirror, so the package must enable C(embedded-registry)."
+              - "C(controllersOnly: true) is experimental. It uploads them to controllers only and leaves workers to pull through the engine's embedded registry mirror, so the package must enable C(embedded-registry)."
           profiles:
             type: dict
             description:
