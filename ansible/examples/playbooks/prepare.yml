@@ -3,7 +3,7 @@
 #
 #   ansible-playbook -i ../inventories/fleet prepare.yml
 #
-# Optional: an apply runs the same preparation itself. Run this first to get a new host's reboot
+# Deprecated: use apply.yml, which runs the same preparation itself. Until it is removed, run this first to get a new host's reboot
 # done ahead of the install, which any host that gains a kernel module gets. It does not drain a
 # node first, so on a running cluster use apply.yml, which does. It uploads nothing, and it leaves
 # the firewall and /etc/hosts to the apply.

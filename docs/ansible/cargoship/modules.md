@@ -5,7 +5,7 @@ Five modules ship, one per fleet action. Package creation is not among them -- i
 | Module                                                         | What it does                                                         |
 | -------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [`cargoship_apply`](module_apply.md)                           | Installs or converges the whole cluster. The widest action there is. |
-| [`cargoship_prepare`](module_prepare.md)                       | Readies the hosts for an install.                                    |
+| [`cargoship_prepare`](module_prepare.md)                       | Deprecated, use `cargoship_apply`. Readies the hosts.                |
 | [`cargoship_engine_config_sync`](module_engine_config_sync.md) | Converges engine configuration across the fleet.                     |
 | [`cargoship_reset`](module_reset.md)                           | Removes the cluster from the fleet.                                  |
 | [`cargoship_kube_config`](module_kube_config.md)               | Fetches the cluster kubeconfig onto the management node.             |

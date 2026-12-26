@@ -110,10 +110,11 @@ const (
 		"An apply never removes a node. A host deleted from the configuration leaves its node in the cluster and stops the run rather than having the difference reconciled, so that no machine is drained or uninstalled by a configuration edit alone. Pass --allow-unmanaged-nodes when the extra nodes were joined deliberately and cargoship should leave them alone.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run instead to connect to every host and run the preflight checks for real, reporting what the run would change without changing it."
 	// CmdDistroPrepareShort prepare short
-	CmdDistroPrepareShort = "Prepares the nodes, including restarting the node if new kernel modules are enabled"
+	CmdDistroPrepareShort = "Deprecated, use apply. Prepares the nodes, including restarting the node if new kernel modules are enabled"
 	// CmdDistroPrepareLong prepare long
-	CmdDistroPrepareLong = "Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.\n\n" +
-		"Running this is optional: an apply runs the same preparation itself. Run it first to get a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.\n\n" +
+	CmdDistroPrepareLong = "Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.\n\n" +
+		"Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.\n\n" +
+		"Its one use beyond an apply is getting a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.\n\n" +
 		"It uploads nothing, and it leaves the firewall and /etc/hosts to apply.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead."
 	// CmdDistroResetShort reset short

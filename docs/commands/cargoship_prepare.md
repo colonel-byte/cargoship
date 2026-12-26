@@ -2,13 +2,15 @@
 
 ## cargoship prepare
 
-Prepares the nodes, including restarting the node if new kernel modules are enabled
+Deprecated, use apply. Prepares the nodes, including restarting the node if new kernel modules are enabled
 
 ### Synopsis
 
+Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.
+
 Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.
 
-Running this is optional: an apply runs the same preparation itself. Run it first to get a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.
+Its one use beyond an apply is getting a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.
 
 It uploads nothing, and it leaves the firewall and /etc/hosts to apply.
 

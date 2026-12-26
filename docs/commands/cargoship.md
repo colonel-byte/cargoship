@@ -38,7 +38,7 @@ cargoship COMMAND [flags]
 * [cargoship kube-config](./cargoship_kube-config.md)	 - Get the admin kube-config for a control-plane node
 * [cargoship ls](./cargoship_ls.md)	 - List the cargoship packages mirrored into an OCI registry
 * [cargoship mirror](./cargoship_mirror.md)	 - Publish a built package's images and files to an OCI registry
-* [cargoship prepare](./cargoship_prepare.md)	 - Prepares the nodes, including restarting the node if new kernel modules are enabled
+* [cargoship prepare](./cargoship_prepare.md)	 - Deprecated, use apply. Prepares the nodes, including restarting the node if new kernel modules are enabled
 * [cargoship publish](./cargoship_publish.md)	 - Publish the Cargoship Package to an OCI registry
 * [cargoship pull](./cargoship_pull.md)	 - Pulls a Cargoship package from a remote registry and saves it to the local filesystem
 * [cargoship reset](./cargoship_reset.md)	 - Reset a cluster, stopping, uninstalling, and removing all data for an engine
