@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -237,6 +237,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 <p><strong><code>INCUS_REMOTE</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus remote to create the fleet on. Unset means the <code>incus</code> CLI’s current remote, which is the local daemon only until <code>incus remote switch</code> says otherwise; see <a href="e2e-incus.html">e2e-incus</a>.</p>
 </li>
 <li>
+<p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="e2e-incus.html#running-it-through-a-jump-host">e2e-incus</a>.</p>
+</li>
+<li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_HOST_LOGS</code></strong> - set to a truthy value to keep the cluster suite’s per-host journal captures under <code>e2e-logs/&lt;timestamp&gt;/</code> after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.</p>
 </li>
 <li>
@@ -244,6 +247,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_INVENTORY</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=inventory</code>, the path to a <code>Cluster</code> document naming hosts that already exist. The suite provisions nothing and tears nothing down, which is how the phase assertions are run against a fleet on EC2, vSphere, Proxmox or bare metal. It changes those hosts and does not change them back; see <a href="e2e-external-inventory.html">e2e-external-inventory</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_FROM_RELEASE</code></strong> - a release tag (<code>v0.49.4</code>), or <code>latest</code>, to install the cluster with in place of this checkout. The suite downloads that release’s binary for this machine, checks it against the release’s <code>checksums.txt</code>, and has it build the package and run <code>apply</code>; this checkout then syncs, joins, upgrades, removes and resets the cluster it finds. The dry-run and apply walks do not run, since they need fresh hosts. Combine it with <code>CARGOSHIP_E2E_UPGRADE=1</code> to upgrade that cluster’s engine as well. It covers <code>k3s</code> and <code>rke2</code>, with any backend, and the release has to accept the example definitions as they are in this checkout.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_REGISTRY_LOG</code></strong> - set to any non-empty value to keep the in-memory registry’s request log for passing tests as well as failing ones. See “Artifacts and logs” below.</p>

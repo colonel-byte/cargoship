@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -188,6 +188,7 @@
 <h3 id="synopsis"><a class="header" href="#synopsis">Synopsis</a></h3>
 <p>Bootstraps a cluster from a package and a cluster configuration, or upgrades one that is already running, by stepping through the apply phases against every host the configuration names. One command does both: the engine version already on each host is what tells an upgrade apart from an install, and a downgrade is refused rather than attempted, before any phase has written to a host. Pass –allow-downgrade when the move backwards is deliberate.</p>
 <p>Cargoship opens every SSH connection itself, from the machine it runs on, and nothing is installed on a target host beyond what a phase uploads.</p>
+<p>A host missing a kernel module the package lists is rebooted, one host at a time, and drained first if it is already in the cluster.</p>
 <p>An apply never removes a node. A host deleted from the configuration leaves its node in the cluster and stops the run rather than having the difference reconciled, so that no machine is drained or uninstalled by a configuration edit alone. Pass –allow-unmanaged-nodes when the extra nodes were joined deliberately and cargoship should leave them alone.</p>
 <p>This changes every host it is pointed at, so it needs –confirm. Pass –dry-run instead to connect to every host and run the preflight checks for real, reporting what the run would change without changing it.</p>
 <pre><code>cargoship apply [Distro Package] [flags]
@@ -225,7 +226,9 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
   -H, --hosts[=true|false]                   Whether to update every host node's /etc/hosts file.
   -k, --key string                           Path to public key file for validating signed packages
       --kubeconfig string                    Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
-      --label-nodes[=true|false]             Check and add the node-role.kubernetes.io/PROFILE label on nodes. Reads admin credentials off a controller.
+      --label-nodes[=true|false]             Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH.
+      --node-ready-interval string           Time between checks that a restarted node is Ready, as a duration. (default "10s")
+      --node-ready-passes int                Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
       --receipt-path string                  Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --timeout string                       Set the timeout for how long functions will last. (default "60m")
       --tmpdir string                        Specify the temporary directory to use for intermediate files (default "/tmp")

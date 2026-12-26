@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -231,7 +231,7 @@
 </li>
 <li>Enable the requested kernel modules
 <ul>
-<li>Turns on the list of requested modules on the host, then reboots the box if modules are added</li>
+<li>Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -417,7 +417,7 @@
 <tr><td><code>env</code></td><td>map[string]<code>string</code></td><td>no</td><td></td><td>maps environment variables cargoship sets on the host.</td></tr>
 <tr><td><code>fapolicyd</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the fapolicyd config file contents cargoship writes to a host.</td></tr>
 <tr><td><code>files</code></td><td><a href="#files">Files</a></td><td>no</td><td></td><td>lists files cargoship uploads to a host.</td></tr>
-<tr><td><code>kernel</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the kernel modules cargoship enables on the host.</td></tr>
+<tr><td><code>kernel</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the kernel modules cargoship enables on the host. A host missing one is rebooted, and an apply drains it first when it is already in the cluster.</td></tr>
 <tr><td><code>selinux</code></td><td><a href="#selinux">SELinux</a></td><td>no</td><td></td><td>holds the custom SELinux policy cargoship applies to a host.</td></tr>
 <tr><td><code>sysctl</code></td><td>map[string]<code>string</code> or <code>number</code></td><td>no</td><td></td><td>maps sysctl keys to the values cargoship applies to a host.</td></tr>
 </tbody>

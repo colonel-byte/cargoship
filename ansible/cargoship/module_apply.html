@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-79662bc9.js"></script>
@@ -201,6 +201,8 @@
 <tr><td><code>package</code></td><td><code>str</code></td><td>yes</td><td>None</td><td>The distro package to install. The positional argument of the command, so it renders no flag.</td></tr>
 <tr><td><code>concurrency</code></td><td><code>int</code></td><td>no</td><td><code>--concurrency</code></td><td>How many hosts to work on at once.</td></tr>
 <tr><td><code>work_concurrency</code></td><td><code>str</code></td><td>no</td><td><code>--work-concurrency</code></td><td>How much work to run concurrently on each host. A count or a percentage, as a string.</td></tr>
+<tr><td><code>node_ready_interval</code></td><td><code>str</code></td><td>no</td><td><code>--node-ready-interval</code></td><td>Time between checks that a restarted node is Ready, as a Go duration such as <code>10s</code>.</td></tr>
+<tr><td><code>node_ready_passes</code></td><td><code>int</code></td><td>no</td><td><code>--node-ready-passes</code></td><td>How many checks in a row must find a restarted node Ready before the run moves on to the next. One that does not starts the count again.</td></tr>
 <tr><td><code>hosts</code></td><td><code>bool</code></td><td>no</td><td><code>--hosts</code></td><td>Whether to manage <code>/etc/hosts</code> entries on the fleet.</td></tr>
 <tr><td><code>firewall</code></td><td><code>bool</code></td><td>no</td><td><code>--firewall</code></td><td>Whether to manage the host firewall on the fleet.</td></tr>
 <tr><td><code>label_nodes</code></td><td><code>bool</code></td><td>no</td><td><code>--label-nodes</code></td><td>Whether to apply cargoship’s role labels to the cluster nodes.</td></tr>

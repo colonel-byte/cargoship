@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-79662bc9.js"></script>
@@ -334,8 +334,8 @@ cargoship dev clean-cache --older-than 336h
 cargoship dev clean-cache
 </code></pre>
 <p>Run logs and the local dev fleet’s images are never removed, and neither is an area this version does not recognise. An age window cannot prune the image layout, which is an index over shared blobs; it is reported as skipped and comes out whole when <code>--older-than</code> is omitted.</p>
-<h3 id="2-prepare-target-nodes"><a class="header" href="#2-prepare-target-nodes">2. Prepare Target Nodes</a></h3>
-<p>Verify and configure OS-level prerequisites (such as kernel modules, firewall ports, <code>fapolicyd</code> rules, and <code>/etc/hosts</code>) across target machines using your cluster configuration inventory:</p>
+<h3 id="2-prepare-target-nodes-deprecated"><a class="header" href="#2-prepare-target-nodes-deprecated">2. Prepare Target Nodes (Deprecated)</a></h3>
+<p><code>prepare</code> is deprecated and will be removed. <code>apply</code> runs the same preparation itself, so skip this step and go straight to it. Until it is removed, <code>prepare</code> is still there for when a new host’s reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs <code>container-selinux</code>, applies the package’s SELinux policy and <code>fapolicyd</code> rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and <code>/etc/hosts</code> to <code>apply</code>:</p>
 <pre><code class="language-bash">cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
 <h3 id="3-deploy-or-upgrade-a-cluster"><a class="header" href="#3-deploy-or-upgrade-a-cluster">3. Deploy or Upgrade a Cluster</a></h3>
@@ -348,6 +348,13 @@ cargoship dev clean-cache
 sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 </code></pre>
 <p><a href="guides/image-tarballs.html">Image Tarballs on a Node</a> covers the naming, both cleanups, and how a kept file is reported.</p>
+<p>After restarting a node’s engine, <code>apply</code> and <code>engine-config-sync</code> wait for the node to be Ready on several checks in a row before moving on to the next, because a restarted node can read Ready, drop to NotReady, then come back. Raise <code>passes</code> for a fleet whose nodes take longer to settle, in the config file or with <code>--node-ready-interval</code> and <code>--node-ready-passes</code>. <code>passes: 1</code> moves on at the first Ready, and <code>--timeout</code> still bounds the whole wait:</p>
+<pre><code class="language-yaml">distro:
+  node_ready:
+    interval: 10s
+    passes: 3
+</code></pre>
+<p>A package that lists kernel modules under <code>spec.config.os.kernel</code> has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down.</p>
 <h3 id="4-fetch-the-kubeconfig"><a class="header" href="#4-fetch-the-kubeconfig">4. Fetch the Kubeconfig</a></h3>
 <p>Retrieve the admin <code>kubeconfig</code> securely from the primary controller:</p>
 <pre><code class="language-bash">cargoship kube-config --config ./cargoship-config.yaml

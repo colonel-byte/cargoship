@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-79662bc9.js"></script>
@@ -191,7 +191,7 @@
 </thead>
 <tbody>
 <tr><td><a href="module_apply.html"><code>cargoship_apply</code></a></td><td>Installs or converges the whole cluster. The widest action there is.</td></tr>
-<tr><td><a href="module_prepare.html"><code>cargoship_prepare</code></a></td><td>Stages a package onto the fleet and readies the hosts.</td></tr>
+<tr><td><a href="module_prepare.html"><code>cargoship_prepare</code></a></td><td>Deprecated, use <code>cargoship_apply</code>. Readies the hosts.</td></tr>
 <tr><td><a href="module_engine_config_sync.html"><code>cargoship_engine_config_sync</code></a></td><td>Converges engine configuration across the fleet.</td></tr>
 <tr><td><a href="module_reset.html"><code>cargoship_reset</code></a></td><td>Removes the cluster from the fleet.</td></tr>
 <tr><td><a href="module_kube_config.html"><code>cargoship_kube_config</code></a></td><td>Fetches the cluster kubeconfig onto the management node.</td></tr>
@@ -199,7 +199,7 @@
 </table>
 </div>
 <h2 id="the-surfaces-differ-because-the-commands-do"><a class="header" href="#the-surfaces-differ-because-the-commands-do">The surfaces differ because the commands do</a></h2>
-<p><code>cargoship prepare</code> reads no encrypted value, so it takes no <code>vault_password_file</code>. <code>cargoship reset</code> installs nothing, so it takes no package and no <code>values</code>. <code>cargoship engine-config-sync</code> does not update the hosts themselves, so it takes none of the three host switches. A parameter offered to the wrong module is an error naming it, rather than a flag quietly dropped.</p>
+<p><code>cargoship prepare</code> reads no encrypted value, so it takes no <code>vault_password_file</code>. <code>cargoship reset</code> installs nothing, so it takes no package and no <code>values</code>. <code>cargoship engine-config-sync</code> does not update the hosts themselves, and <code>cargoship prepare</code> leaves the firewall and <code>/etc/hosts</code> to an apply, so neither takes the <code>hosts</code> or <code>firewall</code> switch. A parameter offered to the wrong module is an error naming it, rather than a flag quietly dropped.</p>
 <p>Each module’s page lists its full parameter set and the flag each parameter renders. A parameter that renders no flag is listed as <code>None</code>: it is either the command’s positional argument, or something consumed before the command line is built.</p>
 <h2 id="what-every-task-needs"><a class="header" href="#what-every-task-needs">What every task needs</a></h2>
 <p>A parameter left unset is left unset: the module passes no flag for it, so whatever your cargoship configuration file sets still applies. That is why <code>label_nodes: false</code> and omitting <code>label_nodes</code> are different.</p>

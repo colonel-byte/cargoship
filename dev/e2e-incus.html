@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -188,9 +188,19 @@
 INCUS_REMOTE=lab mage test:endToEndClusterIncus      # against the remote named "lab"
 CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # with the upgrade walk after the join
 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus # rke2 rather than k3s
+CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # take over a cluster the last release installed
 </code></pre>
 <p>The suite brings the fleet up itself, at the size the join walk needs - a Rocky controller, an Ubuntu worker, and two Rocky workers, the last held out of the apply walk as the join machine - and tears it down afterward. Nothing needs root; everything goes through the <code>incus</code> CLI, so the only prerequisites are that CLI on <code>PATH</code> and a reachable daemon (a remote one already added with <code>incus remote add</code>).</p>
 <p>The mage target defaults <code>CARGOSHIP_E2E_DISTRO=k3s</code>, and <code>rke2</code> is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see <a href="microvm.html">microvm</a>. The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through <code>spec.config.os.selinux.modules</code>.</p>
+<h2 id="running-it-on-controllers-only"><a class="header" href="#running-it-on-controllers-only">Running it on controllers only</a></h2>
+<pre><code class="language-sh">CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
+</code></pre>
+<p>This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs <code>rke2</code>: the k3s example package does not set <code>cluster-init</code>, and cargoship refuses more than one controller without it.</p>
+<h2 id="running-it-through-a-jump-host"><a class="header" href="#running-it-through-a-jump-host">Running it through a jump host</a></h2>
+<pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
+</code></pre>
+<p>The nodes go on the Incus network this names instead of the default profile’s, and a small bastion container joins both networks. The inventory gives every node an <code>ssh.bastion</code>, with a user of its own on the bastion, so each connection the suite makes goes through it, and <code>Test_07_Connect</code> asserts that each node sees its connection come from the bastion’s address. The network has to give out addresses and reach the internet, since the nodes install packages from it; the <code>incusbr0</code> that <code>incus admin init</code> creates does both.</p>
+<p>The cluster API is not reachable from the suite’s machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.</p>
 <h2 id="the-developer-targets"><a class="header" href="#the-developer-targets">The developer targets</a></h2>
 <pre><code class="language-sh">mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs

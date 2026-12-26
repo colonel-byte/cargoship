@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -194,12 +194,12 @@
 <li><code>Test_01_Prepare</code> — <code>ModifyHosts</code>, <code>ModifyFirewall</code>, <code>ModifyModules</code> all <code>true</code>. The <code>false</code> path for each is never run.</li>
 <li><code>Test_ZZ2_ApplyIsIdempotent</code> — <code>ModifyHosts</code>, <code>ModifyFirewall</code>, <code>UpdateKubeConfig</code>, <code>LabelNodes</code> all <code>true</code>. <code>DisableDowngradeCheck</code> is never set to <code>true</code>, so the downgrade-check phase is never <em>omitted</em> by a test, only ever included.</li>
 <li><code>Test_1_Reset</code> — <code>NoWait: true, NoDrain: true</code> always. The wait-for-drain and actual-drain branches never run in this suite.</li>
-<li><code>engine_config_sync.go</code>’s action has no call site anywhere in <code>test/e2e/cluster</code>. That grep has now been run, and the answer is a split one: the <em>phases</em> are covered – <code>71_engine_config_sync_controller_test.go</code> and <code>72_engine_config_sync_worker_test.go</code> assert <code>EngineConfigSyncController</code> and <code>EngineConfigSyncWorker</code> across the apply, join and upgrade walks – but <code>action.NewEngineConfigSync</code>, which wires them together, is called only from <code>cmd/install_engine_config_sync.go</code>. So its wiring has no coverage of any kind, fast or slow, and it is the first thing on this list.</li>
+<li><code>engine_config_sync.go</code> runs whole in <code>ConfigSyncSuite</code>, with <code>LabelNodes</code> and <code>UpdateKubeConfig</code> off. Neither is run on.</li>
 </ul>
 <p>So the gap is narrow and specific: the conditional wiring inside each action – “if this flag is set, add this phase; if not, don’t” – is proven for exactly one combination per action, and the untested combinations fail silently. A regression in, say, the <code>DisableDowngradeCheck</code> branch of <code>apply.go</code> would not be caught by the cluster suite as it is currently written, because that suite never sets the flag the other way.</p>
 <h2 id="what-to-actually-do-about-it"><a class="header" href="#what-to-actually-do-about-it">What to actually do about it</a></h2>
 <ol>
-<li>Close the <code>engine_config_sync</code> gap. The grep above has been run and the gap is real: the phases are covered, <code>action.NewEngineConfigSync</code>’s own wiring is not.</li>
+<li>Done: <code>ConfigSyncSuite</code> closes the <code>engine_config_sync</code> gap.</li>
 <li>Read <code>pkg/action/apply.go</code>, <code>prepare.go</code>, <code>reset.go</code> end to end and enumerate every option field that changes which phases get added, not just the ones named above from a first pass.</li>
 <li>Write narrow, table-driven unit tests per action, following <code>newTestApply</code> in <code>pkg/action/apply_test.go</code>: one table entry per option flag, asserting the phase list differs only in the way that flag controls, for every flag identified in step 2 – not the whole option struct at once, and not by asserting the actions produce a working cluster, which is what the e2e suite is for.</li>
 </ol>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
+            window.path_to_searchindex_js = "../searchindex-363b823d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-79662bc9.js"></script>
@@ -327,7 +327,7 @@ mage dev:vmDown -fleet=e2e
 <li>The inventory’s <code>loadbalancer</code> is the leader’s address on the fleet’s private segment, because that is the address the other nodes join through. Nothing outside the qemu processes can route to that segment, so a phase that dials the load balancer from here gets a timeout.</li>
 <li>Once <code>--firewall</code> has run, firewalld’s <code>public</code> zone – which holds both of a node’s interfaces – allows ssh and nothing else. Node-to-node traffic works because the trusted zone admits the private addresses by source, so the leader’s forwarded API port reaches the guest and is then dropped. This is the firewall behaving correctly.</li>
 </ul>
-<p>In practice that means <code>cargoship apply --label-nodes</code> fails at <code>Labeling nodes with their profile group</code>, and a kubeconfig written for this fleet does not work from here. Drive <code>kubectl</code> from inside a node instead:</p>
+<p>In practice that means a kubeconfig written for this fleet does not work from here. <code>cargoship apply --label-nodes</code> does work, since it runs <code>kubectl</code> on a controller. Drive <code>kubectl</code> from inside a node instead:</p>
 <pre><code class="language-sh">mage dev:vmShell kc0
 export KUBECONFIG=/etc/rancher/rke2/rke2.yaml   # or /etc/rancher/k3s/k3s.yaml
 /var/lib/rancher/rke2/bin/kubectl get nodes -o wide
@@ -399,7 +399,7 @@ kw1    Ready    &lt;none&gt;               10.73.156.13
 <li><strong><code>key_path</code> must be absolute.</strong> The inventory already holds an absolute path for this reason; OpenTofu runs from wherever you invoke it.</li>
 <li><strong><code>load_balancer</code> is the leader’s private address</strong>, not a forwarded loopback port. It is the address the other nodes join through, and they reach each other on the private segment rather than through your machine.</li>
 <li><strong>Export <code>SSH_KNOWN_HOSTS=""</code></strong> before <code>tofu apply</code>. Host keys are regenerated on every bring-up, so a known-hosts entry is wrong by construction.</li>
-<li><strong>Leave <code>export_kubeconfig</code> and <code>label_nodes</code> off.</strong> Both need the management node to reach the API server, which it cannot on a fleet whose load balancer is private – see above. A provider run that sets either will fail there rather than in anything it is testing.</li>
+<li><strong>Leave <code>export_kubeconfig</code> off.</strong> The kubeconfig it hands back names the API server, which the management node cannot reach on a fleet whose load balancer is private – see above. <code>label_nodes</code> needs a provider built against a cargoship release that labels over SSH.</li>
 </ul>
 <p>The <code>hosts</code> key orders the run: controllers are acted on first, and the controller whose key sorts first becomes the leader. Keying the map by the fleet’s own hostnames keeps that in step with how <code>mage dev:vmUp</code> numbers them.</p>
 <p>Bring the fleet up, generate the block from the inventory, and <code>tofu apply</code>. A removal is the other half: set a host’s <code>state = "absent"</code> and the provider drains it, deletes it from the cluster and uninstalls the engine, which is the same work <a href="e2e-external-inventory.html">e2e-external-inventory</a> drives through the CLI. <a href="https://github.com/colonel-byte/terraform-provider-cargoship/blob/main/docs/dev/tofu-provider.md">tofu-provider</a> in the provider’s own repository covers building and running it.</p>
