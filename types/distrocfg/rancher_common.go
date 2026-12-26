@@ -268,13 +268,13 @@ func (d *RancherCommon) ConfigureEngine(ctx context.Context, host *cluster.Host,
 			// registry TLS and state directories of every file they hold.
 			return fmt.Errorf("failed to render the desired files for %s: %w", host, err)
 		}
+		if err := RemoveStaleFiles(host, desired); err != nil {
+			logger.From(ctx).Warn("failed to remove stale files", "host", host, "error", err)
+		}
 		for path, file := range desired {
 			if err := host.WriteFile(path, string(file.Content), file.Mode); err != nil {
 				logger.From(ctx).Warn("failed to write", "file", path)
 			}
-		}
-		if err := RemoveStaleFiles(host, d.ManagedDirs(), desired); err != nil {
-			logger.From(ctx).Warn("failed to remove stale files", "host", host, "error", err)
 		}
 	}
 
@@ -497,7 +497,7 @@ func (d *RancherCommon) helmChartConfigs(nodeConfig dig.Mapping) (map[string]Des
 // release: a chart dropped from the package has its file pruned from the manifest directory,
 // and the helm controller answers a deleted HelmChart by uninstalling the workload. That is the
 // intended behaviour -- a package is the description of what the cluster runs -- but it is the
-// reason this file's name is globbed by ManagedDirs rather than left for a human to clean up.
+// reason this file is recorded and pruned rather than left for a human to clean up.
 func (d *RancherCommon) helmCharts(cfg distro.Config) (map[string]DesiredFile, error) {
 	charts := cfg.DeliveredCharts()
 	if len(charts) == 0 {
@@ -753,20 +753,12 @@ func (d *RancherCommon) GetClusterCIDR(dis distro.Distro) []string {
 	}
 }
 
-// ManagedDirs returns the directories on a host cargoship prunes. For rke2 and k3s that is the
-// directory holding CA certificates, the one holding state metadata -- every file in both was
-// put there by cargoship, so a file with no entry left behind it can go -- and the engine's
-// manifest directory, which cargoship shares with the engine and where it prunes only the
-// HelmChartConfig files it writes itself.
+// ManagedDirs returns the directories cargoship created on a host: the one holding CA certificates
+// and the one holding state metadata.
 func (d *RancherCommon) ManagedDirs() []ManagedDir {
 	return []ManagedDir{
 		{Path: registryTLSDir},
 		{Path: StateDir},
-		{Path: d.manifestDir(), Glob: "*" + helmChartConfigSuffix},
-		// Separate from the entry above rather than one wider glob: the two suffixes are
-		// what tell cargoship's own files apart from the engine's bundled manifests in the
-		// same directory, and a glob loose enough to cover both would cover those too.
-		{Path: d.manifestDir(), Glob: distro.ChartManifestPrefix + "*" + distro.ChartManifestSuffix},
 	}
 }
 

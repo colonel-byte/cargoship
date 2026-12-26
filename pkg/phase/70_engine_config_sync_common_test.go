@@ -96,18 +96,8 @@ func (f *fileFS) Stat(path string) (fs.FileInfo, error) {
 	return statFileInfo{name: path, mode: mode}, nil
 }
 
-// managedDirsDistro is a distro that owns no directories, so drift detection in these tests
-// comes down to the desired files themselves.
-type managedDirsDistro struct {
-	distrocfg.Distro
-
-	dirs []distrocfg.ManagedDir
-}
-
-func (d *managedDirsDistro) ManagedDirs() []distrocfg.ManagedDir { return d.dirs }
-
 func newSyncPhase(fsys *fileFS, desired map[string]distrocfg.DesiredFile) (*EngineConfigSyncHosts, *cluster.Host) {
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 	h := &cluster.Host{}
 	h.SetFS(fsys)
 	return p, h
@@ -192,7 +182,7 @@ func TestDriftReasonIsPerHost(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		registriesPath: {Content: []byte("---\nmirrors: {}\n"), Mode: "0640"},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 
 	inSync := &cluster.Host{}
 	inSync.SetFS(&fileFS{
@@ -213,7 +203,7 @@ func TestNeedsUpdateNoRestartOnlyWritesDirectly(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		distrocfg.DistroReleaseFile: {Content: []byte(`{"name":"rke2"}`), Mode: "0600", NoRestart: true},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 
 	fsys := &fileFS{files: map[string]string{}}
 	h := &cluster.Host{}
@@ -231,7 +221,7 @@ func TestNeedsUpdateNoRestartWriteFailureKeepsHost(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		distrocfg.DistroReleaseFile: {Content: []byte(`{"name":"rke2"}`), Mode: "0600", NoRestart: true},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 
 	fsys := &fileFS{files: map[string]string{}, writeErr: errors.New("write failed")}
 	h := &cluster.Host{}
@@ -247,7 +237,6 @@ func TestFilesForByRole(t *testing.T) {
 	const chartConfig = "/var/lib/rancher/rke2/server/manifests/rke2-cilium-config.yaml"
 
 	p := &EngineConfigSyncHosts{
-		Distro:  &managedDirsDistro{},
 		desired: map[string]distrocfg.DesiredFile{registriesPath: {Content: []byte("---\n")}},
 		controllerDesired: map[string]distrocfg.DesiredFile{
 			registriesPath: {Content: []byte("---\n")},
@@ -271,7 +260,7 @@ func TestNeedsUpdateNoRestartMarksThePhaseChanged(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		distrocfg.DistroReleaseFile: {Content: []byte(`{"name":"rke2"}`), Mode: "0600", NoRestart: true},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 	h := &cluster.Host{}
 	h.SetFS(&fileFS{files: map[string]string{}})
 
@@ -287,7 +276,7 @@ func TestNeedsUpdateWritesNothingUnderADryRun(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		distrocfg.DistroReleaseFile: {Content: []byte(`{"name":"rke2"}`), Mode: "0600", NoRestart: true},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 	p.manager = &Manager{DryRun: true}
 
 	fsys := &fileFS{files: map[string]string{}}
@@ -306,7 +295,7 @@ func TestChangedIsFalseWhenNothingDrifted(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		distrocfg.DistroReleaseFile: {Content: []byte(content), Mode: "0600", NoRestart: true},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 	h := &cluster.Host{}
 	h.SetFS(&fileFS{
 		files: map[string]string{distrocfg.DistroReleaseFile: content},
@@ -333,7 +322,7 @@ func TestHostsChangedReportsEveryCheckedHost(t *testing.T) {
 	desired := map[string]distrocfg.DesiredFile{
 		registriesPath: {Content: []byte("---\nmirrors: {}\n"), Mode: "0640"},
 	}
-	p := &EngineConfigSyncHosts{Distro: &managedDirsDistro{}, desired: desired}
+	p := &EngineConfigSyncHosts{desired: desired}
 
 	inSync := hostWithAddress("10.0.0.1")
 	inSync.SetFS(&fileFS{
@@ -410,4 +399,22 @@ func TestUnifiedDiffRefusesWhatItCannotRender(t *testing.T) {
 			require.Equal(t, tc.want, got != "")
 		})
 	}
+}
+
+// TestWriteFilesRemovesWhatTheLastRunWrote pins the order: the removal reads the record the write
+// replaces, so writing first would leave nothing to compare against.
+func TestWriteFilesRemovesWhatTheLastRunWrote(t *testing.T) {
+	desired := map[string]distrocfg.DesiredFile{
+		distrocfg.DistroReleaseFile: {Content: []byte(`{"managedFiles":[]}`), Mode: "0600", NoRestart: true},
+	}
+	fsys := &fileFS{files: map[string]string{
+		distrocfg.DistroReleaseFile: `{"managedFiles":["` + registriesPath + `"]}`,
+		registriesPath:              "---\nmirrors: {}\n",
+	}}
+	p, h := newSyncPhase(fsys, desired)
+
+	require.True(t, p.needsUpdate(context.Background(), h), "a stale file needs the engine restarted")
+	require.NoError(t, p.writeFiles(context.Background(), h))
+	require.NotContains(t, fsys.files, registriesPath)
+	require.JSONEq(t, `{"managedFiles":[]}`, fsys.files[distrocfg.DistroReleaseFile])
 }

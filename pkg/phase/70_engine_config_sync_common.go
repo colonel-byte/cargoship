@@ -217,7 +217,7 @@ func (p *EngineConfigSyncHosts) filesFor(h *cluster.Host) map[string]distrocfg.D
 }
 
 // driftedFiles names the desired files the host does not already have, each with the reason it
-// is being rewritten, followed by any file left over in a directory the distro owns. An
+// is being rewritten, followed by any file an earlier run wrote that is no longer wanted. An
 // unreadable file is reported as such rather than as a content difference, since the two call
 // for different things from whoever reads the log. The list is sorted so that the same drift
 // reads the same way from one run to the next.
@@ -246,7 +246,7 @@ func (p *EngineConfigSyncHosts) driftedFiles(h *cluster.Host) []driftDetail {
 	}
 	sort.Slice(drifted, func(i, j int) bool { return drifted[i].path < drifted[j].path })
 
-	for _, path := range distrocfg.StaleFiles(h, p.Distro.ManagedDirs(), p.filesFor(h)) {
+	for _, path := range distrocfg.StaleFiles(h, p.filesFor(h)) {
 		drifted = append(drifted, driftDetail{path: path, reason: reasonStale})
 	}
 	return drifted
@@ -282,8 +282,7 @@ func (p *EngineConfigSyncHosts) needsUpdate(ctx context.Context, h *cluster.Host
 	// Decide whether any of the drift needs the engine restarted. A file the engine re-reads on
 	// its own can be written in place; everything else means a drain and a rewrite.
 	//
-	// A stale file always counts: it is a file in a directory the distro owns that no longer
-	// belongs there, and nothing re-reads its absence.
+	// A stale file always counts: nothing re-reads its absence.
 	desired := p.filesFor(h)
 	restartRequired := false
 	for _, d := range drifted {
@@ -376,6 +375,11 @@ func fileModeMatches(h *cluster.Host, path, want string) bool {
 }
 
 func (p *EngineConfigSyncHosts) writeFiles(_ context.Context, h *cluster.Host) error {
+	// The node is already stopped and about to be restarted, which is the one moment a file the
+	// configuration no longer calls for can be removed without the engine noticing it go.
+	if err := distrocfg.RemoveStaleFiles(h, p.filesFor(h)); err != nil {
+		return err
+	}
 	for path, file := range p.filesFor(h) {
 		mode := file.Mode
 		if mode == "" {
@@ -385,9 +389,7 @@ func (p *EngineConfigSyncHosts) writeFiles(_ context.Context, h *cluster.Host) e
 			return err
 		}
 	}
-	// The node is already stopped and about to be restarted, which is the one moment a file the
-	// configuration no longer calls for can be removed without the engine noticing it go.
-	return distrocfg.RemoveStaleFiles(h, p.Distro.ManagedDirs(), p.filesFor(h))
+	return nil
 }
 
 func (p *EngineConfigSyncHosts) drainNode(ctx context.Context, h *cluster.Host) error {

@@ -1,5 +1,7 @@
 # Why the engine's manifest directory is pruned through a glob
 
+> **Superseded by [choice-stale-file-record](choice-stale-file-record.md).** Pruning now works from a record of what cargoship wrote, and `ManagedDir` no longer has a `Glob`. The argument below is kept for why the manifest directory cannot be pruned by listing it.
+
 Cargoship prunes the directories it owns. `StaleFiles` (`types/distrocfg/managed_files.go`) lists every file under each of a distro's `ManagedDirs` and removes the ones the current configuration no longer asks for, so a registry CA certificate dropped from a cluster inventory does not sit on every node forever. Pruning runs while a node is stopped and about to be restarted, which is the one moment a file can be removed without the engine noticing it go.
 
 That works because a managed directory holds only files cargoship put there. Two of the three qualify outright: `/etc/cargoship/tls` and the state directory were created by cargoship and are cargoship's to empty. The third is not cargoship's at all.
