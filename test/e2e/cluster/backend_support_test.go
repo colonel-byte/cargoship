@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"regexp"
 	"strconv"
 	"sync"
 	"testing"
@@ -223,11 +224,40 @@ var incusControllers = fleetSpec{ //nolint:gochecknoglobals
 	},
 }
 
+// runIDEnvVar names a run, so that several can go at once from one checkout: it is added to the
+// fleet's name, the generated inventories and the log directory. Unset leaves all three as they are.
+const runIDEnvVar = "CARGOSHIP_E2E_ID"
+
+// runIDPattern is what fits in an instance name, which is a DNS label of at most 63 characters.
+var runIDPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$`) //nolint:gochecknoglobals
+
+// withRunID adds the run's ID to name, when it has one.
+func withRunID(name string) string {
+	if id := os.Getenv(runIDEnvVar); id != "" {
+		return name + "-" + id
+	}
+	return name
+}
+
+// checkRunID refuses an ID that cannot be a name, or a backend whose fleet it does not rename.
+func checkRunID(backend string) error {
+	id := os.Getenv(runIDEnvVar)
+	switch {
+	case id == "":
+		return nil
+	case backend != backendIncus:
+		return fmt.Errorf("%s only works with %s=%s, not %q", runIDEnvVar, backendEnvVar, backendIncus, backend)
+	case !runIDPattern.MatchString(id):
+		return fmt.Errorf("%s=%q has to be at most 32 lowercase letters, digits and hyphens, and start and end with a letter or digit", runIDEnvVar, id)
+	}
+	return nil
+}
+
 // incusSpec is the fleet spec as the incus backend wants it: the suite's spec is the
 // authority on the role and family counts, the rest is the backend's default.
 func incusSpec(f fleetSpec) incus.Spec {
 	s := incus.Spec{
-		Fleet:          f.name,
+		Fleet:          withRunID(f.name),
 		Remote:         os.Getenv(incusRemoteEnvVar),
 		PrivateNetwork: os.Getenv(bastionNetworkEnvVar),
 	}
@@ -259,6 +289,9 @@ var incusFleet *incus.Fleet //nolint:gochecknoglobals
 func provision(ctx context.Context, spec fleetSpec) (apicluster.Cluster, error) {
 	name, err := backend()
 	if err != nil {
+		return apicluster.Cluster{}, err
+	}
+	if err := checkRunID(name); err != nil {
 		return apicluster.Cluster{}, err
 	}
 

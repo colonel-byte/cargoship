@@ -32,6 +32,17 @@ The nodes go on the Incus network this names instead of the default profile's, a
 
 The cluster API is not reachable from the suite's machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.
 
+## Running several at once
+
+`CARGOSHIP_E2E_ID` names a run. It is added to the fleet's name, so the instances become `cargoship-e2e-quorum-kc0` and so on, and to the generated inventories and the `e2e-logs/` directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two `mage` commands that compile at the same moment overwrite each other's scratch file:
+
+```console
+$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
+$ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
+```
+
+An ID is at most 32 lowercase letters, digits and hyphens. A fleet that a killed run left behind comes down by its full name: `mage dev:incusDown -fleet=cargoship-e2e-quorum`. The runs share the Incus host's CPU and disks, so a wait that times out only when several are going is likely load and not a defect.
+
 ## The developer targets
 
 ```sh
@@ -41,7 +52,7 @@ mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 ```
 
-`dev:incusUp` writes a `Cluster` inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: `cargoship apply --config build/incus/inventory.yaml <package>`. Local state - the fleet's SSH key and that inventory - lives under `build/incus/`; the instances themselves live on the daemon, named `cargoship-e2e-<node>`.
+`dev:incusUp` writes a `Cluster` inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: `cargoship apply --config build/incus/cargoship-e2e/inventory.yaml <package>`. Local state - the fleet's SSH key and that inventory - lives under `build/incus/`; the instances themselves live on the daemon, named `cargoship-e2e-<node>`.
 
 A fleet a killed run left behind comes down with `mage dev:incusDown` (add `-remote=<name>` if it was remote). `incus.Up` refuses a fleet that is already up rather than adopting it, for the same reason `microvm.Up` does: a node carrying the state of a previous run makes a phase failure impossible to reason about.
 

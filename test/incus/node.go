@@ -27,6 +27,7 @@ package incus
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
@@ -74,7 +75,7 @@ type Spec struct {
 	// CPUs and Memory are per node. Memory is in Incus syntax, e.g. "4GiB".
 	CPUs   int
 	Memory string
-	// StateDir is where the fleet's key and inventory are written. Empty means build/incus,
+	// StateDir is where the fleet's key and inventory are written. Empty means build/incus/<fleet>,
 	// the repository's scratch directory, for the same reasons microvm uses build/microvm.
 	StateDir string
 	// PrivateNetwork, when set, is the Incus network the nodes go on in place of the default
@@ -113,7 +114,7 @@ func (s Spec) Normalize() (Spec, error) {
 		s.Memory = "4GiB"
 	}
 	if s.StateDir == "" {
-		s.StateDir = "build/incus"
+		s.StateDir = filepath.Join("build", "incus", s.Fleet)
 	}
 	if s.Controllers < 1 {
 		return Spec{}, errors.New("a fleet needs at least one controller")

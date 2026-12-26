@@ -48,7 +48,7 @@ The `Dev` namespace aggregates convenience tasks for day-to-day development:
 *   `VMList` - Prints a fleet's nodes and whether each is running. This is the way to inspect a fleet; `virsh` goes through polkit and prompts whoever is at the keyboard.
 *   `VMShell` - Opens a shell on one node of a fleet: `mage dev:vmShell kc0`.
 *   `IncusUp` - Brings up a mixed-family VM fleet on an Incus daemon - the `incus` CLI's current remote, or the one named with `-remote` - and writes an inventory pointing at it. Real VMs and both OS families at once. See [e2e-incus](e2e-incus.md).
-*   `IncusDown` - Deletes an Incus fleet's instances and its local state under `build/incus/`.
+*   `IncusDown` - Deletes an Incus fleet's instances and its local state under `build/incus/<fleet>/`. `-fleet` names one other than `cargoship-e2e`.
 *   `IncusList` - Prints an Incus fleet's instances and their states, straight from the daemon.
 *   `CheckTables` - Checks that every Markdown table in the tree is padded to its column widths, the way the style guide in `AGENTS.md` requires, and prints the expected form of each line that is not. It reads tracked `*.md` files outside `vendor/`, skips tables inside fenced code blocks (several `AGENTS.md` files show deliberately unpadded tables as examples), and exits non-zero when anything is misaligned. The root `AGENTS.md`, and `CLAUDE.md` which symlinks to it, are exempt.
 *   `Digest` - Resolves `docker.io/library/alpine:latest` through the host's Docker credentials and prints its digest. This is a connectivity and auth smoke test, not part of a build.

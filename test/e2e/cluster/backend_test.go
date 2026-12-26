@@ -16,6 +16,7 @@ package cluster
 
 import (
 	"net"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -107,6 +108,23 @@ func TestClusterConfigFollowsTheBackend(t *testing.T) {
 
 			require.Equal(t, tt.want, clusterConfig())
 		})
+	}
+}
+
+// TestRunID covers what lets two runs share a checkout and an Incus host.
+func TestRunID(t *testing.T) {
+	t.Setenv(runIDEnvVar, "")
+	require.NoError(t, checkRunID(backendBootloose))
+	require.Equal(t, "cargoship-e2e", incusSpec(incusOS).Fleet)
+
+	t.Setenv(runIDEnvVar, "embedded")
+	require.NoError(t, checkRunID(backendIncus))
+	require.Equal(t, "cargoship-e2e-embedded", incusSpec(incusOS).Fleet)
+	require.ErrorContains(t, checkRunID(backendMicroVM), backendIncus)
+
+	for _, id := range []string{"Embedded", "a b", "-a", "a-", "../a", strings.Repeat("a", 33)} {
+		t.Setenv(runIDEnvVar, id)
+		require.ErrorContains(t, checkRunID(backendIncus), runIDEnvVar, id)
 	}
 }
 

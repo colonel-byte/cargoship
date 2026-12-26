@@ -66,7 +66,7 @@ func monitorName(h *apicluster.Host) string {
 // treats as evidence unavailable rather than a failure.
 func ensureHostMonitor() (*test.Monitor, error) {
 	if hostMonitor == nil {
-		dir := filepath.Join(rootDir, "e2e-logs", strconv.FormatInt(time.Now().Unix(), 10))
+		dir := filepath.Join(rootDir, "e2e-logs", withRunID(strconv.FormatInt(time.Now().Unix(), 10)))
 		m, err := test.StartMonitor(dir)
 		if err != nil {
 			return nil, err
