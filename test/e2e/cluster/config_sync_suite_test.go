@@ -1,0 +1,272 @@
+// Copyright 2026 colonel-byte
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cluster
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/colonel-byte/cargoship/config"
+	"github.com/colonel-byte/cargoship/pkg/action"
+	"github.com/colonel-byte/cargoship/pkg/distro"
+	"github.com/colonel-byte/cargoship/pkg/phase"
+	"github.com/colonel-byte/cargoship/test"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
+	"github.com/stretchr/testify/suite"
+)
+
+const (
+	// syncRegistry is a registry no image in the package comes from, so redirecting it pulls nothing.
+	syncRegistry = "registry.example.com"
+	syncMirror   = "mirror.example.com"
+
+	syncRegistryCAPath = distrocfg.StateDir + "/tls/" + syncMirror + ".crt"
+)
+
+// ConfigSyncSuite runs the engine-config-sync and refresh actions against the cluster the apply
+// walk installed. The phase walks only assert that the sync phases find nothing to do, so this is
+// where a node is drained, rewritten, restarted and put back.
+type ConfigSyncSuite struct {
+	suite.Suite
+	ctx     context.Context
+	pkgDir  string
+	pkgPath string
+	// registryCA is generated once per run, since a second sync has to be given the same one.
+	registryCA string
+	// stepFailed short-circuits the remaining steps, each of which needs the one before it.
+	stepFailed bool
+}
+
+func (s *ConfigSyncSuite) SetupSuite() {
+	if testing.Short() {
+		s.T().Skip("the config sync needs a cluster with the distro installed")
+	}
+
+	ctx, err := phaseCtx(context.Background())
+	s.Require().NoError(err)
+	s.ctx = ctx
+	s.pkgDir = s.T().TempDir()
+	s.registryCA = s.newCA()
+
+	config.CLIArch = e2e.Arch
+	config.CommonOptions.TempDirectory = os.TempDir()
+}
+
+func (s *ConfigSyncSuite) SetupTest() {
+	if distroID() == "upstream" {
+		s.T().Skip("upstream keeps registry settings in containerd's own files, not registries.yaml")
+	}
+	if s.stepFailed {
+		s.T().Skip("skipping: an earlier config sync step failed")
+	}
+	s.T().Setenv("CARGOSHIP_CONFIG", "test/e2e/cargoship-config.yaml")
+}
+
+func (s *ConfigSyncSuite) TearDownTest() {
+	if s.T().Failed() {
+		s.stepFailed = true
+	}
+}
+
+// Test_0_Package builds the package the cluster already runs.
+func (s *ConfigSyncSuite) Test_0_Package() {
+	cache, err := cachePath()
+	s.Require().NoError(err)
+	definition, err := test.ContainerSafeDefinition(examplePackage(), s.pkgDir)
+	s.Require().NoError(err)
+
+	s.pkgPath, err = distro.Create(s.ctx, definition, s.pkgDir, distro.CreateOptions{
+		Architecture: config.CLIArch,
+		CachePath:    cache,
+	})
+	s.Require().NoError(err)
+}
+
+// Test_1_AddRegistry rolls a registry out to nodes that are already running.
+func (s *ConfigSyncSuite) Test_1_AddRegistry() {
+	s.Require().True(s.sync(s.registry()).Changed(), "a new registry changed nothing")
+
+	s.eachHost(func(host *apicluster.Host) {
+		content, err := host.ReadFile(s.registriesPath())
+		s.Require().NoError(err)
+		s.Contains(content, "https://"+syncMirror, "%s", host)
+		s.Contains(content, syncRegistryCAPath, "%s", host)
+
+		info, err := host.Stat(s.registriesPath())
+		s.Require().NoError(err)
+		s.Equalf(os.FileMode(0o640), info.Mode().Perm(), "%s: %s holds credentials", host, s.registriesPath())
+
+		_, err = host.Stat(syncRegistryCAPath)
+		s.NoErrorf(err, "%s: %s is referenced but missing", host, syncRegistryCAPath)
+	})
+	s.requireNodesReady()
+}
+
+// Test_2_SyncIsIdempotent asserts a second sync drains nothing.
+func (s *ConfigSyncSuite) Test_2_SyncIsIdempotent() {
+	s.Require().False(s.sync(s.registry()).Changed(), "a sync of nodes already in step changed one")
+}
+
+// Test_3_RemoveRegistry drops the only registry, which has to take its credentials and its
+// certificate off the nodes with it.
+func (s *ConfigSyncSuite) Test_3_RemoveRegistry() {
+	s.sync(nil)
+
+	s.eachHost(func(host *apicluster.Host) {
+		for _, path := range []string{s.registriesPath(), syncRegistryCAPath} {
+			_, err := host.Stat(path)
+			s.Errorf(err, "%s: %s outlived the registry it was written for", host, path)
+		}
+	})
+	s.requireNodesReady()
+}
+
+// Test_4_KeepsAnOperatorsFile asserts a registries.yaml cargoship did not write is not its to
+// remove.
+func (s *ConfigSyncSuite) Test_4_KeepsAnOperatorsFile() {
+	const content = "mirrors: {}\n"
+	s.eachHost(func(host *apicluster.Host) {
+		s.Require().NoError(host.WriteFile(s.registriesPath(), content, "0600"))
+	})
+
+	s.False(s.sync(nil).Changed(), "a file cargoship did not write was read as drift")
+
+	s.eachHost(func(host *apicluster.Host) {
+		got, err := host.ReadFile(s.registriesPath())
+		s.Require().NoError(err)
+		s.Equal(content, got, "%s", host)
+		s.NoError(host.DeleteFile(s.registriesPath()))
+	})
+}
+
+// Test_5_Refresh asserts the read-only action reports the facts a caller reads off the hosts.
+func (s *ConfigSyncSuite) Test_5_Refresh() {
+	manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
+	s.Require().NoError(err)
+	refresh, err := action.NewRefresh(action.RefreshOptions{Manager: manager})
+	s.Require().NoError(err)
+
+	ctx, sink := phase.WithResultSink(s.ctx)
+	s.Require().NoError(refresh.Run(ctx))
+	s.False(sink.Result().Changed(), "a refresh changed a host")
+
+	for _, host := range manager.Config.Spec.Hosts {
+		same, err := sameVersion(installedVersion(), host.Metadata.DistroVersion)
+		s.Require().NoError(err)
+		s.Truef(same, "%s: refresh read version %q", host, host.Metadata.DistroVersion)
+		s.NotEmpty(host.Metadata.Hostname, "%s", host)
+		s.NotEmpty(host.PrivateAddress, "%s", host)
+	}
+}
+
+// registry is one registry using every file a registry entry can put on a node.
+func (s *ConfigSyncSuite) registry() []apicluster.Registries {
+	return []apicluster.Registries{
+		{
+			Name: syncRegistry,
+			Authentication: apicluster.RegistryAuth{
+				Username: "e2e",
+				Password: "not-a-secret",
+			},
+			Proxy: &apicluster.RegistryProxy{
+				URL: syncMirror,
+			},
+			TLS: &apicluster.RegistryTLS{
+				CA: s.registryCA,
+			},
+		},
+	}
+}
+
+// newCA is a throwaway self-signed certificate, PEM encoded. Nothing serves it.
+func (s *ConfigSyncSuite) newCA() string {
+	s.T().Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	s.Require().NoError(err)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: syncMirror},
+		NotAfter:     time.Now().Add(24 * time.Hour),
+		IsCA:         true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, key.Public(), key)
+	s.Require().NoError(err)
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+}
+
+// sync runs the whole engine-config-sync action with the given registries in the inventory.
+func (s *ConfigSyncSuite) sync(registries []apicluster.Registries) phase.RunResult {
+	s.T().Helper()
+
+	manager, _, err := newManager(s.ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
+	s.Require().NoError(err)
+	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
+	manager.Config.Spec.Config.Registries = registries
+
+	sync, err := action.NewEngineConfigSync(action.EngineConfigSyncOptions{
+		Manager:          manager,
+		WorkerConcurrent: applyWorkerConcurrent,
+	})
+	s.Require().NoError(err)
+
+	ctx, sink := phase.WithResultSink(s.ctx)
+	s.Require().NoError(sync.Run(ctx))
+	return sink.Result()
+}
+
+func (s *ConfigSyncSuite) registriesPath() string {
+	s.T().Helper()
+
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	return filepath.Join(filepath.Dir(dis.ConfigPath()), "registries.yaml")
+}
+
+// eachHost runs f over every host in the cluster, connected.
+func (s *ConfigSyncSuite) eachHost(f func(*apicluster.Host)) {
+	s.T().Helper()
+
+	manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
+	s.Require().NoError(err)
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	for _, host := range manager.Config.Spec.Hosts {
+		f(host)
+	}
+}
+
+func (s *ConfigSyncSuite) requireNodesReady() {
+	s.T().Helper()
+
+	nodes, err := nodeStatuses(s.ctx)
+	s.Require().NoError(err)
+	s.Require().Len(nodes, clusterNodeCount)
+	for name, status := range nodes {
+		// Exactly Ready: a node left cordoned reads Ready,SchedulingDisabled.
+		s.Require().Equalf("Ready", status, "%s is not a healthy, schedulable node", name)
+	}
+}

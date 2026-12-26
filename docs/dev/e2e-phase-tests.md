@@ -2,7 +2,7 @@
 
 The cluster suite in `test/e2e/cluster` walks the apply phase list one phase at a time against a live bootloose cluster and asserts what each phase left on the hosts. Adding a phase to `pkg/action/apply.go` without adding a test here leaves a gap that nothing else covers, so this page is the checklist for closing it.
 
-One top-level test, `TestClusterPhases`, runs six walks against the same cluster in the order they work in: `dryrun` runs whole actions with `--dry-run` over nodes with nothing on them and asserts it left them that way, `apply` installs the distro, `join` starts one more machine and brings it into the running cluster, `upgrade` walks the same phases again with a newer package, `removal` takes the joined machine out again with a targeted reset, and `reset` takes the distro back off. A new phase needs a test in the apply walk, and usually one in the join and upgrade walks too -- see [Adding the join half](#adding-the-join-half) and [Adding the upgrade half](#adding-the-upgrade-half).
+One top-level test, `TestClusterPhases`, runs seven walks against the same cluster in the order they work in: `dryrun` runs whole actions with `--dry-run` over nodes with nothing on them and asserts it left them that way, `apply` installs the distro, `config-sync` rolls a registry out to it and takes it back, `join` starts one more machine and brings it into the running cluster, `upgrade` walks the same phases again with a newer package, `removal` takes the joined machine out again with a targeted reset, and `reset` takes the distro back off. A new phase needs a test in the apply walk, and usually one in the join and upgrade walks too -- see [Adding the join half](#adding-the-join-half) and [Adding the upgrade half](#adding-the-upgrade-half).
 
 For why the suite is built this way, see [choice-phase-e2e-tests](../agent/choice-phase-e2e-tests.md). For running the e2e suites generally, see [e2e-tests](e2e-tests.md).
 
@@ -17,7 +17,7 @@ Testify runs suite methods in lexicographic order of the method name, so the num
 
 That order matches apply's everywhere except the lock. Apply takes the lock third, right after OS detection, and holds it for the whole run; `phase/91_lock.go`'s number puts it after the install instead, with `phase/92_unlock.go` right behind it. The lock test still asserts what the phase writes on each host. What it no longer does is hold the lock across the phases in between, so a phase that misbehaves while the cluster is locked is not something this suite would see.
 
-Steps that are not phases -- creating the package, `prepare`, the health check -- have no phase number to take, so they use the two ends of the ordering: `Test_00` and `Test_01` sort before every phase, and `Test_ZZ1` onwards sort after every phase, because a letter sorts after a digit. They live in `cluster_lifecycle_test.go`, alongside `ResetSuite`, which is the whole of the `reset` walk. Those steps run whole actions rather than single phases -- `distro.Create`, `action.NewPrepare`, `action.NewApply`, `action.NewReset`, `action.NewKubeConfig` -- each with its own manager, and are given `e2e.ClusterConfigPath`, the engine-only inventory, rather than the full one the harness is built from; see the section on the upload-only host below.
+Steps that are not phases -- creating the package, `prepare`, the health check -- have no phase number to take, so they use the two ends of the ordering: `Test_00` to `Test_02` sort before every phase, and `Test_ZZ1` onwards sort after every phase, because a letter sorts after a digit. They live in `cluster_lifecycle_test.go`, alongside `ResetSuite`, which is the whole of the `reset` walk. Those steps run whole actions rather than single phases -- `distro.Create`, `action.NewPrepare`, `action.NewApply`, `action.NewReset`, `action.NewKubeConfig` -- each with its own manager, and are given `e2e.ClusterConfigPath`, the engine-only inventory, rather than the full one the harness is built from; see the section on the upload-only host below.
 
 ## Adding a phase
 
@@ -211,6 +211,14 @@ $ CARGOSHIP_E2E_UPGRADE=1 go test -mod=vendor -count=1 -v -timeout=195m ./test/e
 ```
 
 Without it, `TestClusterPhases/upgrade` skips with a message naming the variable, and the reset walk runs against the installed cluster as before.
+
+## The config-sync walk
+
+The phase walks only assert that the engine-config-sync phases find nothing to do, because `Test_60` wrote that configuration moments earlier. `ConfigSyncSuite` in `config_sync_suite_test.go` is where they do something: it runs `action.NewEngineConfigSync` with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a `registries.yaml` an operator wrote is left alone, and runs `action.NewRefresh`. It needs no extra machine and runs right after the install.
+
+## Rebooting a host
+
+`Test_02_PrepareLoadsKernelModules` gives `prepare` a kernel module to add, which reboots every host before anything is installed. It runs on the `microvm` and `incus` backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. It does not reboot a node that is already in a cluster.
 
 ## The removal walk
 
