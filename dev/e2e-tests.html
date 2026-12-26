@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b40d0384.js";
+            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-82ed4c0a.js"></script>
+        <script src="../toc-79662bc9.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -231,10 +231,16 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 <p><strong><code>TMPDIR</code></strong> - respected by the binary itself for anything it does not put under its own staging directory. Worth setting alongside the above for the same reason.</p>
 </li>
 <li>
-<p><strong><code>CARGOSHIP_E2E_BACKEND</code></strong> - what provisions the cluster suite’s hosts: <code>bootloose</code> (the default) for privileged containers, <code>microvm</code> for local Rocky 10 and Rocky 9 virtual machines, or <code>inventory</code> for hosts that already exist. The VM backend is the only way the SELinux, fapolicyd and firewalld phases run as the paths they are rather than as gates that correctly do nothing, and it needs KVM. It is additional coverage rather than a replacement, since it runs one distribution; see <a href="microvm.html">microvm</a>.</p>
+<p><strong><code>CARGOSHIP_E2E_BACKEND</code></strong> - what provisions the cluster suite’s hosts: <code>bootloose</code> (the default) for privileged containers, <code>microvm</code> for local Rocky 10 and Rocky 9 virtual machines, <code>incus</code> for mixed-family virtual machines on an Incus daemon, or <code>inventory</code> for hosts that already exist. The VM backends are the only way the SELinux, fapolicyd and firewalld phases run as the paths they are rather than as gates that correctly do nothing; <code>microvm</code> needs KVM and runs one distribution, <code>incus</code> needs a reachable Incus daemon and carries both families. See <a href="microvm.html">microvm</a> and <a href="e2e-incus.html">e2e-incus</a>.</p>
 </li>
 <li>
-<p><strong><code>CARGOSHIP_E2E_VM_MEMORY</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=microvm</code>, the per-node memory in MiB. The suite brings its fleet up at the size the join walk needs rather than the size the apply walk uses, so the default of 4096 asks for 16GiB at once and the bring-up refuses rather than letting the OOM killer choose which process dies. A value that is not a positive number is ignored; see <a href="microvm.html">microvm</a>.</p>
+<p><strong><code>INCUS_REMOTE</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus remote to create the fleet on. Unset means the <code>incus</code> CLI’s current remote, which is the local daemon only until <code>incus remote switch</code> says otherwise; see <a href="e2e-incus.html">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_KEEP_HOST_LOGS</code></strong> - set to a truthy value to keep the cluster suite’s per-host journal captures under <code>e2e-logs/&lt;timestamp&gt;/</code> after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_VM_MEMORY</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=microvm</code> or <code>incus</code>, the per-node memory in MiB. The suite brings its fleet up at the size the join walk needs rather than the size the apply walk uses, so the default of 4096 asks for 16GiB at once and the microvm bring-up refuses rather than letting the OOM killer choose which process dies. A value that is not a positive number is ignored; see <a href="microvm.html">microvm</a>.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_INVENTORY</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=inventory</code>, the path to a <code>Cluster</code> document naming hosts that already exist. The suite provisions nothing and tears nothing down, which is how the phase assertions are run against a fleet on EC2, vSphere, Proxmox or bare metal. It changes those hosts and does not change them back; see <a href="e2e-external-inventory.html">e2e-external-inventory</a>.</p>

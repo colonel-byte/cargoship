@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b40d0384.js";
+            window.path_to_searchindex_js = "../searchindex-b0cf6aa7.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-82ed4c0a.js"></script>
+        <script src="../toc-79662bc9.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,6 +183,9 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="why-the-engines-manifest-directory-is-pruned-through-a-glob"><a class="header" href="#why-the-engines-manifest-directory-is-pruned-through-a-glob">Why the engine’s manifest directory is pruned through a glob</a></h1>
+<blockquote>
+<p><strong>Superseded by <a href="choice-stale-file-record.html">choice-stale-file-record</a>.</strong> Pruning now works from a record of what cargoship wrote, and <code>ManagedDir</code> no longer has a <code>Glob</code>. The argument below is kept for why the manifest directory cannot be pruned by listing it.</p>
+</blockquote>
 <p>Cargoship prunes the directories it owns. <code>StaleFiles</code> (<code>types/distrocfg/managed_files.go</code>) lists every file under each of a distro’s <code>ManagedDirs</code> and removes the ones the current configuration no longer asks for, so a registry CA certificate dropped from a cluster inventory does not sit on every node forever. Pruning runs while a node is stopped and about to be restarted, which is the one moment a file can be removed without the engine noticing it go.</p>
 <p>That works because a managed directory holds only files cargoship put there. Two of the three qualify outright: <code>/etc/cargoship/tls</code> and the state directory were created by cargoship and are cargoship’s to empty. The third is not cargoship’s at all.</p>
 <h2 id="the-manifest-directory-is-shared"><a class="header" href="#the-manifest-directory-is-shared">The manifest directory is shared</a></h2>
