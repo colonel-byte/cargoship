@@ -48,7 +48,8 @@ func ParsePath(jsonPath string) ([]string, error) {
 	// Count both dot-separated keys and bracket components.
 	parts := make([]string, 0, pathHintCap(1+strings.Count(jsonPath, ".")+strings.Count(jsonPath, "["), len(jsonPath)))
 
-	for pos := 0; pos < len(jsonPath); {
+	// Input is nonempty here. Each dot must be followed by a component.
+	for pos := 0; ; {
 		switch jsonPath[pos] {
 		case '.':
 			return nil, errMalformedPath
@@ -70,9 +71,6 @@ func ParsePath(jsonPath string) ([]string, error) {
 				}
 				pos++
 			}
-			if start == pos {
-				return nil, errMalformedPath
-			}
 			parts = append(parts, jsonPath[start:pos])
 		}
 
@@ -86,7 +84,7 @@ func ParsePath(jsonPath string) ([]string, error) {
 		}
 
 		if pos == len(jsonPath) {
-			break
+			return parts, nil
 		}
 		if jsonPath[pos] != '.' {
 			return nil, errMalformedPath
@@ -97,11 +95,6 @@ func ParsePath(jsonPath string) ([]string, error) {
 			return nil, errMalformedPath
 		}
 	}
-
-	if len(parts) == 0 {
-		return nil, errMalformedPath
-	}
-	return parts, nil
 }
 
 // SYS-REQ-114
@@ -166,7 +159,7 @@ func parseBracketPathComponent(path string, start int) (string, int, error) {
 }
 
 // CompiledPath stores a parsed path for repeated operations.
-// SYS-REQ-114
+// Documents: SYS-REQ-114
 type CompiledPath struct {
 	parts []string
 }
@@ -211,7 +204,8 @@ func (c CompiledPath) Delete(data []byte) []byte {
 	return Delete(data, c.parts...)
 }
 
-// ArrayEach iterates over the array at the compiled path.
+// ArrayEach iterates over the array at the compiled path. Callback offsets
+// follow [ArrayEach] and refer to the original data.
 // SYS-REQ-114
 func (c CompiledPath) ArrayEach(data []byte, cb func([]byte, ValueType, int, error)) (int, error) {
 	return ArrayEach(data, cb, c.parts...)
