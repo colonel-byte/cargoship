@@ -2,7 +2,7 @@
 
 **Triggers:** weekly schedule (Mondays 06:41 UTC), manual dispatch (with a `no_cache` input for when upstream re-cuts release assets in place).
 
-Regenerates everything under `example/` from whatever upstream RKE2/k3s has released since the last run, and opens (or updates) one pull request per flavor - k3s, RKE2 and upstream - with the result. The flavors release days apart, so each gets its own pull request rather than waiting on the others. Nothing else generates `example/` on a schedule - the mage targets involved are otherwise run by hand - so this turns "staying current with upstream" into a review task instead of something someone has to remember.
+Regenerates everything under `example/` from whatever upstream RKE2/k3s/k0s has released since the last run, and opens (or updates) one pull request per flavor - k3s, RKE2, upstream and k0s - with the result. The flavors release days apart, so each gets its own pull request rather than waiting on the others. Nothing else generates `example/` on a schedule - the mage targets involved are otherwise run by hand - so this turns "staying current with upstream" into a review task instead of something someone has to remember.
 
 Each flavor is a matrix leg that runs three mage steps in a fixed, dependency-ordered sequence: `generate:latestTag` for each of that flavor's pinned lines (re-pulls source for any moved pin, writes `thirdparty-src/pins.json`; `generate:updatePins` is the same thing for every flavor at once) → `generate:engineConfig` (reads that source into each version's component vocabulary) → `generate:examples` (renders values schemas against that vocabulary). Running them out of order means a schema can render empty instead of failing.
 

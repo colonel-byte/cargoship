@@ -50,6 +50,7 @@ jobs:
           - k3s
           - rke2
           - upstream
+          - k0s
     # Pin resolution clones engine source per moved line, and rendering hashes the RPMs a new
     # release publishes -- rke2-common alone is around 29 MB. Both are network bound.
     timeout-minutes: 60

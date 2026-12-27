@@ -174,7 +174,7 @@ func (Dev) VMUp(
 	ubuntuWorker *int,
 	// Rocky 9 worker nodes, instead of Rocky 10 (default 0)
 	rocky9Worker *int,
-	// engine the fleet is prepared for, k3s, rke2 or upstream (default k3s)
+	// engine the fleet is prepared for, k3s, rke2, upstream or k0s (default k3s)
 	distro *string,
 	// memory per node in MiB (default 4096)
 	memory *int,
