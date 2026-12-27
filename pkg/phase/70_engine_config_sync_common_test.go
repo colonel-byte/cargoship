@@ -418,3 +418,21 @@ func TestWriteFilesRemovesWhatTheLastRunWrote(t *testing.T) {
 	require.NotContains(t, fsys.files, registriesPath)
 	require.JSONEq(t, `{"managedFiles":[]}`, fsys.files[distrocfg.DistroReleaseFile])
 }
+
+type fakeRuntimeRestarterDistro struct {
+	fakeServiceDistro
+	err error
+}
+
+func (f fakeRuntimeRestarterDistro) RestartRuntime(context.Context, *cluster.Host) error {
+	return f.err
+}
+
+// TestSyncRestartsTheRuntimeBeforeTheEngine asserts a runtime that will not restart stops the sync,
+// rather than bringing the engine back on a runtime still running the old config.
+func TestSyncRestartsTheRuntimeBeforeTheEngine(t *testing.T) {
+	wantErr := errors.New("containerd will not restart")
+	p := &EngineConfigSyncHosts{Distro: fakeRuntimeRestarterDistro{err: wantErr}}
+
+	require.ErrorIs(t, p.startService(context.Background(), &cluster.Host{Hostname: "node1"}), wantErr)
+}

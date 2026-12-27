@@ -34,7 +34,7 @@ func TestParseJoinCommand(t *testing.T) {
 		wantErr   bool
 	}{
 		{
-			name: "real kubeadm init tail with line continuation",
+			name: "line continuation, as kubeadm init prints it",
 			out: `Your Kubernetes control-plane has initialized successfully!
 
 kubeadm join 10.0.0.1:6443 --token abcdef.0123456789abcdef \
@@ -42,6 +42,12 @@ kubeadm join 10.0.0.1:6443 --token abcdef.0123456789abcdef \
 `,
 			wantToken: "abcdef.0123456789abcdef",
 			wantHash:  "sha256:deadbeef00112233445566778899aabbccddeeff00112233445566778899aa",
+		},
+		{
+			name:      "one line, as token create --print-join-command prints it",
+			out:       "kubeadm join 10.0.0.1:6443 --token abcdef.0123456789abcdef --discovery-token-ca-cert-hash sha256:abc \n",
+			wantToken: "abcdef.0123456789abcdef",
+			wantHash:  "sha256:abc",
 		},
 		{
 			name:    "missing token",
@@ -102,7 +108,7 @@ func TestUpstreamBootstrapLeaderNotConnected(t *testing.T) {
 func TestUpstreamBootstrapJoinNoLeader(t *testing.T) {
 	d := newTestUpstream()
 	// The runtime step Bootstrap starts with is not what this test is about, so the fake lets it
-	// succeed; see TestEnsureRuntimeBringsContainerdUp for that half.
+	// succeed; see TestRestartRuntimeBringsContainerdUp for that half.
 	host := (&fakeHost{allowServiceChanges: true}).attach(&cluster.Host{Role: cluster.RoleWorker})
 
 	err := d.Bootstrap(context.Background(), host, cluster.RuntimeMeta{}, distro.Distro{})
@@ -112,41 +118,56 @@ func TestUpstreamBootstrapJoinNoLeader(t *testing.T) {
 	}
 }
 
-func TestUpstreamBootstrapJoinReadsTokenAndHashFromLeader(t *testing.T) {
-	d := newTestUpstream()
-	leaderCfg := &fakeHost{files: map[string]string{
-		upstreamJoinTokenFile:  "worker-token.0123456789abcdef\n",
-		upstreamCACertHashFile: "sha256:abc\n",
-	}, fileExist: map[string]bool{}}
-	leader := leaderCfg.attach(&cluster.Host{Hostname: "leader-1", Metadata: cluster.HostMetadata{IsLeader: true}})
+// TestUpstreamBootstrapJoinMintsATokenFirst asserts a join asks the leader for a token before it
+// touches this host's config. A saved token would be read here instead, and is dead after a day.
+func TestUpstreamBootstrapJoinMintsATokenFirst(t *testing.T) {
+	for _, role := range []string{cluster.RoleWorker, cluster.RoleController} {
+		t.Run(role, func(t *testing.T) {
+			d := newTestUpstream()
+			leader := (&fakeHost{}).attach(&cluster.Host{Hostname: "leader-1", Metadata: cluster.HostMetadata{IsLeader: true}})
+			cfg := &fakeHost{allowServiceChanges: true}
+			host := cfg.attach(&cluster.Host{Hostname: "node-2", Role: role})
 
-	workerCfg := &fakeHost{
-		fileExist:           map[string]bool{},
-		allowServiceChanges: true,
+			err := d.Bootstrap(context.Background(), host, cluster.RuntimeMeta{Leader: leader}, distro.Distro{})
+
+			if !errors.Is(err, cluster.ErrNotConnected) || !strings.Contains(err.Error(), "creating a join token on the leader") {
+				t.Fatalf("Bootstrap() error = %v, want it to stop at the token (a leader's commands are unmockable)", err)
+			}
+			if want := []string{containerdService, "kubelet"}; !slices.Equal(cfg.enabled, want) {
+				t.Fatalf("enabled = %v, want %v: a node that reboots has to come back", cfg.enabled, want)
+			}
+			if _, ok := cfg.files[kubeadmConfigPath]; ok {
+				t.Fatalf("Bootstrap() wrote %s without a token to put in it", kubeadmConfigPath)
+			}
+		})
 	}
-	worker := workerCfg.attach(&cluster.Host{Hostname: "worker-1", Role: cluster.RoleWorker})
+}
 
-	run := cluster.RuntimeMeta{Leader: leader, LoadBalancer: "lb.example.com"}
+func TestJoinConfig(t *testing.T) {
+	run := cluster.RuntimeMeta{LoadBalancer: "lb.example.com"}
 
-	err := d.Bootstrap(context.Background(), worker, run, distro.Distro{})
-
-	if !errors.Is(err, cluster.ErrNotConnected) {
-		t.Fatalf("Bootstrap() error = %v, want %v (kubeadm join itself is unmockable)", err, cluster.ErrNotConnected)
+	worker, err := joinConfig(&cluster.Host{Role: cluster.RoleWorker}, run, "minted.token", "sha256:abc", "")
+	if err != nil {
+		t.Fatalf("joinConfig() error = %v, want nil", err)
+	}
+	controller, err := joinConfig(&cluster.Host{Role: cluster.RoleController}, run, "minted.token", "sha256:abc", "cert-key")
+	if err != nil {
+		t.Fatalf("joinConfig() error = %v, want nil", err)
 	}
 
-	if want := []string{containerdService, "kubelet"}; !slices.Equal(workerCfg.enabled, want) {
-		t.Fatalf("enabled = %v, want %v: a node that reboots has to come back", workerCfg.enabled, want)
+	for role, content := range map[string]string{"worker": string(worker), "controller": string(controller)} {
+		for _, want := range []string{"token: minted.token", "caCertHashes", "sha256:abc"} {
+			if !strings.Contains(content, want) {
+				t.Errorf("%s config = %q, want %q in it", role, content, want)
+			}
+		}
 	}
-
-	content, ok := workerCfg.files[kubeadmConfigPath]
-	if !ok {
-		t.Fatalf("Bootstrap() did not rewrite %s before joining, files = %+v", kubeadmConfigPath, workerCfg.files)
+	if strings.Contains(string(worker), "certificateKey") {
+		t.Errorf("worker config = %q, want no certificate key", worker)
 	}
-	if !strings.Contains(content, "worker-token.0123456789abcdef") {
-		t.Fatalf("kubeadm config = %q, want the real token from the leader", content)
-	}
-	if !strings.Contains(content, "caCertHashes") || !strings.Contains(content, "sha256:abc") {
-		t.Fatalf("kubeadm config = %q, want the real CA cert hash from the leader", content)
+	// Without the key kubeadm rejects a control-plane join.
+	if !strings.Contains(string(controller), "certificateKey: cert-key") {
+		t.Errorf("controller config = %q, want the certificate key", controller)
 	}
 }
 
@@ -158,39 +179,6 @@ func TestUpstreamBootstrapJoinControllerNoLeader(t *testing.T) {
 
 	if !errors.Is(err, ErrNoLeader) {
 		t.Fatalf("Bootstrap() error = %v, want %v", err, ErrNoLeader)
-	}
-}
-
-// TestUpstreamBootstrapAdditionalControllerFetchesCertsBeforeWriting guards the fix #288 makes: an
-// additional controller must dispatch to bootstrapJoinController, not bootstrapJoin. Before that
-// fix, a non-leader controller went through the plain worker join path and would happily write a
-// kubeadm-config.yaml with a controlPlane block missing certificateKey -- a join kubeadm rejects.
-// kubeadm init phase upload-certs (bootstrapJoinController's first exec call) is as unmockable
-// here as kubeadm join itself, so this only asserts it fails before ever reaching the write --
-// unlike the worker case above, which writes successfully before its own unmockable join call.
-func TestUpstreamBootstrapAdditionalControllerFetchesCertsBeforeWriting(t *testing.T) {
-	d := newTestUpstream()
-	leaderCfg := &fakeHost{files: map[string]string{
-		upstreamJoinTokenFile:  "controller-token.0123456789abcdef\n",
-		upstreamCACertHashFile: "sha256:abc\n",
-	}, fileExist: map[string]bool{}}
-	leader := leaderCfg.attach(&cluster.Host{Hostname: "leader-1", Metadata: cluster.HostMetadata{IsLeader: true}})
-
-	controllerCfg := &fakeHost{
-		fileExist:           map[string]bool{},
-		allowServiceChanges: true,
-	}
-	controller := controllerCfg.attach(&cluster.Host{Hostname: "controller-2", Role: cluster.RoleController})
-
-	run := cluster.RuntimeMeta{Leader: leader, LoadBalancer: "lb.example.com"}
-
-	err := d.Bootstrap(context.Background(), controller, run, distro.Distro{})
-
-	if !errors.Is(err, cluster.ErrNotConnected) {
-		t.Fatalf("Bootstrap() error = %v, want %v (kubeadm init phase upload-certs is unmockable)", err, cluster.ErrNotConnected)
-	}
-	if _, ok := controllerCfg.files[kubeadmConfigPath]; ok {
-		t.Fatalf("Bootstrap() wrote %s before the upload-certs re-run could fail, want it to fail first", kubeadmConfigPath)
 	}
 }
 

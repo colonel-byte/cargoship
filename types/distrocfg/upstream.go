@@ -74,6 +74,8 @@ var (
 	_ ManifestApplier      = (*Upstream)(nil)
 	_ PreStartUpgrader     = (*Upstream)(nil)
 	_ PreUninstallResetter = (*Upstream)(nil)
+	_ PostUninstallCleaner = (*Upstream)(nil)
+	_ RuntimeRestarter     = (*Upstream)(nil)
 )
 
 func init() {
@@ -162,22 +164,23 @@ func (d *Upstream) GetClusterCIDR(dis distro.Distro) []string {
 	return cidrs
 }
 
-// ConfigureEngine writes DesiredFiles' output to host, and the kubeadm-config.yaml this host's
-// role needs. The latter stays out of DesiredFiles because it names the host: the config sync
-// renders DesiredFiles once for the whole fleet and would write one node's file over all of them.
-// Unlike
-// RancherCommon.ConfigureEngine there is no already-running guard -- kubeadm-config.yaml is meant
-// to be rewritten every run (Bootstrap rewrites it again with the real join token right before
-// `kubeadm join`), so an unconditional overwrite is correct here, not a gap.
+// ConfigureEngine writes the kubeadm-config.yaml this host's role needs, and DesiredFiles' output on
+// a host that has yet to join. A node already in the cluster is left to the engine-config-sync phases,
+// which find the drift and pair the write with a drain and a restart: writing it here would hide the
+// drift from them, and containerd would go on running with the old config.
+//
+// kubeadm-config.yaml stays out of DesiredFiles because it names the host: the config sync renders
+// DesiredFiles once for the whole fleet and would write one node's file over all of them.
 func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) error {
-	desired, err := d.DesiredFiles(ctx, host, run, dis)
-	if err != nil {
-		return err
-	}
-
-	for path, file := range desired {
-		if err := host.WriteFile(path, string(file.Content), file.Mode); err != nil {
-			return fmt.Errorf("writing %s: %w", path, err)
+	if !d.IsBootstrapped(host) {
+		desired, err := d.DesiredFiles(ctx, host, run, dis)
+		if err != nil {
+			return err
+		}
+		for path, file := range desired {
+			if err := host.WriteFile(path, string(file.Content), file.Mode); err != nil {
+				return fmt.Errorf("writing %s: %w", path, err)
+			}
 		}
 	}
 
@@ -195,7 +198,7 @@ func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run 
 	return nil
 }
 
-// ensureRuntime enables the container runtime and leaves it running.
+// RestartRuntime enables the container runtime and starts it on the config now on the host.
 //
 // Unlike rke2 and k3s, whose agent embeds its own containerd and starts it, an upstream host
 // depends on a runtime cargoship installs from the package and nothing else brings up. Without it
@@ -210,15 +213,16 @@ func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run 
 // containerd.service to enable yet. A worker shows this plainly -- its packages are not installed
 // until the controller is up.
 //
-// The service is enabled whether or not it is running, so a node that reboots comes back with a
-// runtime, and it is started only when it is not already up. Picking up a configuration change on
-// a cluster that is already bootstrapped belongs to the engine-config-sync phases, which is where
-// drift is detected; this is the lifecycle, not the drift.
-func (d *Upstream) ensureRuntime(ctx context.Context, host *cluster.Host) error {
+// containerd reads config.toml only when it starts, so one that is already running is restarted. That
+// is also what the engine-config-sync phases call this for. Containers outlive the restart.
+func (d *Upstream) RestartRuntime(ctx context.Context, host *cluster.Host) error {
 	if err := host.EnableService(ctx, containerdService); err != nil {
 		return fmt.Errorf("enabling %s: %w", containerdService, err)
 	}
 	if host.ServiceIsRunning(ctx, containerdService) {
+		if err := host.RestartService(ctx, containerdService); err != nil {
+			return fmt.Errorf("restarting %s: %w", containerdService, err)
+		}
 		return nil
 	}
 	if err := host.StartService(ctx, containerdService); err != nil {

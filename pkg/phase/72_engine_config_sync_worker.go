@@ -36,7 +36,7 @@ func (p *EngineConfigSyncWorker) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *EngineConfigSyncWorker) Explanation() string {
-	return "If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, start the service, and uncordon the node by the set concurrency limit"
+	return "If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit"
 }
 
 // Prepare the phase

@@ -157,7 +157,9 @@ func TestUninstallNodeCleansWhatCargoshipManages(t *testing.T) {
 	}
 	h := &cluster.Host{Hostname: "worker1"}
 
-	require.NoError(t, p.uninstallNode(context.Background(), h))
+	// The host is not connected, which is also what one lost half way through looks like.
+	require.ErrorIs(t, p.uninstallNode(context.Background(), h), cluster.ErrNotConnected,
+		"a host that no longer answers was reported as reset")
 	require.Positive(t, asked, "the uninstall never asked the distro what it manages")
 }
 

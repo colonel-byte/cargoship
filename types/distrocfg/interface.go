@@ -136,6 +136,21 @@ type PreUninstallResetter interface {
 	PreUninstallReset(ctx context.Context, host *cluster.Host) error
 }
 
+// PostUninstallCleaner is implemented by a distro whose packages leave files behind that are only
+// safe to remove once the package is gone. UninstallEngine calls it after removing the packages.
+type PostUninstallCleaner interface {
+	// PostUninstallClean runs after packages are removed.
+	PostUninstallClean(host *cluster.Host) error
+}
+
+// RuntimeRestarter is implemented by a distro whose container runtime is a service of its own, so
+// restarting the engine does not make it read a changed config. The engine-config-sync phases call it
+// between writing the files and starting the engine.
+type RuntimeRestarter interface {
+	// RestartRuntime leaves the runtime running on the config now on the host.
+	RestartRuntime(ctx context.Context, host *cluster.Host) error
+}
+
 // ManifestApplier is implemented by a distro whose package can declare raw manifests -- typically
 // a CNI -- that cargoship applies with kubectl once the leader is reachable, instead of rendering
 // them into a HelmChartConfig an embedded controller reconciles (rancher_common.go's

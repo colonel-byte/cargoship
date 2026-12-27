@@ -401,6 +401,11 @@ func (p *EngineConfigSyncHosts) drainNode(ctx context.Context, h *cluster.Host) 
 }
 
 func (p *EngineConfigSyncHosts) startService(ctx context.Context, h *cluster.Host) error {
+	if r, ok := p.Distro.(distrocfg.RuntimeRestarter); ok {
+		if err := r.RestartRuntime(ctx, h); err != nil {
+			return err
+		}
+	}
 	logger.From(ctx).Info("waiting for the service to start", "service", p.service, "host", h)
 	return p.startAndEnableService(ctx, h, p.service)
 }

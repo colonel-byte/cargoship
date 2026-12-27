@@ -147,8 +147,17 @@ func (p *UninstallEngine) uninstallNode(ctx context.Context, h *cluster.Host) er
 	}
 
 	if len(pkg) > 0 {
+		// apt removes a held package when told to, but a dnf lock outlives the package it names.
+		if err := unholdRPMPackages(ctx, h, pkg); err != nil {
+			logger.From(ctx).Warn("failed to release the package locks", "host", h, "error", err)
+		}
 		if err := h.Configurer.UninstallPackage(h, pkg...); err != nil {
 			logger.From(ctx).Warn("got", "error", err)
+		}
+	}
+	if c, ok := p.Distro.(distrocfg.PostUninstallCleaner); ok {
+		if err := c.PostUninstallClean(h); err != nil {
+			logger.From(ctx).Warn("failed to clean up after the removed packages", "host", h, "error", err)
 		}
 	}
 
@@ -166,6 +175,10 @@ func (p *UninstallEngine) uninstallNode(ctx context.Context, h *cluster.Host) er
 	p.cleanManagedDirs(ctx, h)
 	p.cleanUploadManifest(ctx, h)
 
+	// Every step above only warns, so a host that dropped out part way would pass as reset.
+	if err := h.SudoExec("true"); err != nil {
+		return fmt.Errorf("%s stopped answering during the reset, so it may be only partly removed: %w", h, err)
+	}
 	return nil
 }
 
