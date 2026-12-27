@@ -159,6 +159,11 @@ func NewApply(opts ApplyOptions) (*Apply, error) {
 				Distro:  d,
 				Keyring: opts.Keyring,
 			},
+			// Before the phases that need a running controller, and after the config is written, so an
+			// engine an interrupted run stopped comes back on the config this run wants.
+			&phase.StartStoppedEngines{
+				Distro: d,
+			},
 			&phase.InitializeControllers{
 				Distro: d,
 			},
@@ -196,6 +201,10 @@ func NewApply(opts ApplyOptions) (*Apply, error) {
 					Keyring: opts.Keyring,
 				},
 				WorkerConcurrent: opts.WorkerConcurrent,
+			},
+			// After every phase that could be what gets a drained node ready again.
+			&phase.UncordonDrained{
+				Distro: d,
 			},
 			kubeconfig,
 			&phase.LabelNodes{

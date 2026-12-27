@@ -222,6 +222,10 @@ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-conf
 
 A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set `cluster-init: true` (embedded etcd) or `datastore-endpoint` under `spec.config.engine.config` in the package; without either, `apply` stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.
 
+An apply that fails partway can be run again. It starts any installed engine it finds stopped, and uncordons the nodes an earlier run drained once they are ready. A node you cordoned yourself stays cordoned, unless the apply has to upgrade or restart it. While one controller is down and the apply has no upgrade or config change for it, no other controller is restarted: the run stops with an error instead. An upgrade of upstream Kubernetes also stops when a controller is down and the one that has to be upgraded first still needs it.
+
+To put back a node an interrupted run left cordoned, run apply again rather than uncordoning it yourself. Cargoship marks the nodes it drains, and `kubectl uncordon` leaves the mark, so a later apply would undo your own cordon of that node. If you do uncordon it by hand, remove the mark too: `kubectl annotate node <name> cargoship.colonel-byte.dev/drained-`.
+
 An apply reconciles the node's image directory as well as filling it: a tarball the package has stopped carrying -- including the older tag of an image a version bump replaced -- is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package's own images reconciled as normal:
 
 ```bash

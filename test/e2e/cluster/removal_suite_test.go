@@ -17,11 +17,14 @@ package cluster
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"path"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/config"
@@ -181,9 +184,9 @@ func (s *RemovalSuite) Test_3_OnlyTheTargetIsGone() {
 			continue
 		}
 		s.Require().Falsef(host.ServiceIsRunning(s.ctx, service), "%s: %s is still running", host, service)
-		for _, path := range append(dis.CleanupPaths(), distrocfg.StateDir) {
-			_, err := host.Stat(path)
-			s.Require().Errorf(err, "%s: %s survived the reset", host, path)
+		for _, leftover := range append(dis.CleanupPaths(), distrocfg.StateDir) {
+			_, err := host.Stat(leftover)
+			s.Require().Errorf(err, "%s: %s survived the reset", host, leftover)
 		}
 	}
 
@@ -270,7 +273,10 @@ func (s *RemovalSuite) Test_6_RejoinListedFirst() {
 	manager := s.bareManager()
 	manager.Config.Spec.Hosts = append(apicluster.Hosts{s.removed}, manager.Config.Spec.Hosts...)
 	s.Require().NoError(writeInventories(*manager.Config))
-	s.Require().NoError(s.apply(s.ctx, false, func(*apicluster.Spec) {}))
+	if distroID() == distrocfg.DistroK3S || distroID() == distrocfg.DistroRKE2 {
+		s.interruptTheJoin()
+	}
+	s.Require().NoError(s.apply(s.ctx, false, applyTimeout, func(*apicluster.Spec) {}))
 
 	manager = s.bareManager()
 	defer disconnectAll(manager.Config.Spec.Hosts)
@@ -286,6 +292,79 @@ func (s *RemovalSuite) Test_6_RejoinListedFirst() {
 	s.requireNodesSettle()
 }
 
+// interruptTheJoin leaves the controller listed first with an engine that never joined, and every other
+// controller stopped. The next apply starts them all, and the first one must not lead: k3s and RKE2
+// would have it form a cluster of its own. The other distros record on the host whether it joined.
+func (s *RemovalSuite) interruptTheJoin() {
+	s.T().Helper()
+
+	manager := s.bareManager()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	service := dis.GetControllerService()
+
+	controllers := manager.Config.Spec.Hosts.Controllers()
+	joining, members := controllers[0], controllers[1:]
+	route := func(verb string) error {
+		var failed error
+		for _, member := range members {
+			failed = errors.Join(failed, joining.SudoExec(fmt.Sprintf("ip route %s blackhole %s/32", verb, member.PrivateAddress)))
+		}
+		return failed
+	}
+	s.Require().NoError(route("add"))
+	applyErr := s.apply(s.ctx, false, interruptedApplyTimeout, func(*apicluster.Spec) {})
+	stopErr := joining.StopService(s.ctx, service)
+	s.Require().NoError(route("del"))
+	s.Require().Error(applyErr, "the apply went through without the new controller reaching the others")
+	s.Require().NoError(stopErr)
+
+	version, err := dis.RunningVersion(joining)
+	s.Require().NoErrorf(err, "%s: the interrupted apply did not install the engine", joining)
+	s.T().Logf("%s has %s installed and never joined", joining, version)
+	for _, data := range []string{"etcd/member/wal", "state.db"} {
+		_, err := joining.Stat(path.Join(dis.DataDirPath(), "server/db", data))
+		s.Require().Errorf(err, "%s holds %s without having joined", joining, data)
+	}
+	for _, member := range members {
+		s.Require().NoError(member.StopService(s.ctx, service))
+	}
+}
+
+// Test_7_ApplyResumesAnInterruptedRun stops a controller, and a worker where there is one, the way a run
+// that broke off after draining it does. A plain apply has to bring both back.
+func (s *RemovalSuite) Test_7_ApplyResumesAnInterruptedRun() {
+	manager := s.bareManager()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+
+	hosts := manager.Config.Spec.Hosts
+	leader := hosts.Controllers().First()
+	victims := map[*apicluster.Host]string{hosts.Controllers().Last(): dis.GetControllerService()}
+	if worker := hosts.Workers().First(); worker != nil {
+		victims[worker] = dis.GetWorkerService()
+	}
+	for host := range victims {
+		for _, command := range []string{"cordon %s", "annotate node %s cargoship.colonel-byte.dev/drained=true"} {
+			s.Require().NoError(leader.SudoExec(dis.KubectlCmdf(leader, dis.DataDirPath(), command, host.Hostname)))
+		}
+	}
+	for host, service := range victims {
+		s.Require().NoError(host.StopService(s.ctx, service))
+	}
+
+	s.Require().NoError(s.apply(s.ctx, false, applyTimeout, func(*apicluster.Spec) {}))
+	for host, service := range victims {
+		s.Require().Truef(host.ServiceIsRunning(s.ctx, service), "%s: the apply left %s stopped", host, service)
+	}
+	// Exactly Ready, so a node left cordoned fails this too.
+	s.requireNodesSettle()
+}
+
 // applyWithoutRemovedHost runs the apply an operator runs once the host is out of the config.
 func (s *RemovalSuite) applyWithoutRemovedHost() error {
 	s.T().Helper()
@@ -294,14 +373,17 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 
 func (s *RemovalSuite) runWithoutRemovedHost(ctx context.Context, dryRun bool) error {
 	s.T().Helper()
-	return s.apply(ctx, dryRun, withoutRemovedHost)
+	return s.apply(ctx, dryRun, applyTimeout, withoutRemovedHost)
 }
 
-// apply runs a whole apply over the inventory as edit leaves it.
-func (s *RemovalSuite) apply(ctx context.Context, dryRun bool, edit func(*apicluster.Spec)) error {
+// interruptedApplyTimeout is how long each step of an apply that is meant to fail gets.
+const interruptedApplyTimeout = 4 * time.Minute
+
+// apply runs a whole apply over the inventory as edit leaves it, giving each step up to timeout.
+func (s *RemovalSuite) apply(ctx context.Context, dryRun bool, timeout time.Duration, edit func(*apicluster.Spec)) error {
 	s.T().Helper()
 
-	manager, _, err := newManager(ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
+	manager, _, err := newManager(ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, timeout)
 	s.Require().NoError(err)
 	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
 

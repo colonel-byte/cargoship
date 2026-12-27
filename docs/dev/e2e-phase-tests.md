@@ -212,6 +212,10 @@ $ CARGOSHIP_E2E_UPGRADE=1 go test -mod=vendor -count=1 -v -timeout=195m ./test/e
 
 Without it, `TestClusterPhases/upgrade` skips with a message naming the variable, and the reset walk runs against the installed cluster as before.
 
+### Interrupting it
+
+`Test_73_ResumesAnInterruptedUpgrade` breaks off the upgrade phases on a worker and a controller after the engine has been stopped, then runs the phases a later `apply` recovers with. Both have to come back running and schedulable, and a node the test cordoned by hand has to stay cordoned.
+
 ## The config-sync walk
 
 The phase walks only assert that the engine-config-sync phases find nothing to do, because `Test_60` wrote that configuration moments earlier. `ConfigSyncSuite` in `config_sync_suite_test.go` is where they do something: it runs `action.NewEngineConfigSync` with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a registry file an operator wrote is left alone, and runs `action.NewRefresh`. On `upstream` the registry file is containerd's own `hosts.toml` rather than a `registries.yaml`, and the walk asserts that containerd was restarted as well. It needs no extra machine and runs right after the install.
@@ -224,7 +228,9 @@ The phase walks only assert that the engine-config-sync phases find nothing to d
 
 `RemovalSuite` in `removal_suite_test.go` follows [Removing a Host from the Cluster](../guides/removing-hosts.md) against the machine the join walk added or, on a fleet of controllers, the first controller (the last on `upstream` and `k0s`). An apply that no longer names the host has to refuse, a reset with `TargetHosts` set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when there is neither.
 
-The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster's address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its `server:` keeps running until its next restart and does not come back from it. The walk then lists the removed controller first and applies again, and it has to join the cluster that is there rather than start one. See [Running it on controllers only](e2e-incus.md#running-it-on-controllers-only).
+The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster's address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its `server:` keeps running until its next restart and does not come back from it. The walk then lists the removed controller first and applies again, and it has to join the cluster that is there rather than start one. On `k3s` and `rke2` that apply is cut off from the other controllers first, and run again with all of them stopped, since that is when a controller that never joined could be taken for one that did. See [Running it on controllers only](e2e-incus.md#running-it-on-controllers-only).
+
+Last, on every fleet, it drains and stops a controller, and a worker where there is one, and a plain apply has to bring them back.
 
 ## Prerequisites and running it
 

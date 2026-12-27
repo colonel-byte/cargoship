@@ -23,11 +23,17 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
 1. Gathering facts about the distro installed
     - Gathers information relating to the specific distro being installed, including: if the distro is installed, and what version it is running
     - Dry run: runs, reads only. Gather distro related facts reads the engine version already on each host. That is what tells an upgrade apart from an install, and what catches a downgrade before a real run starts one.
+1. Start stopped engines
+    - Starts the engine on any host that has it installed and is not running it, such as one an interrupted upgrade stopped. One that does not start is only warned about here, since a later phase may replace what is wrong with it
+    - Dry run: reported, not run
 1. Sync Registry Config Controller
-    - If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart
+    - If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart. A controller that is down goes first, and one that is down and whose config has not drifted stops the run before anything else is taken down
     - Dry run: reported, not run
 1. Sync Registry Config Worker
     - If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit
+    - Dry run: reported, not run
+1. Uncordon drained nodes
+    - Waits for each node an interrupted run drained to be ready, then uncordons it. A node cordoned by anything other than Cargoship is left alone. Fails when a host still has an installed engine that is not running
     - Dry run: reported, not run
 1. Updating kubeconfig file with the current cluster
     - If enabled, this will update the local kubeconfig with the admin creds for the current distro

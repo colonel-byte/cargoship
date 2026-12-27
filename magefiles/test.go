@@ -97,7 +97,7 @@ func (Test) EndToEndClusterIncus() error {
 			return err
 		}
 	}
-	return testrunner.RunE2ENoBuild("2h", "github.com/colonel-byte/cargoship/test/e2e/cluster/...")
+	return testrunner.RunE2ENoBuild("3h", "github.com/colonel-byte/cargoship/test/e2e/cluster/...")
 }
 
 // EndToEndClusterLXC runs the cluster suite against system containers on an Incus daemon, for a change
