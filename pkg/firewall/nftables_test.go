@@ -228,3 +228,22 @@ func TestNftSplitFamilies(t *testing.T) {
 func TestNftInclude(t *testing.T) {
 	require.Equal(t, `include "/etc/cargoship/nftables.nft"`, nftInclude())
 }
+
+// TestRemoveNftablesIncludeKeepsTheOperatorsRules asserts only cargoship's own line goes, and that a
+// file without it is not rewritten.
+func TestRemoveNftablesIncludeKeepsTheOperatorsRules(t *testing.T) {
+	const operators = "flush ruleset\ninclude \"/etc/nftables.d/*.nft\"\ntable inet filter {}\n"
+	conf, untouched := nftConfPaths[0], nftConfPaths[1]
+	fake := &fakeFirewalldHost{files: map[string]string{
+		conf:      operators + nftInclude() + "\n",
+		untouched: operators,
+	}}
+	h := &cluster.Host{}
+	h.SetFS(fake)
+
+	require.NoError(t, RemoveNftablesInclude(h))
+
+	require.Equal(t, operators, fake.files[conf])
+	require.Equal(t, operators, fake.files[untouched])
+	require.Equal(t, []string{"write " + conf}, fake.performed)
+}

@@ -167,6 +167,29 @@ func (n *Nftables) persist(ctx context.Context, h *cluster.Host) error {
 	return h.WriteFile(conf, content+include+"\n", "0600")
 }
 
+// RemoveNftablesInclude takes cargoship's include back out of the host's boot-time nftables files. It
+// has to happen before the ruleset is deleted: nft rejects a file whose include is missing, so the
+// host would boot with none of the operator's own rules either.
+func RemoveNftablesInclude(h *cluster.Host) error {
+	for _, conf := range nftConfPaths {
+		if !h.FileExist(conf) {
+			continue
+		}
+		content, err := h.ReadFile(conf)
+		if err != nil {
+			return fmt.Errorf("reading %s: %w", conf, err)
+		}
+		kept := strings.ReplaceAll(content, nftInclude()+"\n", "")
+		if kept == content {
+			continue
+		}
+		if err := h.WriteFile(conf, kept, "0600"); err != nil {
+			return fmt.Errorf("removing cargoship's include from %s: %w", conf, err)
+		}
+	}
+	return nil
+}
+
 // nftConfPath returns the boot-time nftables file this host has, or an empty string when it
 // has none.
 func nftConfPath(h *cluster.Host) string {

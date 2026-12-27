@@ -126,7 +126,7 @@ Two things Cargoship does not do for you:
 
 A reset removes the engine, its packages, and the data they wrote. Two things stay on purpose:
 
-- **Cargoship's firewall rules.** They include the ports and trusted sources from your inventory, which may be what lets you reach the host. On a host that keeps running, review them and delete the ones you no longer want. On ufw, `ufw status numbered` marks each with a `cargoship` comment.
+- **Cargoship's firewall rules.** They include the ports and trusted sources from your inventory, which may be what lets you reach the host. On a host that keeps running, review them and delete the ones you no longer want. On ufw, `ufw status numbered` marks each with a `cargoship` comment. On a host that uses nftables directly, they last only until the next reboot.
 - **A container runtime something else installed.** On `upstream`, `/etc/containerd` and `/var/lib/containerd` go only when the containerd package is gone too.
 
 If a host stops answering part way through, the reset fails and names it. Run the reset again once the host is reachable.

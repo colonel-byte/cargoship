@@ -31,6 +31,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/pkg/firewall"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -227,6 +228,13 @@ func (p *UninstallEngine) cleanManagedDirs(ctx context.Context, h *cluster.Host)
 				logger.From(ctx).Warn("failed to remove managed dir", "host", h, "path", md.Path, "error", err)
 			}
 		}
+	}
+
+	// The state directory holds the nftables ruleset, so the include naming it has to go first.
+	if err := firewall.RemoveNftablesInclude(h); err != nil {
+		logger.From(ctx).Warn("keeping the state dir, the host's nftables config still includes a file in it",
+			"host", h, "path", distrocfg.StateDir, "error", err)
+		return
 	}
 
 	// Always ensure /etc/cargoship state dir is cleaned if present

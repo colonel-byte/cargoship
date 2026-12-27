@@ -105,6 +105,10 @@ func (f *fakeFirewalldHost) FileExist(path string) bool {
 	return ok
 }
 
+func (f *fakeFirewalldHost) ReadFile(path string) ([]byte, error) {
+	return []byte(f.files[path]), nil
+}
+
 func (f *fakeFirewalldHost) WriteFile(path string, data []byte, _ fs.FileMode) error {
 	f.files[path] = string(data)
 	f.performed = append(f.performed, "write "+path)
