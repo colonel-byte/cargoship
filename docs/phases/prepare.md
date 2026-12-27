@@ -21,7 +21,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Installs container-selinux on systems that have SELinux enabled on them
     - Dry run: reported, not run
 1. Prepare hosts - Enterprise Linux support - Fapolicyd
-    - Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules
+    - Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules. An upstream package also gets /etc/fapolicyd/rules.d/29-cargoship-runc.rules, which lets containerd's runc start
     - Dry run: reported, not run
 1. Prepare hosts - Enterprise Linux support - SELinux policy
     - Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext

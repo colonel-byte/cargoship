@@ -33,6 +33,16 @@ type ImportImages struct {
 	path   string
 }
 
+// hostsWithRuntime drops the hosts that have not joined the cluster yet. Their runtime is not
+// installed until the initialize phases, whose Bootstrap imports the images itself.
+func hostsWithRuntime(hosts cluster.Hosts, d distrocfg.Distro) cluster.Hosts {
+	b, ok := d.(distrocfg.Bootstrapper)
+	if !ok {
+		return hosts
+	}
+	return hosts.Filter(b.IsBootstrapped)
+}
+
 // Title for the phase
 func (p *ImportImages) Title() string {
 	return "Import images"
@@ -40,7 +50,7 @@ func (p *ImportImages) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *ImportImages) Explanation() string {
-	return "For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine's image store"
+	return "For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine's image store on every host that already joined the cluster. A host that has not joined gets its images when it is initialized"
 }
 
 // Prepare the phase
@@ -48,7 +58,7 @@ func (p *ImportImages) Prepare(ctx context.Context, c *cluster.Cluster, d *distr
 	if err := p.GenericPhase.Prepare(c, d); err != nil {
 		logger.From(ctx).Warn("got", "error", err)
 	}
-	p.hosts = p.manager.Config.Spec.Hosts
+	p.hosts = hostsWithRuntime(p.manager.Config.Spec.Hosts, p.Distro)
 	p.path = p.manager.Distro.Spec.Config.ImagesConfig.Path
 	return nil
 }

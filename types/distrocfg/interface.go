@@ -100,7 +100,8 @@ type Distro interface {
 // automatically outside cargoship's control and do not implement this; a distro without an
 // agent to do that -- plain kubeadm's upstream containerd, say -- does.
 type ImageImporter interface {
-	// ImportImages imports every image tarball staged under path into the engine's image store.
+	// ImportImages imports every image tarball staged under path into the engine's image store. The
+	// runtime has to be running, so a Bootstrapper calls it itself on a host that has yet to join.
 	ImportImages(host *cluster.Host, path string) error
 }
 
@@ -117,12 +118,12 @@ type Bootstrapper interface {
 	Bootstrap(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) error
 }
 
-// PreStartUpgrader is implemented by a distro whose upgrade needs a step between the new package
-// install and the service restart -- kubeadm upgrade, unlike rke2/k3s where a plain restart on the
-// new binary is enough. UpgradeHosts calls it, when implemented, right after installDistro and
-// before startService. Same optional-interface pattern as Bootstrapper.
+// PreStartUpgrader is implemented by a distro whose upgrade needs a step of its own before the
+// service moves to the new version -- kubeadm upgrade, unlike rke2/k3s where a plain restart on the
+// new binary is enough. UpgradeHosts calls it, when implemented, before the node is drained and its
+// service stopped. Same optional-interface pattern as Bootstrapper.
 type PreStartUpgrader interface {
-	// PreStartUpgrade runs after the new packages are staged but before the service restarts.
+	// PreStartUpgrade runs with the new packages uploaded and the old service still running.
 	PreStartUpgrade(ctx context.Context, host *cluster.Host, dis distro.Distro) error
 }
 

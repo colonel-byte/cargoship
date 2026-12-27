@@ -15,6 +15,9 @@
 package cluster
 
 import (
+	"fmt"
+
+	"github.com/Masterminds/semver/v3"
 	"github.com/colonel-byte/cargoship/pkg/phase"
 )
 
@@ -62,6 +65,21 @@ func (s *UpgradePhaseSuite) Test_12_GatherFactsDistro() {
 		s.Require().Equalf(phase.UnknownVersion, host.Metadata.DistroVersion,
 			"%s: an upload-only host reports an engine version", host)
 	}
+}
+
+// Test_11a_RefusesToSkipAMinor offers the running cluster a package two minor releases ahead. The
+// phase only reads the version, so the package is this walk's own with that one field changed.
+func (s *UpgradePhaseSuite) Test_11a_RefusesToSkipAMinor() {
+	spec := &s.harness.manager.Distro.Spec
+	packaged := spec.Version
+	defer func() { spec.Version = packaged }()
+
+	installed, err := semver.NewVersion(installedVersion())
+	s.Require().NoError(err)
+	spec.Version = fmt.Sprintf("%d.%d.0", installed.Major(), installed.Minor()+2)
+
+	err = s.harness.run(s.ctx, &phase.GatherFactsDistro{Distro: s.harness.distro})
+	s.Require().ErrorIs(err, phase.ErrWillNotUpgradeVersionSkewTooGreat)
 }
 
 // Test_12_GatherFactsDistro is where the join walk diverges from both the install and the

@@ -122,8 +122,7 @@ func (p *UninstallEngine) uninstallNode(ctx context.Context, h *cluster.Host) er
 						packages = append(packages, output)
 					}
 					if !d.IsDir() && debPre.MatchString(d.Name()) {
-						cmd := fmt.Sprintf(`dpkg-deb --show --showformat="${Package}" %s/%s`, folder, d.Name())
-						output, err := h.Sudo().ExecOutput(cmd)
+						output, err := debPackageName(h, folder+"/"+d.Name())
 						if err != nil {
 							logger.From(ctx).Warn("walking", "error", err, "output", output)
 						}

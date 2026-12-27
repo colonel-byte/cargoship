@@ -19,6 +19,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	"github.com/colonel-byte/cargoship/pkg/phase"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 // prepareFapolicy covers phase/22_prepare_fapolicyd.go. Like the SELinux phase it is
@@ -63,6 +64,10 @@ func (s *phaseWalk) prepareFapolicy() {
 		if carriesRules {
 			s.Require().Truef(host.FileExist(phase.FAPolicydRuleFile),
 				"%s: no rule file at %s", host, phase.FAPolicydRuleFile)
+		}
+		if distroID() == distrocfg.DistroUpstream {
+			s.Require().Truef(host.FileExist(phase.FAPolicydRuncRuleFile),
+				"%s: no rule file at %s, so containerd cannot start a container", host, phase.FAPolicydRuncRuleFile)
 		}
 		if len(executables) == 0 {
 			continue

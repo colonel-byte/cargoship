@@ -183,7 +183,7 @@ func TestBuildJoinConfigurationWorker(t *testing.T) {
 		t.Fatalf("discovery = %v, want a mapping", jc["discovery"])
 	}
 	bt, ok := discovery["bootstrapToken"].(dig.Mapping)
-	if !ok || bt["token"] != "agent-token" || bt["apiServerEndpoint"] != "lb.example.com" {
+	if !ok || bt["token"] != "agent-token" || bt["apiServerEndpoint"] != "lb.example.com:6443" {
 		t.Fatalf("bootstrapToken = %v, want agent-token/lb.example.com", bt)
 	}
 	if _, ok := jc["controlPlane"]; ok {

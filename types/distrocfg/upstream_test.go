@@ -24,6 +24,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/k0sproject/dig"
+	"github.com/stretchr/testify/require"
 )
 
 func newTestUpstream() *Upstream {
@@ -256,7 +257,7 @@ func TestUpstreamDesiredFilesRendersRegistryHostsTOML(t *testing.T) {
 	}
 }
 
-func TestUpstreamDesiredFilesRendersKubeadmConfigPerRole(t *testing.T) {
+func TestUpstreamConfigureEngineRendersKubeadmConfigPerRole(t *testing.T) {
 	tests := []struct {
 		name    string
 		host    *cluster.Host
@@ -287,16 +288,23 @@ func TestUpstreamDesiredFilesRendersKubeadmConfigPerRole(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			d := newTestUpstream()
 
+			// The config sync renders DesiredFiles once for every host, so a file naming one must not be in it.
 			files, err := d.DesiredFiles(context.Background(), tt.host, cluster.RuntimeMeta{}, distro.Distro{})
-
 			if err != nil {
 				t.Fatalf("DesiredFiles() error = %v, want nil", err)
 			}
-			df, ok := files[kubeadmConfigPath]
-			if !ok {
-				t.Fatalf("DesiredFiles() = %v, want a %s entry", files, kubeadmConfigPath)
+			if _, ok := files[kubeadmConfigPath]; ok {
+				t.Fatalf("DesiredFiles() carries %s, which the config sync would write to every host", kubeadmConfigPath)
 			}
-			content := string(df.Content)
+
+			cfg := &fakeHost{fileExist: map[string]bool{}}
+			if err := d.ConfigureEngine(context.Background(), cfg.attach(tt.host), cluster.RuntimeMeta{}, distro.Distro{}); err != nil {
+				t.Fatalf("ConfigureEngine() error = %v, want nil", err)
+			}
+			content, ok := cfg.files[kubeadmConfigPath]
+			if !ok {
+				t.Fatalf("ConfigureEngine() wrote %v, want a %s entry", cfg.files, kubeadmConfigPath)
+			}
 			for _, want := range tt.wantHas {
 				if !strings.Contains(content, want) {
 					t.Fatalf("kubeadm config = %q, want it to contain %q", content, want)
@@ -432,5 +440,28 @@ func TestUpstreamStopServiceToleratesAHostWithNoUnit(t *testing.T) {
 	}
 	if want := []string{"kubelet"}; !reflect.DeepEqual(running.stopped, want) {
 		t.Fatalf("stopped = %v, want %v", running.stopped, want)
+	}
+}
+
+// TestImageTarballs lists a directory rather than testing for a file at its path, which is what
+// used to leave every image unimported.
+func TestImageTarballs(t *testing.T) {
+	host := (&fakeHost{files: map[string]string{
+		"/etc/kubernetes/images/pause.tar":             "",
+		"/etc/kubernetes/images/etcd.tar.zst":          "",
+		"/etc/kubernetes/images/cargoship-keep-images": "",
+	}}).attach(&cluster.Host{})
+
+	got, err := imageTarballs(host, "/etc/kubernetes/images")
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{
+		"/etc/kubernetes/images/pause.tar",
+		"/etc/kubernetes/images/etcd.tar.zst",
+	}, got)
+
+	for _, dir := range []string{"", "/nothing/staged"} {
+		got, err := imageTarballs(host, dir)
+		require.NoError(t, err)
+		require.Empty(t, got)
 	}
 }

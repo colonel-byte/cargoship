@@ -33,7 +33,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Installs container-selinux on systems that have SELinux enabled on them
     - Dry run: reported, not run
 1. Prepare hosts - Enterprise Linux support - Fapolicyd
-    - Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules
+    - Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules. An upstream package also gets /etc/fapolicyd/rules.d/29-cargoship-runc.rules, which lets containerd's runc start
     - Dry run: reported, not run
 1. Prepare hosts - Enterprise Linux support - SELinux policy
     - Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext
@@ -60,7 +60,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Catch-all phase for when the combination of Operating System and Distro has no other install method
     - Dry run: reported, not run
 1. Import images
-    - For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine's image store
+    - For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine's image store on every host that already joined the cluster. A host that has not joined gets its images when it is initialized
     - Dry run: reported, not run
 1. Configure engine
     - Runs distro specific operations
@@ -75,10 +75,10 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - If the remote node does not have a running worker service, and is not a controller, install the engine and start each service by the set concurrency limit
     - Dry run: reported, not run
 1. Upgrade Controller
-    - If the remote node is a controller and is running an older version of the engine, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially
+    - If the remote node is a controller and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially
     - Dry run: reported, not run
 1. Upgrade Worker
-    - If the remote node is a worker and is running an older version of the engine, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit
+    - If the remote node is a worker and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit
     - Dry run: reported, not run
 1. Install staged files
     - Moves staged engine files into place on any host the initialize and upgrade phases did not install

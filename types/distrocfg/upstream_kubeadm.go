@@ -16,6 +16,8 @@ package distrocfg
 
 import (
 	"context"
+	"net"
+	"strconv"
 	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -217,7 +219,7 @@ func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta) dig.Map
 		"discovery": dig.Mapping{
 			"bootstrapToken": dig.Mapping{
 				"token":             token,
-				"apiServerEndpoint": run.LoadBalancer,
+				"apiServerEndpoint": net.JoinHostPort(run.LoadBalancer, strconv.Itoa(upstreamAPIPort)),
 			},
 		},
 		"nodeRegistration": nodeRegistration(host),

@@ -23,6 +23,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -31,9 +32,17 @@ const (
 	FAPolicydRuleFile = "/etc/fapolicyd/rules.d/31-cargoship.rules"
 	// FAPolicydExecutableRuleFile path for automatically generated executable rules on the host
 	FAPolicydExecutableRuleFile = "/etc/fapolicyd/rules.d/32-cargoship-executable.rules"
+	// FAPolicydRuncRuleFile path for the rule upstream's runc needs. fapolicyd takes the first match,
+	// so this has to sort ahead of the stock 30-patterns.rules, which FAPolicydRuleFile does not.
+	FAPolicydRuncRuleFile = "/etc/fapolicyd/rules.d/29-cargoship-runc.rules"
 	// FAPOLICYD name of the service for fapolicyd
 	FAPOLICYD = "fapolicyd"
 )
+
+// runcRule lets containerd.io's runc load its libraries. It runs itself from a private mount, so
+// fapolicyd sees the program as /runc, and it is dynamically linked, which the stock ld_so pattern
+// reads as an attempt to run a program through the loader. k3s and rke2 bundle a runc without this.
+const runcRule = "allow perm=open uid=0 exe=/runc : all\n"
 
 // PrepareFapolicy installs required packages and so on on the hosts.
 type PrepareFapolicy struct {
@@ -89,7 +98,7 @@ func (p *PrepareFapolicy) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *PrepareFapolicy) Explanation() string {
-	return "Writes the distro-supplied FAPolicy rules to " + FAPolicydRuleFile + " and executable rules to " + FAPolicydExecutableRuleFile
+	return "Writes the distro-supplied FAPolicy rules to " + FAPolicydRuleFile + " and executable rules to " + FAPolicydExecutableRuleFile + ". An upstream package also gets " + FAPolicydRuncRuleFile + ", which lets containerd's runc start"
 }
 
 // Run the phase
@@ -102,7 +111,12 @@ func (p *PrepareFapolicy) ShouldRun() bool {
 	if len(p.fapolicydhosts) == 0 || p.manager.Distro == nil {
 		return false
 	}
-	return p.manager.Distro.Spec.Config.OS.FAPolicyd != "" || len(p.executableRules()) > 0
+	return p.manager.Distro.Spec.Config.OS.FAPolicyd != "" || len(p.executableRules()) > 0 || p.needsRuncRule()
+}
+
+// needsRuncRule reports whether the package runs containerd.io's runc. See runcRule.
+func (p *PrepareFapolicy) needsRuncRule() bool {
+	return p.manager.Distro.Spec.Type == distrocfg.DistroUpstream
 }
 
 // executableRules allows every file the package marks executable to run. perm=any rather
@@ -143,6 +157,14 @@ func (p *PrepareFapolicy) prepareHost(ctx context.Context, h *cluster.Host) erro
 			return err
 		}
 		p.changedFile(h, FAPolicydExecutableRuleFile, reasonOutOfSync, "")
+		wroteAny = true
+	}
+
+	if p.needsRuncRule() {
+		if err := h.WriteFile(FAPolicydRuncRuleFile, runcRule, "0644"); err != nil {
+			return err
+		}
+		p.changedFile(h, FAPolicydRuncRuleFile, reasonOutOfSync, "")
 		wroteAny = true
 	}
 

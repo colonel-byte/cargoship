@@ -21,6 +21,14 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
+// clusterRulePattern matches the iptables chains kube-proxy and the CNIs create, and rules naming them.
+const clusterRulePattern = `KUBE-|CNI-|CILIUM_|FLANNEL-|cali[-:]`
+
+// dropClusterRulesCommand removes the cluster's iptables rules and leaves the host's own. It must
+// never be a plain `iptables -F`: ufw sets the INPUT policy to DROP, so flushing the rules that let
+// SSH in locks the operator out of the host. rke2's own killall script filters the same way.
+const dropClusterRulesCommand = `iptables-save | grep -vE '` + clusterRulePattern + `' | iptables-restore`
+
 // PreUninstallReset runs kubeadm's own teardown before packages are removed, then cleans up what
 // kubeadm reset deliberately leaves behind: it prints a reminder about CNI state and iptables/ipvs
 // rules rather than removing them itself. Each post-reset command is best-effort -- a link that
@@ -39,10 +47,7 @@ func (d *Upstream) PreUninstallReset(ctx context.Context, host *cluster.Host) er
 	for _, cmd := range []string{
 		"ip link delete cni0",
 		"ip link delete flannel.1",
-		"iptables -F",
-		"iptables -t nat -F",
-		"iptables -t mangle -F",
-		"iptables -X",
+		dropClusterRulesCommand,
 	} {
 		_ = host.SudoExec(cmd) //nolint:errcheck // best-effort teardown; these fail on a host that never came fully up
 	}

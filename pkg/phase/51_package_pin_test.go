@@ -19,6 +19,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api"
@@ -306,4 +308,20 @@ func TestUnholdRPMPackagesUsingDoesNotWarnWhenVersionlockIsMissing(t *testing.T)
 
 	require.NoError(t, unholdRPMPackagesUsing(ctx, h, []string{"k3s"}, present, del))
 	require.Empty(t, buf.String(), "the skip is logged at debug, so a warn-level handler sees nothing")
+}
+
+// TestDebPackageNameCommandSurvivesTheShell runs the command through a shell with dpkg-deb stubbed,
+// since the bug it guards against is in what the shell hands over rather than in the string.
+func TestDebPackageNameCommandSurvivesTheShell(t *testing.T) {
+	cmd := strings.Replace(debPackageNameCommand("/x/kubeadm.deb"), "dpkg-deb", "printf '%s\\n'", 1)
+	out, err := exec.Command("sh", "-c", cmd).Output()
+	require.NoError(t, err)
+	require.Contains(t, string(out), "--showformat=${Package}\n")
+}
+
+// TestHeldPackages covers the first install, where nothing is held and apt-mark must not be asked.
+func TestHeldPackages(t *testing.T) {
+	names := []string{"kubeadm", "kubelet"}
+	require.Empty(t, heldPackages("", names))
+	require.Equal(t, []string{"kubelet"}, heldPackages("kubelet\nlinux-image-generic\n", names))
 }
