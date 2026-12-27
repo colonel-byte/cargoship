@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e627f19a.js";
+            window.path_to_searchindex_js = "searchindex-0b2c156c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8b5ff0a4.js"></script>
@@ -8554,15 +8554,32 @@ CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClus
 <h2 id="running-it-through-a-jump-host"><a class="header" href="#running-it-through-a-jump-host">Running it through a jump host</a></h2>
 <pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
 </code></pre>
-<p>The nodes go on the Incus network this names instead of the default profile’s, and a small bastion container joins both networks. The inventory gives every node an <code>ssh.bastion</code>, with a user of its own on the bastion, so each connection the suite makes goes through it, and <code>Test_07_Connect</code> asserts that each node sees its connection come from the bastion’s address. The network has to give out addresses and reach the internet, since the nodes install packages from it; the <code>incusbr0</code> that <code>incus admin init</code> creates does both.</p>
+<p>The nodes go on the Incus network this names instead of the default profile’s, and a small bastion container joins both networks. The inventory gives every node an <code>ssh.bastion</code>, with a user of its own on the bastion, so each connection the suite makes goes through it, and <code>Test_07_Connect</code> asserts that each node sees its connection come from the bastion’s address. The network has to give out addresses, and nothing else: the nodes install their packages on the default profile’s network and are moved once that is done, so one with no way out works and is closer to an air gap. A node whose network hands out no default route is given one that leads nowhere, because k3s and RKE2 <a href="https://docs.k3s.io/installation/airgap">need one to exist</a>.</p>
+<p>On an Incus cluster, an OVN network is the one to use, since it is a single network across every member. A bridge such as <code>incusbr0</code> is a separate network on each, so with one of those the nodes all go on the member the bastion was scheduled on.</p>
 <p>The cluster API is not reachable from the suite’s machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.</p>
+<h2 id="running-it-on-containers"><a class="header" href="#running-it-on-containers">Running it on containers</a></h2>
+<pre><code class="language-sh">mage test:endToEndClusterLXC
+</code></pre>
+<p>For a change that needs a cluster and nothing a virtual machine adds, <code>CARGOSHIP_E2E_CONTAINERS=1</code> makes the same fleet out of Incus system containers. They start in seconds, have no memory reserved for them, and install <a href="#testing-rke2-in-lxc-containers"><code>example/rke2-lxc</code></a>, the package built for a container. The mage target sets that variable, the backend and <code>CARGOSHIP_E2E_DISTRO=rke2</code>; any other distro is refused before anything is created.</p>
+<p>A pass here says nothing about SELinux, fapolicyd, a firewall, the RPM install, a reboot, or an upgrade. The containers have none of the first three, the package installs from a binary only, a container cannot load a kernel module, and there is one version of the package, so <code>CARGOSHIP_E2E_UPGRADE=1</code> is refused too. Use the virtual machines for those.</p>
+<p><code>CARGOSHIP_E2E_CONTROLLERS_ONLY=1</code> and <code>CARGOSHIP_E2E_BASTION_NETWORK</code> work on the containers as they do on the virtual machines. To put them on an isolated network, reached through the jump host only:</p>
+<pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
+</code></pre>
+<p>The containers’ MTU is set to 1400. A container otherwise takes the MTU of the bridge it is on, and on a cluster whose bridges are jumbo and whose links are not, a TLS handshake between nodes on two members is lost while <code>ping</code> works.</p>
+<p><strong>Security:</strong> the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.</p>
+<h2 id="running-several-at-once"><a class="header" href="#running-several-at-once">Running several at once</a></h2>
+<p><code>CARGOSHIP_E2E_ID</code> names a run. It is added to the fleet’s name, so the instances become <code>cargoship-e2e-quorum-kc0</code> and so on, and to the generated inventories and the <code>e2e-logs/</code> directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two <code>mage</code> commands that compile at the same moment overwrite each other’s scratch file:</p>
+<pre><code class="language-console">$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 mage test:endToEndClusterLXC
+$ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
+</code></pre>
+<p>An ID is at most 32 lowercase letters, digits and hyphens. A fleet that a killed run left behind comes down by its full name: <code>mage dev:incusDown -fleet=cargoship-e2e-quorum</code>. The runs share the Incus host’s CPU and disks, so a wait that times out only when several are going is likely load and not a defect.</p>
 <h2 id="the-developer-targets"><a class="header" href="#the-developer-targets">The developer targets</a></h2>
 <pre><code class="language-sh">mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs
 mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 </code></pre>
-<p><code>dev:incusUp</code> writes a <code>Cluster</code> inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: <code>cargoship apply --config build/incus/inventory.yaml &lt;package&gt;</code>. Local state - the fleet’s SSH key and that inventory - lives under <code>build/incus/</code>; the instances themselves live on the daemon, named <code>cargoship-e2e-&lt;node&gt;</code>.</p>
+<p><code>dev:incusUp</code> writes a <code>Cluster</code> inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: <code>cargoship apply --config build/incus/cargoship-e2e/inventory.yaml &lt;package&gt;</code>. Local state - the fleet’s SSH key and that inventory - lives under <code>build/incus/</code>; the instances themselves live on the daemon, named <code>cargoship-e2e-&lt;node&gt;</code>.</p>
 <p>A fleet a killed run left behind comes down with <code>mage dev:incusDown</code> (add <code>-remote=&lt;name&gt;</code> if it was remote). <code>incus.Up</code> refuses a fleet that is already up rather than adopting it, for the same reason <code>microvm.Up</code> does: a node carrying the state of a previous run makes a phase failure impossible to reason about.</p>
 <h2 id="what-the-suite-reaches-here-that-it-cannot-elsewhere"><a class="header" href="#what-the-suite-reaches-here-that-it-cannot-elsewhere">What the suite reaches here that it cannot elsewhere</a></h2>
 <ul>
@@ -8856,6 +8873,12 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="#running-it-through-a-jump-host">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_ID</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, a name for this run, so that several can go at once from one checkout. See <a href="#running-several-at-once">Running several at once</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_CONTAINERS</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code> and <code>CARGOSHIP_E2E_DISTRO=rke2</code>, make the nodes system containers instead of virtual machines and install <code>example/rke2-lxc</code>. <code>mage test:endToEndClusterLXC</code> sets all three; see <a href="#running-it-on-containers">e2e-incus</a>.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_HOST_LOGS</code></strong> - set to a truthy value to keep the cluster suite’s per-host journal captures under <code>e2e-logs/&lt;timestamp&gt;/</code> after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.</p>
@@ -9342,6 +9365,13 @@ $ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
     go test -timeout=1h -count=1 -v github.com/colonel-byte/cargoship/test/e2e/cluster/...
 </code></pre>
 <p>The same package as <code>EndToEndCluster</code>, against local virtual machines. No bootloose cleanup runs, because there are no containers to clean. <code>CARGOSHIP_E2E_DISTRO=rke2</code> is the target’s own default rather than the suite’s, and walks the RPM install. <code>CARGOSHIP_E2E_DISTRO=k3s</code> works on this fleet too, and is the run that exercises a binary install on Enterprise Linux: the k3s examples load the k3s policy module out of the <code>k3s-selinux</code> RPM through <code>spec.config.os.selinux.modules</code>. Setting <code>CARGOSHIP_E2E_DISTRO</code> yourself still wins. Needs KVM; see <a href="#a-local-vm-fleet">microvm</a>.</p>
+<h2 id="testendtoendclusterlxc"><a class="header" href="#testendtoendclusterlxc"><code>Test.EndToEndClusterLXC</code></a></h2>
+<pre><code class="language-console">$ mkdir -p build/tmp
+$ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
+    CARGOSHIP_E2E_BACKEND=incus CARGOSHIP_E2E_CONTAINERS=1 CARGOSHIP_E2E_DISTRO=rke2 \
+    go test -timeout=2h -count=1 -v github.com/colonel-byte/cargoship/test/e2e/cluster/...
+</code></pre>
+<p>The same package again, against system containers on an Incus daemon. All three variables are needed: the containers are a variant of the <code>incus</code> backend, and the package they install is an rke2 one. See <a href="#running-it-on-containers">e2e-incus</a>.</p>
 <h2 id="testendtoendclusterinventory"><a class="header" href="#testendtoendclusterinventory"><code>Test.EndToEndClusterInventory</code></a></h2>
 <pre><code class="language-console">$ mkdir -p build/tmp
 $ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
@@ -9402,7 +9432,7 @@ mage                                     # same as `mage build:all` -- it is the
 <li><code>VMList</code> - Prints a fleet’s nodes and whether each is running. This is the way to inspect a fleet; <code>virsh</code> goes through polkit and prompts whoever is at the keyboard.</li>
 <li><code>VMShell</code> - Opens a shell on one node of a fleet: <code>mage dev:vmShell kc0</code>.</li>
 <li><code>IncusUp</code> - Brings up a mixed-family VM fleet on an Incus daemon - the <code>incus</code> CLI’s current remote, or the one named with <code>-remote</code> - and writes an inventory pointing at it. Real VMs and both OS families at once. See <a href="#running-the-cluster-e2e-suite-on-incus-virtual-machines">e2e-incus</a>.</li>
-<li><code>IncusDown</code> - Deletes an Incus fleet’s instances and its local state under <code>build/incus/</code>.</li>
+<li><code>IncusDown</code> - Deletes an Incus fleet’s instances and its local state under <code>build/incus/&lt;fleet&gt;/</code>. <code>-fleet</code> names one other than <code>cargoship-e2e</code>.</li>
 <li><code>IncusList</code> - Prints an Incus fleet’s instances and their states, straight from the daemon.</li>
 <li><code>CheckTables</code> - Checks that every Markdown table in the tree is padded to its column widths, the way the style guide in <code>AGENTS.md</code> requires, and prints the expected form of each line that is not. It reads tracked <code>*.md</code> files outside <code>vendor/</code>, skips tables inside fenced code blocks (several <code>AGENTS.md</code> files show deliberately unpadded tables as examples), and exits non-zero when anything is misaligned. The root <code>AGENTS.md</code>, and <code>CLAUDE.md</code> which symlinks to it, are exempt.</li>
 <li><code>Digest</code> - Resolves <code>docker.io/library/alpine:latest</code> through the host’s Docker credentials and prints its digest. This is a connectivity and auth smoke test, not part of a build.</li>
@@ -9428,6 +9458,7 @@ mage dev:checkTables            # check every markdown table is padded to its co
 <li><code>EndToEndClusterDryRun</code> - Runs only the dry-run walk of the cluster suite: a whole apply, prepare and reset with <code>--dry-run</code> against the staging cluster, asserting the hosts are left as they were found and that the read-only phases still gathered their facts. Starts no engine, so it is the fastest way to exercise the flag against real hosts.</li>
 <li><code>EndToEndClusterVM</code> - Runs the cluster suite against local virtual machines instead of containers, which is the only way the SELinux, fapolicyd and firewalld phases are exercised as the paths they are rather than as gates that correctly do nothing. Needs KVM. It does not replace <code>EndToEndCluster</code>, whose OS mix covers the family-routed branches a single-distribution fleet never reaches. See <a href="#a-local-vm-fleet">microvm</a>.</li>
 <li><code>EndToEndClusterIncus</code> - Runs the cluster suite against virtual machines on an Incus daemon, the <code>incus</code> CLI’s current remote or the one named by <code>INCUS_REMOTE</code>. The one backend that is both real VMs (SELinux, fapolicyd, firewalld) and mixed OS families (the dnf/apt and firewalld/ufw splits). Defaults the distro to k3s. See <a href="#running-the-cluster-e2e-suite-on-incus-virtual-machines">e2e-incus</a>.</li>
+<li><code>EndToEndClusterLXC</code> - Runs the cluster suite against system containers on an Incus daemon, for a change that needs a cluster and nothing a virtual machine adds. Installs <code>example/rke2-lxc</code>. See <a href="#running-it-on-containers">e2e-incus</a>.</li>
 <li><code>EndToEndClusterInventory</code> - Runs the cluster suite against hosts that already exist, named by the cluster document at the given path. Nothing is provisioned and nothing is torn down: it changes those hosts and does not change them back. See <a href="#running-the-cluster-suite-against-your-own-fleet">e2e-external-inventory</a>.</li>
 <li><code>EndToEndClusterUpgrade</code> - Runs the cluster suite with the upgrade walk turned on.</li>
 <li><code>CleanCluster</code> - Removes the containers a bootloose cluster left behind. <code>EndToEndCluster</code> does this before it runs; use this target for a run that was killed partway through, or to inspect what a failed run left before clearing it.</li>
@@ -9440,6 +9471,7 @@ mage test:endToEndClusterStage  # same, but stop at the pre-engine staging bound
 mage test:endToEndClusterDryRun # run only the --dry-run walk against the staging cluster
 mage test:endToEndClusterVM     # same suite against local VMs -- the only backend that runs SELinux/fapolicyd/firewalld
 mage test:endToEndClusterIncus  # same suite against Incus VMs -- real VMs and mixed OS families at once
+mage test:endToEndClusterLXC  # same suite against Incus system containers -- quick, no SELinux/firewall/reboot
 mage test:endToEndClusterUpgrade # same, with the upgrade walk turned on
 mage test:endToEndClusterInventory -path ./cluster.yaml # against hosts that already exist
 mage test:cleanCluster          # remove bootloose containers left behind by a killed run
@@ -9517,7 +9549,7 @@ mage generate:examples
 <li><strong><code>build.go</code>:</strong> Entrypoint for the <code>Build</code> namespace (<code>Build.Binary</code>, <code>Build.All</code>, <code>Build.Examples</code>), delegating to <code>magefiles/pkg/build</code>.</li>
 <li><strong><code>dev.go</code>:</strong> Entrypoint for the <code>Dev</code> namespace (<code>Dev.Clean</code>, <code>Dev.Tidy</code>, <code>Dev.Vendor</code>, <code>Dev.Digest</code>, <code>Dev.DnfPins</code>, <code>Dev.WriteOSVOverrides</code>, <code>Dev.VerifyVendor</code>, and the fleet targets <code>Dev.VMImage</code>, <code>Dev.VMUp</code>, <code>Dev.VMDown</code>, <code>Dev.VMList</code>, <code>Dev.VMShell</code>, <code>Dev.IncusUp</code>, <code>Dev.IncusDown</code>, <code>Dev.IncusList</code>).</li>
 <li><strong><code>generate.go</code>:</strong> Entrypoint for the <code>Generate</code> namespace (<code>Generate.Document</code>, <code>Generate.Schema</code>, <code>Generate.Completion</code>, <code>Generate.EngineConfig</code>, <code>Generate.Examples</code>, <code>Generate.VerifyAssets</code>, etc.), delegating to <code>magefiles/pkg/gen/...</code>.</li>
-<li><strong><code>test.go</code>:</strong> Entrypoint for the <code>Test</code> namespace (<code>Test.Unit</code>, <code>Test.EndToEnd</code>, <code>Test.EndToEndNonCluster</code>, <code>Test.EndToEndCluster</code>, <code>Test.EndToEndClusterStage</code>, <code>Test.EndToEndClusterVM</code>, <code>Test.EndToEndClusterIncus</code>, <code>Test.EndToEndClusterInventory</code>, <code>Test.EndToEndClusterDryRun</code>, <code>Test.EndToEndClusterUpgrade</code>, <code>Test.CleanCluster</code>, <code>Test.Fuzz</code>), delegating to <code>magefiles/pkg/testrunner</code>.</li>
+<li><strong><code>test.go</code>:</strong> Entrypoint for the <code>Test</code> namespace (<code>Test.Unit</code>, <code>Test.EndToEnd</code>, <code>Test.EndToEndNonCluster</code>, <code>Test.EndToEndCluster</code>, <code>Test.EndToEndClusterStage</code>, <code>Test.EndToEndClusterVM</code>, <code>Test.EndToEndClusterIncus</code>, <code>Test.EndToEndClusterLXC</code>, <code>Test.EndToEndClusterInventory</code>, <code>Test.EndToEndClusterDryRun</code>, <code>Test.EndToEndClusterUpgrade</code>, <code>Test.CleanCluster</code>, <code>Test.Fuzz</code>), delegating to <code>magefiles/pkg/testrunner</code>.</li>
 <li><strong><code>pkg/build/</code>:</strong> Binary compilation logic, flag assembly, and example package builds.</li>
 <li><strong><code>pkg/devtools/</code>:</strong> Developer tooling packages, including <code>dnfpins</code> (AlmaLinux repomd XML parser and pin updater) and <code>osv</code> (OpenSSF Scorecard vendor overrides).</li>
 <li><strong><code>pkg/gen/</code>:</strong> Generator implementations: <code>completion/</code> (shell completion scripts), <code>docs/</code> (Cobra command docs and mdBook pages), <code>engineconfig/</code> (k3s/RKE2 source pins and struct codegen), <code>examples/</code> (Rancher and upstream distro examples), and <code>schema/</code> (JSON schema reflection and docs).</li>

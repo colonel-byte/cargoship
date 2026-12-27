@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e627f19a.js";
+            window.path_to_searchindex_js = "../searchindex-0b2c156c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8b5ff0a4.js"></script>
@@ -199,15 +199,32 @@ CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClus
 <h2 id="running-it-through-a-jump-host"><a class="header" href="#running-it-through-a-jump-host">Running it through a jump host</a></h2>
 <pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
 </code></pre>
-<p>The nodes go on the Incus network this names instead of the default profile’s, and a small bastion container joins both networks. The inventory gives every node an <code>ssh.bastion</code>, with a user of its own on the bastion, so each connection the suite makes goes through it, and <code>Test_07_Connect</code> asserts that each node sees its connection come from the bastion’s address. The network has to give out addresses and reach the internet, since the nodes install packages from it; the <code>incusbr0</code> that <code>incus admin init</code> creates does both.</p>
+<p>The nodes go on the Incus network this names instead of the default profile’s, and a small bastion container joins both networks. The inventory gives every node an <code>ssh.bastion</code>, with a user of its own on the bastion, so each connection the suite makes goes through it, and <code>Test_07_Connect</code> asserts that each node sees its connection come from the bastion’s address. The network has to give out addresses, and nothing else: the nodes install their packages on the default profile’s network and are moved once that is done, so one with no way out works and is closer to an air gap. A node whose network hands out no default route is given one that leads nowhere, because k3s and RKE2 <a href="https://docs.k3s.io/installation/airgap">need one to exist</a>.</p>
+<p>On an Incus cluster, an OVN network is the one to use, since it is a single network across every member. A bridge such as <code>incusbr0</code> is a separate network on each, so with one of those the nodes all go on the member the bastion was scheduled on.</p>
 <p>The cluster API is not reachable from the suite’s machine on a network like that, so the steps that talk to Kubernetes from here skip, as they do on the microvm fleet. The checks that ask a controller over SSH still run.</p>
+<h2 id="running-it-on-containers"><a class="header" href="#running-it-on-containers">Running it on containers</a></h2>
+<pre><code class="language-sh">mage test:endToEndClusterLXC
+</code></pre>
+<p>For a change that needs a cluster and nothing a virtual machine adds, <code>CARGOSHIP_E2E_CONTAINERS=1</code> makes the same fleet out of Incus system containers. They start in seconds, have no memory reserved for them, and install <a href="../guides/lxc-containers.html"><code>example/rke2-lxc</code></a>, the package built for a container. The mage target sets that variable, the backend and <code>CARGOSHIP_E2E_DISTRO=rke2</code>; any other distro is refused before anything is created.</p>
+<p>A pass here says nothing about SELinux, fapolicyd, a firewall, the RPM install, a reboot, or an upgrade. The containers have none of the first three, the package installs from a binary only, a container cannot load a kernel module, and there is one version of the package, so <code>CARGOSHIP_E2E_UPGRADE=1</code> is refused too. Use the virtual machines for those.</p>
+<p><code>CARGOSHIP_E2E_CONTROLLERS_ONLY=1</code> and <code>CARGOSHIP_E2E_BASTION_NETWORK</code> work on the containers as they do on the virtual machines. To put them on an isolated network, reached through the jump host only:</p>
+<pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
+</code></pre>
+<p>The containers’ MTU is set to 1400. A container otherwise takes the MTU of the bridge it is on, and on a cluster whose bridges are jumbo and whose links are not, a TLS handshake between nodes on two members is lost while <code>ping</code> works.</p>
+<p><strong>Security:</strong> the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.</p>
+<h2 id="running-several-at-once"><a class="header" href="#running-several-at-once">Running several at once</a></h2>
+<p><code>CARGOSHIP_E2E_ID</code> names a run. It is added to the fleet’s name, so the instances become <code>cargoship-e2e-quorum-kc0</code> and so on, and to the generated inventories and the <code>e2e-logs/</code> directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two <code>mage</code> commands that compile at the same moment overwrite each other’s scratch file:</p>
+<pre><code class="language-console">$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 mage test:endToEndClusterLXC
+$ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEndClusterLXC
+</code></pre>
+<p>An ID is at most 32 lowercase letters, digits and hyphens. A fleet that a killed run left behind comes down by its full name: <code>mage dev:incusDown -fleet=cargoship-e2e-quorum</code>. The runs share the Incus host’s CPU and disks, so a wait that times out only when several are going is likely load and not a defect.</p>
 <h2 id="the-developer-targets"><a class="header" href="#the-developer-targets">The developer targets</a></h2>
 <pre><code class="language-sh">mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs
 mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 </code></pre>
-<p><code>dev:incusUp</code> writes a <code>Cluster</code> inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: <code>cargoship apply --config build/incus/inventory.yaml &lt;package&gt;</code>. Local state - the fleet’s SSH key and that inventory - lives under <code>build/incus/</code>; the instances themselves live on the daemon, named <code>cargoship-e2e-&lt;node&gt;</code>.</p>
+<p><code>dev:incusUp</code> writes a <code>Cluster</code> inventory pointing at the fleet, so it is also a way to hand-run cargoship against real mixed-family VMs: <code>cargoship apply --config build/incus/cargoship-e2e/inventory.yaml &lt;package&gt;</code>. Local state - the fleet’s SSH key and that inventory - lives under <code>build/incus/</code>; the instances themselves live on the daemon, named <code>cargoship-e2e-&lt;node&gt;</code>.</p>
 <p>A fleet a killed run left behind comes down with <code>mage dev:incusDown</code> (add <code>-remote=&lt;name&gt;</code> if it was remote). <code>incus.Up</code> refuses a fleet that is already up rather than adopting it, for the same reason <code>microvm.Up</code> does: a node carrying the state of a previous run makes a phase failure impossible to reason about.</p>
 <h2 id="what-the-suite-reaches-here-that-it-cannot-elsewhere"><a class="header" href="#what-the-suite-reaches-here-that-it-cannot-elsewhere">What the suite reaches here that it cannot elsewhere</a></h2>
 <ul>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e627f19a.js";
+            window.path_to_searchindex_js = "../searchindex-0b2c156c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8b5ff0a4.js"></script>
@@ -238,6 +238,12 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="e2e-incus.html#running-it-through-a-jump-host">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_ID</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, a name for this run, so that several can go at once from one checkout. See <a href="e2e-incus.html#running-several-at-once">Running several at once</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_CONTAINERS</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code> and <code>CARGOSHIP_E2E_DISTRO=rke2</code>, make the nodes system containers instead of virtual machines and install <code>example/rke2-lxc</code>. <code>mage test:endToEndClusterLXC</code> sets all three; see <a href="e2e-incus.html#running-it-on-containers">e2e-incus</a>.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_HOST_LOGS</code></strong> - set to a truthy value to keep the cluster suite’s per-host journal captures under <code>e2e-logs/&lt;timestamp&gt;/</code> after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.</p>
