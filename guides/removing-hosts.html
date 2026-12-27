@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
+            window.path_to_searchindex_js = "../searchindex-9601c5d2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -244,7 +244,7 @@ apply anyway: worker3 (worker)
 <p><strong>Cargoship stops the engine on the target before deleting its node.</strong> That is what makes the deletion stick: k3s and RKE2 remove the etcd member when the Node object is deleted, but only once the engine behind it has stopped, and an engine that is still running re-registers the node seconds later. The one exception is a removal that leaves a single controller, where the member being removed has to still be up to form the majority of two that commits its own removal – there the engine stays running through the deletion and is uninstalled immediately after.</p>
 <p><strong>One controller per run.</strong> A run that keeps the cluster and targets two running controllers is refused. Each removal is a raft reconfiguration that needs a majority of the membership it starts from; the second one in a run would start from three members with one already stopped, and taking the next one down leaves one of two, which hangs with the cluster unavailable rather than failing cleanly. Removing them in separate runs is safe, because the cluster is whole again at the start of each.</p>
 <h3 id="removing-the-first-controller"><a class="header" href="#removing-the-first-controller">Removing the first controller</a></h3>
-<p>This section is about <code>k3s</code> and <code>rke2</code>. On <code>upstream</code> there is nothing to do: kubeadm is given <code>controlPlaneEndpoint: &lt;load_balancer&gt;</code> at init and every host – controllers included – joins through <code>apiServerEndpoint: &lt;load_balancer&gt;</code>, so no host holds the first controller’s name. The removed controller lingers in the API server’s <code>certSANs</code> until the next apply re-renders them, which changes nothing.</p>
+<p>This section is about <code>k3s</code> and <code>rke2</code>. On <code>upstream</code> it depends on what <code>load_balancer</code> is. kubeadm is given <code>controlPlaneEndpoint: &lt;load_balancer&gt;</code> at init and every host – controllers included – joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller’s own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server’s <code>certSANs</code> until the next apply re-renders them, which changes nothing.</p>
 <p>On k3s and RKE2 there is nothing special about the first controller at runtime either – it is the first in the host list, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:</p>
 <div class="table-wrapper">
 <table>
@@ -270,6 +270,13 @@ $ cargoship apply ./package.tar.zst --config ./cargoship-config.yaml --confirm
 <li><strong>The load balancer.</strong> <code>load_balancer</code> is a name you own – a VIP, a DNS record, an HAProxy backend list. If it still routes to the controller you removed, a share of every API call fails. Update it in whatever manages it.</li>
 <li><strong>A quorum check against live etcd.</strong> The refusals above count controllers from the configuration and from whether their engine answers, not from etcd’s own view of the membership. Removing a controller from a cluster that is already one member down is a removal from a membership that cannot commit it, and nothing here will say so. Confirm the cluster is healthy first.</li>
 </ul>
+<h2 id="what-a-reset-leaves-on-the-host"><a class="header" href="#what-a-reset-leaves-on-the-host">What a reset leaves on the host</a></h2>
+<p>A reset removes the engine, its packages, and the data they wrote. Two things stay on purpose:</p>
+<ul>
+<li><strong>Cargoship’s firewall rules.</strong> They include the ports and trusted sources from your inventory, which may be what lets you reach the host. On a host that keeps running, review them and delete the ones you no longer want. On ufw, <code>ufw status numbered</code> marks each with a <code>cargoship</code> comment. On a host that uses nftables directly, they last only until the next reboot.</li>
+<li><strong>A container runtime something else installed.</strong> On <code>upstream</code>, <code>/etc/containerd</code> and <code>/var/lib/containerd</code> go only when the containerd package is gone too.</li>
+</ul>
+<p>If a host stops answering part way through, the reset fails and names it. Run the reset again once the host is reachable.</p>
 <h2 id="when-the-extra-nodes-are-deliberate"><a class="header" href="#when-the-extra-nodes-are-deliberate">When the extra nodes are deliberate</a></h2>
 <p>A cluster can hold nodes Cargoship never joined, and refusing on those would block every apply on a working setup. Pass <code>--allow-unmanaged-nodes</code> to downgrade the refusal to a warning:</p>
 <pre><code class="language-console">$ cargoship apply ./package.tar.zst --config ./cargoship-config.yaml --allow-unmanaged-nodes --confirm

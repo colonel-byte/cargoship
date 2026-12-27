@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
+            window.path_to_searchindex_js = "../searchindex-9601c5d2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -227,6 +227,7 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <h2 id="the-engine-bootstrap-job-left-ci-entirely"><a class="header" href="#the-engine-bootstrap-job-left-ci-entirely">The engine-bootstrap job left CI entirely</a></h2>
 <p>The full-install job (<code>e2e-cluster</code>, walking the engine half through bootstrap) did not get the same answer. Even after switching its inventory from the three-controller rke2 topology to the single-controller k3s one to remove the etcd quorum timeouts, the job was still not reliable enough on a free hosted runner to be worth keeping as a CI check – the free tier is not the environment to run a real cluster bootstrap in, independent of which distro is installed.</p>
 <p>The choice was between keeping it as a <code>workflow_dispatch</code>-only manual job or removing it from the workflow entirely. It was removed entirely. A manual CI job that nobody runs because the free runner it would run on cannot be trusted is worse than no CI job at all: it looks like a check that exists, and an engineer who runs it and gets a flaky failure has no way to tell a real regression from a runner limitation. The engine-bootstrap walk is still real and still worth running – just on a local box, with <code>mage test:endToEndCluster</code>, documented in <a href="../dev/e2e-phase-tests.html">e2e-phase-tests</a>. CI’s job is now only the stage half: uploading and rendering files across every OS family, which is exactly what “call that good for the pipeline” asks of it.</p>
+<p>The same answer covers every distro and every later walk. <a href="https://github.com/colonel-byte/cargoship/issues/292">#292</a> asked for <code>upstream</code> as a CI matrix entry, and that entry was deliberately not added: regular runs of the engine half are best effort, on local hardware, for <code>k3s</code>, <code>rke2</code> and <code>upstream</code> alike. <code>upstream</code> is walked with <code>CARGOSHIP_E2E_DISTRO=upstream mage test:endToEndClusterIncus</code> - see <a href="../dev/e2e-incus.html">e2e-incus</a> - and nothing in CI reports that it has gone stale.</p>
 <h2 id="what-this-does-not-do"><a class="header" href="#what-this-does-not-do">What this does not do</a></h2>
 <p>A stage-only run does not tell you that rke2 installs. It covers connection, OS detection, fact gathering, host validation, the prepare phases, SELinux, fapolicyd, <code>/etc/hosts</code>, the firewall, all four upload phases, the engine config render, and the lock and disconnect phases at the end – which is most of the phase list and the part a change to <code>pkg/phase</code> is most likely to break. It says nothing about whether the cluster comes up, and the full walk remains the only thing that does.</p>
 

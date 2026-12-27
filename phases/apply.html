@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
+            window.path_to_searchindex_js = "../searchindex-9601c5d2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -243,7 +243,7 @@
 </li>
 <li>Prepare hosts - Enterprise Linux support - Fapolicyd
 <ul>
-<li>Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules</li>
+<li>Writes the distro-supplied FAPolicy rules to /etc/fapolicyd/rules.d/31-cargoship.rules and executable rules to /etc/fapolicyd/rules.d/32-cargoship-executable.rules. An upstream package also gets /etc/fapolicyd/rules.d/29-cargoship-runc.rules, which lets containerd’s runc start</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -297,7 +297,7 @@
 </li>
 <li>Import images
 <ul>
-<li>For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine’s image store</li>
+<li>For a distro whose engine does not import uploaded image tarballs on its own, imports them into the engine’s image store on every host that already joined the cluster. A host that has not joined gets its images when it is initialized</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -327,13 +327,13 @@
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially</li>
+<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Upgrade Worker
 <ul>
-<li>If the remote node is a worker and is running an older version of the engine, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
+<li>If the remote node is a worker and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -345,13 +345,13 @@
 </li>
 <li>Sync Registry Config Controller
 <ul>
-<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart</li>
+<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Sync Registry Config Worker
 <ul>
-<li>If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, start the service, and uncordon the node by the set concurrency limit</li>
+<li>If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
