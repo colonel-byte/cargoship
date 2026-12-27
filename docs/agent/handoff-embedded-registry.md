@@ -1,6 +1,6 @@
 # Handoff: embedded registry (`images.controllersOnly`)
 
-Written 2026-12-26. State of the work, what is proven, and what is left. Re-check the pull requests and the upstream issues before acting on it, and delete this page once the work is done.
+Written 2026-12-26, updated 2026-12-27. State of the work, what is proven, and what is left. Re-check the pull requests and the upstream issues before acting on it, and delete this page once the work is done.
 
 ## Where things stand
 
@@ -8,27 +8,28 @@ Written 2026-12-26. State of the work, what is proven, and what is left. Re-chec
 
 The feature, its e2e switch and the experimental docs are draft #1386, on `feature/embedded-registry` against `main`. The e2e harness it uses is already on `main`: #1462 added `CARGOSHIP_E2E_ID`, and #1463 added the container run, bastions on isolated networks and the readiness timing fixes.
 
-## Left to do before merging as experimental
+## Done on 2026-12-27
 
-Both items are proposals the maintainer had not approved when this was written.
+### The recovery advice works
 
-### 1. Test the recovery advice
+`docs/guides/image-tarballs.md` tells an operator with stuck workers to set `controllersOnly` back to `false` and apply again. Tried once, on containers with RKE2 v1.37.4 and one controller:
 
-`docs/guides/image-tarballs.md` tells an operator with stuck workers to set `controllersOnly` back to `false` and apply again. Nobody has tried it. It is the only way out for someone who hits the fault, so it matters most.
+- **Before:** the controller was `Ready`. Both workers were `NotReady` with no image tarballs, their canal pods were in `ImagePullBackOff`, and their journals held failed mirror requests for `hardened-calico`.
+- **The apply** exited 0 in 9m43s. It got past the `NotReady` workers, uploaded 18 tarballs to each, removed `registries.yaml` and restarted the engine on every node, which is when the engine imports the tarballs.
+- **After:** the canal pods started within seconds of the import, and all three nodes stayed `Ready` for the 3 minutes they were watched.
 
-1. Get a stuck cluster, on an Incus host set up as in [the Incus backend page](../dev/e2e-incus.md): `CARGOSHIP_E2E_ID=embedded CARGOSHIP_E2E_EMBEDDED_REGISTRY=1 CARGOSHIP_E2E_KEEP_CLUSTER=1 mage test:endToEndClusterLXC`. Both earlier runs got stuck, at `apply/Test_ZZ1_ClusterHealthy`.
-2. Confirm that the workers are `NotReady` and hold no image tarballs.
-3. Set `controllersOnly: false` in the cluster document the run generated, leave the package as it is, and run `cargoship apply` with both.
-4. Pass means `apply` finishes, the workers have the tarballs, and all nodes reach `Ready` and stay there. One `Ready` check is not enough (see Traps).
-5. Take the fleet down: `mage dev:incusDown -fleet=cargoship-e2e-embedded`.
+The controller's engine failed its first start during that apply and came up on the retry. The cause was not looked into.
 
-Open question: whether `apply` gets past the `NotReady` workers, and whether the engine imports the new tarballs without a restart. If not, fix it or change the guide.
+To repeat it, on an Incus host set up as in [the Incus backend page](../dev/e2e-incus.md), run `CARGOSHIP_E2E_ID=embedded CARGOSHIP_E2E_EMBEDDED_REGISTRY=1 CARGOSHIP_E2E_KEEP_CLUSTER=1 mage test:endToEndClusterLXC`. Check the state above before applying: a run can also fail because etcd lost its leader, or leave the workers healthy, and neither tests the advice. Take the fleet down with `mage dev:incusDown -fleet=cargoship-e2e-embedded`.
 
-### 2. Make the mirror entries opt-in
+### The mirror entries are opt-in
 
-`DesiredFiles` (`types/distrocfg/rancher_common.go`) adds bare `mirrors:` entries to `registries.yaml` whenever the package sets `embedded-registry: true`, even with `controllersOnly` off. So an existing cluster with such a package would start using the unreliable mirror. It would probably also get an engine restart on its next apply; that is inferred from the config sync, not tested. No shipped example sets it to true.
+`DesiredFiles` (`types/distrocfg/rancher_common.go`) adds `mirrors:` entries only when `controllersOnly` is on, which it reads from `RuntimeMeta.ImagesControllersOnly`. A package with `embedded-registry: true` alone no longer changes `registries.yaml`.
 
-Proposed: add the entries only when `controllersOnly` is on. `DesiredFiles` receives `cluster.RuntimeMeta`, which does not carry that key, so it has to be passed in where `RuntimeMeta.Registries` is filled: `pkg/phase/60_configure_engine.go:69` and `pkg/phase/70_engine_config_sync_common.go:193`. There are two `DesiredFiles` calls in `pkg/phase/70_engine_config_sync_common.go` as well as those in `types/distrocfg`. Update `TestDesiredFilesEmbeddedRegistryMirrors`, add the off case, and correct the guide and the #1386 description, which both describe the current behaviour.
+## Left to check
+
+- `Test_ZZ1a_WorkersPullThroughTheMirror` read the hosts after their connections were closed, so it could not pass. It now reconnects, but no run has reached it since.
+- The config sync suite has not been run with the mirror entries opt-in.
 
 ## Left to do before dropping "experimental"
 
@@ -39,7 +40,7 @@ A new Spegel report with our measurements would help. Draft it for the maintaine
 
 ## The fault
 
-Two container runs with the mirror on, on RKE2 v1.37.4 (Spegel v0.8.3), one controller and upstream registries blocked in `/etc/hosts`. Both failed at `Test_ZZ1_ClusterHealthy` after its 5-minute wait. In the one kept up, workers were still `NotReady` after about 15 minutes.
+Container runs with the mirror on, on RKE2 v1.37.4 (Spegel v0.8.3), one controller and upstream registries blocked in `/etc/hosts`. It is intermittent: of the six runs that reached `Test_ZZ1_ClusterHealthy`, five failed after its 5-minute wait and one had every node `Ready` in about 3 minutes. One of the five logged no failed mirror requests, and its cause is unknown. In the first one kept up, workers were still `NotReady` after about 15 minutes.
 
 - Worked: workers received no tarballs, and pulled `rke2-runtime`, kubernetes, cni-plugins and pause images through the mirror.
 - Failed: `hardened-calico` (14 parts), which the controller held in full.
@@ -87,13 +88,13 @@ curl -sk --cert /var/lib/rancher/rke2/agent/client-rke2-controller.crt --key /va
 | Containers, bastion on an isolated OVN network  | Passed when run alone                    |
 | Containers, bastion on `incusbr0`               | Passed, on the tree before the split     |
 | k3s VMs, same isolated network                  | Dry-run walk passed; later walks not run |
-| Containers, `CARGOSHIP_E2E_EMBEDDED_REGISTRY=1` | **Failed twice**, as above               |
+| Containers, `CARGOSHIP_E2E_EMBEDDED_REGISTRY=1` | **Never passed**, as above               |
 
 Container runs skip SELinux, kernel modules, reboots and the upgrade walk. The isolated run also skips the two steps that need the Kubernetes API from the machine running the suite.
 
 ## Traps
 
-- **Run one full container install at a time on slow shared storage.** Two at once on Ceph-backed disks made etcd lose its leader.
+- **Run one full container install at a time on slow shared storage.** Two at once on Ceph-backed disks made etcd lose its leader. It has also happened with one install running beside an idle fleet.
 - **A stopped node reads `Ready` for about 50 s**, until its lease runs out. Use `requireNodesSettle` or `NodeReady.Passes`.
 - **Start two `mage` commands a few seconds apart**, or they overwrite each other's scratch file.
 - **`prek` can fail on `build/tmp/go-build...`** while an e2e run is active. Run it when none is.
