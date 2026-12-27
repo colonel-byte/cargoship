@@ -117,7 +117,10 @@ func (s *phaseWalk) pullsThroughTheMirror() {
 	}
 	s.requireEngine()
 
+	// Test_99_Disconnect has already closed the walk's connections.
 	for _, host := range s.harness.engineHosts() {
+		s.Require().NoErrorf(host.Connect(s.ctx), "%s is not reachable", host)
+		defer host.Disconnect()
 		content, err := host.ReadFile(hostsFilePath)
 		s.Require().NoError(err)
 		s.Require().Containsf(content, "registry-1.docker.io", "%s: the upstream registries are not blocked", host)
