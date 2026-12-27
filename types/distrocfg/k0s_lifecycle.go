@@ -17,7 +17,9 @@ package distrocfg
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"slices"
 	"strings"
@@ -139,8 +141,10 @@ func (d *K0s) installCommand(host *cluster.Host, dis distro.Distro) string {
 // RemoveMember takes host's etcd member out of the cluster, asking leader to do it.
 func (d *K0s) RemoveMember(ctx context.Context, leader, host *cluster.Host) error {
 	// Stat rather than FileExist, which is false for a directory. A cluster on kine has no members.
-	if _, err := leader.Stat(k0sEtcdDir); err != nil {
+	if _, err := leader.Stat(k0sEtcdDir); errors.Is(err, fs.ErrNotExist) {
 		return nil
+	} else if err != nil {
+		return fmt.Errorf("looking for etcd on %s: %w", leader, err)
 	}
 	out, err := leader.SudoExecOutput(d.DistroCmdf("etcd member-list"))
 	if err != nil {

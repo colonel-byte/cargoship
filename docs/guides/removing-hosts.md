@@ -96,6 +96,8 @@ On `k0s`, deleting the node does not touch etcd. Cargoship asks a controller tha
 
 ### Removing the first controller
 
+When you replace that controller, list the new one after a controller that stayed. On every distro, Cargoship treats the first controller in the list as the one the others join through, so a fresh host in first place could start a cluster of its own.
+
 This section is about `k3s` and `rke2`. On `upstream` it depends on what `load_balancer` is. kubeadm is given `controlPlaneEndpoint: <load_balancer>` at init and every host -- controllers included -- joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller's own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server's `certSANs` until the next apply re-renders them, which changes nothing. `k0s` is the same: its nodes join through `<load_balancer>`, set as `spec.api.externalAddress`, and keep using it.
 
 On k3s and RKE2 there is nothing special about the first controller at runtime either -- it is the first in the host list, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:

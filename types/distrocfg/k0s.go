@@ -167,6 +167,12 @@ func orDefault(value, fallback string) string {
 // DesiredFiles is skipped on a running node: k0s reloads its containerd drop-ins on change, so
 // they are left to the engine-config-sync phases, which drain the node first.
 func (d *K0s) ConfigureEngine(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) error {
+	if host.IsController() {
+		// The API server's user has to reach its files in here, whatever umask the host sets.
+		if err := host.SudoExec("install -d -m 0755 " + k0sConfigDir); err != nil {
+			return fmt.Errorf("creating %s: %w", k0sConfigDir, err)
+		}
+	}
 	if !host.ServiceIsRunning(ctx, d.serviceFor(host)) {
 		desired, err := d.DesiredFiles(ctx, host, run, dis)
 		if err != nil {

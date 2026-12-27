@@ -15,12 +15,23 @@
 package distrocfg
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
+	"io"
+	iofs "io/fs"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/k0sproject/dig"
+	rig "github.com/k0sproject/rig/v2"
+	"github.com/k0sproject/rig/v2/cmd"
+	"github.com/k0sproject/rig/v2/log"
+	"github.com/k0sproject/rig/v2/protocol"
 	"github.com/stretchr/testify/require"
 )
 
@@ -40,6 +51,53 @@ func k0sHost(role string) *cluster.Host {
 			Hostname: "KC0",
 		},
 	}
+}
+
+// fakeShell is a connection that records the k0s and install commands run on a host and answers them.
+type fakeShell struct {
+	log.LoggerInjectable
+
+	replies map[string]string
+	fail    string
+	ran     []string
+	logged  bytes.Buffer
+}
+
+func (f *fakeShell) String() string                { return "fake" }
+func (f *fakeShell) Protocol() string              { return "fake" }
+func (f *fakeShell) ProtocolName() string          { return "fake" }
+func (f *fakeShell) IPAddress() string             { return "10.0.0.1" }
+func (f *fakeShell) IsConnected() bool             { return true }
+func (f *fakeShell) IsWindows() bool               { return false }
+func (f *fakeShell) Connect(context.Context) error { return nil }
+func (f *fakeShell) Disconnect()                   {}
+func (f *fakeShell) Wait() error                   { return nil }
+
+func (f *fakeShell) StartProcess(_ context.Context, command string, _ io.Reader, stdout, _ io.Writer) (protocol.Waiter, error) {
+	f.ran = append(f.ran, command)
+	if f.fail != "" && strings.Contains(command, f.fail) {
+		return nil, fmt.Errorf("fakeShell: %s", command)
+	}
+	for match, reply := range f.replies {
+		if strings.Contains(command, match) {
+			_, err := io.WriteString(stdout, reply)
+			return f, err
+		}
+	}
+	return f, nil
+}
+
+// connect gives h a shell to run commands through.
+func (f *fakeShell) connect(t *testing.T, h *cluster.Host) *cluster.Host {
+	t.Helper()
+	client, err := rig.NewClient(
+		rig.WithConnection(f),
+		rig.WithLogger(slog.New(slog.NewTextHandler(&f.logged, &slog.HandlerOptions{Level: slog.LevelDebug}))),
+		rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
+	)
+	require.NoError(t, err)
+	h.Client = client
+	return h
 }
 
 func TestBuildK0sConfigFillsInTheInventory(t *testing.T) {
@@ -150,7 +208,10 @@ func TestK0sConfigureEngineLeavesARunningNodeAlone(t *testing.T) {
 	dis := k0sPackage("v1.37.4+k0s.0", nil)
 
 	running := &fakeHost{serviceRunning: true}
-	require.NoError(t, d.ConfigureEngine(context.Background(), running.attach(k0sHost(cluster.RoleController)), run, dis))
+	shell := &fakeShell{}
+	require.NoError(t, d.ConfigureEngine(context.Background(), shell.connect(t, running.attach(k0sHost(cluster.RoleController))), run, dis))
+	require.Len(t, shell.ran, 1)
+	require.Contains(t, shell.ran[0], "install -d -m 0755 /etc/k0s", "a strict umask would hide the API server's files from it")
 	require.NotContains(t, running.files, k0sRegistryDropIn)
 	require.Contains(t, running.files, "/etc/k0s/k0s.yaml")
 
@@ -223,6 +284,52 @@ func TestK0sBootstrap(t *testing.T) {
 	require.False(t, d.IsBootstrapped((&fakeHost{}).attach(&cluster.Host{})))
 }
 
+func TestK0sBootstrapJoinsWithATokenForItsRole(t *testing.T) {
+	const secret = "s3cret-join-token"
+	for _, tc := range []struct {
+		role    string
+		service string
+		install string
+	}{
+		{
+			role:    cluster.RoleController,
+			service: "k0scontroller",
+			install: "install controller --enable-worker",
+		},
+		{
+			role:    cluster.RoleWorker,
+			service: "k0sworker",
+			install: "install worker",
+		},
+	} {
+		t.Run(tc.role, func(t *testing.T) {
+			d := newK0s()
+			leaderShell := &fakeShell{replies: map[string]string{"token create": secret}}
+			run := cluster.RuntimeMeta{Leader: leaderShell.connect(t, (&fakeHost{}).attach(&cluster.Host{}))}
+
+			fake, shell := &fakeHost{allowServiceChanges: true}, &fakeShell{}
+			host := shell.connect(t, fake.attach(k0sHost(tc.role)))
+			require.NoError(t, d.Bootstrap(context.Background(), host, run, distro.Distro{}))
+
+			require.Contains(t, leaderShell.ran[0], "token create --role="+tc.role+" --expiry=1h")
+			require.Equal(t, secret, fake.files[k0sJoinTokenFile])
+			require.Equal(t, iofs.FileMode(0o600), fake.modes[k0sJoinTokenFile])
+			require.Contains(t, shell.ran[0], tc.install)
+			require.Contains(t, shell.ran[0], "--token-file="+k0sJoinTokenFile)
+			require.Equal(t, []string{tc.service}, fake.enabled)
+			require.Equal(t, []string{tc.service}, fake.restarted)
+
+			require.Contains(t, leaderShell.logged.String(), "token create", "the log was not captured")
+			require.NotContains(t, leaderShell.logged.String()+shell.logged.String(), secret)
+
+			failed := &fakeHost{allowServiceChanges: true}
+			broken := &fakeShell{fail: "k0s install"}
+			require.ErrorContains(t, d.Bootstrap(context.Background(), broken.connect(t, failed.attach(k0sHost(tc.role))), run, distro.Distro{}), "k0s install")
+			require.Empty(t, failed.restarted, "the service was started without its unit")
+		})
+	}
+}
+
 func TestK0sPreUninstallReset(t *testing.T) {
 	d := newK0s()
 
@@ -277,6 +384,9 @@ func TestK0sRemoveMember(t *testing.T) {
 	kine := &fakeHost{}
 	require.NoError(t, d.RemoveMember(context.Background(), kine.attach(&cluster.Host{}), host))
 
+	lost := &fakeHost{statErr: errors.New("connection lost")}
+	require.ErrorContains(t, d.RemoveMember(context.Background(), lost.attach(&cluster.Host{}), host), "connection lost")
+
 	// The data directory is a directory, which FileExist would call missing and skip.
 	etcd := &fakeHost{
 		files: map[string]string{
@@ -284,4 +394,14 @@ func TestK0sRemoveMember(t *testing.T) {
 		},
 	}
 	require.ErrorContains(t, d.RemoveMember(context.Background(), etcd.attach(&cluster.Host{}), host), "etcd member-list")
+
+	shell := &fakeShell{replies: map[string]string{"member-list": `{"members":{"kc0":"https://10.0.0.11:2380"}}`}}
+	leader := shell.connect(t, etcd.attach(&cluster.Host{}))
+	require.NoError(t, d.RemoveMember(context.Background(), leader, host))
+	require.Contains(t, shell.ran[len(shell.ran)-1], "etcd leave --peer-address=10.0.0.11")
+
+	shell.ran = nil
+	host.PrivateAddress = "10.0.0.99"
+	require.NoError(t, d.RemoveMember(context.Background(), leader, host))
+	require.Len(t, shell.ran, 1, "a host that is not a member was asked to leave")
 }

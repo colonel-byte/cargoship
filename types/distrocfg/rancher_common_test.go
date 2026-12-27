@@ -494,8 +494,10 @@ func TestEmbeddedRegistryEnabled(t *testing.T) {
 // sets up the files and services it needs in a single place and reads back what was written.
 type fakeHost struct {
 	files     map[string]string
+	modes     map[string]iofs.FileMode
 	fileExist map[string]bool
 	writeErr  map[string]error
+	statErr   error
 
 	serviceRunning bool
 	stopServiceErr error
@@ -554,6 +556,9 @@ func (f *fakeFS) tree() fstest.MapFS {
 }
 
 func (f *fakeFS) Stat(path string) (iofs.FileInfo, error) {
+	if f.fake.statErr != nil {
+		return nil, f.fake.statErr
+	}
 	return f.tree().Stat(strings.TrimPrefix(path, "/"))
 }
 
@@ -566,14 +571,18 @@ func (f *fakeFS) ReadDir(path string) ([]iofs.DirEntry, error) {
 	return entries, nil
 }
 
-func (f *fakeFS) WriteFile(path string, data []byte, _ iofs.FileMode) error {
+func (f *fakeFS) WriteFile(path string, data []byte, mode iofs.FileMode) error {
 	if err, ok := f.fake.writeErr[path]; ok {
 		return err
 	}
 	if f.fake.files == nil {
 		f.fake.files = map[string]string{}
 	}
+	if f.fake.modes == nil {
+		f.fake.modes = map[string]iofs.FileMode{}
+	}
 	f.fake.files[path] = string(data)
+	f.fake.modes[path] = mode
 	return nil
 }
 

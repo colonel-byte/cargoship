@@ -4,13 +4,13 @@ Cargoship installs, upgrades and resets [k0s](https://k0sproject.io) clusters on
 
 ## What a package carries
 
-| Field                       | Value                                                                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `spec.version`              | The full k0s version, such as `v1.37.4+k0s.0`                                                                              |
-| `spec.config.files`         | The `k0s` binary, targeted at `/usr/local/bin/k0s`                                                                         |
-| `spec.config.imageConfig`   | `path: /var/lib/k0s/images`, where k0s imports bundles from. `compression` must stay `none`: k0s cannot read a gzip bundle |
-| `spec.config.engine.config` | The body of k0s's own `ClusterConfig` `spec`                                                                               |
-| `spec.config.os.fapolicyd`  | Rules that let k0s run the programs it unpacks. Without them, no node starts on a host running fapolicyd                   |
+| Field                       | Value                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec.version`              | The full k0s version, such as `v1.37.4+k0s.0`                                                                                         |
+| `spec.config.os.files`      | The `k0s` binary, targeted at `/usr/local/bin/k0s`, with `selector.package: binary` so that an upgrade replaces it one host at a time |
+| `spec.config.imageConfig`   | `path: /var/lib/k0s/images`, where k0s imports bundles from. `compression` must stay `none`: k0s cannot read a gzip bundle            |
+| `spec.config.engine.config` | The body of k0s's own `ClusterConfig` `spec`                                                                                          |
+| `spec.config.os.fapolicyd`  | Rules that let k0s run the programs it unpacks. Without them, no node starts on a host running fapolicyd                              |
 
 For example:
 
@@ -46,6 +46,7 @@ Nodes join through `loadbalancer`. With more than one controller, it has to forw
 
 ## Limits
 
+- List a new or rebuilt controller after one that is already in the cluster. Cargoship treats the first controller in `hosts` as the one to join through, so a fresh host in that place would start a cluster of its own.
 - Every controller also runs a node, tainted `NoSchedule`. Controllers without a node are not supported yet.
 - `spec.config.registries` on the cluster needs k0s 1.36 or newer. Older versions use a containerd whose configuration format the next one rejects.
 - The package's `charts` are not supported: they need the helm controller K3s and RKE2 embed.
