@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a29db229.js";
+            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -255,6 +255,7 @@
     selector.arch
 </code></pre>
 <p>Write one entry per architecture, each naming its own. A store that holds the reference for some architectures but not the one an entry names is a <a href="#a-partial-store-still-builds">partial store</a>, not an error: that entry falls back to its declared source.</p>
+<p>A <a href="multi-architecture.html#files-that-are-the-same-on-every-architecture"><code>noarch</code></a> entry and an <a href="selinux.html#limits-of-an-oci-source">SELinux module</a> are the exception. They are the same on every architecture, so the store answers with a platform it holds, and <code>create</code> compares the package’s architectures that are in the store. One the store lacks is not fetched to be compared.</p>
 <p>Note that <strong>a haul synced one architecture at a time can mask this.</strong> A single-platform <code>hauler store sync</code> leaves a bare entry under the same reference in addition to the index, and that entry carries no platform, so it answers for every architecture. A store built up one architecture at a time therefore appears to work for whichever architecture was synced last, while a clean two-platform store resolves per entry as above.</p>
 <h2 id="collecting-a-haul"><a class="header" href="#collecting-a-haul">Collecting a Haul</a></h2>
 <p>On a machine that can reach the upstream registries and URLs, add everything the distro definition declares. <strong>Add files by the same URL the definition names</strong>, because that URL is what the match is made on:</p>

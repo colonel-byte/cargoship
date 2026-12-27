@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a29db229.js";
+            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -218,7 +218,23 @@ metadata:
         - arm64
 </code></pre>
 <p>An entry with no <code>arch</code> selector goes to every host, the same way an entry with no <code>profile</code> selector goes to every role. That is what the architecture-independent files – unit files, scripts, <code>noarch</code> RPMs – want.</p>
-<p><code>selector.arch</code> may only name architectures the definition declares. A file selecting <code>x86_64</code> in a package targeting <code>amd64</code> fails at create time rather than silently never uploading. <code>example/k3s-multi</code>, <code>example/rke2-multi-cni-canal</code> and <code>example/rke2-multi-cni-cilium</code> are complete definitions written this way, generated from the same templates as the single-architecture examples, and the <code>example/upstream-cilium</code>, <code>example/upstream-canal</code> and <code>example/upstream-flannel</code> flavors are generated the same way, installing Kubernetes from upstream packages for both architectures plus the CNI each one bakes in.</p>
+<h3 id="files-that-are-the-same-on-every-architecture"><a class="header" href="#files-that-are-the-same-on-every-architecture">Files That Are the Same on Every Architecture</a></h3>
+<p>A vendor bundle published as one tag with a tarball per architecture holds its scripts and unit files in every tarball. <code>noarch</code> says such a file is the same in all of them, so it takes one entry rather than one per architecture:</p>
+<pre><code class="language-yaml">- source: oci://registry.example.com/vendor/engine:v1.37.1
+  extractPath: bin/engine-killall.sh
+  target: /usr/local/bin/engine-killall.sh
+  executable: true
+  selector:
+    package: binary
+    arch:
+      - noarch
+</code></pre>
+<p>A host receives the file whatever its architecture, exactly as it does for an entry with no <code>arch</code> selector. What <code>noarch</code> adds is for an <code>oci://</code> source that holds several platforms, which an entry with no <code>arch</code> selector cannot be read from. <code>cargoship create</code> reads the file from each architecture the package targets that the source offers, and fails when they are not identical:</p>
+<pre><code class="language-text">oci://registry.example.com/vendor/engine:v1.37.1 differs between amd64 and arm64, so it cannot be treated as noarch
+</code></pre>
+<p>With a <code>shasum</code> declared, the copy that does not match it is reported instead. Either way, write one entry per architecture for that file. Any other kind of source holds one file, so there is nothing to compare.</p>
+<p><code>noarch</code> stands alone in the list, and is not a value <code>metadata.architectures</code> takes. A package using it has to be applied with a cargoship that knows it: an older one matches it to no host and does not upload the file.</p>
+<p><code>selector.arch</code> may otherwise only name architectures the definition declares. A file selecting <code>x86_64</code> in a package targeting <code>amd64</code> fails at create time rather than silently never uploading. <code>example/k3s-multi</code>, <code>example/rke2-multi-cni-canal</code> and <code>example/rke2-multi-cni-cilium</code> are complete definitions written this way, generated from the same templates as the single-architecture examples, and the <code>example/upstream-cilium</code>, <code>example/upstream-canal</code> and <code>example/upstream-flannel</code> flavors are generated the same way, installing Kubernetes from upstream packages for both architectures plus the CNI each one bakes in.</p>
 <h2 id="building"><a class="header" href="#building">Building</a></h2>
 <p><code>cargoship create</code> builds every architecture the definition declares into one package. Images are pulled for each of them, so a two-architecture package with images takes roughly twice as long to build and is roughly twice the size.</p>
 <p>The archive is named <code>cargoship-&lt;name&gt;-&lt;arch&gt;-&lt;version&gt;.tar.zst</code>, and a package covering more than one architecture takes <code>multi</code> in the architecture position, since no single architecture describes what it carries:</p>

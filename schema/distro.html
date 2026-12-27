@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a29db229.js";
+            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -228,7 +228,7 @@
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>arch</code></td><td><a href="#arches">Arches</a></td><td>no</td><td></td><td>lists the CPU architectures this file applies to. An empty list means every architecture the package targets.</td></tr>
+<tr><td><code>arch</code></td><td><a href="#arches">Arches</a> or array of <code>string</code></td><td>no</td><td></td><td>lists the CPU architectures this file applies to. An empty list means every architecture the package targets. So does noarch on its own, which also lets a multi-platform oci:// source be used: cargoship checks that the file is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>package</code></td><td><code>string</code></td><td>no</td><td></td><td>selects which install method receives this file: rpm, apt, or binary. One of <code>rpm</code>, <code>apt</code>, <code>binary</code>.</td></tr>
 <tr><td><code>profile</code></td><td><code>string</code></td><td>no</td><td></td><td>selects which host role receives this file: worker or controller. One of <code>worker</code>, <code>controller</code>.</td></tr>
 <tr><td><code>roles</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>lists the host roles this file applies to.</td></tr>
@@ -471,7 +471,7 @@
 <tbody>
 <tr><td><code>cil</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.</td></tr>
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
-<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
 <tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>

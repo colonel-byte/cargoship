@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a29db229.js";
+            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e8ea01a4.js"></script>
@@ -342,7 +342,7 @@
 <p>A sourced module is compared by sha256 rather than by content: when the file on the host has the digest of the file in the package and <code>semodule</code> lists the module, nothing is done. The state file records each module’s file name and digest beside its priority.</p>
 <h3 id="limits-of-an-oci-source"><a class="header" href="#limits-of-an-oci-source">Limits of an <code>oci://</code> source</a></h3>
 <ul>
-<li>A multi-platform artifact is refused. Choosing a platform needs an architecture, and a module has no architecture selector, because policy is not architecture-specific. Publish the module as a single-platform artifact.</li>
+<li>A multi-platform artifact needs no architecture named. Policy is not architecture-specific, so a module has no <code>selector.arch</code> and is treated as <a href="multi-architecture.html#files-that-are-the-same-on-every-architecture"><code>noarch</code></a>: <code>create</code> reads the module from each of the package’s architectures the artifact offers, and fails when they differ. An artifact offering none of them is read from its first platform by name.</li>
 <li>The reference is not rewritten to its digest in the packaged definition the way a file entry’s is. What was fetched is still recorded under <code>build.fileSources</code>.</li>
 </ul>
 <h2 id="booleans"><a class="header" href="#booleans">Booleans</a></h2>
