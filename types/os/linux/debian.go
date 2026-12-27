@@ -57,15 +57,16 @@ func (c Debian) InstallPackage(h configurer.Host, s ...string) error {
 	if err := sudo.Exec("apt-get update"); err != nil {
 		return fmt.Errorf("failed to update apt cache: %w", err)
 	}
-	if err := sudo.Exec("DEBIAN_FRONTEND=noninteractive apt-get install -y -q " + strings.Join(s, " ")); err != nil {
+	// noninteractive does not reach dpkg's own prompt, so keep a config file cargoship already wrote, as rpm does.
+	if err := sudo.Exec("DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold " + strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil
 }
 
-// UninstallPackage uninstalls packages via apt-get
+// UninstallPackage uninstalls packages via apt-get, including the ones cargoship put on hold itself
 func (c Debian) UninstallPackage(h configurer.Host, s ...string) error {
-	if err := h.Sudo().Exec("DEBIAN_FRONTEND=noninteractive apt-get remove -y -q " + strings.Join(s, " ")); err != nil {
+	if err := h.Sudo().Exec("DEBIAN_FRONTEND=noninteractive apt-get remove -y -q --allow-change-held-packages " + strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to remove packages: %w", err)
 	}
 	return nil

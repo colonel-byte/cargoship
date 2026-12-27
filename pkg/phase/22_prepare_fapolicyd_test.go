@@ -23,6 +23,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -104,6 +105,16 @@ func TestPrepareFapolicyWarnSurvivesAMissingDistro(t *testing.T) {
 
 	require.NotPanics(t, func() { p.warnOnMissingRules(ctx) })
 	require.Empty(t, buf.String())
+}
+
+// TestPrepareFapolicyRuncRule holds the rule to upstream, and its file ahead of the stock deny.
+func TestPrepareFapolicyRuncRule(t *testing.T) {
+	require.Less(t, FAPolicydRuncRuleFile, "/etc/fapolicyd/rules.d/30-patterns.rules")
+
+	p := fapolicydPhase(cluster.Hosts{&cluster.Host{Hostname: "control1"}}, "")
+	require.False(t, p.ShouldRun())
+	p.manager.Distro.Spec.Type = distrocfg.DistroUpstream
+	require.True(t, p.ShouldRun())
 }
 
 func TestPrepareFapolicyExecutableRules(t *testing.T) {

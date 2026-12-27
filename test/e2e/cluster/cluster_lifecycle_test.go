@@ -426,6 +426,10 @@ func (s *ResetSuite) Test_2_ResetRemovesWhatItManages() {
 			_, err := host.Stat(path)
 			s.Require().Errorf(err, "%s: %s survived the reset", host, path)
 		}
+		// A package that refuses to go only warns, so a reset passes with the engine still installed.
+		if distroID() == distrocfg.DistroUpstream {
+			s.Require().Errorf(host.SudoExec("command -v kubeadm"), "%s: the reset left kubeadm installed", host)
+		}
 	}
 }
 

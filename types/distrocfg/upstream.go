@@ -16,10 +16,12 @@ package distrocfg
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
@@ -39,6 +41,10 @@ const (
 	// rather than taken as filepath.Dir of ConfigPath: a Config SetPath moved elsewhere would
 	// hand a recursive remove the parent of wherever it was moved to.
 	upstreamConfigDir = "/etc/kubernetes"
+
+	// upstreamAPIPort is kubeadm's default apiserver port. A join endpoint has to spell it out, where
+	// controlPlaneEndpoint falls back to it.
+	upstreamAPIPort = 6443
 
 	// upstreamServiceCIDR is kubeadm's default service subnet, used when the engine config does
 	// not set one. Unlike the pod subnet, kubeadm always has this default.
@@ -85,7 +91,7 @@ func init() {
 					Data:       "/var/lib/kubelet",
 					PackageDir: "/var/lib/kubernetes",
 					// kubeadm has no separate supervisor; a node joins through the apiserver.
-					Supervisor:        6443,
+					Supervisor:        upstreamAPIPort,
 					ServiceController: "kubelet",
 					ServiceWorker:     "kubelet",
 				},
@@ -156,8 +162,10 @@ func (d *Upstream) GetClusterCIDR(dis distro.Distro) []string {
 	return cidrs
 }
 
-// ConfigureEngine writes DesiredFiles' output to host: containerd's config, crictl.yaml,
-// registry hosts.toml, and the kubeadm-config.yaml this host's role needs. Unlike
+// ConfigureEngine writes DesiredFiles' output to host, and the kubeadm-config.yaml this host's
+// role needs. The latter stays out of DesiredFiles because it names the host: the config sync
+// renders DesiredFiles once for the whole fleet and would write one node's file over all of them.
+// Unlike
 // RancherCommon.ConfigureEngine there is no already-running guard -- kubeadm-config.yaml is meant
 // to be rewritten every run (Bootstrap rewrites it again with the real join token right before
 // `kubeadm join`), so an unconditional overwrite is correct here, not a gap.
@@ -171,6 +179,18 @@ func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run 
 		if err := host.WriteFile(path, string(file.Content), file.Mode); err != nil {
 			return fmt.Errorf("writing %s: %w", path, err)
 		}
+	}
+
+	docs := []dig.Mapping{buildJoinConfiguration(host, run), buildKubeletConfiguration()}
+	if host.Metadata.IsLeader {
+		docs = []dig.Mapping{buildClusterConfiguration(ctx, dis, run), buildInitConfiguration(host), buildKubeletConfiguration()}
+	}
+	content, err := marshalYAMLDocs(docs...)
+	if err != nil {
+		return err
+	}
+	if err := host.WriteFile(kubeadmConfigPath, string(content), modeConfigFile); err != nil {
+		return fmt.Errorf("writing %s: %w", kubeadmConfigPath, err)
 	}
 	return nil
 }
@@ -210,7 +230,7 @@ func (d *Upstream) ensureRuntime(ctx context.Context, host *cluster.Host) error 
 // DesiredFiles returns the full set of engine config files this distro would write: containerd's
 // config.toml, crictl.yaml, and a hosts.toml plus any CA certificate per registry cargoship
 // configures a mirror, credential, or TLS setting for.
-func (d *Upstream) DesiredFiles(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) (map[string]DesiredFile, error) {
+func (d *Upstream) DesiredFiles(_ context.Context, _ *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) (map[string]DesiredFile, error) {
 	files := map[string]DesiredFile{}
 
 	configTOML, err := marshalTOML(buildContainerdConfig(dis))
@@ -259,18 +279,6 @@ func (d *Upstream) DesiredFiles(ctx context.Context, host *cluster.Host, run clu
 		files[upstreamPSSFilePath] = DesiredFile{Content: b, Mode: modeConfigFile}
 	}
 
-	var kubeadmDocs []dig.Mapping
-	if host.Metadata.IsLeader {
-		kubeadmDocs = []dig.Mapping{buildClusterConfiguration(ctx, dis, run), buildInitConfiguration(host), buildKubeletConfiguration()}
-	} else {
-		kubeadmDocs = []dig.Mapping{buildJoinConfiguration(host, run), buildKubeletConfiguration()}
-	}
-	kubeadmYAML, err := marshalYAMLDocs(kubeadmDocs...)
-	if err != nil {
-		return nil, err
-	}
-	files[kubeadmConfigPath] = DesiredFile{Content: kubeadmYAML, Mode: modeConfigFile}
-
 	if path, df, ok, err := DistroReleaseDesiredFile(dis, files); err != nil {
 		return nil, err
 	} else if ok {
@@ -292,23 +300,39 @@ func (d *Upstream) ManagedDirs() []ManagedDir {
 // store. Unlike rke2/k3s, upstream's containerd has no agent watching that directory on its own,
 // so cargoship has to trigger the import itself.
 func (d *Upstream) ImportImages(host *cluster.Host, path string) error {
-	if !host.FileExist(path) {
-		return nil
+	tarballs, err := imageTarballs(host, path)
+	if err != nil {
+		return err
 	}
+	for _, tarball := range tarballs {
+		if _, err := host.SudoExecOutput("ctr -n k8s.io images import " + tarball); err != nil {
+			return fmt.Errorf("importing image tarball %s: %w", tarball, err)
+		}
+	}
+	return nil
+}
 
-	return fs.WalkDir(host.Sudo().FS(), path, func(p string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+// imageTarballs lists the image tarballs staged in dir, or none when the package staged no images.
+func imageTarballs(host *cluster.Host, dir string) ([]string, error) {
+	if dir == "" {
+		return nil, nil
+	}
+	// Stat, because ReadDir reports a directory that is not there as a failed command.
+	if _, err := host.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	entries, err := host.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("listing the images staged in %s: %w", dir, err)
+	}
+	var tarballs []string
+	for _, entry := range entries {
+		// The directory also holds the marker file phase 50 honours, which is not an image.
+		if !entry.IsDir() && strings.Contains(entry.Name(), ".tar") {
+			tarballs = append(tarballs, filepath.Join(dir, entry.Name()))
 		}
-		if entry.IsDir() {
-			return nil
-		}
-		cmd := fmt.Sprintf("ctr -n k8s.io images import %s", filepath.Join(path, entry.Name()))
-		if _, err := host.Sudo().ExecOutput(cmd); err != nil {
-			return fmt.Errorf("importing image tarball %s: %w", p, err)
-		}
-		return nil
-	})
+	}
+	return tarballs, nil
 }
 
 // ManifestPaths returns the on-host manifest paths the package declares for cargoship to kubectl

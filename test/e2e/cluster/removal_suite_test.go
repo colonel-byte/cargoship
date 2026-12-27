@@ -206,7 +206,7 @@ func (s *RemovalSuite) Test_3a_KeptControllersRestart() {
 		s.Require().NoError(err)
 		s.Require().NotContainsf(config, "https://"+removedHostname(), "%s joins through the removed controller", host)
 
-		members, err := host.SudoExecOutput(etcdMembers)
+		members, err := host.SudoExecOutput(etcdMembers(dis, host))
 		s.Require().NoError(err)
 		s.Require().Lenf(strings.Split(strings.TrimSpace(members), "\n"), clusterNodeCount-1, "etcd members:\n%s", members)
 
@@ -336,9 +336,21 @@ func (s *RemovalSuite) bareManager() *phase.Manager {
 	return manager
 }
 
-// etcdMembers lists the etcd membership one member per line, from the member it runs on. The rke2
-// package puts etcdctl on every host; see enableEtcdctl.
-const etcdMembers = "/usr/local/bin/etcdctl --endpoints https://127.0.0.1:2379" +
+// etcdMembers is the command that lists the etcd membership one member per line, from the member on
+// host. kubeadm runs etcd as a static pod, whose image carries etcdctl. The rke2 package puts it on
+// every host instead; see enableEtcdctl.
+func etcdMembers(dis distrocfg.Distro, host *apicluster.Host) string {
+	if distroID() == distrocfg.DistroUpstream {
+		return dis.KubectlCmdf(host, dis.DataDirPath(), kubeadmEtcdMembers, host.Hostname)
+	}
+	return rke2EtcdMembers
+}
+
+const kubeadmEtcdMembers = "-n kube-system exec etcd-%s -- etcdctl --endpoints https://127.0.0.1:2379" +
+	" --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt" +
+	" --key /etc/kubernetes/pki/etcd/server.key member list"
+
+const rke2EtcdMembers = "/usr/local/bin/etcdctl --endpoints https://127.0.0.1:2379" +
 	" --cacert /var/lib/rancher/rke2/server/tls/etcd/server-ca.crt" +
 	" --cert /var/lib/rancher/rke2/server/tls/etcd/server-client.crt" +
 	" --key /var/lib/rancher/rke2/server/tls/etcd/server-client.key member list"
@@ -349,9 +361,15 @@ func removesController() bool {
 	return provisions() && clusterWorkers == 0 && clusterControllers > 2
 }
 
+// removedHostname names that host. kubeadm bakes the cluster's address into every node, and in this
+// fleet it is the first controller's own where a real one has a VIP, so upstream loses the last.
 func removedHostname() string {
 	if removesController() {
-		return clusterConfig().hostnames()[0]
+		names := clusterConfig().hostnames()
+		if distroID() == distrocfg.DistroUpstream {
+			return names[len(names)-1]
+		}
+		return names[0]
 	}
 	return clusterConfig().joinHostname()
 }

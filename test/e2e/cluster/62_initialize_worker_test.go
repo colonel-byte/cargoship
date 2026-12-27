@@ -43,6 +43,7 @@ func (s *ApplyPhaseSuite) Test_62_InitializeWorkers() {
 			"%s: running an engine version the package did not ship", host)
 	}
 
+	s.requireImagesImported(s.harness.engineWorkers())
 	s.uploadsLabeled(s.harness.engineWorkers())
 }
 
@@ -107,5 +108,6 @@ func (s *JoinPhaseSuite) Test_62_InitializeWorkers() {
 			"%s: running an engine version the package did not ship", host)
 	}
 
+	s.requireImagesImported(s.harness.engineWorkers())
 	s.uploadsLabeled(s.harness.engineWorkers())
 }

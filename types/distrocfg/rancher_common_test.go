@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -541,6 +542,28 @@ type fakeFS struct {
 
 func (f *fakeFS) FileExist(path string) bool {
 	return f.fake.fileExist[path]
+}
+
+// tree is the host's files as a filesystem, which is what gives them directories.
+func (f *fakeFS) tree() fstest.MapFS {
+	tree := fstest.MapFS{}
+	for name := range f.fake.files {
+		tree[strings.TrimPrefix(name, "/")] = &fstest.MapFile{}
+	}
+	return tree
+}
+
+func (f *fakeFS) Stat(path string) (iofs.FileInfo, error) {
+	return f.tree().Stat(strings.TrimPrefix(path, "/"))
+}
+
+// ReadDir does not wrap ErrNotExist for a missing directory, as the real one does not.
+func (f *fakeFS) ReadDir(path string) ([]iofs.DirEntry, error) {
+	entries, err := f.tree().ReadDir(strings.TrimPrefix(path, "/"))
+	if err != nil {
+		return nil, fmt.Errorf("read dir %s: %v", path, err) //nolint:errorlint // the point
+	}
+	return entries, nil
 }
 
 func (f *fakeFS) WriteFile(path string, data []byte, _ iofs.FileMode) error {

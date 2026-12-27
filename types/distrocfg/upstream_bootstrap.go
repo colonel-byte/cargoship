@@ -64,8 +64,16 @@ func (d *Upstream) IsBootstrapped(host *cluster.Host) bool {
 // The container runtime comes up first. kubeadm talks to the CRI socket in its own preflight, and
 // this is the first point in a run where the package that provides the runtime is installed -- see
 // ensureRuntime.
-func (d *Upstream) Bootstrap(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, _ distro.Distro) error {
+func (d *Upstream) Bootstrap(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) error {
 	if err := d.ensureRuntime(ctx, host); err != nil {
+		return err
+	}
+	// The rpm leaves the kubelet disabled and kubeadm only starts it, so a reboot would lose the node.
+	if err := host.EnableService(ctx, d.GetWorkerService()); err != nil {
+		return fmt.Errorf("enabling %s: %w", d.GetWorkerService(), err)
+	}
+	// The runtime was installed moments ago, so this is the first point an import can work.
+	if err := d.ImportImages(host, dis.Spec.Config.ImagesConfig.Path); err != nil {
 		return err
 	}
 

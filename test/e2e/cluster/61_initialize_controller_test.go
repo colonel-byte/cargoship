@@ -16,13 +16,15 @@ package cluster
 
 import (
 	"github.com/colonel-byte/cargoship/pkg/phase"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 // Test_61_InitializeControllers covers phase/61_initialize_controller.go. It runs the
 // install hook phase/59 left on each controller and brings the control-plane service up, so
 // the assertion is that the service is running on every controller, that the join token the
 // workers need in Test_62 exists, and that the running version is the one the package
-// carries.
+// carries. A distro that bootstraps has no token file of its own and starts its service before
+// there is a cluster, so there the assertion is that the bootstrap finished.
 func (s *ApplyPhaseSuite) Test_61_InitializeControllers() {
 	s.requireEngine()
 	p := &phase.InitializeControllers{Distro: s.harness.distro}
@@ -34,8 +36,12 @@ func (s *ApplyPhaseSuite) Test_61_InitializeControllers() {
 		s.Require().Truef(host.ServiceIsRunning(s.ctx, service),
 			"%s: %s is not running", host, service)
 
-		token := s.harness.distro.JoinTokenPath()
-		s.Require().Truef(host.FileExist(token), "%s: no join token at %s", host, token)
+		if b, bootstraps := s.harness.distro.(distrocfg.Bootstrapper); bootstraps {
+			s.Require().Truef(b.IsBootstrapped(host), "%s: did not form or join a cluster", host)
+		} else {
+			token := s.harness.distro.JoinTokenPath()
+			s.Require().Truef(host.FileExist(token), "%s: no join token at %s", host, token)
+		}
 
 		version, err := s.harness.distro.RunningVersion(host)
 		s.Require().NoErrorf(err, "%s: could not read the running engine version", host)
@@ -43,6 +49,7 @@ func (s *ApplyPhaseSuite) Test_61_InitializeControllers() {
 			"%s: running an engine version the package did not ship", host)
 	}
 
+	s.requireImagesImported(s.harness.controllers())
 	s.uploadsLabeled(s.harness.controllers())
 }
 

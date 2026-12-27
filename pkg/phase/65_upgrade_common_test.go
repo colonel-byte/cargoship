@@ -63,3 +63,25 @@ func TestPreStartUpgradePropagatesError(t *testing.T) {
 
 	require.ErrorIs(t, err, wantErr)
 }
+
+// TestUpgradeRunsTheDistroStepFirst fails if a step that needs the host runs before the distro's
+// own. The host is not connected, so a drain or a stop ahead of it would return another error.
+func TestUpgradeRunsTheDistroStepFirst(t *testing.T) {
+	wantErr := errors.New("kubeadm upgrade apply failed")
+	h := &cluster.Host{Hostname: "node1"}
+	setUp := func(p *UpgradeHosts) {
+		p.manager = &Manager{Config: &cluster.Cluster{}}
+		p.Distro = &fakePreStartUpgraderDistro{err: wantErr}
+		p.dis = &distro.Distro{}
+		p.hosts = cluster.Hosts{h}
+		p.leader = h
+	}
+
+	controller := &UpgradeController{}
+	setUp(&controller.UpgradeHosts)
+	require.ErrorIs(t, controller.Run(context.Background()), wantErr)
+
+	workers := &UpgradeWorkers{WorkerConcurrent: "1"}
+	setUp(&workers.UpgradeHosts)
+	require.ErrorIs(t, workers.Run(context.Background()), wantErr)
+}

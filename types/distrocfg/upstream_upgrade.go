@@ -31,7 +31,7 @@ import (
 // kubeadmPackagePath finds the staged kubeadm package file for host's package manager and
 // architecture. kubeadm must install and run before kubelet/kubectl are touched, so it needs
 // its own lookup rather than reusing the full-package-set install the shared upgrade phase
-// already runs right after this step.
+// runs after this step.
 func kubeadmPackagePath(dis distro.Distro, host *cluster.Host, pkgManager string) (string, error) {
 	rawArch, err := host.Arch()
 	if err != nil {
@@ -88,8 +88,9 @@ func unholdKubeadmUsing(ctx context.Context, host *cluster.Host, pkgManager stri
 	return run(host, "dnf versionlock delete kubeadm")
 }
 
-// PreStartUpgrade runs kubeadm's own upgrade sequence between the shared upgrade phase's package
-// install and service restart steps. kubeadm, unlike rke2/k3s, refuses to move the control plane
+// PreStartUpgrade runs kubeadm's own upgrade sequence before the shared upgrade phase drains the
+// node, while the old kubelet still runs: the kubelet is what restarts the static control plane
+// pods, and it may never be newer than the API server. kubeadm, unlike rke2/k3s, refuses to move the control plane
 // forward on a plain kubelet restart -- it must install the new kubeadm binary and run its own
 // upgrade command first, and the first controller runs a different command than every other node.
 func (d *Upstream) PreStartUpgrade(ctx context.Context, host *cluster.Host, dis distro.Distro) error {

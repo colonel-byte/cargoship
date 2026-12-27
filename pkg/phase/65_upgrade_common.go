@@ -61,9 +61,9 @@ func (p *UpgradeHosts) installDistro(ctx context.Context, h *cluster.Host) error
 	return p.installPackages(ctx, h)
 }
 
-// preStartUpgrade runs the distro's kubeadm-style upgrade step, when it implements one, after the
-// new packages are staged but before the service restarts. A no-op for rke2/k3s, whose plain
-// restart on the new binary needs nothing in between.
+// preStartUpgrade runs the distro's kubeadm-style upgrade step, when it implements one. It comes
+// before the drain and the stop: kubeadm checks that the node is Ready, and needs its kubelet to
+// restart the control plane. A no-op for rke2/k3s, whose plain restart on the new binary is enough.
 func (p *UpgradeHosts) preStartUpgrade(ctx context.Context, h *cluster.Host) error {
 	u, ok := p.Distro.(distrocfg.PreStartUpgrader)
 	if !ok {

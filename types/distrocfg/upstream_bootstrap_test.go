@@ -17,6 +17,7 @@ package distrocfg
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,6 +132,10 @@ func TestUpstreamBootstrapJoinReadsTokenAndHashFromLeader(t *testing.T) {
 
 	if !errors.Is(err, cluster.ErrNotConnected) {
 		t.Fatalf("Bootstrap() error = %v, want %v (kubeadm join itself is unmockable)", err, cluster.ErrNotConnected)
+	}
+
+	if want := []string{containerdService, "kubelet"}; !slices.Equal(workerCfg.enabled, want) {
+		t.Fatalf("enabled = %v, want %v: a node that reboots has to come back", workerCfg.enabled, want)
 	}
 
 	content, ok := workerCfg.files[kubeadmConfigPath]

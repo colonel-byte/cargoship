@@ -16,6 +16,7 @@ package distrocfg
 
 import (
 	"context"
+	"regexp"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -58,4 +59,34 @@ func TestStopRuntimeTakesContainerdDown(t *testing.T) {
 	stopped := &fakeHost{allowServiceChanges: true}
 	require.NoError(t, d.stopRuntime(context.Background(), stopped.attach(&cluster.Host{Hostname: "worker-1"})))
 	require.Empty(t, stopped.stopped)
+}
+
+// TestClusterRulePatternKeepsTheHostFirewall is what keeps a reset from locking an operator out: a
+// ufw host drops inbound traffic by policy, so its own rules have to survive the cleanup.
+func TestClusterRulePatternKeepsTheHostFirewall(t *testing.T) {
+	pattern := regexp.MustCompile(clusterRulePattern)
+
+	for _, kept := range []string{
+		"*filter",
+		":INPUT DROP [0:0]",
+		":ufw-user-input - [0:0]",
+		"-A INPUT -j ufw-before-input",
+		"-A ufw-user-input -p tcp -m tcp --dport 22 -j ACCEPT",
+		"-A INPUT -p tcp -m tcp --dport 22 -j ACCEPT",
+		"-A DOCKER-USER -j RETURN",
+		"COMMIT",
+	} {
+		require.NotRegexp(t, pattern, kept, "a reset would remove a rule that is not the cluster's")
+	}
+
+	for _, dropped := range []string{
+		":KUBE-SERVICES - [0:0]",
+		`-A INPUT -m conntrack --ctstate NEW -m comment --comment "kubernetes load balancer firewall" -j KUBE-PROXY-FIREWALL`,
+		"-A POSTROUTING -j CNI-HOSTPORT-MASQ",
+		`-A FORWARD -m comment --comment "cilium-feeder: CILIUM_FORWARD" -j CILIUM_FORWARD`,
+		`-A POSTROUTING -m comment --comment "flanneld masq" -j FLANNEL-POSTRTG`,
+		`-A INPUT -m comment --comment "cali:Cz_u1IQiXIMmKD4c" -j cali-INPUT`,
+	} {
+		require.Regexp(t, pattern, dropped, "a reset would leave a cluster rule behind")
+	}
 }
