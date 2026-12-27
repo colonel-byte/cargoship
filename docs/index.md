@@ -251,6 +251,13 @@ Retrieve the admin `kubeconfig` securely from the primary controller:
 cargoship kube-config --config ./cargoship-config.yaml
 ```
 
+This makes the cluster your current context. Pass `--set-current-context=false` to leave the current context as it was; `apply` and `engine-config-sync` take the same flag. To make that the default, set it in the cargoship config file:
+
+```yaml
+distro:
+  set_current_context: false
+```
+
 ### 5. Uninstall or Reset Target Nodes
 
 Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:

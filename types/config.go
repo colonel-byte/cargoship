@@ -122,6 +122,9 @@ type DistroOptions struct {
 	// KubeConfig path of the kubeconfig file the admin creds are merged into, the standard
 	// location -- KUBECONFIG, else ~/.kube/config -- when empty
 	KubeConfig string `json:"kubeconfig,omitempty" mapstructure:"kubeconfig"`
+	// SetCurrentContext whether kube-config, apply and engine-config-sync make the cluster the
+	// current context of the kubeconfig they update. When false the current context is left as it was
+	SetCurrentContext bool `json:"set_current_context,omitempty" mapstructure:"set_current_context" jsonschema:"default=true"`
 	// ReceiptPath is where the lifecycle commands -- apply, prepare, reset and
 	// engine-config-sync -- write the structured JSON record of a run, empty for no receipt.
 	// Equivalent to --receipt-path, and templated the same way: {command} expands to the

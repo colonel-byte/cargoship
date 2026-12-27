@@ -8,7 +8,7 @@ Get the admin kube-config for a control-plane node
 
 Fetches the engine's admin credentials from the first control-plane node the cluster configuration names and merges them into a kubeconfig file. The file is created when it does not exist, and an existing one keeps every other cluster it already holds.
 
-The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name.
+The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name, and becomes the current one unless --set-current-context=false is given.
 
 This changes no host -- it connects, reads, and writes a file locally -- so it needs no --confirm. The file written to is --kubeconfig, which defaults to KUBECONFIG when that is set and to the standard location otherwise.
 
@@ -27,15 +27,19 @@ $ cargoship kube-config --config ./cargoship-config.yaml --distro k3s
 
 # Use the distro set in the resolved cargoship config
 $ cargoship kube-config --config ./cargoship-config.yaml
+
+# Add the cluster without switching the current context to it
+$ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=false
 ```
 
 ### Options
 
 ```
-      --config string       Config file used to bootstrap a cluster.
-  -D, --distro string       What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'.
-  -h, --help[=true|false]   help for kube-config
-      --kubeconfig string   Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
+      --config string                      Config file used to bootstrap a cluster.
+  -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'.
+  -h, --help[=true|false]                  help for kube-config
+      --kubeconfig string                  Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
+      --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
 ```
 
 ### Options inherited from parent commands

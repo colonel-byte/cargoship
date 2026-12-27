@@ -37,6 +37,7 @@ var moduleArgs = map[string]string{
 		"allow_downgrade": true,
 		"update_kubeconfig": true,
 		"kubeconfig": "/tmp/kubeconfig",
+		"set_current_context": false,
 		"values": ["/tmp/values.yaml"],
 		"timeout": "45m",
 		"receipt_path": "/tmp/receipt.json",
@@ -64,6 +65,7 @@ var moduleArgs = map[string]string{
 		"allow_unmanaged_nodes": true,
 		"update_kubeconfig": true,
 		"kubeconfig": "/tmp/kubeconfig",
+		"set_current_context": false,
 		"values": ["/tmp/values.yaml"],
 		"timeout": "45m",
 		"receipt_path": "/tmp/receipt.json",
@@ -112,6 +114,7 @@ var moduleArgs = map[string]string{
 		"inventory": ` + moduleInventory + `,
 		"distro": "rke2",
 		"kubeconfig": "/tmp/kubeconfig",
+		"set_current_context": false,
 		"log_level": "debug",
 		"log_format": "json",
 		"log_file": true

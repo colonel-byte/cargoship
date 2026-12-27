@@ -113,6 +113,12 @@ options:
     type: str
     required: false
     cli_flag: "--kubeconfig"
+  set_current_context:
+    description:
+      - "Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was."
+    type: bool
+    required: false
+    cli_flag: "--set-current-context"
   vault_password_file:
     description:
       - "A file holding the vault password used to decrypt encrypted inventory values."

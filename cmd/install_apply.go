@@ -37,14 +37,15 @@ import (
 
 type installApplyOptions struct {
 	InstallCommon
-	workerCon        string
-	hosts            bool
-	firewall         bool
-	labelNodes       bool
-	allowUnmanaged   bool
-	updateKubeConfig bool
-	kubeConfigPath   string
-	nodeReady        nodeReadyFlags
+	workerCon         string
+	hosts             bool
+	firewall          bool
+	labelNodes        bool
+	allowUnmanaged    bool
+	updateKubeConfig  bool
+	kubeConfigPath    string
+	setCurrentContext bool
+	nodeReady         nodeReadyFlags
 	keyFlags
 	// source is where the package comes from. The zero value loads a built package, which is
 	// what `apply` does; `dev apply` sets it to build a definition in this same process.
@@ -120,6 +121,7 @@ func addInstallApplyFlags(cmd *cobra.Command, o *installApplyOptions) {
 	cmd.Flags().BoolVarP(&o.firewall, InstallUpdateFirewall, "F", resolvedConfig.DistroOpts.FirewallUpdate, lang.CmdInstallFirewallUpdate)
 	cmd.Flags().BoolVar(&o.updateKubeConfig, InstallUpdateKubeConfig, resolvedConfig.DistroOpts.UpdateKubeConfig, lang.CmdInstallUpdateKubeConfig)
 	cmd.Flags().StringVar(&o.kubeConfigPath, InstallKubeConfigPath, resolvedConfig.DistroOpts.KubeConfig, lang.CmdInstallKubeConfigPath)
+	cmd.Flags().BoolVar(&o.setCurrentContext, InstallSetCurrentContext, resolvedConfig.DistroOpts.SetCurrentContext, lang.CmdInstallSetCurrentContext)
 	cmd.Flags().BoolVar(&o.labelNodes, InstallLabelNodes, resolvedConfig.DistroOpts.LabelNodes, lang.CmdInstallLabelNodes)
 	cmd.Flags().BoolVar(&o.allowUnmanaged, InstallAllowUnmanagedNodes, resolvedConfig.DistroOpts.AllowUnmanagedNodes, lang.CmdInstallAllowUnmanagedNodes)
 	cmd.Flags().BoolVar(&o.allowDowngrade, InstallAllowDowngrade, resolvedConfig.DistroOpts.AllowDowngrade, lang.CmdInstallAllowDowngrade)
@@ -207,6 +209,7 @@ func (o *installApplyOptions) run(ctx context.Context, cmd *cobra.Command, args 
 		AllowDowngrade:      o.allowDowngrade,
 		UpdateKubeConfig:    o.updateKubeConfig,
 		KubeConfigPath:      o.kubeConfigPath,
+		KeepCurrentContext:  !o.setCurrentContext,
 		Keyring:             keyring,
 	}
 

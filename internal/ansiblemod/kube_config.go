@@ -27,6 +27,8 @@ type kubeConfigParams struct {
 	Distro string `json:"distro"`
 	// Kubeconfig is where to write the file.
 	Kubeconfig string `json:"kubeconfig"`
+	// SetCurrentContext is whether the cluster becomes the current context.
+	SetCurrentContext *bool `json:"set_current_context"`
 }
 
 // runKubeConfig fetches the cluster kubeconfig onto the management node.
@@ -59,6 +61,7 @@ func buildKubeConfigArgs(p *kubeConfigParams, inventory string, control Control)
 
 	c.flag(flagDistro, p.Distro)
 	c.flag(flagKubeConfig, p.Kubeconfig)
+	c.boolFlag(flagSetCurrentContext, p.SetCurrentContext)
 	p.finish(c, control)
 
 	return c.args()

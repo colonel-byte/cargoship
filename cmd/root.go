@@ -98,6 +98,8 @@ const (
 	InstallUpdateKubeConfig = "update-kubeconfig"
 	// InstallKubeConfigPath flag
 	InstallKubeConfigPath = "kubeconfig"
+	// InstallSetCurrentContext flag
+	InstallSetCurrentContext = "set-current-context"
 	// InstallVaultPasswordFile flag
 	InstallVaultPasswordFile = "vault-password-file"
 	// InstallValues flag

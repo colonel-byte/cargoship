@@ -51,6 +51,8 @@ type ApplyOptions struct {
 	// KubeConfigPath is the kubeconfig file to merge the admin creds into, the standard
 	// location when empty
 	KubeConfigPath string
+	// KeepCurrentContext adds the cluster to the kubeconfig without making it the current context
+	KeepCurrentContext bool
 	// NoKubeConfigFile builds the admin credentials without merging them into the operator's
 	// kubeconfig, so that a caller can read them through KubeConfigBytes and nothing on the
 	// machine running the apply is changed.
@@ -90,11 +92,12 @@ func NewApply(opts ApplyOptions) (*Apply, error) {
 	}
 
 	kubeconfig := &phase.KubeConfig{
-		Distro:    d,
-		ClusterID: opts.Manager.Config.Metadata.Name,
-		Enabled:   opts.UpdateKubeConfig,
-		Write:     !opts.NoKubeConfigFile,
-		Path:      opts.KubeConfigPath,
+		Distro:             d,
+		ClusterID:          opts.Manager.Config.Metadata.Name,
+		Enabled:            opts.UpdateKubeConfig,
+		Write:              !opts.NoKubeConfigFile,
+		Path:               opts.KubeConfigPath,
+		KeepCurrentContext: opts.KeepCurrentContext,
 	}
 
 	lockPhase := &phase.Lock{}

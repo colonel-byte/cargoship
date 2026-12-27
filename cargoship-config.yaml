@@ -36,6 +36,9 @@ distro:
   # file. On by default, into KUBECONFIG, else ~/.kube/config, when kubeconfig is empty.
   # update_kubeconfig: true
   # kubeconfig: ~/.kube/cargoship.config
+  # Whether updating that kubeconfig also makes the cluster its current context. On by
+  # default; set false to keep the context you already have selected.
+  # set_current_context: false
   # Uncomment to continue when a host already runs an engine newer than the one the
   # package carries. Left off, that host fails the run rather than being rolled back.
   # allow_downgrade: true

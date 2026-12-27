@@ -74,6 +74,12 @@ options:
     type: str
     required: false
     cli_flag: "--kubeconfig"
+  set_current_context:
+    description:
+      - "Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was."
+    type: bool
+    required: false
+    cli_flag: "--set-current-context"
   inventory_path:
     description:
       - "Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded."
