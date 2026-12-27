@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0b2c156c.js";
+            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8b5ff0a4.js"></script>
+        <script src="../toc-e8ea01a4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -227,6 +227,7 @@
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
+<tr><td><code>images</code></td><td><a href="#images">Images</a></td><td>no</td><td></td><td>groups how the package’s container image tarballs reach the hosts.</td></tr>
 <tr><td><code>loadbalancer</code></td><td><code>string</code></td><td>yes</td><td></td><td>is the hostname clients use to reach the cluster control plane.</td></tr>
 <tr><td><code>profiles</code></td><td>map[string]<a href="#profiles">Profiles</a></td><td>no</td><td></td><td>maps a profile name to host and engine overrides that a host can select.</td></tr>
 <tr><td><code>registries</code></td><td>array of <a href="#registries">Registries</a></td><td>no</td><td></td><td>lists the container registries the cluster uses.</td></tr>
@@ -440,6 +441,21 @@
 
 <h3 id="hosts"><a class="header" href="#hosts">Hosts</a></h3>
 <p>is an ordered list of hosts that cargoship manages together.</p>
+<h3 id="images"><a class="header" href="#images">Images</a></h3>
+<p>holds how the package’s container image tarballs reach the hosts.</p>
+<div class="schema-table">
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>controllersOnly</code></td><td><code>boolean</code></td><td>no</td><td></td><td>is experimental: on RKE2 v1.37.4 the mirror it relies on can fail to serve an image the controllers have, which leaves workers NotReady. It uploads the package’s image tarballs only to controller hosts. Workers pull images through the engine’s embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with <code>embedded-registry</code> enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
 <h3 id="metadata"><a class="header" href="#metadata">Metadata</a></h3>
 <p>holds identifying information for a cluster.</p>
 <div class="schema-table">

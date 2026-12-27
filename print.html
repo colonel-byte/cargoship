@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0b2c156c.js";
+            window.path_to_searchindex_js = "searchindex-8aba8124.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-8b5ff0a4.js"></script>
+        <script src="toc-e8ea01a4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2296,6 +2296,22 @@ done
 <p>Every file an upload phase puts on a node is also recorded in that node’s upload manifest, at <code>/var/lib/cargoship/manifest.txt</code>, one <code>category&lt;tab&gt;path</code> line per file. The manifest is how a later run knows what it is responsible for, and it is worth reading when a node looks wrong:</p>
 <pre><code class="language-bash">ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 </code></pre>
+<h2 id="uploading-images-to-controllers-only-experimental"><a class="header" href="#uploading-images-to-controllers-only-experimental">Uploading images to controllers only (experimental)</a></h2>
+<p><strong>Experimental: do not rely on this for an air-gapped cluster yet.</strong> Cargoship uploads the right files, but the engine’s embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on <code>hardened-calico</code>, a 14-part image the controller held in full. They were still <code>NotReady</code> 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see <a href="https://github.com/spegel-org/spegel/issues/1469">spegel#1469</a> and <a href="https://github.com/k3s-io/k3s/issues/15185">k3s#15185</a>.</p>
+<p>If workers stay <code>NotReady</code> with <code>ErrImagePull</code>, set <code>controllersOnly</code> back to <code>false</code> and apply again, which uploads the tarballs to every host. That apply also restarts the engine on every node, so with a single controller the Kubernetes API is down for part of it.</p>
+<p>A cluster whose package enables the engine’s embedded registry mirror (<a href="https://docs.rke2.io/install/registry_mirror">Spegel</a>, <code>embedded-registry: true</code> in the package’s engine config) can skip uploading image tarballs to its workers entirely: the workers pull every image through the mirror from the nodes that have them. Opt in from the cluster inventory:</p>
+<pre><code class="language-yaml">spec:
+  config:
+    images:
+      controllersOnly: true
+</code></pre>
+<p>From the Ansible collection the same key goes under <code>cargoship_cluster</code>:</p>
+<pre><code class="language-yaml">cargoship_cluster:
+  images:
+    controllersOnly: true
+</code></pre>
+<p>With the flag set, image tarballs go only to hosts whose role is <code>controller</code>, <code>controller+worker</code> or <code>single</code>; everything else the upload phase carries – binaries, packages, extra files – still reaches every host. <code>apply</code> refuses to start, before touching any host, unless the package is k3s or rke2 with <code>embedded-registry</code> enabled, because without the mirror the skipped workers would have no images at all.</p>
+<p>Two things follow from turning it on for an existing cluster. The workers’ previously uploaded tarballs are deleted on the next apply, by the same reconcile described below. And Cargoship lists each registry the package’s images come from – <code>docker.io</code>, <code>quay.io</code>, and so on – under <code>mirrors:</code> in the nodes’ <code>registries.yaml</code>, which is what tells the engine to ask the embedded mirror for those images; a mirror you configured yourself under <code>.spec.config.registries</code> for the same registry is left as you wrote it. Both are undone by turning the key off: <code>embedded-registry</code> on its own adds no mirrors.</p>
 <h2 id="what-a-later-apply-removes"><a class="header" href="#what-a-later-apply-removes">What a later apply removes</a></h2>
 <p>Two different cleanups run during the upload phase, and the difference between them is whether the manifest knows about the file.</p>
 <p><strong>Images the manifest names are reconciled against the package.</strong> Every tarball the previous run recorded and this run did not upload again is deleted, and its manifest line with it. So:</p>
@@ -6285,6 +6301,7 @@ $ cargoship version -o json
 <tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
+<tr><td><code>images</code></td><td><a href="#images">Images</a></td><td>no</td><td></td><td>groups how the package’s container image tarballs reach the hosts.</td></tr>
 <tr><td><code>loadbalancer</code></td><td><code>string</code></td><td>yes</td><td></td><td>is the hostname clients use to reach the cluster control plane.</td></tr>
 <tr><td><code>profiles</code></td><td>map[string]<a href="#profiles-1">Profiles</a></td><td>no</td><td></td><td>maps a profile name to host and engine overrides that a host can select.</td></tr>
 <tr><td><code>registries</code></td><td>array of <a href="#registries">Registries</a></td><td>no</td><td></td><td>lists the container registries the cluster uses.</td></tr>
@@ -6498,6 +6515,21 @@ $ cargoship version -o json
 
 <h3 id="hosts"><a class="header" href="#hosts">Hosts</a></h3>
 <p>is an ordered list of hosts that cargoship manages together.</p>
+<h3 id="images"><a class="header" href="#images">Images</a></h3>
+<p>holds how the package’s container image tarballs reach the hosts.</p>
+<div class="schema-table">
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>controllersOnly</code></td><td><code>boolean</code></td><td>no</td><td></td><td>is experimental: on RKE2 v1.37.4 the mirror it relies on can fail to serve an image the controllers have, which leaves workers NotReady. It uploads the package’s image tarballs only to controller hosts. Workers pull images through the engine’s embedded registry mirror (Spegel) instead of carrying their own copies, so it requires a k3s or rke2 package with <code>embedded-registry</code> enabled in its engine config, and apply refuses to start otherwise. See https://docs.rke2.io/install/registry_mirror</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
 <h3 id="metadata"><a class="header" href="#metadata">Metadata</a></h3>
 <p>holds identifying information for a cluster.</p>
 <div class="schema-table">
@@ -7775,7 +7807,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>cargoship_action</code></td><td><code>str</code></td><td><code>apply</code></td><td>The cargoship action to run. It selects which module the role calls. One of <code>apply</code>, <code>prepare</code>, <code>engine_config_sync</code>, <code>reset</code>, <code>kube_config</code>.</td></tr>
 <tr><td><code>cargoship_package</code></td><td><code>str</code></td><td><code>""</code></td><td>The distro package to install, stage, or synchronise from. Required by every action except <code>reset</code> and <code>kube_config</code>, which install nothing.</td></tr>
-<tr><td><code>cargoship_cluster</code></td><td><code>dict</code></td><td><code>{}</code></td><td>The settings that belong to the cluster rather than to any host. <code>name</code> and <code>loadbalancer</code> are required; <code>tlsSan</code>, <code>trust</code>, <code>profiles</code>, <code>registries</code>, and <code>values</code> are optional and take the shape the inventory schema documents. See the inventory guide for the full document.</td></tr>
+<tr><td><code>cargoship_cluster</code></td><td><code>dict</code></td><td><code>{}</code></td><td>The settings that belong to the cluster rather than to any host. <code>name</code> and <code>loadbalancer</code> are required; <code>tlsSan</code>, <code>trust</code>, <code>images</code>, <code>profiles</code>, <code>registries</code>, and <code>values</code> are optional and take the shape the inventory schema documents. See the inventory guide for the full document.</td></tr>
 <tr><td><code>cargoship_cluster_name</code></td><td><code>str</code></td><td><code>""</code></td><td>The cluster name, as a variable of its own rather than a key inside <code>cargoship_cluster</code>. Wins over <code>cargoship_cluster.name</code> when both are set. Left empty it changes nothing.</td></tr>
 <tr><td><code>cargoship_cluster_loadbalancer</code></td><td><code>str</code></td><td><code>""</code></td><td>The hostname clients use to reach the control plane, as a variable of its own. Wins over <code>cargoship_cluster.loadbalancer</code> when both are set. Left empty it changes nothing.</td></tr>
 <tr><td><code>cargoship_cluster_tls_san</code></td><td><code>list</code> of <code>str</code></td><td><code>[]</code></td><td>The extra API server certificate names and addresses, as a variable of its own. Wins over <code>cargoship_cluster.tlsSan</code> when both are set. Left empty it changes nothing.</td></tr>
@@ -8873,6 +8905,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="#running-it-through-a-jump-host">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY</code></strong> - turn on the engine’s embedded registry mirror in the package and set <code>images.controllersOnly</code> in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at <code>127.0.0.1</code> in <code>/etc/hosts</code> on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in <a href="#uploading-images-to-controllers-only-experimental">Image Tarballs</a>; use it to check whether a newer engine has fixed that.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_ID</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, a name for this run, so that several can go at once from one checkout. See <a href="#running-several-at-once">Running several at once</a>.</p>
@@ -12080,6 +12115,97 @@ func Run(ctx context.Context, basePath string, actions []api.Action, opts RunOpt
 <li>Minor-version granularity only (1.34/1.35/1.36), or also track patch releases when a flag changes mid-minor?</li>
 <li>Should hidden/deprecated flags be emitted into generated structs at all, or tracked separately as metadata only?</li>
 <li>The current consumer (<code>types/distrocfg</code>) drops unrecognized keys (with a warning) for known distro/versions, but doesn’t fail the build. Worth revisiting once there’s confidence false positives (e.g. a flag added in extraction but not yet in a resolvable form) are rare enough to make a hard failure safe instead of a silent drop.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="handoff-embedded-registry-imagescontrollersonly"><a class="header" href="#handoff-embedded-registry-imagescontrollersonly">Handoff: embedded registry (<code>images.controllersOnly</code>)</a></h1>
+<p>Written 2026-12-26, updated 2026-12-27. State of the work, what is proven, and what is left. Re-check the pull requests and the upstream issues before acting on it, and delete this page once the work is done.</p>
+<h2 id="where-things-stand"><a class="header" href="#where-things-stand">Where things stand</a></h2>
+<p><code>.spec.config.images.controllersOnly</code> uploads image tarballs to controllers only. Workers pull through the engine’s embedded registry mirror (Spegel). It is off by default and documented as experimental, because the mirror does not reliably serve the images.</p>
+<p>The feature, its e2e switch and the experimental docs are draft #1386, on <code>feature/embedded-registry</code> against <code>main</code>. The e2e harness it uses is already on <code>main</code>: #1462 added <code>CARGOSHIP_E2E_ID</code>, and #1463 added the container run, bastions on isolated networks and the readiness timing fixes.</p>
+<h2 id="done-on-2026-12-27"><a class="header" href="#done-on-2026-12-27">Done on 2026-12-27</a></h2>
+<h3 id="the-recovery-advice-works"><a class="header" href="#the-recovery-advice-works">The recovery advice works</a></h3>
+<p><code>docs/guides/image-tarballs.md</code> tells an operator with stuck workers to set <code>controllersOnly</code> back to <code>false</code> and apply again. Tried once, on containers with RKE2 v1.37.4 and one controller:</p>
+<ul>
+<li><strong>Before:</strong> the controller was <code>Ready</code>. Both workers were <code>NotReady</code> with no image tarballs, their canal pods were in <code>ImagePullBackOff</code>, and their journals held failed mirror requests for <code>hardened-calico</code>.</li>
+<li><strong>The apply</strong> exited 0 in 9m43s. It got past the <code>NotReady</code> workers, uploaded 18 tarballs to each, removed <code>registries.yaml</code> and restarted the engine on every node, which is when the engine imports the tarballs.</li>
+<li><strong>After:</strong> the canal pods started within seconds of the import, and all three nodes stayed <code>Ready</code> for the 3 minutes they were watched.</li>
+</ul>
+<p>The controller’s engine failed its first start during that apply and came up on the retry. The cause was not looked into.</p>
+<p>To repeat it, on an Incus host set up as in <a href="#running-the-cluster-e2e-suite-on-incus-virtual-machines">the Incus backend page</a>, run <code>CARGOSHIP_E2E_ID=embedded CARGOSHIP_E2E_EMBEDDED_REGISTRY=1 CARGOSHIP_E2E_KEEP_CLUSTER=1 mage test:endToEndClusterLXC</code>. Check the state above before applying: a run can also fail because etcd lost its leader, or leave the workers healthy, and neither tests the advice. Take the fleet down with <code>mage dev:incusDown -fleet=cargoship-e2e-embedded</code>.</p>
+<h3 id="the-mirror-entries-are-opt-in"><a class="header" href="#the-mirror-entries-are-opt-in">The mirror entries are opt-in</a></h3>
+<p><code>DesiredFiles</code> (<code>types/distrocfg/rancher_common.go</code>) adds <code>mirrors:</code> entries only when <code>controllersOnly</code> is on, which it reads from <code>RuntimeMeta.ImagesControllersOnly</code>. A package with <code>embedded-registry: true</code> alone no longer changes <code>registries.yaml</code>.</p>
+<h2 id="left-to-check"><a class="header" href="#left-to-check">Left to check</a></h2>
+<ul>
+<li><code>Test_ZZ1a_WorkersPullThroughTheMirror</code> read the hosts after their connections were closed, so it could not pass. It now reconnects, but no run has reached it since.</li>
+<li>The config sync suite has not been run with the mirror entries opt-in.</li>
+</ul>
+<h2 id="left-to-do-before-dropping-experimental"><a class="header" href="#left-to-do-before-dropping-experimental">Left to do before dropping “experimental”</a></h2>
+<ul>
+<li>Upstream has to fix Spegel, and k3s/RKE2 has to ship it.</li>
+<li><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY=1</code> has to pass, ideally with three controllers too. Only one has been tried.</li>
+</ul>
+<p>A new Spegel report with our measurements would help. Draft it for the maintainer to file; do not open it unprompted.</p>
+<h2 id="the-fault"><a class="header" href="#the-fault">The fault</a></h2>
+<p>Container runs with the mirror on, on RKE2 v1.37.4 (Spegel v0.8.3), one controller and upstream registries blocked in <code>/etc/hosts</code>. It is intermittent: of the six runs that reached <code>Test_ZZ1_ClusterHealthy</code>, five failed after its 5-minute wait and one had every node <code>Ready</code> in about 3 minutes. One of the five logged no failed mirror requests, and its cause is unknown. In the first one kept up, workers were still <code>NotReady</code> after about 15 minutes.</p>
+<ul>
+<li>Worked: workers received no tarballs, and pulled <code>rke2-runtime</code>, kubernetes, cni-plugins and pause images through the mirror.</li>
+<li>Failed: <code>hardened-calico</code> (14 parts), which the controller held in full.</li>
+<li>Sequential requests to the controller for the parts returned 200 in about 7 ms, so the content is there.</li>
+<li>About 17 of 65 parallel blob requests failed in a probe through the mirror.</li>
+</ul>
+<p>The errors come from <code>raceFetch</code> in Spegel’s <code>pkg/registry/registry.go</code>. The wait for a peer is <code>max(HighestPercentileDuration()*2, 100ms)</code>, and the hedger’s seed is 50 ms, so it starts at 100 ms:</p>
+<ul>
+<li><code>waited too long for inflight dials to complete</code>: that 100 ms wait ran out.</li>
+<li><code>waited too long for new peer with no inflight fetches</code>: no peer was left to try, after about 5 s.</li>
+</ul>
+<p>That matches spegel#1469, which also says the wait cannot grow until a fetch succeeds. That it is the whole cause here is a strong inference, not proven: nobody has run a patched Spegel.</p>
+<h3 id="what-the-journal-shows"><a class="header" href="#what-the-journal-shows">What the journal shows</a></h3>
+<p>On a worker, look for <code>rke2/spegel</code> in the <code>rke2-agent</code> journal. This is one of 12 such lines across two workers:</p>
+<pre><code>level=error msg="request to peer failed" [ref sha256:46d67d44... path /v2/rancher/hardened-calico/manifests/sha256:46d67d44...]= error="expected one of the following statuses [200 OK, 206 Partial Content], but received 404 Not Found: {\"errors\":[{\"code\":\"MANIFEST_UNKNOWN\",\"message\":\"could not get manifest sha256:46d67d44...\"}]}" logger=rke2/spegel
+</code></pre>
+<p>To see it by hand, run this as root on a worker, with the digest of a part of <code>hardened-calico</code>. Request every part at once and repeat: it is the parallel requests that fail.</p>
+<pre><code class="language-sh">curl -sk --cert /var/lib/rancher/rke2/agent/client-rke2-controller.crt --key /var/lib/rancher/rke2/agent/client-rke2-controller.key \
+  "https://127.0.0.1:9345/v2/rancher/hardened-calico/blobs/sha256:&lt;digest&gt;?ns=docker.io" -o /dev/null -w '%{http_code} %{time_total}\n'
+</code></pre>
+<h3 id="upstream-checked-2026-12-26"><a class="header" href="#upstream-checked-2026-12-26">Upstream, checked 2026-12-26</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What</th><th>State</th></tr>
+</thead>
+<tbody>
+<tr><td>spegel#1469</td><td>Same mechanism. Closed over the issue template, not fixed, though it reads COMPLETED</td></tr>
+<tr><td>spegel#1643</td><td>Open. Related: peer records with no addresses</td></tr>
+<tr><td>k3s#15185</td><td>Same symptom. Closed 2026-12-21, pointing to Spegel (#1643); not fixed in k3s</td></tr>
+<tr><td>k3s#15029</td><td>Open. Nodes lose peers after boot</td></tr>
+<tr><td>Spegel <code>main</code></td><td>Still has the 50 ms seed and 100 ms floor, so no unreleased fix for this</td></tr>
+<tr><td>k3s <code>main</code>, <code>release-1.38</code>, <code>v1.38.0-rc3</code>, <code>release-1.37</code></td><td>All on Spegel v0.8.3, so moving to 1.38 does not help</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="e2e-results"><a class="header" href="#e2e-results">e2e results</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Run</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>Containers, no knobs</td><td>Passed</td></tr>
+<tr><td>Containers, bastion on an isolated OVN network</td><td>Passed when run alone</td></tr>
+<tr><td>Containers, bastion on <code>incusbr0</code></td><td>Passed, on the tree before the split</td></tr>
+<tr><td>k3s VMs, same isolated network</td><td>Dry-run walk passed; later walks not run</td></tr>
+<tr><td>Containers, <code>CARGOSHIP_E2E_EMBEDDED_REGISTRY=1</code></td><td><strong>Never passed</strong>, as above</td></tr>
+</tbody>
+</table>
+</div>
+<p>Container runs skip SELinux, kernel modules, reboots and the upgrade walk. The isolated run also skips the two steps that need the Kubernetes API from the machine running the suite.</p>
+<h2 id="traps"><a class="header" href="#traps">Traps</a></h2>
+<ul>
+<li><strong>Run one full container install at a time on slow shared storage.</strong> Two at once on Ceph-backed disks made etcd lose its leader. It has also happened with one install running beside an idle fleet.</li>
+<li><strong>A stopped node reads <code>Ready</code> for about 50 s</strong>, until its lease runs out. Use <code>requireNodesSettle</code> or <code>NodeReady.Passes</code>.</li>
+<li><strong>Start two <code>mage</code> commands a few seconds apart</strong>, or they overwrite each other’s scratch file.</li>
+<li><strong><code>prek</code> can fail on <code>build/tmp/go-build...</code></strong> while an e2e run is active. Run it when none is.</li>
+<li><strong><code>TestCargoshipSchema</code> fails on a stale binary.</strong> Run <code>mage build:binary</code> first.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="ideas-other-sources-for-cargoship-inventory-from-"><a class="header" href="#ideas-other-sources-for-cargoship-inventory-from-">Ideas: other sources for <code>cargoship inventory from-*</code></a></h1>

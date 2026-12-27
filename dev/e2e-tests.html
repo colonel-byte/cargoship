@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0b2c156c.js";
+            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8b5ff0a4.js"></script>
+        <script src="../toc-e8ea01a4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,6 +238,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="e2e-incus.html#running-it-through-a-jump-host">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY</code></strong> - turn on the engine’s embedded registry mirror in the package and set <code>images.controllersOnly</code> in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at <code>127.0.0.1</code> in <code>/etc/hosts</code> on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in <a href="../guides/image-tarballs.html#uploading-images-to-controllers-only-experimental">Image Tarballs</a>; use it to check whether a newer engine has fixed that.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_ID</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, a name for this run, so that several can go at once from one checkout. See <a href="e2e-incus.html#running-several-at-once">Running several at once</a>.</p>

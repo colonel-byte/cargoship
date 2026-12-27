@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0b2c156c.js";
+            window.path_to_searchindex_js = "../searchindex-8aba8124.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8b5ff0a4.js"></script>
+        <script src="../toc-e8ea01a4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -203,6 +203,22 @@
 <p>Every file an upload phase puts on a node is also recorded in that node’s upload manifest, at <code>/var/lib/cargoship/manifest.txt</code>, one <code>category&lt;tab&gt;path</code> line per file. The manifest is how a later run knows what it is responsible for, and it is worth reading when a node looks wrong:</p>
 <pre><code class="language-bash">ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 </code></pre>
+<h2 id="uploading-images-to-controllers-only-experimental"><a class="header" href="#uploading-images-to-controllers-only-experimental">Uploading images to controllers only (experimental)</a></h2>
+<p><strong>Experimental: do not rely on this for an air-gapped cluster yet.</strong> Cargoship uploads the right files, but the engine’s embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on <code>hardened-calico</code>, a 14-part image the controller held in full. They were still <code>NotReady</code> 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see <a href="https://github.com/spegel-org/spegel/issues/1469">spegel#1469</a> and <a href="https://github.com/k3s-io/k3s/issues/15185">k3s#15185</a>.</p>
+<p>If workers stay <code>NotReady</code> with <code>ErrImagePull</code>, set <code>controllersOnly</code> back to <code>false</code> and apply again, which uploads the tarballs to every host. That apply also restarts the engine on every node, so with a single controller the Kubernetes API is down for part of it.</p>
+<p>A cluster whose package enables the engine’s embedded registry mirror (<a href="https://docs.rke2.io/install/registry_mirror">Spegel</a>, <code>embedded-registry: true</code> in the package’s engine config) can skip uploading image tarballs to its workers entirely: the workers pull every image through the mirror from the nodes that have them. Opt in from the cluster inventory:</p>
+<pre><code class="language-yaml">spec:
+  config:
+    images:
+      controllersOnly: true
+</code></pre>
+<p>From the Ansible collection the same key goes under <code>cargoship_cluster</code>:</p>
+<pre><code class="language-yaml">cargoship_cluster:
+  images:
+    controllersOnly: true
+</code></pre>
+<p>With the flag set, image tarballs go only to hosts whose role is <code>controller</code>, <code>controller+worker</code> or <code>single</code>; everything else the upload phase carries – binaries, packages, extra files – still reaches every host. <code>apply</code> refuses to start, before touching any host, unless the package is k3s or rke2 with <code>embedded-registry</code> enabled, because without the mirror the skipped workers would have no images at all.</p>
+<p>Two things follow from turning it on for an existing cluster. The workers’ previously uploaded tarballs are deleted on the next apply, by the same reconcile described below. And Cargoship lists each registry the package’s images come from – <code>docker.io</code>, <code>quay.io</code>, and so on – under <code>mirrors:</code> in the nodes’ <code>registries.yaml</code>, which is what tells the engine to ask the embedded mirror for those images; a mirror you configured yourself under <code>.spec.config.registries</code> for the same registry is left as you wrote it. Both are undone by turning the key off: <code>embedded-registry</code> on its own adds no mirrors.</p>
 <h2 id="what-a-later-apply-removes"><a class="header" href="#what-a-later-apply-removes">What a later apply removes</a></h2>
 <p>Two different cleanups run during the upload phase, and the difference between them is whether the manifest knows about the file.</p>
 <p><strong>Images the manifest names are reconciled against the package.</strong> Every tarball the previous run recorded and this run did not upload again is deleted, and its manifest line with it. So:</p>
