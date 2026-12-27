@@ -1,4 +1,48 @@
 {
+  "https://github.com/k0sproject/k0s/releases/download/v1.35.12%2Bk0s.0/airgap-images-list.txt": [
+    "quay.io/k0sproject/calico-cni:v3.31.7-k0s.3",
+    "quay.io/k0sproject/calico-kube-controllers:v3.31.7-k0s.3",
+    "quay.io/k0sproject/calico-node:v3.31.7-k0s.3",
+    "quay.io/k0sproject/coredns:1.14.7-k0s.3",
+    "quay.io/k0sproject/apiserver-network-proxy-agent:v0.34.0-k0s.5",
+    "quay.io/k0sproject/kube-proxy:v1.35.12-k0s.0",
+    "quay.io/k0sproject/kube-router:v2.7.1-iptables1.8.11-k0s.3",
+    "quay.io/k0sproject/cni-node:v1.8.0-k0s.2",
+    "quay.io/k0sproject/metrics-server:v0.9.1-k0s.1",
+    "quay.io/k0sproject/pause:3.10.2-0",
+    "quay.io/k0sproject/pushgateway-ttl:1.4.0-k0s.6",
+    "quay.io/k0sproject/envoy-distroless:v1.37.11-k0s.1"
+  ],
+  "https://github.com/k0sproject/k0s/releases/download/v1.36.8%2Bk0s.0/airgap-images-linux-amd64.txt": [
+    "quay.io/k0sproject/pause:3.10.2-0",
+    "quay.io/k0sproject/apiserver-network-proxy-agent:v0.36.0-k0s.4",
+    "quay.io/k0sproject/kube-proxy:v1.36.8-k0s.0",
+    "quay.io/k0sproject/coredns:1.14.7-k0s.3",
+    "quay.io/k0sproject/metrics-server:v0.9.1-k0s.1",
+    "quay.io/k0sproject/pushgateway-ttl:1.4.0-k0s.6",
+    "quay.io/k0sproject/cni-node:v1.9.1-k0s.3",
+    "quay.io/k0sproject/kube-router:v2.10.0-iptables1.8.13-k0s.5",
+    "quay.io/k0sproject/calico-cni:v3.32.4-k0s.1",
+    "quay.io/k0sproject/calico-kube-controllers:v3.32.4-k0s.1",
+    "quay.io/k0sproject/calico-node:v3.32.4-k0s.1",
+    "quay.io/k0sproject/envoy-distroless:v1.39.6-k0s.1",
+    "quay.io/k0sproject/traefik:v3.7.21-k0s.0"
+  ],
+  "https://github.com/k0sproject/k0s/releases/download/v1.37.4%2Bk0s.0/airgap-images-linux-amd64.txt": [
+    "quay.io/k0sproject/pause:3.10.2-0",
+    "quay.io/k0sproject/apiserver-network-proxy-agent:v0.37.2-k0s.1",
+    "quay.io/k0sproject/kube-proxy:v1.37.4-k0s.0",
+    "quay.io/k0sproject/coredns:1.14.7-k0s.3",
+    "quay.io/k0sproject/metrics-server:v0.9.1-k0s.1",
+    "quay.io/k0sproject/pushgateway-ttl:1.4.0-k0s.6",
+    "quay.io/k0sproject/cni-node:v1.9.1-k0s.3",
+    "quay.io/k0sproject/kube-router:v2.11.2-iptables1.8.13-k0s.1",
+    "quay.io/k0sproject/calico-cni:v3.32.4-k0s.1",
+    "quay.io/k0sproject/calico-kube-controllers:v3.32.4-k0s.1",
+    "quay.io/k0sproject/calico-node:v3.32.4-k0s.1",
+    "quay.io/k0sproject/envoy-distroless:v1.39.6-k0s.1",
+    "quay.io/k0sproject/traefik:v3.7.21-k0s.0"
+  ],
   "https://github.com/k3s-io/k3s/releases/download/v1.35.0%2Bk3s1/k3s-images.txt": [
     "docker.io/rancher/klipper-helm:v0.9.12-build20251215",
     "docker.io/rancher/klipper-lb:v0.4.13",
