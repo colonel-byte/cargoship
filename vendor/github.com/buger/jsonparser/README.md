@@ -116,9 +116,14 @@ err := parser.ArrayEach(func(value []byte, valueType jsonparser.ValueType, err e
 
 By default, the parser reads in 64 KiB chunks and discards completed prefixes. Its default
 sliding-window target is 64 MiB. Customize it with
-`jsonparser.Config{MaxBufferSize: size}`. A single returned value or array
-element may exceed that target because its complete bytes are supplied to the
-caller. Create a new `ReaderParser` for each lookup or array traversal.
+`jsonparser.Config{MaxBufferSize: size}`. The parser retains a complete member
+name while comparing it, even if the name does not match. A name, returned
+value, or array element can therefore exceed the read window. Create a new
+`ReaderParser` for each lookup or array traversal.
+`Get()` reads the root. `Get("")` selects the member with an empty name.
+For example, `GetString("packages", "", "name")` reads the root package name
+in `{"packages":{"":{"name":"demo"}}}`.
+
 `ReaderParser` also honors `AllowSingleQuotes` and `AllowUnknownEscapes`.
 
 ## Reference
@@ -133,7 +138,9 @@ func Get(data []byte, keys ...string) (value []byte, dataType ValueType, offset 
 
 `Get` returns the bytes of the selected value, its type and the offset just
 past the value. Without keys it reads the first value. A missing path returns
-`NotExist` and `KeyPathNotFoundError`. Check the error before using the result.
+`nil`, `NotExist`, offset `-1` and `KeyPathNotFoundError`. For example,
+`"a", "[0]"` is missing in `{"a":1,"b":[7]}`. The index applies only to
+`a`. Check the error before using the result.
 
 The returned slice shares memory with `data`. Copy it if you plan to reuse
 the input buffer. For strings, `Get` removes the surrounding quotes and leaves
@@ -155,7 +162,20 @@ s, err := jsonparser.GetUnsafeString(data, "person", "name", "fullName")
 
 `GetUnsafeString` returns the raw value as a string without decoding escapes.
 The string may share memory with the input. Leave the buffer unchanged for
-as long as you use the string.
+as long as you use the string. App Engine and TinyGo builds copy the bytes.
+
+A raw control byte in a directly selected string now returns
+`UnescapedControlCharacterError`. Encode a newline as `\n`, for example.
+`ParseString` returns `MalformedValueError` for a raw control in a token body.
+A malformed container can prevent a path from resolving at all. A successful
+read of one field does not validate the entire document. A selected array or
+object must have matching nested delimiters. When locating a field, the
+parser can still skip damaged siblings or read a complete child of an
+unfinished parent.
+
+`Get` classifies a token starting with a digit or minus sign as `Number`.
+For example, `1e` has that tag, but `GetFloat` returns `MalformedValueError`.
+An unrecognized token such as `truex` gives `Unknown` and `UnknownValueTypeError`.
 
 ### **`GetBoolean`**, **`GetInt`** and **`GetFloat`**
 ```go
@@ -164,6 +184,22 @@ func GetFloat(data []byte, keys ...string) (float64, error)
 func GetInt(data []byte, keys ...string) (int64, error)
 ```
 These helpers return an error if the field has the wrong type.
+
+### Raw token conversion
+
+Pass the token body to `ParseInt`, `ParseFloat` or `ParseBoolean` without
+surrounding whitespace. Empty input returns zero or false with
+`MalformedValueError`. A lone sign is not an integer. Out-of-range signed
+integers give `OverflowIntegerError`. Only the lowercase literals `true`
+and `false` are booleans. Raw floating-point conversion uses Go's
+`strconv.ParseFloat` grammar, which also accepts `+1` and `NaN`.
+Use a JSON validator if you need to enforce the document grammar.
+
+`ParseString` takes the bytes between the quotes. An empty body is valid.
+Malformed hex escapes and an unfinished escape give `MalformedValueError`.
+A lone escaped surrogate decodes to U+FFFD. Literal high bytes, including
+invalid UTF-8, pass through unchanged. `Escape` adds quotes and escapes
+control bytes, quotes and backslashes.
 
 ### **`GetFloatWithRangeError`** and **`ParseFloatWithRangeError`**
 
@@ -193,9 +229,30 @@ still returns zero and `MalformedValueError`. A tiny number such as
 ```go
 func EachArray(data []byte, cb func(value []byte, dataType ValueType, offset int, err error), keys ...string)
 ```
-`EachArray` calls the callback for each array element. Use `EachArrayErr` to
+`EachArray` calls the callback for each array element and discards the final
+offset and error. Use `ArrayEach` to check both return values. Use `EachArrayErr` to
 stop early or `EachArrayWildcard` for wildcard paths. The aliases `ArrayEach`,
 `ArrayEachErr` and `ArrayEachWildcard` remain available.
+
+For a successful array callback, the offset counts bytes from the start of
+the original input. It points to the first byte of a non-string value.
+For strings, the offset is two bytes after the opening quote, even for
+an empty string. Subtract one to locate the raw string content. For example,
+in `[12, "x"]` the offsets are 1 and 7. The byte `x` is at index 6.
+
+```go
+// Inside the callback, after checking err.
+start := offset
+if dataType == jsonparser.String {
+    start--
+}
+end := start + len(value)
+raw := data[start:end:end] // Same bytes as value, including any escapes.
+```
+
+This convention applies to the array callback aliases and wildcard variants.
+On a malformed token the error callback reports the token start. The offset
+returned by `ArrayEach` itself locates the closing bracket on success.
 
 ### **`EachObject`**
 
@@ -204,7 +261,15 @@ func EachObject(data []byte, callback func(key []byte, value []byte, dataType Va
 ```
 
 Return an error from the callback to stop iteration. `ObjectEach` remains
-available as an alias.
+available as an alias. Treat the key and value as borrowed, read-only bytes.
+Each slice has capacity equal to its length, so appending allocates separate
+storage. Keys are decoded. String values retain their escapes without the
+surrounding quotes. Call `ParseString` to decode them.
+
+If the input ends just after `{` and optional whitespace, iteration returns
+`MalformedJsonError` before the first callback. A trailing comma, a missing
+closing brace after a complete member or an invalid number returns
+`MalformedObjectError`. Earlier callbacks may already have run.
 
 ```go
 err := jsonparser.EachObject(data, func(key, value []byte, _ jsonparser.ValueType, _ int) error {
@@ -241,9 +306,23 @@ jsonparser.EachKey(data, func(idx int, value []byte, _ jsonparser.ValueType, err
 func Set(data []byte, setValue []byte, keys ...string) ([]byte, error)
 ```
 
+<!-- Documents: SYS-REQ-009 -->
 Use the returned document after an update. Pass a complete JSON value,
 including quotes for a string, or use `SetString`. An index past the end
 of an existing array appends one element. This API is experimental.
+
+Pass decoded member names to `Set`. The library escapes quotes, backslashes
+and control bytes in new names. A missing key such as `[typescript]` or
+`[*]` is an ordinary object member. A numeric component such as `[0]`
+can create an array. An existing object member with that name takes
+precedence. When names repeat, `Get`, `Set` and `Delete` select the first
+occurrence that satisfies the complete path.
+
+Creating a path can replace a value with a different container type.
+For example, setting `"a", "[0]"` to `9` in `{"a":1,"b":[7]}` produces
+`{"a":[9],"b":[7]}`. Fields outside the replaced subtree stay unchanged.
+If the root itself needs a different container type, the entire root can
+be replaced.
 
 ```go
 updated, err := jsonparser.Set(data, []byte(`"https://example.com/new.png"`), "person", "avatars", "[0]", "url")
@@ -255,9 +334,16 @@ updated, err := jsonparser.Set(data, []byte(`"https://example.com/new.png"`), "p
 func Delete(data []byte, keys ...string) []byte
 ```
 
-`Delete` returns the document with the selected member or array element
-removed. A missing path leaves the document unchanged. With no keys it
-removes the entire document. This API is experimental.
+<!-- Documents: SYS-REQ-033, SYS-REQ-034 -->
+`Delete` removes only the selected member or element. Other members and
+elements retain their values and relative order. A path component such
+as `"[0]"` selects a literal member in an object and an index in an array.
+Pass decoded key names, including literal backslashes. A missing path
+returns the original bytes, including whitespace, and `DeleteFound`
+reports false. With no keys, deletion removes the entire document.
+Deletion also leaves the input unchanged when the selected member ends at
+EOF with only whitespace after it, or its enclosing array never closes.
+This API is experimental.
 
 ```go
 updated := jsonparser.Delete(data, "person", "avatars", "[0]", "url")
@@ -274,7 +360,10 @@ Like `GetInt` but returns `uint64`. Use for large IDs, timestamps, or counters t
 func GetArrayLen(data []byte, keys ...string) (int, error)
 func GetObjectLen(data []byte, keys ...string) (int, error)
 ```
-Returns the number of elements in the addressed array or object without invoking a callback. Single-pass count.
+Returns the number of elements in the addressed array or object without invoking a callback. The count includes duplicate object names. A missing path or wrong container
+type returns zero and `KeyPathNotFoundError`. An invalid number in a container
+returns the corresponding container error. Iterators also reject numeric
+tokens joined by an invalid separator before reporting a successful value.
 
 ### **`EachKeyErr`**
 ```go
@@ -306,7 +395,13 @@ func EachKeyWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, e
 func EachArrayWildcard(data []byte, cb func(idx int, value []byte, vt ValueType, offset int, err error) error, keys ...string) (int, error)
 func SetWildcard(data []byte, setValue []byte, keys ...string) ([]byte, error)
 ```
-Wildcard path support using `[*]` to fan out across all array elements:
+`EachKeyWildcard` visits complete matches in document order. A missing field
+in one element does not hide later matches. `SetWildcard` skips absent inner
+arrays and can create the final field on each matching element. A string
+containing array text is still a string. A wildcard applied to a non-array
+returns `MalformedArrayError`.
+
+For example, this sets a flag on every user.
 ```go
 // Set "active" on every user in the array
 jsonparser.SetWildcard(data, []byte("true"), "users", "[*]", "active")
@@ -317,10 +412,17 @@ jsonparser.SetWildcard(data, []byte("true"), "users", "[*]", "active")
 ```go
 func Append(data []byte, value []byte, keys ...string) ([]byte, error)
 ```
+<!-- Documents: SYS-REQ-118 -->
 Appends `value` to the end of the JSON array addressed by `keys`. When `keys` is
 empty, `Append` addresses the top-level value. If a keyed path does not exist,
 `Append` creates it as a single-element array using `Set`'s auto-vivification
 behavior. Returns `MalformedArrayError` if the addressed value is not an array.
+
+For an existing array, pass one encoded JSON value. The returned document
+keeps earlier elements and leaves the input buffer unchanged. An unfinished
+array on the indexed path, crossed delimiters in the target, or a final
+comma in that array returns `MalformedArrayError` with no output.
+The edit does not validate the entire document.
 
 ```go
 // Append to an array without knowing its length
@@ -346,48 +448,42 @@ updated, err := cp.Set(data, []byte(`"https://example.com/new.png"`))
 
 ## Benchmarks
 
-On the 28,123-byte fixture, reading fields from two arrays took **16.4 µs**
-in v1.7.0, down from **20.0 µs** in v1.6.1. The measured workload used
-`ArrayEach`, `Get` and `GetInt` with zero heap allocations.
+Three deletions from a 2,329-byte profile took **3.52 µs** in one run
+and **6.59 µs** under heavier load. Both measurements were about 22%
+faster than the previous release draft, with three allocations. Results
+were close to v1.7.0 and varied with machine load. Deletion still checks
+preceding members and the enclosing delimiters.
 
-| Workload | v1.6.1 ns/op | v1.7.0 ns/op | v1.7.0 allocs/op |
-|---|---:|---:|---:|
-| Small · `EachObject` | 214 | 210 | 2 |
-| Small · `EachKey` | 230 | 227 | 0 |
-| Small · `Get` | 348 | 335 | 0 |
-| Medium · `EachKey` | 1,663 | 1,559 | 0 |
-| Medium · `Get` | 3,135 | 2,573 | 0 |
-| Large · array traversal | 19,997 | 16,352 | 0 |
-| `EachKey` · 1,024 distinct indexes | 2,579,347 | 90,544 | 24 |
-| `EachKey` · same index 1,024 times | 16,770 | 20,811 | 4 |
-
-Requesting many distinct indexes benefits most from the new array lookup.
-Repeated requests for the same index cost more time and memory. If you
-need the same value repeatedly, read it once and reuse the result.
-
-Medians of five runs on an Apple M4 Max, macOS arm64, Go 1.26.3, one logical
-CPU. See [benchmark details](benchmark/README.md) for allocation measurements,
-streaming results, comparisons with other libraries and reproduction commands.
+See the [benchmark report](benchmark/README.md) for all twelve workloads,
+allocation counts and reproduction commands.
 
 ## Formal Verification
 
 <!-- Documents: SYS-REQ-001, SYS-REQ-016, SYS-REQ-017, SYS-REQ-018, SYS-REQ-019, SYS-REQ-020, SYS-REQ-021, SYS-REQ-022, SYS-REQ-023, SYS-REQ-024, SYS-REQ-025, SYS-REQ-026, SYS-REQ-027 -->
 
 [ReqProof](https://reqproof.com) links requirements to implementations and
-tests. The local v1.7.0 review covered 7 stakeholder and 117 system
+tests. The local review for v1.8.0 covered 7 stakeholder and 118 system
 requirements. The two modified condition/decision coverage (MC/DC)
 measurements answer different questions.
 
 | Check | Result |
 |---|---|
-| Requirement MC/DC | Tests cover 394 of 394 witness rows for the 117 system requirements |
-| Go code MC/DC | 64.2% of decisions and 65.9% of conditions covered |
+| Requirement MC/DC | Tests covered 466 of 466 witness rows across 118 system requirements |
+| Go code MC/DC | 730 of 730 decisions and 935 of 935 conditions covered |
 
-The local full audit reported 0 errors and 20 warnings with a development
-build of Proof. The [Proof audit on PR #301](https://github.com/buger/jsonparser/actions/runs/49119990751)
-reported 0 errors and 14 warnings. The workflow fails on warnings, so the
-strict gate remains red. [CIFuzz passed](https://github.com/buger/jsonparser/actions/runs/49119990717)
-on the same change.
+A covered row links a test to a Boolean case in the specification. Some
+forbidden cases use a neighboring successful example. This count alone
+cannot establish that a failure is unreachable for every JSON input.
+The [evidence benchmark](proof/benchmarks/README.md) compares selected
+tests against historical defects and isolated changes to the parser.
+
+Scanner callers treat `tokenEnd` returning the input length as the end of
+the token. That position is outside the input. A result of `-1` from
+`stringEnd` or `blockEnd` marks an incomplete string or container. Callers
+must stop extracting that value before using the result as an index.
+
+Run `proof audit` for the current checkout. See the [verification workflow](docs/verification.md)
+for the regression suite, hazard review and defect review process.
 
 [Project verification report](https://portal.reqproof.com/projects/jsonparser-real/card) · [Root-cause analysis of earlier parser bugs](docs/proof-gap-root-cause.md)
 
