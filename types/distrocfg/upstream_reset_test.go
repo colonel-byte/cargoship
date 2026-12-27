@@ -16,7 +16,11 @@ package distrocfg
 
 import (
 	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -88,5 +92,35 @@ func TestClusterRulePatternKeepsTheHostFirewall(t *testing.T) {
 		`-A INPUT -m comment --comment "cali:Cz_u1IQiXIMmKD4c" -j cali-INPUT`,
 	} {
 		require.Regexp(t, pattern, dropped, "a reset would leave a cluster rule behind")
+	}
+}
+
+// TestCleanContainerdKeepsAnInstalledRuntime runs the command itself, since getting its condition
+// backwards would wipe the images of a containerd that something else installed.
+func TestCleanContainerdKeepsAnInstalledRuntime(t *testing.T) {
+	for _, installed := range []bool{true, false} {
+		root := t.TempDir()
+		bin := t.TempDir()
+		for _, dir := range []string{"etc/containerd", "var/lib/containerd"} {
+			require.NoError(t, os.MkdirAll(filepath.Join(root, dir), 0o755))
+		}
+		rm, err := exec.LookPath("rm")
+		require.NoError(t, err)
+		require.NoError(t, os.Symlink(rm, filepath.Join(bin, "rm")))
+		if installed {
+			require.NoError(t, os.WriteFile(filepath.Join(bin, "containerd"), []byte("#!/bin/sh\n"), 0o755)) //nolint:gosec // has to be executable
+		}
+
+		sh, err := exec.LookPath("sh")
+		require.NoError(t, err)
+		script := strings.NewReplacer(" /etc", " "+root+"/etc", " /var", " "+root+"/var").Replace(cleanContainerdCommand)
+		cmd := exec.Command(sh, "-c", script)
+		cmd.Env = []string{"PATH=" + bin}
+		require.NoError(t, cmd.Run())
+
+		for _, dir := range []string{"etc/containerd", "var/lib/containerd"} {
+			_, err := os.Stat(filepath.Join(root, dir))
+			require.Equalf(t, installed, err == nil, "containerd installed: %t, %s kept: %t", installed, dir, err == nil)
+		}
 	}
 }

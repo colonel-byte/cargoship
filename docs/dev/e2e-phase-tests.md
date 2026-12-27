@@ -214,7 +214,7 @@ Without it, `TestClusterPhases/upgrade` skips with a message naming the variable
 
 ## The config-sync walk
 
-The phase walks only assert that the engine-config-sync phases find nothing to do, because `Test_60` wrote that configuration moments earlier. `ConfigSyncSuite` in `config_sync_suite_test.go` is where they do something: it runs `action.NewEngineConfigSync` with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a `registries.yaml` an operator wrote is left alone, and runs `action.NewRefresh`. It needs no extra machine and runs right after the install.
+The phase walks only assert that the engine-config-sync phases find nothing to do, because `Test_60` wrote that configuration moments earlier. `ConfigSyncSuite` in `config_sync_suite_test.go` is where they do something: it runs `action.NewEngineConfigSync` with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a registry file an operator wrote is left alone, and runs `action.NewRefresh`. On `upstream` the registry file is containerd's own `hosts.toml` rather than a `registries.yaml`, and the walk asserts that containerd was restarted as well. It needs no extra machine and runs right after the install.
 
 ## Rebooting a host
 

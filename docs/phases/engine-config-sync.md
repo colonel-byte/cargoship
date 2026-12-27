@@ -24,10 +24,10 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Gathers information relating to the specific distro being installed, including: if the distro is installed, and what version it is running
     - Dry run: runs, reads only. Gather distro related facts reads the engine version already on each host. That is what tells an upgrade apart from an install, and what catches a downgrade before a real run starts one.
 1. Sync Registry Config Controller
-    - If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart
+    - If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart
     - Dry run: reported, not run
 1. Sync Registry Config Worker
-    - If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, start the service, and uncordon the node by the set concurrency limit
+    - If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit
     - Dry run: reported, not run
 1. Updating kubeconfig file with the current cluster
     - If enabled, this will update the local kubeconfig with the admin creds for the current distro

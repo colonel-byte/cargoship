@@ -24,10 +24,14 @@ import (
 // clusterRulePattern matches the iptables chains kube-proxy and the CNIs create, and rules naming them.
 const clusterRulePattern = `KUBE-|CNI-|CILIUM_|FLANNEL-|cali[-:]`
 
-// dropClusterRulesCommand removes the cluster's iptables rules and leaves the host's own. It must
+// dropClusterRules is run for iptables and ip6tables. It removes the cluster's rules and leaves the host's own. It must
 // never be a plain `iptables -F`: ufw sets the INPUT policy to DROP, so flushing the rules that let
 // SSH in locks the operator out of the host. rke2's own killall script filters the same way.
-const dropClusterRulesCommand = `iptables-save | grep -vE '` + clusterRulePattern + `' | iptables-restore`
+const dropClusterRules = `%[1]s-save | grep -vE '` + clusterRulePattern + `' | %[1]s-restore`
+
+// cleanContainerdCommand removes what the containerd package leaves behind, and only once it is gone:
+// a containerd still installed is in use by something other than the cluster.
+const cleanContainerdCommand = `command -v containerd >/dev/null || rm -rf /etc/containerd /var/lib/containerd`
 
 // PreUninstallReset runs kubeadm's own teardown before packages are removed, then cleans up what
 // kubeadm reset deliberately leaves behind: it prints a reminder about CNI state and iptables/ipvs
@@ -47,7 +51,11 @@ func (d *Upstream) PreUninstallReset(ctx context.Context, host *cluster.Host) er
 	for _, cmd := range []string{
 		"ip link delete cni0",
 		"ip link delete flannel.1",
-		dropClusterRulesCommand,
+		// Deleting one end of a veth pair takes cilium_net with it.
+		"ip link delete cilium_host",
+		"ip link delete cilium_vxlan",
+		fmt.Sprintf(dropClusterRules, "iptables"),
+		fmt.Sprintf(dropClusterRules, "ip6tables"),
 	} {
 		_ = host.SudoExec(cmd) //nolint:errcheck // best-effort teardown; these fail on a host that never came fully up
 	}
@@ -55,8 +63,13 @@ func (d *Upstream) PreUninstallReset(ctx context.Context, host *cluster.Host) er
 	return d.stopRuntime(ctx, host)
 }
 
+// PostUninstallClean removes the container runtime's config and image store with its package.
+func (d *Upstream) PostUninstallClean(host *cluster.Host) error {
+	return host.SudoExec(cleanContainerdCommand)
+}
+
 // stopRuntime takes the container runtime back down, which is the counterpart of the start in
-// ConfigureEngine: nothing else on an upstream host brought it up, so nothing else will stop it.
+// RestartRuntime: nothing else on an upstream host brought it up, so nothing else will stop it.
 //
 // Disabling has no typed equivalent on a host, and it is the same shape of best-effort cleanup as
 // the commands above -- a runtime that was never enabled is the ordinary case on a host that never

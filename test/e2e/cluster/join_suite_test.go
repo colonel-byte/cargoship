@@ -17,6 +17,7 @@ package cluster
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/test"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 // Node counts once the join walk's machine is in the inventory: one more Fedora worker than
@@ -144,6 +146,19 @@ func (s *JoinPhaseSuite) Test_05_Manager() {
 		return h.Hostname == clusterConfig().joinHostname()
 	})
 	s.Require().NotNilf(s.joined, "the inventory does not name %s, the machine this walk joins", clusterConfig().joinHostname())
+}
+
+// Test_60a_ExpireJoinTokens deletes every join token, which is what a day does to the one `kubeadm
+// init` made. A join has to work on a cluster of any age.
+func (s *JoinPhaseSuite) Test_60a_ExpireJoinTokens() {
+	if distroID() != distrocfg.DistroUpstream {
+		s.T().Skip("only kubeadm's join tokens expire")
+	}
+	leader := s.harness.controllers().First()
+	s.Require().NoError(leader.SudoExec(`kubeadm token list -o jsonpath='{.token}{"\n"}' | xargs -r kubeadm token delete`))
+	left, err := leader.SudoExecOutput("kubeadm token list")
+	s.Require().NoError(err)
+	s.Require().Empty(strings.TrimSpace(left))
 }
 
 // isJoined reports whether host is the machine this walk added.

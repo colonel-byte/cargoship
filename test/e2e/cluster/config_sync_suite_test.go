@@ -76,9 +76,6 @@ func (s *ConfigSyncSuite) SetupSuite() {
 }
 
 func (s *ConfigSyncSuite) SetupTest() {
-	if distroID() == "upstream" {
-		s.T().Skip("upstream keeps registry settings in containerd's own files, not registries.yaml")
-	}
 	if s.stepFailed {
 		s.T().Skip("skipping: an earlier config sync step failed")
 	}
@@ -107,8 +104,12 @@ func (s *ConfigSyncSuite) Test_0_Package() {
 
 // Test_1_AddRegistry rolls a registry out to nodes that are already running.
 func (s *ConfigSyncSuite) Test_1_AddRegistry() {
+	before := s.containerdStarts()
 	s.Require().True(s.sync(s.registry()).Changed(), "a new registry changed nothing")
 	s.requireRegistry()
+	for host, started := range s.containerdStarts() {
+		s.NotEqualf(before[host], started, "%s: containerd was not restarted onto its new config", host)
+	}
 }
 
 // requireRegistry asserts every node carries the files registry puts on it, and is healthy.
@@ -150,7 +151,7 @@ func (s *ConfigSyncSuite) Test_3_RemoveRegistry() {
 	s.requireNodesReady()
 }
 
-// Test_4_KeepsAnOperatorsFile asserts a registries.yaml cargoship did not write is not its to
+// Test_4_KeepsAnOperatorsFile asserts a registry file cargoship did not write is not its to
 // remove.
 func (s *ConfigSyncSuite) Test_4_KeepsAnOperatorsFile() {
 	const content = "mirrors: {}\n"
@@ -244,9 +245,31 @@ func (s *ConfigSyncSuite) sync(registries []apicluster.Registries) phase.RunResu
 	return sink.Result()
 }
 
+// containerdStarts is when each host's containerd last started. It is empty for an engine that runs
+// containerd itself.
+func (s *ConfigSyncSuite) containerdStarts() map[string]string {
+	s.T().Helper()
+
+	starts := map[string]string{}
+	if distroID() != distrocfg.DistroUpstream {
+		return starts
+	}
+	s.eachHost(func(host *apicluster.Host) {
+		out, err := host.SudoExecOutput("systemctl show containerd --property=ActiveEnterTimestampMonotonic")
+		s.Require().NoError(err)
+		starts[host.ConfiguredAddress()] = out
+	})
+	s.Require().NotEmpty(starts)
+	return starts
+}
+
+// registriesPath is the file that holds syncRegistry's settings.
 func (s *ConfigSyncSuite) registriesPath() string {
 	s.T().Helper()
 
+	if distroID() == distrocfg.DistroUpstream {
+		return "/etc/containerd/certs.d/" + syncRegistry + "/hosts.toml"
+	}
 	dis, err := action.DistroModule(distroID())
 	s.Require().NoError(err)
 	return filepath.Join(filepath.Dir(dis.ConfigPath()), "registries.yaml")

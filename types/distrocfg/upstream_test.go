@@ -177,20 +177,20 @@ func TestUpstreamConfigureEngineWritesDesiredFiles(t *testing.T) {
 	}
 }
 
-// TestEnsureRuntimeBringsContainerdUp is the gap that stopped an upstream apply dead: cargoship
+// TestRestartRuntimeBringsContainerdUp is the gap that stopped an upstream apply dead: cargoship
 // installed containerd from the package and wrote its configuration, then ran `kubeadm init`
 // against a runtime nothing had started, which failed its own preflight on the CRI socket.
 //
 // Unlike rke2 and k3s, whose agent embeds a runtime and starts it, this one is cargoship's to
 // bring up. Bootstrap calls this, because that is the first point at which the package providing
 // the service is installed.
-func TestEnsureRuntimeBringsContainerdUp(t *testing.T) {
+func TestRestartRuntimeBringsContainerdUp(t *testing.T) {
 	d := newTestUpstream()
 
 	stopped := &fakeHost{allowServiceChanges: true}
 	host := stopped.attach(&cluster.Host{Hostname: "control-1", Role: cluster.RoleController})
-	if err := d.ensureRuntime(context.Background(), host); err != nil {
-		t.Fatalf("ensureRuntime() error = %v, want nil", err)
+	if err := d.RestartRuntime(context.Background(), host); err != nil {
+		t.Fatalf("RestartRuntime() error = %v, want nil", err)
 	}
 	if want := []string{containerdService}; !reflect.DeepEqual(stopped.enabled, want) {
 		t.Fatalf("enabled = %v, want %v: a node that reboots comes back without a runtime", stopped.enabled, want)
@@ -199,21 +199,37 @@ func TestEnsureRuntimeBringsContainerdUp(t *testing.T) {
 		t.Fatalf("started = %v, want %v", stopped.started, want)
 	}
 
-	// A runtime that is already up is enabled and left alone: restarting it here would bounce
-	// the runtime under a kubelet on every host that rejoins.
+	// containerd reads its config only at start, so one already up has to be restarted.
 	running := &fakeHost{
 		serviceRunning:      true,
 		allowServiceChanges: true,
 	}
-	if err := d.ensureRuntime(context.Background(), running.attach(&cluster.Host{Hostname: "worker-1"})); err != nil {
-		t.Fatalf("ensureRuntime() error = %v, want nil", err)
+	if err := d.RestartRuntime(context.Background(), running.attach(&cluster.Host{Hostname: "worker-1"})); err != nil {
+		t.Fatalf("RestartRuntime() error = %v, want nil", err)
 	}
 	if want := []string{containerdService}; !reflect.DeepEqual(running.enabled, want) {
 		t.Fatalf("enabled = %v, want %v", running.enabled, want)
 	}
-	if len(running.started)+len(running.restarted) != 0 {
-		t.Fatalf("started = %v, restarted = %v, want neither for a runtime already up",
-			running.started, running.restarted)
+	if want := []string{containerdService}; !reflect.DeepEqual(running.restarted, want) {
+		t.Fatalf("restarted = %v, want %v: it would go on running with the old config", running.restarted, want)
+	}
+}
+
+// TestUpstreamConfigureEngineLeavesARunningNodeToTheSync asserts a config change stays visible as
+// drift on a node already in the cluster, since only the sync phases restart containerd for it.
+func TestUpstreamConfigureEngineLeavesARunningNodeToTheSync(t *testing.T) {
+	d := newTestUpstream()
+	cfg := &fakeHost{fileExist: map[string]bool{upstreamKubeletConfPath: true}}
+
+	if err := d.ConfigureEngine(context.Background(), cfg.attach(&cluster.Host{}), cluster.RuntimeMeta{}, distro.Distro{}); err != nil {
+		t.Fatalf("ConfigureEngine() error = %v, want nil", err)
+	}
+
+	if _, ok := cfg.files[containerdConfigPath]; ok {
+		t.Fatalf("ConfigureEngine() rewrote %s under a running containerd", containerdConfigPath)
+	}
+	if _, ok := cfg.files[kubeadmConfigPath]; !ok {
+		t.Fatalf("ConfigureEngine() wrote %v, want a %s entry", cfg.files, kubeadmConfigPath)
 	}
 }
 

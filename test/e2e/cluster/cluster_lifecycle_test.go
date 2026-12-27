@@ -428,8 +428,28 @@ func (s *ResetSuite) Test_2_ResetRemovesWhatItManages() {
 		}
 		// A package that refuses to go only warns, so a reset passes with the engine still installed.
 		if distroID() == distrocfg.DistroUpstream {
-			s.Require().Errorf(host.SudoExec("command -v kubeadm"), "%s: the reset left kubeadm installed", host)
+			s.requireNoUpstreamLeftovers(host)
 		}
+	}
+}
+
+// requireNoUpstreamLeftovers asserts the host kept nothing of what kubeadm reset leaves to its caller.
+func (s *ResetSuite) requireNoUpstreamLeftovers(host *apicluster.Host) {
+	s.T().Helper()
+
+	// Each check below has to fail, which every command does on a host that does not answer.
+	s.Require().NoErrorf(host.SudoExec("true"), "%s: does not answer after the reset", host)
+	for check, what := range map[string]string{
+		"command -v kubeadm":                               "kubeadm installed",
+		"command -v containerd":                            "containerd installed",
+		"test -e /etc/containerd":                          "containerd's config",
+		"test -e /var/lib/containerd":                      "containerd's image store",
+		"ip -o link | grep -E 'cilium_|flannel'":           "a CNI interface",
+		"iptables-save | grep -E 'KUBE-|CILIUM_'":          "iptables rules",
+		"ip6tables-save | grep -E 'KUBE-|CILIUM_'":         "ip6tables rules",
+		"dnf versionlock list | grep -E 'kube|containerd'": "a dnf version lock",
+	} {
+		s.Errorf(host.SudoExec(check), "%s: the reset left %s", host, what)
 	}
 }
 

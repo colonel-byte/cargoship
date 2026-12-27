@@ -94,7 +94,7 @@ A worker leaves the cluster by being drained, deleted and uninstalled. A control
 
 ### Removing the first controller
 
-This section is about `k3s` and `rke2`. On `upstream` there is nothing to do: kubeadm is given `controlPlaneEndpoint: <load_balancer>` at init and every host -- controllers included -- joins through `apiServerEndpoint: <load_balancer>`, so no host holds the first controller's name. The removed controller lingers in the API server's `certSANs` until the next apply re-renders them, which changes nothing.
+This section is about `k3s` and `rke2`. On `upstream` it depends on what `load_balancer` is. kubeadm is given `controlPlaneEndpoint: <load_balancer>` at init and every host -- controllers included -- joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller's own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server's `certSANs` until the next apply re-renders them, which changes nothing.
 
 On k3s and RKE2 there is nothing special about the first controller at runtime either -- it is the first in the host list, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:
 
@@ -121,6 +121,15 @@ Two things Cargoship does not do for you:
 
 - **The load balancer.** `load_balancer` is a name you own -- a VIP, a DNS record, an HAProxy backend list. If it still routes to the controller you removed, a share of every API call fails. Update it in whatever manages it.
 - **A quorum check against live etcd.** The refusals above count controllers from the configuration and from whether their engine answers, not from etcd's own view of the membership. Removing a controller from a cluster that is already one member down is a removal from a membership that cannot commit it, and nothing here will say so. Confirm the cluster is healthy first.
+
+## What a reset leaves on the host
+
+A reset removes the engine, its packages, and the data they wrote. Two things stay on purpose:
+
+- **Cargoship's firewall rules.** They include the ports and trusted sources from your inventory, which may be what lets you reach the host. On a host that keeps running, review them and delete the ones you no longer want. On ufw, `ufw status numbered` marks each with a `cargoship` comment.
+- **A container runtime something else installed.** On `upstream`, `/etc/containerd` and `/var/lib/containerd` go only when the containerd package is gone too.
+
+If a host stops answering part way through, the reset fails and names it. Run the reset again once the host is reachable.
 
 ## When the extra nodes are deliberate
 
