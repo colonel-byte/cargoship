@@ -380,6 +380,23 @@ When work is being broken up into a stacked PR, the issue structure should mirro
 
 Only the top-most PR in the stack closes the parent issue - each lower PR closes its own subissue and nothing more, so the parent stays open until the whole change has landed. Don't move that closing reference to an earlier PR unless the operator asks for it.
 
+## Do not cross-reference issues outside this organization
+
+GitHub turns a reference to another repository's issue, pull request, discussion or commit into an event on that page, and can notify the people following it. So in anything posted to GitHub - an issue, a pull request description, a review, a comment, a commit message - do not write `owner/repo#123` or a plain `https://github.com/owner/repo/issues/123` link for a repository outside `colonel-byte`. A Markdown link does not help: the URL behind the text still counts.
+
+Keep the context, since a reader often needs it, and link through `redirect.github.com`, which reaches the same page without the backlink:
+
+```markdown
+<!-- Yes. -->
+[spegel 1469](https://redirect.github.com/spegel-org/spegel/issues/1469)
+
+<!-- No. -->
+[spegel#1469](https://github.com/spegel-org/spegel/issues/1469)
+spegel-org/spegel#1469
+```
+
+A commit message is a title only, so leave the upstream reference out of it and put it in the pull request. References within `colonel-byte` are wanted, and links in committed files such as `docs/` and code comments notify nobody, so both stay as plain `github.com` links. Create a real cross-reference to another organization only when the operator asks for one.
+
 ## Quirks worth knowing
 
 ### Relative-path fixture constants don't move themselves

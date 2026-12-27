@@ -129,6 +129,8 @@ Name symbols, files, and identifiers in backticks - `EncryptAtPath`, `docs/dev/f
 
 Markdown in a pull request body follows the same rule as the rest of the repository: no hard-wrapped lines, one paragraph or list item per line. See [`docs/AGENTS.md`](../docs/AGENTS.md).
 
+Link an issue or pull request outside the `colonel-byte` organization through `redirect.github.com`, never as `owner/repo#123` or a plain `github.com` URL, so the description does not notify the other project. See [the root `AGENTS.md`](../AGENTS.md#do-not-cross-reference-issues-outside-this-organization).
+
 ### Related Issue
 
 Keep exactly one of the two forms. Use `Fixes #<n>` when merging the pull request should close the issue, and `Relates to #<n>` when it should not. Delete the `<!-- or -->` comment and the line you are not using. When no issue exists, write `Relates to N/A` rather than dropping the heading.
