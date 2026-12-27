@@ -206,6 +206,7 @@
 - [choice-vault-library](agent/choice-vault-library.md)
 - [choice-zarf-collection-removal](agent/choice-zarf-collection-removal.md)
 - [design-config-codegen](agent/design-config-codegen.md)
+- [handoff-embedded-registry](agent/handoff-embedded-registry.md)
 - [ideas-inventory-sources](agent/ideas-inventory-sources.md)
 - [todo-chart-disable-image-gating](agent/todo-chart-disable-image-gating.md)
 - [todo-content-store-digest-check](agent/todo-content-store-digest-check.md)

@@ -54,6 +54,11 @@ func TestExitCode(t *testing.T) {
 			want: ExitInvalidInput,
 		},
 		{
+			name: "controllers-only images without an embedded registry",
+			err:  fmt.Errorf("%w: needs a k3s or rke2 package, got %q", phase.ErrImagesControllersOnly, "upstream"),
+			want: ExitInvalidInput,
+		},
+		{
 			name: "schema validation failure is invalid input",
 			err:  &pkgschema.ValidationError{},
 			want: ExitInvalidInput,

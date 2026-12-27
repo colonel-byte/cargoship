@@ -47,7 +47,11 @@ func (s *phaseWalk) uploadFiles() {
 
 	for _, host := range s.harness.hosts() {
 		entries := s.manifestOn(host)
-		s.Require().NotEmptyf(entries, "%s: upload manifest is empty", host)
+		if embeddedRegistry() && !host.IsController() {
+			s.requireNoImages(host, entries)
+		} else {
+			s.Require().NotEmptyf(entries, "%s: upload manifest is empty", host)
+		}
 
 		for _, path := range entries {
 			s.Require().Truef(host.FileExist(path),

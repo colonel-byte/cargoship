@@ -33,7 +33,6 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/action"
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/phase"
-	"github.com/colonel-byte/cargoship/test"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/suite"
 )
@@ -95,7 +94,7 @@ func (s *ConfigSyncSuite) TearDownTest() {
 func (s *ConfigSyncSuite) Test_0_Package() {
 	cache, err := cachePath()
 	s.Require().NoError(err)
-	definition, err := test.ContainerSafeDefinition(examplePackage(), s.pkgDir)
+	definition, err := definitionFor(examplePackage(), s.pkgDir)
 	s.Require().NoError(err)
 
 	s.pkgPath, err = distro.Create(s.ctx, definition, s.pkgDir, distro.CreateOptions{
@@ -141,8 +140,19 @@ func (s *ConfigSyncSuite) Test_2_SyncIsIdempotent() {
 func (s *ConfigSyncSuite) Test_3_RemoveRegistry() {
 	s.sync(nil)
 
+	gone := []string{s.registriesPath(), syncRegistryCAPath}
+	if embeddedRegistry() {
+		// The file stays for the mirrors the embedded registry serves.
+		gone = []string{syncRegistryCAPath}
+	}
 	s.eachHost(func(host *apicluster.Host) {
-		for _, path := range []string{s.registriesPath(), syncRegistryCAPath} {
+		if embeddedRegistry() {
+			content, err := host.ReadFile(s.registriesPath())
+			s.Require().NoError(err)
+			s.NotContains(content, syncMirror, "%s", host)
+			s.Contains(content, "docker.io", "%s", host)
+		}
+		for _, path := range gone {
 			_, err := host.Stat(path)
 			s.Errorf(err, "%s: %s outlived the registry it was written for", host, path)
 		}
@@ -153,6 +163,9 @@ func (s *ConfigSyncSuite) Test_3_RemoveRegistry() {
 // Test_4_KeepsAnOperatorsFile asserts a registries.yaml cargoship did not write is not its to
 // remove.
 func (s *ConfigSyncSuite) Test_4_KeepsAnOperatorsFile() {
+	if embeddedRegistry() {
+		s.T().Skip("with the embedded registry on, registries.yaml is cargoship's to write")
+	}
 	const content = "mirrors: {}\n"
 	s.eachHost(func(host *apicluster.Host) {
 		s.Require().NoError(host.WriteFile(s.registriesPath(), content, "0600"))
