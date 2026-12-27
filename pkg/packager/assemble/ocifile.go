@@ -70,7 +70,7 @@ func fetchOCIFile(ctx context.Context, src string, file v1alpha1.File, arch stri
 func ociFieldHint(err error) error {
 	switch {
 	case errors.Is(err, coci.ErrArchRequired):
-		return fmt.Errorf("%w: name one in the file entry's selector.arch", err)
+		return fmt.Errorf("%w: name one in the file entry's selector.arch, or noarch when the file is the same on every architecture", err)
 	case errors.Is(err, coci.ErrLayerRequired):
 		return fmt.Errorf("%w: name it in the file entry's layer field", err)
 	}

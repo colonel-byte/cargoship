@@ -39,6 +39,12 @@ It was rejected because the field would then mean different things depending on 
 
 An entry's `selector.arch` is what picks a child out of an index, because it is the only thing that can. A file is staged arch-blind at build time - `fileGrabber` keys its output on the entry's position in the list, and `selector.arch` is not read again until install time - so there is no per-architecture context for the fetch to inherit. An entry naming no single architecture, whose source is an index, is refused and named; see [`#1033`](https://github.com/colonel-byte/cargoship/issues/1033), which is the same conclusion reached from the content-store side.
 
+### `noarch` is a claim that create checks
+
+An entry naming no architecture is still refused, because the usual cause is a forgotten selector on a binary. `noarch` is the author saying the file is the same everywhere, and an SELinux module says it implicitly. A `shasum` cannot test that claim: it ties the package to one platform's bytes and says nothing about the others. So `create` stages the first of the package's architectures the source offers and compares the rest with it, failing on a difference.
+
+Only architectures that are both targeted and offered are compared. Staging one the package targets matters when it targets only `arm64`: the `amd64` copy would otherwise be shipped unchecked. Where the source offers none of them, the first platform by name is taken, because policy published for `amd64` alone is still right for an `arm64` package. A content store is compared only over what it holds, so a partial one still builds offline.
+
 ### Three spellings of the platform OS, and why there is no `selector.os`
 
 The child is selected by `resolveManifest` matching on the architecture and accepting any of three operating systems, rather than by handing a platform to `oras.Resolve`. That is not fussiness - it is the only way to read the artifacts that exist:

@@ -46,6 +46,12 @@ func TestBinarySelectorMatchesArch(t *testing.T) {
 			arch:     "arm64",
 			want:     false,
 		},
+		{
+			name:     "noarch matches every architecture",
+			selector: BinarySelector{Arch: api.Arches{api.ArchNone}},
+			arch:     "riscv64",
+			want:     true,
+		},
 	}
 
 	for _, tt := range tests {

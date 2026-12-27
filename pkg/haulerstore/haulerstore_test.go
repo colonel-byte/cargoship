@@ -31,6 +31,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
 
+	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/pkg/contentstore"
 )
 
@@ -687,6 +688,23 @@ func TestMultiPlatformFileWithoutArchIsRefused(t *testing.T) {
 
 	if err := s.Fetch(context.Background(), contentstore.FileRequest{Source: multiPlatformRef}, filepath.Join(t.TempDir(), "out")); err == nil {
 		t.Error("Fetch of the ambiguous reference returned no error")
+	}
+}
+
+// Content that is the same on every platform is not ambiguous, so the store answers with the first one it holds.
+func TestMultiPlatformFileNoArchTakesTheFirst(t *testing.T) {
+	s, err := Open(context.Background(), newMultiPlatformStoreDir(t))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer s.Close() //nolint:errcheck
+
+	name, ok, err := s.File(contentstore.FileRequest{Source: multiPlatformRef, Arch: string(api.ArchNone)})
+	if err != nil {
+		t.Fatalf("File: %v", err)
+	}
+	if !ok || name != "engine.linux-amd64" {
+		t.Errorf("File = %q, %v; want engine.linux-amd64, true", name, ok)
 	}
 }
 

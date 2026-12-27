@@ -38,6 +38,7 @@ import (
 	"github.com/oras-project/oras-go/v3"
 	orasoci "github.com/oras-project/oras-go/v3/content/oci"
 
+	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/pkg/contentstore"
 )
 
@@ -399,6 +400,11 @@ func (s *Store) file(req contentstore.FileRequest) (file, bool, error) {
 	// every architecture, including a request that names one.
 	if f, ok := s.files[fileKey{ref: ref}]; ok {
 		return s.layer(f, req)
+	}
+	if req.Arch == string(api.ArchNone) {
+		if arches := s.fileArches(ref); len(arches) > 0 {
+			return s.layer(s.files[fileKey{ref: ref, arch: arches[0]}], req)
+		}
 	}
 	if req.Arch == "" {
 		if arches := s.fileArches(ref); len(arches) > 0 {

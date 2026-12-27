@@ -154,6 +154,28 @@ func TestValidateArchitectures(t *testing.T) {
 			),
 		},
 		{
+			name: "a noarch file",
+			distro: withFiles(
+				distro.Metadata{Architectures: api.Arches{"amd64", "arm64"}},
+				v1alpha1.Files{archFile("/opt/a", api.ArchNone)},
+				nil,
+			),
+		},
+		{
+			name: "a file selecting noarch beside an architecture",
+			distro: withFiles(
+				distro.Metadata{Architectures: api.Arches{"amd64", "arm64"}},
+				nil,
+				v1alpha1.Files{archFile("/opt/a", api.ArchNone, "amd64")},
+			),
+			wantErr: "list it alone",
+		},
+		{
+			name:    "a package targeting noarch",
+			distro:  withFiles(distro.Metadata{Architectures: api.Arches{api.ArchNone}}, nil, nil),
+			wantErr: "invalid platform operating system architecture",
+		},
+		{
 			name:   "a single architecture package",
 			distro: withFiles(distro.Metadata{Architecture: "amd64"}, nil, nil),
 		},

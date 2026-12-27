@@ -39,6 +39,10 @@ const (
 	ArchRISCV Arch = "riscv64"
 )
 
+// ArchNone is what a file's selector names for content that is the same on every CPU architecture.
+// It is not an architecture a package can target, so Validate refuses it.
+const ArchNone Arch = "noarch"
+
 // arches is the single source of truth for which architectures cargoship supports. Validate and the
 // generated schema both read from it.
 var (

@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 )
 
@@ -52,6 +53,8 @@ func SELinuxModuleFiles(modules []SELinuxModule) v1alpha1.Files {
 			Layer:       m.Layer,
 			Shasum:      m.Shasum,
 			Target:      "/" + name,
+			// Policy is not architecture-specific, so a multi-platform source is not ambiguous.
+			Selector: v1alpha1.BinarySelector{Arch: api.Arches{api.ArchNone}},
 		})
 	}
 	return files

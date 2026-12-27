@@ -47,7 +47,32 @@ files:
 
 An entry with no `arch` selector goes to every host, the same way an entry with no `profile` selector goes to every role. That is what the architecture-independent files -- unit files, scripts, `noarch` RPMs -- want.
 
-`selector.arch` may only name architectures the definition declares. A file selecting `x86_64` in a package targeting `amd64` fails at create time rather than silently never uploading. `example/k3s-multi`, `example/rke2-multi-cni-canal` and `example/rke2-multi-cni-cilium` are complete definitions written this way, generated from the same templates as the single-architecture examples, and the `example/upstream-cilium`, `example/upstream-canal` and `example/upstream-flannel` flavors are generated the same way, installing Kubernetes from upstream packages for both architectures plus the CNI each one bakes in.
+### Files That Are the Same on Every Architecture
+
+A vendor bundle published as one tag with a tarball per architecture holds its scripts and unit files in every tarball. `noarch` says such a file is the same in all of them, so it takes one entry rather than one per architecture:
+
+```yaml
+- source: oci://registry.example.com/vendor/engine:v1.37.1
+  extractPath: bin/engine-killall.sh
+  target: /usr/local/bin/engine-killall.sh
+  executable: true
+  selector:
+    package: binary
+    arch:
+      - noarch
+```
+
+A host receives the file whatever its architecture, exactly as it does for an entry with no `arch` selector. What `noarch` adds is for an `oci://` source that holds several platforms, which an entry with no `arch` selector cannot be read from. `cargoship create` reads the file from each architecture the package targets that the source offers, and fails when they are not identical:
+
+```text
+oci://registry.example.com/vendor/engine:v1.37.1 differs between amd64 and arm64, so it cannot be treated as noarch
+```
+
+With a `shasum` declared, the copy that does not match it is reported instead. Either way, write one entry per architecture for that file. Any other kind of source holds one file, so there is nothing to compare.
+
+`noarch` stands alone in the list, and is not a value `metadata.architectures` takes. A package using it has to be applied with a cargoship that knows it: an older one matches it to no host and does not upload the file.
+
+`selector.arch` may otherwise only name architectures the definition declares. A file selecting `x86_64` in a package targeting `amd64` fails at create time rather than silently never uploading. `example/k3s-multi`, `example/rke2-multi-cni-canal` and `example/rke2-multi-cni-cilium` are complete definitions written this way, generated from the same templates as the single-architecture examples, and the `example/upstream-cilium`, `example/upstream-canal` and `example/upstream-flannel` flavors are generated the same way, installing Kubernetes from upstream packages for both architectures plus the CNI each one bakes in.
 
 ## Building
 

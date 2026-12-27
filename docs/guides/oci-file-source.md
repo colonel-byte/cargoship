@@ -131,6 +131,8 @@ ERR failed to create distro package: unable to stage file 0 (engine):
     selector.arch)
 ```
 
+A file that is the same on every architecture is the exception: name [`noarch`](multi-architecture.md#files-that-are-the-same-on-every-architecture) and one entry covers them all.
+
 An artifact published as a single manifest carries no platform at all, and an entry for it needs no `selector.arch` for this reason - nor does an index that holds exactly one manifest, since there is nothing there to be ambiguous about. An entry may of course still want `selector.arch` for the usual reason, to control which hosts receive the file.
 
 The architecture is matched regardless of how the artifact spells its platform's operating system, because there are three spellings in circulation: a vendor publishing binaries writes `linux`, zarf and cargoship write `multi` on a package index, and some artifacts record an architecture and no OS. There is no `selector.os` to write, and nothing to configure. A child naming an OS a linux node cannot run - `windows`, `darwin` - is not a candidate, and an architecture available only under one of those is reported with its OS so the message does not read as though the architecture were there:

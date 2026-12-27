@@ -232,6 +232,13 @@ func validateArchitectures(dis v1alpha1.Distro, declared api.Arches) error {
 		if f == nil {
 			continue
 		}
+		if slices.Contains(f.Selector.Arch, api.ArchNone) {
+			if len(f.Selector.Arch) > 1 {
+				return fmt.Errorf("file %q selects %s beside an architecture: %s already means every one, so list it alone",
+					f.Target, api.ArchNone, api.ArchNone)
+			}
+			continue
+		}
 		for _, arch := range f.Selector.Arch {
 			if !slices.Contains(arches, arch) {
 				return fmt.Errorf("file %q selects architecture %q, but the package declares %s",

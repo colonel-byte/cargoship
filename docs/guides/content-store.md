@@ -75,6 +75,8 @@ ERR failed to create distro package: unable to stage file 0:
 
 Write one entry per architecture, each naming its own. A store that holds the reference for some architectures but not the one an entry names is a [partial store](#a-partial-store-still-builds), not an error: that entry falls back to its declared source.
 
+A [`noarch`](multi-architecture.md#files-that-are-the-same-on-every-architecture) entry and an [SELinux module](selinux.md#limits-of-an-oci-source) are the exception. They are the same on every architecture, so the store answers with a platform it holds, and `create` compares the package's architectures that are in the store. One the store lacks is not fetched to be compared.
+
 Note that **a haul synced one architecture at a time can mask this.** A single-platform `hauler store sync` leaves a bare entry under the same reference in addition to the index, and that entry carries no platform, so it answers for every architecture. A store built up one architecture at a time therefore appears to work for whichever architecture was synced last, while a clean two-platform store resolves per entry as above.
 
 ## Collecting a Haul

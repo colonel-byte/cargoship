@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	"github.com/mholt/archives"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -44,7 +45,8 @@ import (
 // picks a member out of a layer that is itself an archive.
 type FileSelector struct {
 	// Arch is the platform architecture to resolve, for a reference that is an image index.
-	// It may be empty for an artifact published as a single manifest.
+	// It may be empty for an artifact published as a single manifest, and is api.ArchNone for
+	// content that is the same on every platform, which takes the first one by name.
 	Arch string
 	// Layer names a layer by its org.opencontainers.image.title annotation. It is required
 	// when the manifest carries more than one layer.
@@ -485,6 +487,9 @@ func FileLayers(ctx context.Context, ref string, arch string, opts FileOptions) 
 // layerListingChild picks the index child to read titles from, reporting whether it was
 // assumed rather than asked for.
 func layerListingChild(ref string, index ocispec.Index, arch string) (ocispec.Descriptor, bool, error) {
+	if arch == string(api.ArchNone) {
+		arch = ""
+	}
 	var candidates []ocispec.Descriptor
 	for _, child := range index.Manifests {
 		if child.Platform == nil || !acceptedPlatformOS[child.Platform.OS] {
@@ -632,6 +637,18 @@ func resolveManifest(ctx context.Context, remote *Remote, ref string, arch strin
 			return manifest, nil
 		}
 		return nil, fmt.Errorf("%s is an index over %s: %w", ref, indexArches(index), ErrArchRequired)
+	}
+
+	if arch == string(api.ArchNone) {
+		child, _, err := layerListingChild(ref, index, arch)
+		if err != nil {
+			return nil, err
+		}
+		manifest, err := remote.FetchManifest(ctx, child)
+		if err != nil {
+			return nil, fmt.Errorf("unable to read the %s manifest of %s: %w", child.Platform.Architecture, ref, err)
+		}
+		return manifest, nil
 	}
 
 	var matched []ocispec.Descriptor

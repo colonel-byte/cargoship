@@ -182,7 +182,7 @@ A sourced module is compared by sha256 rather than by content: when the file on 
 
 ### Limits of an `oci://` source
 
-- A multi-platform artifact is refused. Choosing a platform needs an architecture, and a module has no architecture selector, because policy is not architecture-specific. Publish the module as a single-platform artifact.
+- A multi-platform artifact needs no architecture named. Policy is not architecture-specific, so a module has no `selector.arch` and is treated as [`noarch`](multi-architecture.md#files-that-are-the-same-on-every-architecture): `create` reads the module from each of the package's architectures the artifact offers, and fails when they differ. An artifact offering none of them is read from its first platform by name.
 - The reference is not rewritten to its digest in the packaged definition the way a file entry's is. What was fetched is still recorded under `build.fileSources`.
 
 ## Booleans
