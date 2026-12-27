@@ -17,7 +17,9 @@ package incus
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/k0sproject/rig/v2/protocol/ssh"
@@ -59,14 +61,17 @@ func (f Fleet) sshConfig() *ssh.Config {
 }
 
 // launchBastion creates and starts the bastion. It is a container, since all it does is relay SSH.
-func launchBastion(ctx context.Context, spec Spec, f Fleet, publicKey string) error {
+//
+// It returns the cluster member the nodes have to go on, empty where any will do. A bridge such as
+// incusbr0 is a separate network on every member, so there it is the one the bastion landed on.
+func launchBastion(ctx context.Context, spec Spec, f Fleet, publicKey string) (string, error) {
 	data, err := renderUserData("bastion", seedView{
 		Name:      bastionName,
 		User:      bastionUser,
 		PublicKey: publicKey,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	name := f.instanceName(Node{Name: bastionName})
 	for _, args := range [][]string{
@@ -79,10 +84,84 @@ func launchBastion(ctx context.Context, spec Spec, f Fleet, publicKey string) er
 		{"start", name},
 	} {
 		if _, err := incusCmd(ctx, args...); err != nil {
+			return "", err
+		}
+	}
+	network, err := incusCmd(ctx, "query", networkPath(spec.Remote, spec.PrivateNetwork))
+	if err != nil {
+		return "", err
+	}
+	if spans, err := spansMembers(network); err != nil || spans {
+		return "", err
+	}
+	out, err := incusCmd(ctx, listArgs(f.Remote, f.Name+"-"+bastionName, "L")...)
+	if err != nil {
+		return "", err
+	}
+	return memberName(out), nil
+}
+
+// networkPath is the API path of a network, on the CLI's current remote when none is named.
+func networkPath(remote, network string) string {
+	path := "/1.0/networks/" + network
+	if remote != "" {
+		return remote + ":" + path
+	}
+	return path
+}
+
+// spansMembers reports whether a network, as the API describes it, is one network on every member.
+func spansMembers(network string) (bool, error) {
+	var got struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal([]byte(network), &got); err != nil {
+		return false, fmt.Errorf("reading the fleet's network: %w", err)
+	}
+	return got.Type != "bridge", nil
+}
+
+// moveToPrivate takes the nodes off the default profile's network and puts them on the fleet's.
+//
+// It runs once cloud-init is done, because that installs packages and the fleet's network may have
+// no way out. The device is the default profile's eth0, which `incus admin init` creates.
+func moveToPrivate(ctx context.Context, network string, f Fleet) error {
+	for _, n := range f.Nodes {
+		name := f.instanceName(n)
+		for _, args := range [][]string{
+			{"stop", name},
+			{"config", "device", "override", name, bastionPublic, "network=" + network},
+			{"start", name},
+		} {
+			if _, err := incusCmd(ctx, args...); err != nil {
+				return err
+			}
+		}
+	}
+	for _, n := range f.Nodes {
+		if err := waitForCloudInit(ctx, f, n); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// ensureDefaultRoute gives a node a default route when its network hands out none. K3s and RKE2 need
+// one to exist, though not to lead anywhere: https://docs.k3s.io/installation/airgap.
+//
+// shortcut: it does not survive a reboot, persist it when a walk on such a network reboots its nodes.
+func ensureDefaultRoute(ctx context.Context, f Fleet, n Node, iface string) error {
+	_, err := incusCmd(ctx, "exec", f.instanceName(n), "--", "sh", "-c",
+		"ip route show default | grep -q . || ip route add default dev "+iface)
+	return err
+}
+
+// memberName reads the location column, which says "none" on a daemon that is not clustered.
+func memberName(out string) string {
+	if member := strings.TrimSpace(out); member != "none" {
+		return member
+	}
+	return ""
 }
 
 // bastionOf waits for the bastion to be ready and reads its address on both networks.

@@ -15,13 +15,13 @@
 package cluster
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/config"
@@ -131,18 +131,7 @@ func (s *RemovalSuite) Test_1a_ApplyWarnsWhenNoControllerRuns() {
 	s.Require().NoError(controllers.ParallelEach(s.ctx, func(ctx context.Context, h *apicluster.Host) error {
 		return h.StartService(ctx, service)
 	}))
-	s.Require().Eventually(func() bool {
-		nodes, err := nodeStatuses(s.ctx)
-		if err != nil || len(nodes) == 0 {
-			return false
-		}
-		for _, status := range nodes {
-			if status != "Ready" {
-				return false
-			}
-		}
-		return true
-	}, applyTimeout, 10*time.Second, "the cluster did not come back")
+	s.requireNodesSettle()
 
 	s.Require().NoError(applyErr)
 	var warned []string
@@ -224,6 +213,7 @@ func (s *RemovalSuite) Test_3a_KeptControllersRestart() {
 
 		s.Require().NoErrorf(host.RestartService(s.ctx, dis.GetControllerService()), "%s did not come back", host)
 	}
+	s.requireNodesSettle()
 	s.requireRemainingNodes()
 }
 
@@ -297,6 +287,27 @@ func (s *RemovalSuite) runWithoutRemovedHost(ctx context.Context, dryRun bool) e
 	})
 	s.Require().NoError(err)
 	return apply.Run(ctx)
+}
+
+// requireNodesSettle waits for every node to read Ready on several checks in a row. The first answer
+// after a restart can be from before it: a stopped node reads Ready until its lease runs out.
+func (s *RemovalSuite) requireNodesSettle() {
+	s.T().Helper()
+
+	passed := 0
+	s.Require().Eventually(func() bool {
+		nodes, err := nodeStatuses(s.ctx)
+		ready := err == nil && len(nodes) > 0
+		for _, status := range nodes {
+			ready = ready && status == "Ready"
+		}
+		if !ready {
+			passed = 0
+			return false
+		}
+		passed++
+		return passed >= cmp.Or(nodeReadyPasses(), phase.DefaultNodeReadyPasses)
+	}, applyTimeout, phase.DefaultNodeReadyInterval, "the cluster did not come back")
 }
 
 // requireRemainingNodes asserts the cluster holds one node per kept host, each Ready.

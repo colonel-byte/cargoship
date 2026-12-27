@@ -27,9 +27,11 @@ Fixtures are covered separately, in [`e2e/AGENTS.md`](e2e/AGENTS.md).
 
 **The external backend provisions nothing**, so the join walk is skipped. It also changes somebody's real hosts and does not change them back.
 
+**The incus backend also runs containers**, with `mage test:endToEndClusterLXC` (`CARGOSHIP_E2E_CONTAINERS=1`), and that run is worth no more than a container run: no SELinux, fapolicyd, firewall, RPM install, reboot or upgrade. Reach for it when a change is about what the engine or the cluster does and not about the host under it - it is the quickest way to a whole rke2 cluster of both OS families whose API this machine can reach. Reach for the VMs when the change touches a phase numbered in the 20s, the RPM path, or anything that restarts a host.
+
 ## Which distro the walks install
 
-`CARGOSHIP_E2E_DISTRO` picks it: `k3s` (the suite default), `rke2` (what `mage test:endToEndClusterVM` sets) or `upstream`. It is read by two maps that have to stay in step - `exampleDefinitions` in `cluster_lifecycle_test.go` for the package the walks install, and `exampleUpgradeDefinitions` in `upgrade_suite_test.go` for the one the upgrade walk moves to. Both are plain maps keyed by the same string, so a distro missing from either resolves to an empty path and the walk fails trying to package `""` rather than saying what is unset.
+`CARGOSHIP_E2E_DISTRO` picks it: `k3s` (the suite default), `rke2` (what `mage test:endToEndClusterVM` sets) or `upstream`. It is read by two maps that have to stay in step - `exampleDefinitions` in `cluster_lifecycle_test.go` for the package the walks install, and `exampleUpgradeDefinitions` in `upgrade_suite_test.go` for the one the upgrade walk moves to. The `rke2-lxc` entry is the exception: `CARGOSHIP_E2E_CONTAINERS` picks it, it is not a distro ID, and it has no upgrade. Both are plain maps keyed by the same string, so a distro missing from either resolves to an empty path and the walk fails trying to package `""` rather than saying what is unset.
 
 **`upstream` does not complete yet.** It passes `dryrun` and gets through the upload phases, then fails at `Test_60_ConfigureEngine` on [#849](https://github.com/colonel-byte/cargoship/issues/849) - `ConfigPath()` is a directory for that distro and the assertion `cat`s it. That is a defect in the distro interface, not a regression.
 

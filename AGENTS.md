@@ -96,7 +96,7 @@ They are not interchangeable, and a walk that passed on one says less than it lo
 
 - the **container** backend carries several OS families, so it is what exercises the family-routed branches, and it reports no SELinux, runs no fapolicyd and has no firewall of its own
 - the **VM** backend runs one distribution and cannot reach the cluster API from the host, so every step that talks to Kubernetes skips there
-- the **incus** backend covers both of those gaps, and on a remote daemon everything depends on this machine routing to the fleet's bridge addresses; it also has no upload-only musl node
+- the **incus** backend covers both of those gaps, and on a remote daemon everything depends on this machine routing to the fleet's bridge addresses; it also has no upload-only musl node. `mage test:endToEndClusterLXC` runs it on system containers instead, which is quicker and covers no more of the host than the container backend does
 - the **external** backend provisions nothing, so the join walk is skipped rather than failed
 
 A result is only as good as the backend that produced it. Before reporting a suite run, check which steps **skipped** rather than only which failed - a skip on this suite usually means a capability the backend does not have, and reading a run with fifteen of them as a pass is the mistake this section exists to prevent. [`test/AGENTS.md`](test/AGENTS.md) has the per-backend detail and the gaps each one leaves.

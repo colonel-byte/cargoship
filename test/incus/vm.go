@@ -16,6 +16,7 @@ package incus
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"os"
 	"os/exec"
@@ -114,14 +115,15 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 		return Fleet{}, err
 	}
 
+	member := ""
 	if spec.PrivateNetwork != "" {
-		if err := launchBastion(ctx, spec, fleet, publicKey); err != nil {
+		if member, err = launchBastion(ctx, spec, fleet, publicKey); err != nil {
 			Down(fleet.Name, fleet.Remote, fleet.Dir) //nolint:errcheck // the launch failure is the one worth reporting
 			return Fleet{}, err
 		}
 	}
 	for _, n := range fleet.Nodes {
-		if err := launch(ctx, spec, fleet, n, publicKey); err != nil {
+		if err := launch(ctx, spec, fleet, n, publicKey, member); err != nil {
 			// A half-started fleet is torn down rather than left for the developer, and the
 			// launch failure is the one worth reporting.
 			Down(fleet.Name, fleet.Remote, fleet.Dir) //nolint:errcheck // the launch failure is the one worth reporting
@@ -147,14 +149,28 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 		progressf("  ready: %s at %s\n", bastionName, fleet.Bastion.Address)
 	}
 
-	if err := enforceSELinux(waitCtx, fleet); err != nil {
-		return Fleet{}, err
+	// A container has the host's kernel, so there is no policy of its own to enforce.
+	if !spec.Containers {
+		if err := enforceSELinux(waitCtx, fleet); err != nil {
+			return Fleet{}, err
+		}
+	}
+
+	if spec.PrivateNetwork != "" {
+		if err := moveToPrivate(waitCtx, spec.PrivateNetwork, fleet); err != nil {
+			return Fleet{}, err
+		}
 	}
 
 	for i, n := range fleet.Nodes {
 		addr, iface, err := addressOf(waitCtx, fleet, n)
 		if err != nil {
 			return Fleet{}, err
+		}
+		if spec.PrivateNetwork != "" {
+			if err := ensureDefaultRoute(waitCtx, fleet, n, iface); err != nil {
+				return Fleet{}, err
+			}
 		}
 		fleet.Nodes[i].Address, fleet.Nodes[i].Interface = addr, iface
 	}
@@ -165,27 +181,48 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 	return fleet, nil
 }
 
-// launch creates and starts one node.
-func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey string) error {
-	data, err := userData(n, publicKey)
+// containerArgs are the settings docs/guides/lxc-containers.md gives a container RKE2 runs in. They
+// are set per instance, so a run does not depend on a profile somebody made on the daemon.
+var containerArgs = []string{ //nolint:gochecknoglobals
+	"-c", "linux.kernel_modules=overlay,br_netfilter,nf_conntrack,vxlan",
+	"-c", "security.nesting=true",
+	"-c", "security.privileged=true",
+	"-c", "raw.lxc=lxc.apparmor.profile=unconfined\nlxc.cap.drop=\nlxc.mount.auto=proc:rw sys:rw",
+}
+
+//go:embed templates/network-config-container.yaml
+var containerNetworkConfig string
+
+// launch creates and starts one node, on the named cluster member unless that is empty.
+func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey, member string) error {
+	data, err := userData(n, publicKey, spec.Containers)
 	if err != nil {
 		return err
 	}
 	name := f.instanceName(n)
 	create := []string{
-		"create", imageFor(n), name, "--vm",
+		"create", imageFor(n), name,
 		"-c", "limits.cpu=" + fmt.Sprint(spec.CPUs),
 		"-c", "limits.memory=" + spec.Memory,
 		"-d", "root,size=" + rootDiskSize,
 		"-c", "cloud-init.user-data=" + data,
 	}
-	if spec.PrivateNetwork != "" {
-		create = append(create, "--network", spec.PrivateNetwork)
+	if member != "" {
+		create = append(create, "--target", member)
+	}
+	// Enterprise Linux kernels ship no 9p, so their VM images refuse to start without the agent disk.
+	device := []string{"config", "device", "add", name, "agent", "disk", "source=agent:config"}
+	if spec.Containers {
+		create = append(create, containerArgs...)
+		create = append(create, "-c", "cloud-init.network-config="+containerNetworkConfig)
+		// The kubelet exits without it: a privileged container has no user namespace to excuse the lack.
+		device = []string{"config", "device", "add", name, "kmsg", "unix-char", "source=/dev/kmsg", "path=/dev/kmsg"}
+	} else {
+		create = append(create, "--vm")
 	}
 	for _, args := range [][]string{
 		create,
-		// Enterprise Linux kernels ship no 9p, so their images refuse to start without the agent disk.
-		{"config", "device", "add", name, "agent", "disk", "source=agent:config"},
+		device,
 		{"start", name},
 	} {
 		if _, err := incusCmd(ctx, args...); err != nil {

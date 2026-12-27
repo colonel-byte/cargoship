@@ -253,6 +253,27 @@ func checkRunID(backend string) error {
 	return nil
 }
 
+// containers reports whether the run was asked for them.
+func containers() bool {
+	on, err := strconv.ParseBool(os.Getenv(containersEnvVar))
+	name, _ := backend() //nolint:errcheck // provision reports a bad backend
+	return err == nil && on && name == backendIncus
+}
+
+// checkContainers refuses what the container package cannot do, before anything is created.
+func checkContainers() error {
+	switch {
+	case !containers():
+		return nil
+	case distroID() != "rke2":
+		return fmt.Errorf("%s=1 installs %s, so it needs %s=rke2, not %q",
+			containersEnvVar, exampleDefinitions[lxcDefinition].path, distroEnvVar, distroID())
+	case upgradeEnabled():
+		return fmt.Errorf("%s=1 has no newer package to upgrade to, so it cannot run with %s=1", containersEnvVar, upgradeEnvVar)
+	}
+	return nil
+}
+
 // incusSpec is the fleet spec as the incus backend wants it: the suite's spec is the
 // authority on the role and family counts, the rest is the backend's default.
 func incusSpec(f fleetSpec) incus.Spec {
@@ -260,6 +281,7 @@ func incusSpec(f fleetSpec) incus.Spec {
 		Fleet:          withRunID(f.name),
 		Remote:         os.Getenv(incusRemoteEnvVar),
 		PrivateNetwork: os.Getenv(bastionNetworkEnvVar),
+		Containers:     containers(),
 	}
 	if mib := vmMemoryMiB(); mib > 0 {
 		s.Memory = fmt.Sprintf("%dMiB", mib)
@@ -330,6 +352,9 @@ func provision(ctx context.Context, spec fleetSpec) (apicluster.Cluster, error) 
 		// Up once at the join walk's size and narrow per walk, exactly as the microvm case
 		// above: incus.Up refuses a fleet that is already up for the same reason.
 		if incusFleet == nil {
+			if err := checkContainers(); err != nil {
+				return apicluster.Cluster{}, err
+			}
 			fleet, err := incus.Up(ctx, incusSpec(clusterConfig().withJoinMachine()))
 			if err != nil {
 				return apicluster.Cluster{}, err

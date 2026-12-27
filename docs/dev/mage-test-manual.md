@@ -101,6 +101,17 @@ $ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
 
 The same package as `EndToEndCluster`, against local virtual machines. No bootloose cleanup runs, because there are no containers to clean. `CARGOSHIP_E2E_DISTRO=rke2` is the target's own default rather than the suite's, and walks the RPM install. `CARGOSHIP_E2E_DISTRO=k3s` works on this fleet too, and is the run that exercises a binary install on Enterprise Linux: the k3s examples load the k3s policy module out of the `k3s-selinux` RPM through `spec.config.os.selinux.modules`. Setting `CARGOSHIP_E2E_DISTRO` yourself still wins. Needs KVM; see [microvm](microvm.md).
 
+## `Test.EndToEndClusterLXC`
+
+```console
+$ mkdir -p build/tmp
+$ CARGOSHIP_E2E_TMPDIR="$PWD/build/tmp" TMPDIR="$PWD/build/tmp" \
+    CARGOSHIP_E2E_BACKEND=incus CARGOSHIP_E2E_CONTAINERS=1 CARGOSHIP_E2E_DISTRO=rke2 \
+    go test -timeout=2h -count=1 -v github.com/colonel-byte/cargoship/test/e2e/cluster/...
+```
+
+The same package again, against system containers on an Incus daemon. All three variables are needed: the containers are a variant of the `incus` backend, and the package they install is an rke2 one. See [e2e-incus](e2e-incus.md#running-it-on-containers).
+
 ## `Test.EndToEndClusterInventory`
 
 ```console
