@@ -46,10 +46,18 @@ func (s *phaseWalk) configureEngine() {
 	s.runPhase(&phase.ConfigureEngine{Distro: s.harness.distro})
 
 	configPath := s.harness.distro.ConfigPath()
-	rendered, err := readOnHosts(s.harness.hosts(), configPath)
+	hosts := s.harness.hosts()
+	// A k0s worker has no config file: it reads everything from its join token.
+	if distroID() == distrocfg.DistroK0s {
+		for _, host := range hosts.Workers() {
+			s.Require().Falsef(host.FileExist(configPath), "%s: a worker was given %s", host, configPath)
+		}
+		hosts = hosts.Controllers()
+	}
+	rendered, err := readOnHosts(hosts, configPath)
 	s.Require().NoError(err)
 
-	for _, host := range s.harness.hosts() {
+	for _, host := range hosts {
 		content := rendered[host.String()]
 		s.Require().NotEmptyf(content, "%s: %s is empty", host, configPath)
 		s.Require().Containsf(content, host.Hostname,

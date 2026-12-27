@@ -186,9 +186,9 @@ func (s Spec) Normalize() (Spec, error) {
 		return Spec{}, fmt.Errorf("a fleet of %d nodes exceeds the %d node limit", total, maxNodes)
 	}
 	switch s.Distro {
-	case "k3s", "rke2", "upstream":
+	case "k3s", "rke2", "upstream", "k0s":
 	default:
-		return Spec{}, fmt.Errorf("distro must be k3s, rke2 or upstream, got %q", s.Distro)
+		return Spec{}, fmt.Errorf("distro must be k3s, rke2, upstream or k0s, got %q", s.Distro)
 	}
 	return s, nil
 }
@@ -315,8 +315,8 @@ func leaderForwards(id int, distro string) []PortForward {
 		},
 	}
 	// Only rke2 serves its join endpoint on a second port. k3s multiplexes onto 6443,
-	// and upstream kubeadm has no supervisor at all, so both are covered by the forward
-	// above.
+	// upstream kubeadm has no supervisor at all, and k0s nodes join inside the fleet, so all
+	// three are covered by the forward above.
 	if distro == "rke2" {
 		fwd = append(fwd, PortForward{
 			HostPort:  apiPortFor(id, 9345),

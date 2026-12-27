@@ -8,12 +8,13 @@ INCUS_REMOTE=lab mage test:endToEndClusterIncus      # against the remote named 
 CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # with the upgrade walk after the join
 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus # rke2 rather than k3s
 CARGOSHIP_E2E_DISTRO=upstream mage test:endToEndClusterIncus # kubeadm rather than k3s
+CARGOSHIP_E2E_DISTRO=k0s mage test:endToEndClusterIncus # k0s rather than k3s
 CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # take over a cluster the last release installed
 ```
 
 The suite brings the fleet up itself, at the size the join walk needs - a Rocky controller, an Ubuntu worker, and two Rocky workers, the last held out of the apply walk as the join machine - and tears it down afterward. Nothing needs root; everything goes through the `incus` CLI, so the only prerequisites are that CLI on `PATH` and a reachable daemon (a remote one already added with `incus remote add`).
 
-The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see [microvm](microvm.md). The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through `spec.config.os.selinux.modules`. `upstream` installs `example/upstream-cilium` with kubeadm, from RPMs on the Rocky nodes and debs on the Ubuntu one.
+The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see [microvm](microvm.md). The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through `spec.config.os.selinux.modules`. `upstream` installs `example/upstream-cilium` with kubeadm, from RPMs on the Rocky nodes and debs on the Ubuntu one. `k0s` installs `example/k0s-kuberouter`, the same binary on every node.
 
 ## Running it on controllers only
 
@@ -21,7 +22,7 @@ The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask 
 CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
 ```
 
-This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs `rke2` or `upstream`: the k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it. On `upstream` the walk takes out the last controller rather than the first, because the inventory gives the first one's address as the load balancer, which every kubeadm node keeps using.
+This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs `rke2`, `upstream` or `k0s`: the k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it. On `upstream` and `k0s` the walk takes out the last controller rather than the first, because the inventory gives the first one's address as the load balancer, which every node keeps using.
 
 ## Running it through a jump host
 

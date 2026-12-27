@@ -59,6 +59,7 @@ var exampleDefinitions = map[string]struct { //nolint:gochecknoglobals
 	// Upstream kubeadm. Cilium to match the rke2 entry, and the same minor as the other
 	// two so a walk against one distro is comparable to a walk against another.
 	"upstream": {path: "example/upstream-cilium/v1_36/v1.36.5", version: "1.36.5"},
+	"k0s":      {path: "example/k0s-kuberouter/v1_36/v1.36.8-k0s.0", version: "1.36.8-k0s.0"},
 	// rke2 for a fleet of containers; see containersEnvVar. It is a package and not a distro ID.
 	lxcDefinition: {path: "example/rke2-lxc/v1_37/v1.37.4-rke2r1", version: "1.37.4-rke2r1"},
 }
@@ -427,19 +428,14 @@ func (s *ResetSuite) Test_2_ResetRemovesWhatItManages() {
 			s.Require().Errorf(err, "%s: %s survived the reset", host, path)
 		}
 		// A package that refuses to go only warns, so a reset passes with the engine still installed.
-		if distroID() == distrocfg.DistroUpstream {
-			s.requireNoUpstreamLeftovers(host)
-		}
+		s.requireNoLeftovers(host)
 	}
 }
 
-// requireNoUpstreamLeftovers asserts the host kept nothing of what kubeadm reset leaves to its caller.
-func (s *ResetSuite) requireNoUpstreamLeftovers(host *apicluster.Host) {
-	s.T().Helper()
-
-	// Each check below has to fail, which every command does on a host that does not answer.
-	s.Require().NoErrorf(host.SudoExec("true"), "%s: does not answer after the reset", host)
-	for check, what := range map[string]string{
+// resetLeftovers maps distroID to checks for what the engine's own reset leaves to its caller. Each has
+// to fail on a host that was reset.
+var resetLeftovers = map[string]map[string]string{ //nolint:gochecknoglobals
+	distrocfg.DistroUpstream: {
 		"command -v kubeadm":                               "kubeadm installed",
 		"command -v containerd":                            "containerd installed",
 		"test -e /etc/containerd":                          "containerd's config",
@@ -448,7 +444,23 @@ func (s *ResetSuite) requireNoUpstreamLeftovers(host *apicluster.Host) {
 		"iptables-save | grep -E 'KUBE-|CILIUM_'":          "iptables rules",
 		"ip6tables-save | grep -E 'KUBE-|CILIUM_'":         "ip6tables rules",
 		"dnf versionlock list | grep -E 'kube|containerd'": "a dnf version lock",
-	} {
+	},
+	distrocfg.DistroK0s: {
+		"test -e /usr/local/bin/k0s":            "k0s installed",
+		"pgrep -f '/var/lib/k0s/[b]in'":         "a k0s process",
+		"ip -o link | grep kube-bridge":         "a CNI interface",
+		"iptables-save | grep -E 'KUBE-|CNI-'":  "iptables rules",
+		"ip6tables-save | grep -E 'KUBE-|CNI-'": "ip6tables rules",
+	},
+}
+
+// requireNoLeftovers asserts the host kept nothing resetLeftovers names.
+func (s *ResetSuite) requireNoLeftovers(host *apicluster.Host) {
+	s.T().Helper()
+
+	// Each check below has to fail, which every command does on a host that does not answer.
+	s.Require().NoErrorf(host.SudoExec("true"), "%s: does not answer after the reset", host)
+	for check, what := range resetLeftovers[distroID()] {
 		s.Errorf(host.SudoExec(check), "%s: the reset left %s", host, what)
 	}
 }

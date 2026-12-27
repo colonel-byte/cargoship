@@ -36,6 +36,7 @@ var exampleUpgradeDefinitions = map[string]string{ //nolint:gochecknoglobals
 	"rke2":     "example/rke2-multi-cni-cilium/v1_37/v1.37.0-rke2r1",
 	"k3s":      "example/k3s-flannel/v1_37/v1.37.0-k3s1",
 	"upstream": "example/upstream-cilium/v1_37/v1.37.0",
+	"k0s":      "example/k0s-kuberouter/v1_37/v1.37.4-k0s.0",
 }
 
 // exampleUpgradePackage is the distro definition the upgrade walk installs.

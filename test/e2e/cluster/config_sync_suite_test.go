@@ -280,8 +280,11 @@ func (s *ConfigSyncSuite) containerdStarts() map[string]string {
 func (s *ConfigSyncSuite) registriesPath() string {
 	s.T().Helper()
 
-	if distroID() == distrocfg.DistroUpstream {
+	switch distroID() {
+	case distrocfg.DistroUpstream:
 		return "/etc/containerd/certs.d/" + syncRegistry + "/hosts.toml"
+	case distrocfg.DistroK0s:
+		return "/etc/k0s/containerd.d/certs.d/" + syncRegistry + "/hosts.toml"
 	}
 	dis, err := action.DistroModule(distroID())
 	s.Require().NoError(err)
