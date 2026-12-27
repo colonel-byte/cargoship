@@ -100,7 +100,7 @@ func TestReconfigureSurvivorsElectsTheFirstHostThatStays(t *testing.T) {
 				},
 			}
 
-			p := &ReconfigureSurvivors{TargetHosts: tt.targets}
+			p := &ReconfigureSurvivors{Distro: fakeServiceDistro{}, TargetHosts: tt.targets}
 			p.SetManager(m)
 			require.NoError(t, p.Prepare(context.Background(), m.Config, nil))
 
@@ -130,7 +130,7 @@ func TestReconfigureSurvivorsServerForDropsTheKeyOnTheLeader(t *testing.T) {
 		},
 	}
 
-	p := &ReconfigureSurvivors{TargetHosts: []string{"kc0"}}
+	p := &ReconfigureSurvivors{Distro: fakeServiceDistro{}, TargetHosts: []string{"kc0"}}
 	p.SetManager(m)
 	require.NoError(t, p.Prepare(context.Background(), m.Config, nil))
 	require.Equal(t, "kc1", p.leader.Hostname)

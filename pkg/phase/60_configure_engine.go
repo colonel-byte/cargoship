@@ -54,10 +54,7 @@ func (p *ConfigureEngine) Prepare(ctx context.Context, c *cluster.Cluster, d *di
 
 	p.run = p.manager.Config.RuntimeMetadata
 
-	if len(p.control) > 0 {
-		p.control[0].Metadata.IsLeader = true
-		p.run.Leader = p.control[0]
-	}
+	p.run.Leader = electLeader(ctx, p.hosts, p.Distro)
 
 	p.run.ControllerTLS = append(p.run.ControllerTLS, c.Spec.Config.LoadBalancer)
 	p.run.LoadBalancer = c.Spec.Config.LoadBalancer

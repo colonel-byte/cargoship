@@ -28,6 +28,7 @@ import (
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/pkg/action"
 	"github.com/colonel-byte/cargoship/test"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/require"
 )
 
@@ -41,12 +42,20 @@ func embeddedRegistry() bool {
 	return err == nil && on
 }
 
-// definitionFor copies the definition at src for this run to build, with the embedded registry
-// turned on in the copy when the run asked for it: no shipped example enables it.
+// definitionFor copies the definition at src for this run to build. The copy gets what the run asked
+// for and no shipped example enables: the embedded registry, and embedded etcd for k3s on a fleet of controllers.
 func definitionFor(src, dst string) (string, error) {
 	definition, err := test.ContainerSafeDefinition(src, dst)
-	if err != nil || !embeddedRegistry() {
-		return definition, err
+	if err != nil {
+		return "", err
+	}
+	if controllersOnly() && distroID() == distrocfg.DistroK3S {
+		if err := setClusterInit(definition); err != nil {
+			return "", err
+		}
+	}
+	if !embeddedRegistry() {
+		return definition, nil
 	}
 	manifest := filepath.Join(definition, "distro.yaml")
 	content, err := os.ReadFile(manifest) //nolint:gosec // the copy made above
@@ -58,6 +67,21 @@ func definitionFor(src, dst string) (string, error) {
 		return "", fmt.Errorf("%s=1 has nothing to turn on: %s sets no %q", embeddedRegistryEnvVar, src, off)
 	}
 	return definition, os.WriteFile(manifest, bytes.ReplaceAll(content, off, on), 0o600)
+}
+
+// setClusterInit has the k3s package in dir use embedded etcd, which more than one controller needs.
+func setClusterInit(dir string) error {
+	manifest := filepath.Join(dir, "distro.yaml")
+	content, err := os.ReadFile(manifest) //nolint:gosec // the copy definitionFor made
+	if err != nil {
+		return err
+	}
+	anchor := []byte("        cluster-domain:")
+	if bytes.Count(content, anchor) != 1 {
+		return fmt.Errorf("%s has no single %q to set cluster-init beside", manifest, anchor)
+	}
+	set := append([]byte("        cluster-init: true\n"), anchor...)
+	return os.WriteFile(manifest, bytes.Replace(content, anchor, set, 1), 0o600)
 }
 
 // blockedRegistries are the names the example packages' images are pulled from.

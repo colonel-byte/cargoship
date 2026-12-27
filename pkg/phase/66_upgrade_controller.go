@@ -22,6 +22,7 @@ package phase
 
 import (
 	"context"
+	"slices"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
@@ -49,8 +50,11 @@ func (p *UpgradeController) Prepare(ctx context.Context, _ *cluster.Cluster, d *
 		return h.ServiceIsRunning(ctx, p.Distro.GetControllerService()) && h.IsController()
 	})
 	if len(control) > 0 {
-		p.leader = control[0]
-		p.leader.Metadata.IsLeader = true
+		// A controller this run just added is running too, so the one elected before it is kept.
+		if p.leader = control.Find(isLeader); p.leader == nil {
+			p.leader = control[0]
+		}
+		markLeader(p.manager.Config.Spec.Hosts.Controllers(), p.leader)
 	} else {
 		return ErrNoControllers
 	}
@@ -58,6 +62,16 @@ func (p *UpgradeController) Prepare(ctx context.Context, _ *cluster.Cluster, d *
 		return h.IsController() &&
 			h.Metadata.DistroVersion != UnknownVersion &&
 			p.VersionLess(h, d.Spec.Version)
+	})
+	// The leader goes first: kubeadm upgrades the cluster from it before any other node can follow.
+	slices.SortStableFunc(p.hosts, func(a, b *cluster.Host) int {
+		switch p.leader {
+		case a:
+			return -1
+		case b:
+			return 1
+		}
+		return 0
 	})
 	logger.From(ctx).Debug("number of systems that need to be updated", "hosts", len(p.hosts))
 	p.service = p.Distro.GetControllerService()

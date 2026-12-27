@@ -46,7 +46,6 @@ Nodes join through `loadbalancer`. With more than one controller, it has to forw
 
 ## Limits
 
-- List a new or rebuilt controller after one that is already in the cluster. Cargoship treats the first controller in `hosts` as the one to join through, so a fresh host in that place would start a cluster of its own.
 - Every controller also runs a node, tainted `NoSchedule`. Controllers without a node are not supported yet.
 - `spec.config.registries` on the cluster needs k0s 1.36 or newer. Older versions use a containerd whose configuration format the next one rejects.
 - The package's `charts` are not supported: they need the helm controller K3s and RKE2 embed.

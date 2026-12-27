@@ -45,6 +45,8 @@ type RemovalSuite struct {
 	ctx     context.Context
 	pkgDir  string
 	pkgPath string
+	// removed holds the host the walk took out, for the step that adds it back.
+	removed *apicluster.Host
 	// stepFailed short-circuits the remaining steps, each of which needs the one before it.
 	stepFailed bool
 }
@@ -252,9 +254,36 @@ func (s *RemovalSuite) Test_5_PeersForgetTheHost() {
 		s.Falsef(address.MatchString(rules), "%s: %s still trusts %s:\n%s", host, backend.Name(), removed, rules)
 	}
 
-	// The reset walk reads the inventory next, which has to name the cluster as it now is.
+	// The steps after this read the inventory, which has to name the cluster as it now is.
+	s.removed = removed
 	withoutRemovedHost(&manager.Config.Spec)
 	s.Require().NoError(writeInventories(*manager.Config))
+}
+
+// Test_6_RejoinListedFirst adds the controller back as the first host in the inventory. It is a
+// fresh host by now, so the apply has to join it to the cluster the others form.
+func (s *RemovalSuite) Test_6_RejoinListedFirst() {
+	if !removesController() {
+		s.T().Skip("no controller was removed")
+	}
+
+	manager := s.bareManager()
+	manager.Config.Spec.Hosts = append(apicluster.Hosts{s.removed}, manager.Config.Spec.Hosts...)
+	s.Require().NoError(writeInventories(*manager.Config))
+	s.Require().NoError(s.apply(s.ctx, false, func(*apicluster.Spec) {}))
+
+	manager = s.bareManager()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	// Asked of every controller, since each half of a split cluster looks whole from the inside.
+	for _, host := range manager.Config.Spec.Hosts {
+		out, err := host.SudoExecOutput(dis.KubectlCmdf(host, dis.DataDirPath(), "get nodes --no-headers"))
+		s.Require().NoError(err)
+		s.Require().Lenf(strings.Split(strings.TrimSpace(out), "\n"), clusterNodeCount, "%s is in a cluster of its own:\n%s", host, out)
+	}
+	s.requireNodesSettle()
 }
 
 // applyWithoutRemovedHost runs the apply an operator runs once the host is out of the config.
@@ -265,15 +294,19 @@ func (s *RemovalSuite) applyWithoutRemovedHost() error {
 
 func (s *RemovalSuite) runWithoutRemovedHost(ctx context.Context, dryRun bool) error {
 	s.T().Helper()
+	return s.apply(ctx, dryRun, withoutRemovedHost)
+}
+
+// apply runs a whole apply over the inventory as edit leaves it.
+func (s *RemovalSuite) apply(ctx context.Context, dryRun bool, edit func(*apicluster.Spec)) error {
+	s.T().Helper()
 
 	manager, _, err := newManager(ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
 	s.Require().NoError(err)
 	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
 
 	manager.DryRun = dryRun
-	all := len(manager.Config.Spec.Hosts)
-	withoutRemovedHost(&manager.Config.Spec)
-	s.Require().Len(manager.Config.Spec.Hosts, all-1)
+	edit(&manager.Config.Spec)
 	defer disconnectAll(manager.Config.Spec.Hosts)
 
 	apply, err := action.NewApply(action.ApplyOptions{
@@ -338,13 +371,16 @@ func (s *RemovalSuite) bareManager() *phase.Manager {
 
 // etcdMembers is the command that lists the etcd membership one member per line, from the member on
 // host. kubeadm runs etcd as a static pod, whose image carries etcdctl. k0s lists them itself, as JSON.
-// The rke2 package puts etcdctl on every host instead; see enableEtcdctl.
+// k3s has no etcdctl, so etcd is asked over HTTP, on the port k3s serves that on. The rke2 package puts
+// etcdctl on every host instead; see enableEtcdctl.
 func etcdMembers(dis distrocfg.Distro, host *apicluster.Host) string {
 	switch distroID() {
 	case distrocfg.DistroUpstream:
 		return dis.KubectlCmdf(host, dis.DataDirPath(), kubeadmEtcdMembers, host.Hostname)
 	case distrocfg.DistroK0s:
 		return dis.DistroCmdf("etcd member-list") + ` | grep -o 'https://[^"]*'`
+	case distrocfg.DistroK3S:
+		return k3sEtcdMembers
 	}
 	return rke2EtcdMembers
 }
@@ -352,6 +388,10 @@ func etcdMembers(dis distrocfg.Distro, host *apicluster.Host) string {
 const kubeadmEtcdMembers = "-n kube-system exec etcd-%s -- etcdctl --endpoints https://127.0.0.1:2379" +
 	" --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt" +
 	" --key /etc/kubernetes/pki/etcd/server.key member list"
+
+const k3sEtcdMembers = "curl -sSf --cacert /var/lib/rancher/k3s/server/tls/etcd/server-ca.crt" +
+	" --cert /var/lib/rancher/k3s/server/tls/etcd/client.crt --key /var/lib/rancher/k3s/server/tls/etcd/client.key" +
+	` -d '{}' https://127.0.0.1:2382/v3/cluster/member/list | grep -o '"peerURLs"'`
 
 const rke2EtcdMembers = "/usr/local/bin/etcdctl --endpoints https://127.0.0.1:2379" +
 	" --cacert /var/lib/rancher/rke2/server/tls/etcd/server-ca.crt" +

@@ -56,7 +56,7 @@ type ReconfigureSurvivors struct {
 	TargetHosts []string
 
 	// removed are the controllers this run is taking out, and survivors the controllers it is
-	// keeping. leader is the survivor that becomes the first controller.
+	// keeping. leader is the survivor the others join through.
 	removed   cluster.Hosts
 	survivors cluster.Hosts
 	leader    *cluster.Host
@@ -108,10 +108,9 @@ func (p *ReconfigureSurvivors) Prepare(ctx context.Context, _ *cluster.Cluster, 
 		return nil
 	}
 
-	// The first surviving controller becomes the leader, which is the same election
-	// ConfigureEngine makes -- control[0] of the hosts it is given.
+	// The same election ConfigureEngine makes, among the controllers that stay.
 	if len(p.survivors) > 0 {
-		p.leader = p.survivors[0]
+		p.leader = electLeader(ctx, p.survivors, p.Distro)
 		if p.leader.Configurer != nil {
 			p.leaderURL = p.Distro.SupervisorURL(p.leader.Configurer.LongHostname(p.leader))
 		}

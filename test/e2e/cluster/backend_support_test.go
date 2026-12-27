@@ -207,8 +207,7 @@ var incusOS = fleetSpec{ //nolint:gochecknoglobals
 // fleet that has an etcd quorum to keep: the removal walk then takes out a controller. See
 // removedHostname for which.
 //
-// It needs a distro that forms a multi-controller cluster as packaged, which rke2 and upstream do.
-// The k3s example does not set cluster-init, and phase 61 refuses it.
+// The k3s example does not set cluster-init, so definitionFor adds it.
 const controllersOnlyEnvVar = "CARGOSHIP_E2E_CONTROLLERS_ONLY"
 
 // controllersOnly reports whether the run was asked for that fleet.

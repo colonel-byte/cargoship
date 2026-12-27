@@ -12,7 +12,7 @@ This does not read an Ansible inventory file. Ansible resolves the inventory -- 
 
 By default the Ansible group named 'controller' supplies the control-plane nodes and the group named 'worker' supplies the rest. Set 'roleGroups' to map cargoship's roles onto the group names the inventory actually uses. A host in none of the mapped groups is left out, so a play's inventory may carry hosts that are not part of the cluster; a host in groups mapped to two different roles is an error.
 
-Host order is not cosmetic. Controllers are written first, and the first controller in the document becomes the cluster leader.
+Host order is not cosmetic. Controllers are written first, and the first controller in the document leads a new cluster. A cluster that exists already is led by the first controller running in it.
 
 Each host's connection details come from its Ansible variables -- ansible_host, ansible_user, ansible_port, ansible_ssh_private_key_file -- and everything cargoship needs beyond those comes from variables under a 'cargoship_' prefix. A 'cargoship_' variable cargoship does not read is an error rather than a value ignored, because a misspelled variable and an unset one are indistinguishable at install time.
 
