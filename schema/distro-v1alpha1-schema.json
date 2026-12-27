@@ -34,8 +34,23 @@
       },
       "properties": {
         "arch": {
-          "$ref": "#/$defs/Arches",
-          "description": "lists the CPU architectures this file applies to. An empty list means every architecture the package targets."
+          "description": "lists the CPU architectures this file applies to. An empty list means every architecture the package targets. So does noarch on its own, which also lets a multi-platform oci:// source be used: cargoship checks that the file is the same on each of the package's architectures the source offers.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Arches"
+            },
+            {
+              "items": {
+                "enum": [
+                  "noarch"
+                ],
+                "type": "string"
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array"
+            }
+          ]
         },
         "package": {
           "description": "selects which install method receives this file: rpm, apt, or binary.",
@@ -718,7 +733,7 @@
           "type": "string"
         },
         "layer": {
-          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.",
+          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package's architectures the source offers.",
           "type": "string"
         },
         "name": {

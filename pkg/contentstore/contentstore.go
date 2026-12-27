@@ -134,7 +134,8 @@ type FileRequest struct {
 	Source string
 	// Arch is the single architecture the entry's selector names, and is empty when the entry
 	// names none or several. A bundle holding one platform of a file answers without it; a
-	// bundle holding several cannot, and refuses rather than choosing.
+	// bundle holding several cannot, and refuses rather than choosing. api.ArchNone says every
+	// platform holds the same content, so a bundle answers with the first it has.
 	Arch string
 	// Layer is the layer title the entry names, and is empty when it names none. A file
 	// artifact that carries every file in a release as its own titled layer needs it; one

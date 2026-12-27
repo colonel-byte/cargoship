@@ -114,6 +114,40 @@ func TestAssembleDistroSELinuxModuleSources(t *testing.T) {
 			},
 			provenance: true,
 		},
+		{
+			name: "a multi-platform oci source needs no architecture",
+			setup: func(t *testing.T) (distro.SELinuxModule, AssembleOptions) {
+				addr := test.SetupInMemoryRegistry(t)
+				bundle := func(arch string) []artifactLayer {
+					return []artifactLayer{
+						{
+							title: "engine.linux-" + arch + ".tar.gz",
+							content: tarGz(t, tarGzEntry{
+								name:    "bin/engine",
+								content: arch,
+							}, tarGzEntry{
+								name:    "selinux/el9/engine.pp",
+								content: grabbedPayload,
+							}),
+						},
+					}
+				}
+				// Neither is the package's amd64, because policy published for another architecture still serves it.
+				pushArtifact(t, addr, "vendor/engine", "v1", map[string][]artifactLayer{
+					"arm64":   bundle("arm64"),
+					"riscv64": bundle("riscv64"),
+				})
+				opts := AssembleOptions{}
+				opts.PlainHTTP = true
+				return distro.SELinuxModule{
+					Name:        "engine",
+					Source:      fmt.Sprintf("oci://%s/vendor/engine:v1", addr),
+					ExtractPath: "selinux/el9/engine.pp",
+					Shasum:      payloadShasum(),
+				}, opts
+			},
+			provenance: true,
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("TMPDIR", t.TempDir())

@@ -218,13 +218,29 @@ func AssembleDistro(ctx context.Context, d distro.Distro, distroPath string, opt
 	// Built across both lists before anything is staged, so that an archive several entries
 	// take members out of is fetched and decompressed once rather than once per entry.
 	moduleFiles := distro.SELinuxModuleFiles(d.Spec.Config.OS.SELinux.Modules)
-	extractor := newArchiveExtractor(buildPath, d.Spec.Config.Files, d.Spec.Config.OS.Files, moduleFiles)
+	copies, err := newPlatformCopies(ctx, d.Metadata.Arches(), opts.ContentStore, opts.ociOptions(), d.Spec.Config.Files, d.Spec.Config.OS.Files, moduleFiles)
+	if err != nil {
+		return nil, err
+	}
+	extractor := newArchiveExtractor(buildPath, copies.planned(d.Spec.Config.Files), copies.planned(d.Spec.Config.OS.Files), copies.planned(moduleFiles))
 	defer func() {
 		err = errors.Join(err, extractor.cleanup())
 	}()
 
+	// grab stages one entry, and for a noarch one confirms that its source's other platforms hold the same file.
+	grab := func(resourceType string, idx int, file *v1alpha1.File) (*distro.FileSource, error) {
+		provenance, err := fileGrabber(ctx, resourceType, buildPath, distroPath, idx, copies.staged(file), opts.FileOverrides, opts.ContentStore, opts.ociOptions(), extractor)
+		if err != nil {
+			return nil, err
+		}
+		return provenance, copies.compare(file, resourceType, buildPath, idx, func(dir string, other v1alpha1.File) error {
+			_, err := fileGrabber(ctx, resourceType, dir, distroPath, idx, other, opts.FileOverrides, opts.ContentStore, opts.ociOptions(), extractor)
+			return err
+		})
+	}
+
 	for filesIdx, file := range d.Spec.Config.Files {
-		provenance, err := fileGrabber(ctx, string(config.FilesDir), buildPath, distroPath, filesIdx, *file, opts.FileOverrides, opts.ContentStore, opts.ociOptions(), extractor)
+		provenance, err := grab(string(config.FilesDir), filesIdx, file)
 		if err != nil {
 			return nil, fmt.Errorf("unable to stage file %d (%s): %w", filesIdx, file, err)
 		}
@@ -234,7 +250,7 @@ func AssembleDistro(ctx context.Context, d distro.Distro, distroPath string, opt
 		}
 	}
 	for filesIdx, file := range d.Spec.Config.OS.Files {
-		provenance, err := fileGrabber(ctx, string(config.OSDir), buildPath, distroPath, filesIdx, *file, opts.FileOverrides, opts.ContentStore, opts.ociOptions(), extractor)
+		provenance, err := grab(string(config.OSDir), filesIdx, file)
 		if err != nil {
 			return nil, fmt.Errorf("unable to stage os file %d (%s): %w", filesIdx, file, err)
 		}
@@ -249,7 +265,7 @@ func AssembleDistro(ctx context.Context, d distro.Distro, distroPath string, opt
 		if file.Source == "" {
 			continue
 		}
-		provenance, err := fileGrabber(ctx, config.SELinuxDir, buildPath, distroPath, moduleIdx, *file, opts.FileOverrides, opts.ContentStore, opts.ociOptions(), extractor)
+		provenance, err := grab(config.SELinuxDir, moduleIdx, file)
 		if err != nil {
 			return nil, fmt.Errorf("unable to stage selinux module %d (%s): %w", moduleIdx, file.Name, err)
 		}

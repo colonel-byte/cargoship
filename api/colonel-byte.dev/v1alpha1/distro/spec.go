@@ -360,7 +360,7 @@ type SELinuxModule struct {
 	Source string `json:"source,omitempty" jsonschema:"example=https://example.com/releases/v1.2.3/engine-selinux.tar.gz"`
 	// ExtractPath is the path cargoship extracts from a source that is an archive or an RPM package.
 	ExtractPath string `json:"extractPath,omitempty" jsonschema:"example=selinux/el9/engine.pp"`
-	// Layer names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact is refused, because a module selects no architecture.
+	// Layer names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package's architectures the source offers.
 	Layer string `json:"layer,omitempty"`
 	// Shasum verifies the module when cargoship creates the package.
 	Shasum string `json:"shasum,omitempty"`
