@@ -165,3 +165,16 @@ func TestExtractNestedKeysUnknownRootType(t *testing.T) {
 	_, err := ExtractNestedKeys(f, "DoesNotExist")
 	require.Error(t, err)
 }
+
+func TestExtractNestedKeysResolvesTypeFromSiblingFile(t *testing.T) {
+	root := mustParse(t, "clusterconfig_types.go", "package v1beta1\n\ntype ClusterSpec struct {\n\tNetwork *Network `json:\"network,omitempty\"`\n}\n")
+	sibling := mustParse(t, "network.go", "package v1beta1\n\ntype Network struct {\n\tPodCIDR string `json:\"podCIDR,omitempty\"`\n}\n")
+
+	alone, err := ExtractNestedKeys(root, "ClusterSpec")
+	require.NoError(t, err)
+	require.Nil(t, alone.Children["network"].Children)
+
+	node, err := ExtractNestedKeys(root, "ClusterSpec", sibling)
+	require.NoError(t, err)
+	require.Contains(t, node.Children["network"].Children, "podCIDR")
+}

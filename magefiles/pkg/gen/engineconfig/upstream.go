@@ -20,7 +20,9 @@ package engineconfig
 
 import (
 	"fmt"
+	"go/ast"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -38,28 +40,65 @@ const (
 	upstreamKeysVar = "ClusterConfigurationKeys"
 )
 
-// generateUpstreamConfigVersion extracts a nested key tree from kubeadm's ClusterConfiguration
-// (upstreamRootType) instead of a []cli.Flag{...} literal -- upstream's config surface is real Go
-// struct fields, not a flag set. Written as "server" so the caller's registration gate can treat
-// upstream as done after one artifact; upstream has no separate agent target.
-func generateUpstreamConfigVersion(version string) (map[string]bool, error) {
-	srcDir := filepath.Join(ThirdpartySrcDir, "upstream", version)
-	pkgName := invalidPackageChars.ReplaceAllString(version, "_")
-	outDir := filepath.Join(EngineConfigOut, "upstream", pkgName)
+// nestedDistro is a distro whose config surface is real Go struct fields rather than a flag set.
+type nestedDistro struct {
+	// name is the distro id, and its directory under thirdparty-src/.
+	name string
+	// rootFile declares rootType, the struct `.spec.config.engine.config` is shaped like.
+	rootFile string
+	rootType string
+	// keysVar is the generated var name holding the extracted key tree.
+	keysVar string
+}
 
-	fset := token.NewFileSet()
-	files, err := parseGoFiles(fset, srcDir, []string{upstreamTypesFile})
+var nestedDistros = map[string]nestedDistro{
+	"upstream": {
+		name:     "upstream",
+		rootFile: upstreamTypesFile,
+		rootType: upstreamRootType,
+		keysVar:  upstreamKeysVar,
+	},
+	"k0s": {
+		name:     "k0s",
+		rootFile: "zz_clusterconfig_types.go",
+		rootType: "ClusterSpec",
+		keysVar:  "ClusterSpecKeys",
+	},
+}
+
+// generateNestedConfigVersion extracts a nested key tree from d's root struct. It is written as
+// "server" so the caller's registration gate can treat the distro as done after one artifact;
+// none of these has a separate agent target.
+func generateNestedConfigVersion(d nestedDistro, version string) (map[string]bool, error) {
+	srcDir := filepath.Join(ThirdpartySrcDir, d.name, version)
+	pkgName := invalidPackageChars.ReplaceAllString(version, "_")
+	outDir := filepath.Join(EngineConfigOut, d.name, pkgName)
+
+	paths, err := filepath.Glob(filepath.Join(srcDir, "zz_*.go"))
 	if err != nil {
 		return nil, err
 	}
-	typesFile, ok := files[upstreamTypesFile]
+	names := make([]string, len(paths))
+	for i, path := range paths {
+		names[i] = filepath.Base(path)
+	}
+
+	files, err := parseGoFiles(token.NewFileSet(), srcDir, names)
+	if err != nil {
+		return nil, err
+	}
+	root, ok := files[d.rootFile]
 	if !ok {
 		return nil, nil
 	}
+	// Files of another package are not siblings: upstream pulls kubeadm's constants too.
+	maps.DeleteFunc(files, func(name string, f *ast.File) bool {
+		return name == d.rootFile || f.Name.Name != root.Name.Name
+	})
 
-	node, err := extract.ExtractNestedKeys(typesFile, upstreamRootType)
+	node, err := extract.ExtractNestedKeys(root, d.rootType, astFileValues(files)...)
 	if err != nil {
-		return nil, fmt.Errorf("extracting %s: %w", upstreamRootType, err)
+		return nil, fmt.Errorf("extracting %s: %w", d.rootType, err)
 	}
 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
@@ -68,24 +107,24 @@ func generateUpstreamConfigVersion(version string) (map[string]bool, error) {
 
 	src, err := gen.GenerateNestedKeys(gen.NestedKeysOptions{
 		PackageName: pkgName,
-		VarName:     upstreamKeysVar,
-		Distro:      "upstream",
+		VarName:     d.keysVar,
+		Distro:      d.name,
 		Version:     version,
-		RootType:    upstreamRootType,
+		RootType:    d.rootType,
 		Node:        node,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("generating %s: %w", upstreamRootType, err)
+		return nil, fmt.Errorf("generating %s: %w", d.rootType, err)
 	}
 
-	outPath := filepath.Join(outDir, "zz_upstream_config.go")
+	outPath := filepath.Join(outDir, "zz_"+d.name+"_config.go")
 	if err := os.WriteFile(outPath, src, 0o644); err != nil {
 		return nil, err
 	}
 	fmt.Printf("Successfully generated %s\n", outPath)
 
 	written := map[string]bool{"server": true}
-	if err := writeEngineComponents(outDir, pkgName, "upstream", version, extract.Components{}); err != nil {
+	if err := writeEngineComponents(outDir, pkgName, d.name, version, extract.Components{}); err != nil {
 		return written, err
 	}
 	return written, nil

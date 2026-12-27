@@ -312,7 +312,14 @@ func PullEngineSource(p SourcePull) error {
 	if err := os.MkdirAll(p.DestDir, 0o755); err != nil {
 		return err
 	}
-	for _, f := range p.Files {
+	files, err := ExpandFiles(srcDir, p.Files)
+	if err != nil {
+		return err
+	}
+	if err := removePulled(p.DestDir); err != nil {
+		return err
+	}
+	for _, f := range files {
 		data, err := os.ReadFile(filepath.Join(srcDir, f))
 		if err != nil {
 			return err
@@ -323,12 +330,56 @@ func PullEngineSource(p SourcePull) error {
 	}
 
 	sourceTxt := fmt.Sprintf("repo:   %s\ntag:    %s\ncommit: %s\nfiles:  %s\n",
-		p.RepoURL, p.Tag, commit, strings.Join(p.Files, " "))
+		p.RepoURL, p.Tag, commit, strings.Join(files, " "))
 	if err := os.WriteFile(filepath.Join(p.DestDir, "SOURCE.txt"), []byte(sourceTxt), 0o644); err != nil {
 		return err
 	}
 
-	fmt.Printf("Pulled %d file(s) from %s@%s into %s\n", len(p.Files), p.RepoURL, p.Tag, p.DestDir)
+	fmt.Printf("Pulled %d file(s) from %s@%s into %s\n", len(files), p.RepoURL, p.Tag, p.DestDir)
+	return nil
+}
+
+// ExpandFiles resolves each pinned path against srcDir. A glob covers a Go package whose file list
+// differs between versions, so its tests and generated files are left out. A pattern matching
+// nothing is an error, since a missing file would otherwise only loosen validation.
+func ExpandFiles(srcDir string, patterns []string) ([]string, error) {
+	var files []string
+	for _, pattern := range patterns {
+		matches, err := filepath.Glob(filepath.Join(srcDir, pattern))
+		if err != nil {
+			return nil, fmt.Errorf("pinned file %q: %w", pattern, err)
+		}
+		found := false
+		for _, m := range matches {
+			base := filepath.Base(m)
+			if m != filepath.Join(srcDir, pattern) && (strings.HasSuffix(base, "_test.go") || strings.HasPrefix(base, "zz_")) {
+				continue
+			}
+			rel, err := filepath.Rel(srcDir, m)
+			if err != nil {
+				return nil, err
+			}
+			files = append(files, rel)
+			found = true
+		}
+		if !found {
+			return nil, fmt.Errorf("pinned file %q matches nothing upstream", pattern)
+		}
+	}
+	return files, nil
+}
+
+// removePulled drops what an earlier pull wrote, so a file upstream deleted does not linger.
+func removePulled(dir string) error {
+	stale, err := filepath.Glob(filepath.Join(dir, "zz_*.go"))
+	if err != nil {
+		return err
+	}
+	for _, f := range stale {
+		if err := os.Remove(f); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

@@ -1,0 +1,4 @@
+repo:   https://github.com/k0sproject/k0s
+tag:    v1.37.4+k0s.0
+commit: b3d4778e59ab95044e73813160c9e1fa53f3cc48
+files:  pkg/apis/k0s/v1beta1/api.go pkg/apis/k0s/v1beta1/calico.go pkg/apis/k0s/v1beta1/cert.go pkg/apis/k0s/v1beta1/clusterconfig_types.go pkg/apis/k0s/v1beta1/controltypes.go pkg/apis/k0s/v1beta1/coredns.go pkg/apis/k0s/v1beta1/cplb.go pkg/apis/k0s/v1beta1/cplb_linux.go pkg/apis/k0s/v1beta1/cplb_other.go pkg/apis/k0s/v1beta1/doc.go pkg/apis/k0s/v1beta1/dualstack.go pkg/apis/k0s/v1beta1/extensions.go pkg/apis/k0s/v1beta1/feature_gates.go pkg/apis/k0s/v1beta1/images.go pkg/apis/k0s/v1beta1/konnectivity.go pkg/apis/k0s/v1beta1/kubeproxy.go pkg/apis/k0s/v1beta1/kuberouter.go pkg/apis/k0s/v1beta1/metricsserver.go pkg/apis/k0s/v1beta1/network.go pkg/apis/k0s/v1beta1/nllb.go pkg/apis/k0s/v1beta1/patches.go pkg/apis/k0s/v1beta1/storage.go pkg/apis/k0s/v1beta1/system.go pkg/apis/k0s/v1beta1/telemetry.go pkg/apis/k0s/v1beta1/workerprofile.go

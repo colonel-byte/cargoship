@@ -155,3 +155,49 @@ func TestEnginePinsWrite(t *testing.T) {
 	require.Len(t, readBack.Distros, 1)
 	assert.Equal(t, "test-distro", readBack.Distros[0].Name)
 }
+
+func TestExpandFiles(t *testing.T) {
+	srcDir := t.TempDir()
+	for _, name := range []string{"api.go", "api_test.go", "network.go", "zz_generated.deepcopy.go"} {
+		require.NoError(t, os.WriteFile(filepath.Join(srcDir, name), nil, 0o600))
+	}
+
+	tests := []struct {
+		name     string
+		patterns []string
+		want     []string
+		wantErr  bool
+	}{
+		{
+			name:     "plain path",
+			patterns: []string{"api.go"},
+			want:     []string{"api.go"},
+		},
+		{
+			name:     "glob skips tests and generated files",
+			patterns: []string{"*.go"},
+			want:     []string{"api.go", "network.go"},
+		},
+		{
+			name:     "missing path",
+			patterns: []string{"api.go", "gone.go"},
+			wantErr:  true,
+		},
+		{
+			name:     "glob with only skipped matches",
+			patterns: []string{"zz_*.go"},
+			wantErr:  true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := engineconfig.ExpandFiles(srcDir, tt.patterns)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
