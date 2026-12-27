@@ -16,6 +16,7 @@ package phase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -611,4 +612,39 @@ func TestStopEngineBeforeDeleteResetsADistroThatGivesUpMembershipItself(t *testi
 		keepEngineForDelete: true,
 	}
 	require.ErrorContains(t, keep.stopEngineBeforeDelete(context.Background(), h), "kubeadm reset")
+}
+
+// fakeMemberRemoverDistro records the order a controller is taken out in, matching k0s.
+type fakeMemberRemoverDistro struct {
+	fakeServiceDistro
+	calls     []string
+	removeErr error
+}
+
+func (f *fakeMemberRemoverDistro) RemoveMember(_ context.Context, leader, h *cluster.Host) error {
+	f.calls = append(f.calls, "remove "+h.Hostname+" through "+leader.Hostname)
+	return f.removeErr
+}
+
+func (f *fakeMemberRemoverDistro) PreUninstallReset(_ context.Context, h *cluster.Host) error {
+	f.calls = append(f.calls, "reset "+h.Hostname)
+	return nil
+}
+
+func TestStopEngineBeforeDeleteRemovesTheMemberThroughTheLeaderFirst(t *testing.T) {
+	t.Parallel()
+
+	leader := &cluster.Host{Hostname: "kc0"}
+	host := &cluster.Host{Hostname: "kc2"}
+
+	d := &fakeMemberRemoverDistro{}
+	p := &DeleteCommon{Distro: d, leader: leader}
+	require.NoError(t, p.stopEngineBeforeDelete(context.Background(), host))
+	require.Equal(t, []string{"remove kc2 through kc0", "reset kc2"}, d.calls)
+
+	// Resetting a host whose member is still counted costs the cluster a vote it cannot get back.
+	failing := &fakeMemberRemoverDistro{removeErr: errors.New("no quorum")}
+	p = &DeleteCommon{Distro: failing, leader: leader}
+	require.ErrorContains(t, p.stopEngineBeforeDelete(context.Background(), host), "no quorum")
+	require.Equal(t, []string{"remove kc2 through kc0"}, failing.calls)
 }

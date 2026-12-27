@@ -169,6 +169,11 @@ func validateDistro(ctx context.Context, dis v1alpha1.Distro, declared api.Arche
 		return err
 	}
 
+	// k0s only logs a bundle it cannot read, so the node would come up without its images.
+	if c := dis.Spec.Config.ImagesConfig.Compression; dis.Spec.Type == "k0s" && c != "" && c != v1alpha1.CompressionNone {
+		return fmt.Errorf("%s: k0s cannot import a compressed image bundle, set spec.config.imageConfig.compression to %q instead of %q", path, v1alpha1.CompressionNone, c)
+	}
+
 	if err := validateArchitectures(dis, declared); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}

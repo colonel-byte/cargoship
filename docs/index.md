@@ -85,6 +85,7 @@ Cargoship currently provides native support and integration for the following Ku
 *   **K3s**
 *   **RKE2**
 *   **Upstream Kubernetes** (kubeadm) - installs the `pkgs.k8s.io` packages and containerd, and applies a CNI the package declares
+*   **k0s** - best effort: runs the single `k0s` binary, and every controller is also a node. See the [k0s guide](guides/k0s.md)
 
 ---
 

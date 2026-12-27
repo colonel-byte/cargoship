@@ -144,7 +144,7 @@ type BuildData struct {
 // Spec holds the configuration for a distro package.
 type Spec struct {
 	// Type selects the distro engine: rke2, k3s, or upstream.
-	Type string `json:"type" jsonschema:"enum=rke2,enum=k3s,enum=upstream"`
+	Type string `json:"type" jsonschema:"enum=rke2,enum=k3s,enum=upstream,enum=k0s"`
 	// Version is the version of the distro engine.
 	Version string `json:"version"`
 	// Actions defines the actions cargoship runs while building the package.

@@ -2040,7 +2040,7 @@ func TestSupervisorPortIsPerDistro(t *testing.T) {
 func TestEveryRegisteredDistroNamesASupervisorPort(t *testing.T) {
 	t.Parallel()
 
-	for _, distroID := range []string{"k3s", "rke2", "upstream"} {
+	for _, distroID := range []string{"k3s", "rke2", "upstream", "k0s"} {
 		builder, err := registry.GetDistroModuleBuilder(distroID)
 		if err != nil {
 			continue
