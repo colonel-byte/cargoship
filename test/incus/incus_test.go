@@ -15,6 +15,7 @@
 package incus
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -195,8 +196,28 @@ func TestInstanceName(t *testing.T) {
 
 // TestListArgs holds the remote apart from the name filter, which list silently matches nothing without.
 func TestListArgs(t *testing.T) {
-	require.Equal(t, []string{"list", "lab:", "cargoship-e2e-kc0", "-f", "csv", "-c", "4"}, listArgs("lab", "cargoship-e2e-kc0", "4"))
-	require.Equal(t, []string{"list", "cargoship-e2e-", "-f", "csv", "-c", "n"}, listArgs("", "cargoship-e2e-", "n"))
+	require.Equal(t, []string{"list", "lab:", "^cargoship-e2e-kc0$", "-f", "csv", "-c", "4"}, listArgs("lab", "cargoship-e2e-kc0", "4"))
+	require.Equal(t, []string{"list", "^cargoship-e2e-kc0$", "-f", "csv", "-c", "n"}, listArgs("", "cargoship-e2e-kc0", "n"))
+}
+
+// TestInstancesOf holds a fleet to its own instances, since teardown deletes everything it matches.
+func TestInstancesOf(t *testing.T) {
+	own := regexp.MustCompile("^" + instancesOf("cargoship-e2e") + "$")
+	for _, name := range []string{"cargoship-e2e-kc0", "cargoship-e2e-kw12", "cargoship-e2e-uw0", "cargoship-e2e-bastion"} {
+		require.True(t, own.MatchString(name), name)
+	}
+	for _, name := range []string{"cargoship-e2e-quorum-kc0", "cargoship-e2e-bastion-bastion", "cargoship-e2e-kc0-kc0", "cargoship-e2e-other"} {
+		require.False(t, own.MatchString(name), name)
+	}
+}
+
+// TestStateDirPerFleet keeps one fleet's bring-up from clearing the SSH key of another.
+func TestStateDirPerFleet(t *testing.T) {
+	a, err := Spec{Fleet: "a", Controllers: 1}.Normalize()
+	require.NoError(t, err)
+	b, err := Spec{Fleet: "b", Controllers: 1}.Normalize()
+	require.NoError(t, err)
+	require.NotEqual(t, a.StateDir, b.StateDir)
 }
 
 // TestIPv4 covers reading both halves of the address column.

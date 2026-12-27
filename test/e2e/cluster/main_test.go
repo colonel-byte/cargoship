@@ -429,13 +429,13 @@ func writeInventories(inv apicluster.Cluster) error {
 	invDir := filepath.Join(rootDir, "test/e2e/cluster")
 	enableEtcdctl(&inv)
 
-	fullPath := filepath.Join(invDir, "generated-cluster-full.yaml")
+	fullPath := filepath.Join(invDir, withRunID("generated-cluster-full")+".yaml")
 	if err := writeClusterInventory(inv, fullPath); err != nil {
 		return err
 	}
 	fullClusterConfigPath = fullPath
 
-	invPath := filepath.Join(invDir, "generated-cluster.yaml")
+	invPath := filepath.Join(invDir, withRunID("generated-cluster")+".yaml")
 	if err := writeClusterInventory(engineHosts(inv), invPath); err != nil {
 		return err
 	}

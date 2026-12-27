@@ -70,6 +70,7 @@ $ go test -mod=vendor -count=1 -v -run '^TestCargoshipSign$/^re-signing_requires
 *   **`INCUS_REMOTE`** - with `CARGOSHIP_E2E_BACKEND=incus`, the Incus remote to create the fleet on. Unset means the `incus` CLI's current remote, which is the local daemon only until `incus remote switch` says otherwise; see [e2e-incus](e2e-incus.md).
 
 *   **`CARGOSHIP_E2E_BASTION_NETWORK`** - with `CARGOSHIP_E2E_BACKEND=incus`, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory's `ssh.bastion`. Unset means the nodes are reached directly; see [e2e-incus](e2e-incus.md#running-it-through-a-jump-host).
+*   **`CARGOSHIP_E2E_ID`** - with `CARGOSHIP_E2E_BACKEND=incus`, a name for this run, so that several can go at once from one checkout. See [Running several at once](e2e-incus.md#running-several-at-once).
 
 *   **`CARGOSHIP_E2E_KEEP_HOST_LOGS`** - set to a truthy value to keep the cluster suite's per-host journal captures under `e2e-logs/<timestamp>/` after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.
 

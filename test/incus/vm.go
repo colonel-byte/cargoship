@@ -92,8 +92,8 @@ func Up(ctx context.Context, spec Spec) (Fleet, error) {
 	if existing, err := instanceNames(ctx, spec.Remote, spec.Fleet); err != nil {
 		return Fleet{}, err
 	} else if len(existing) > 0 {
-		return Fleet{}, fmt.Errorf("fleet %s is already up (%s); tear it down first with `mage dev:incusDown`",
-			fleet.Name, strings.Join(existing, ", "))
+		return Fleet{}, fmt.Errorf("fleet %s is already up (%s); tear it down first with `mage dev:incusDown -fleet=%s`",
+			fleet.Name, strings.Join(existing, ", "), fleet.Name)
 	}
 
 	if err := os.RemoveAll(fleet.Dir); err != nil {
@@ -298,20 +298,27 @@ func addressOf(ctx context.Context, f Fleet, n Node) (addr, iface string, err er
 	}
 }
 
-// listArgs is an `incus list` of the instances whose names start with prefix. The remote is an
-// argument of its own: joined to the prefix as remote:name, the way every other command takes
+// listArgs is an `incus list` of the instances whose whole name matches pattern. The remote is an
+// argument of its own: joined to the pattern as remote:name, the way every other command takes
 // it, list matches nothing and still exits zero.
-func listArgs(remote, prefix, columns string) []string {
+func listArgs(remote, pattern, columns string) []string {
 	args := []string{"list"}
 	if remote != "" {
 		args = append(args, remote+":")
 	}
-	return append(args, prefix, "-f", "csv", "-c", columns)
+	return append(args, "^"+pattern+"$", "-f", "csv", "-c", columns)
 }
 
-// instanceNames lists the fleet's instances on the daemon, by name prefix.
+// instancesOf matches the fleet's own instances. The fleet name as a prefix is not enough: teardown
+// deletes what this matches, and cargoship-e2e is a prefix of cargoship-e2e-quorum's instances too.
+func instancesOf(fleet string) string {
+	return fmt.Sprintf("%s-(%s|(%s|%s|%s)[0-9]+)",
+		regexp.QuoteMeta(fleet), bastionName, controllerPrefix, workerPrefix, ubuntuWorkerPrefix)
+}
+
+// instanceNames lists the fleet's instances on the daemon.
 func instanceNames(ctx context.Context, remote, fleet string) ([]string, error) {
-	out, err := incusCmd(ctx, listArgs(remote, fleet+"-", "n")...)
+	out, err := incusCmd(ctx, listArgs(remote, instancesOf(fleet), "n")...)
 	if err != nil {
 		return nil, err
 	}
@@ -372,7 +379,7 @@ func List(fleet, remote string) ([]Status, error) {
 		return nil, err
 	}
 
-	out, err := incusCmd(context.Background(), listArgs(spec.Remote, spec.Fleet+"-", "ns")...)
+	out, err := incusCmd(context.Background(), listArgs(spec.Remote, instancesOf(spec.Fleet), "ns")...)
 	if err != nil {
 		return nil, err
 	}
