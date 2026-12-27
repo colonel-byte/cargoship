@@ -242,6 +242,7 @@ func fullApplyParams() *applyParams {
 		AllowUnmanagedNodes: &yes,
 		UpdateKubeconfig:    &yes,
 		Kubeconfig:          "/srv/staging/cluster.kubeconfig",
+		SetCurrentContext:   &yes,
 		Values:              []string{"/srv/staging/values.yaml"},
 		Timeout:             "45m",
 		VaultPasswordFile:   "/srv/staging/vault-pass",
@@ -279,6 +280,7 @@ func fullEngineConfigSyncParams() *engineConfigSyncParams {
 		LabelNodes:        &yes,
 		UpdateKubeconfig:  &yes,
 		Kubeconfig:        "/srv/staging/cluster.kubeconfig",
+		SetCurrentContext: &yes,
 		Values:            []string{"/srv/staging/values.yaml"},
 		Timeout:           "45m",
 		VaultPasswordFile: "/srv/staging/vault-pass",
@@ -299,9 +301,11 @@ func fullResetParams() *resetParams {
 }
 
 func fullKubeConfigParams() *kubeConfigParams {
+	yes := true
 	return &kubeConfigParams{
-		common:     fullCommon(),
-		Distro:     "rke2",
-		Kubeconfig: "/srv/staging/cluster.kubeconfig",
+		common:            fullCommon(),
+		Distro:            "rke2",
+		Kubeconfig:        "/srv/staging/cluster.kubeconfig",
+		SetCurrentContext: &yes,
 	}
 }

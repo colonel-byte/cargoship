@@ -128,7 +128,7 @@ const (
 	CmdDistroKubeConfigShort = "Get the admin kube-config for a control-plane node"
 	// CmdDistroKubeConfigLong kube-config long
 	CmdDistroKubeConfigLong = "Fetches the engine's admin credentials from the first control-plane node the cluster configuration names and merges them into a kubeconfig file. The file is created when it does not exist, and an existing one keeps every other cluster it already holds.\n\n" +
-		"The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name.\n\n" +
+		"The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name, and becomes the current one unless --set-current-context=false is given.\n\n" +
 		"This changes no host -- it connects, reads, and writes a file locally -- so it needs no --confirm. The file written to is --kubeconfig, which defaults to KUBECONFIG when that is set and to the standard location otherwise."
 	// CmdDistroEngineConfigSyncShort engine-config-sync short
 	CmdDistroEngineConfigSyncShort = "Sync engine config (registries, audit, and pod security) to a cluster, draining and restarting the engine service on any node whose config has drifted"
@@ -175,6 +175,8 @@ const (
 	CmdInstallLabelNodes = "Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH."
 	// CmdInstallKubeConfigPath install flag kubeconfig path
 	CmdInstallKubeConfigPath = "Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config."
+	// CmdInstallSetCurrentContext install flag set current context
+	CmdInstallSetCurrentContext = "Make this cluster the kubeconfig's current context. Set false to leave the current context as it was."
 	// CmdInstallUpdateKubeConfig install flag update kubeconfig
 	CmdInstallUpdateKubeConfig = "Whether to write the admin creds for this cluster to a kubeconfig file at all."
 	// CmdFlagArch replaces zlang.RootCmdFlagArch, which names zarf packages.

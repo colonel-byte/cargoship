@@ -294,3 +294,34 @@ func TestApplyLabelsNodesWithoutWritingAKubeConfig(t *testing.T) {
 	}
 	require.True(t, found, "apply no longer holds a label-nodes phase")
 }
+
+// TestKeepCurrentContextReachesThePhase covers every action that updates a kubeconfig.
+func TestKeepCurrentContextReachesThePhase(t *testing.T) {
+	manager := &phase.Manager{
+		DistroID: "k3s",
+		Config:   &cluster.Cluster{},
+	}
+	for _, keep := range []bool{false, true} {
+		kubeConfig, err := NewKubeConfig(KubeConfigOptions{Manager: manager, KeepCurrentContext: keep})
+		require.NoError(t, err)
+		apply, err := NewApply(ApplyOptions{Manager: manager, KeepCurrentContext: keep})
+		require.NoError(t, err)
+		sync, err := NewEngineConfigSync(EngineConfigSyncOptions{Manager: manager, KeepCurrentContext: keep})
+		require.NoError(t, err)
+
+		for name, phases := range map[string]phase.Phases{
+			"kube-config":        kubeConfig.Phases,
+			"apply":              apply.Phases,
+			"engine-config-sync": sync.Phases,
+		} {
+			var found bool
+			for _, p := range phases {
+				if kc, ok := p.(*phase.KubeConfig); ok {
+					found = true
+					require.Equal(t, keep, kc.KeepCurrentContext, name)
+				}
+			}
+			require.True(t, found, name)
+		}
+	}
+}

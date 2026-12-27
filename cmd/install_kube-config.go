@@ -34,8 +34,9 @@ import (
 
 type installKubeConfigOptions struct {
 	InstallCommon
-	distro         string
-	kubeConfigPath string
+	distro            string
+	kubeConfigPath    string
+	setCurrentContext bool
 }
 
 func newInstallKubeConfigCommand() *cobra.Command {
@@ -56,6 +57,7 @@ func newInstallKubeConfigCommand() *cobra.Command {
 	cmd.Flags().StringVar(&o.config, InstallConfig, "", lang.CmdInstallFlagConfig)
 	cmd.Flags().StringVarP(&o.distro, InstallDistro, "D", resolvedConfig.DistroOpts.Type, lang.CmdInstallFlagKubeConfigDistro)
 	cmd.Flags().StringVar(&o.kubeConfigPath, InstallKubeConfigPath, resolvedConfig.DistroOpts.KubeConfig, lang.CmdInstallKubeConfigPath)
+	cmd.Flags().BoolVar(&o.setCurrentContext, InstallSetCurrentContext, resolvedConfig.DistroOpts.SetCurrentContext, lang.CmdInstallSetCurrentContext)
 
 	return cmd
 }
@@ -87,7 +89,8 @@ func (o *installKubeConfigOptions) run(ctx context.Context, _ []string) error {
 			ConcurrentUploads: o.concurrency,
 			Config:            &clusterDef,
 		},
-		KubeConfigPath: o.kubeConfigPath,
+		KubeConfigPath:     o.kubeConfigPath,
+		KeepCurrentContext: !o.setCurrentContext,
 	}
 
 	kubeConfig, err := action.NewKubeConfig(configOpts)

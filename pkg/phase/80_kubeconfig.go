@@ -54,10 +54,13 @@ type KubeConfig struct {
 	// Path is the kubeconfig file Write merges into. Empty means the standard location:
 	// KUBECONFIG when set, otherwise ~/.kube/config. A path that does not exist is created,
 	// and one that does keeps every cluster already in it.
-	Path         string
-	configAccess clientcmd.ConfigAccess
-	leader       *cluster.Host
-	built        *clientcmdapi.Config
+	Path string
+	// KeepCurrentContext leaves the current context of the file Write merges into as it was,
+	// unset included. Config always has this cluster as its current context.
+	KeepCurrentContext bool
+	configAccess       clientcmd.ConfigAccess
+	leader             *cluster.Host
+	built              *clientcmdapi.Config
 }
 
 // Title for the phase
@@ -129,7 +132,12 @@ func (p *KubeConfig) writeConfig(creds distrocfg.AdminCredentials) error {
 	if err != nil {
 		return err
 	}
-	return clientcmd.ModifyConfig(p.configAccess, *p.merge(config, creds), true)
+	previousContext := config.CurrentContext
+	config = p.merge(config, creds)
+	if p.KeepCurrentContext {
+		config.CurrentContext = previousContext
+	}
+	return clientcmd.ModifyConfig(p.configAccess, *config, true)
 }
 
 // Config is the kubeconfig for this cluster, built during Run from the admin credentials on

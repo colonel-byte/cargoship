@@ -68,7 +68,10 @@ $ cargoship kube-config --config ./cargoship-config.yaml --distro rke2
 $ cargoship kube-config --config ./cargoship-config.yaml --distro k3s
 
 # Use the distro set in the resolved cargoship config
-$ cargoship kube-config --config ./cargoship-config.yaml`
+$ cargoship kube-config --config ./cargoship-config.yaml
+
+# Add the cluster without switching the current context to it
+$ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=false`
 
 	// CmdDistroEngineConfigSyncExample engine-config-sync example
 	CmdDistroEngineConfigSyncExample = `# Sync registry, audit, and pod security config to every node that has drifted

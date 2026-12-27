@@ -37,30 +37,31 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
 ### Options
 
 ```
-      --age-identity-file stringArray     age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
-      --allow-downgrade[=true|false]      Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
-  -a, --architecture string               Architecture for OCI images and cargoship packages
-      --cache-dir string                  Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -c, --concurrency int                   Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
-  -f, --config string                     Config file used to bootstrap a cluster.
-      --confirm[=true|false]              Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --dry-run[=true|false]              Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-  -h, --help[=true|false]                 help for engine-config-sync
-  -k, --key string                        Path to public key file for validating signed packages
-      --kubeconfig string                 Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
-      --label-nodes[=true|false]          Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH.
-      --node-ready-interval string        Time between checks that a restarted node is Ready, as a duration. (default "10s")
-      --node-ready-passes int             Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
-      --receipt-path string               Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string                    Set the timeout for how long functions will last. (default "60m")
-      --tmpdir string                     Specify the temporary directory to use for intermediate files (default "/tmp")
-      --update-kubeconfig[=true|false]    Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
-      --values stringArray                YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
-      --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
-      --verify verifyMode                 Verify the Cargoship package signature. (default if-possible)
-  -w, --work-concurrency string           Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
+      --age-identity-file stringArray      age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
+      --age-recipient stringArray          age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
+      --age-recipients-file stringArray    File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+      --allow-downgrade[=true|false]       Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
+  -a, --architecture string                Architecture for OCI images and cargoship packages
+      --cache-dir string                   Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -c, --concurrency int                    Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
+  -f, --config string                      Config file used to bootstrap a cluster.
+      --confirm[=true|false]               Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
+      --dry-run[=true|false]               Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
+  -h, --help[=true|false]                  help for engine-config-sync
+  -k, --key string                         Path to public key file for validating signed packages
+      --kubeconfig string                  Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
+      --label-nodes[=true|false]           Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH.
+      --node-ready-interval string         Time between checks that a restarted node is Ready, as a duration. (default "10s")
+      --node-ready-passes int              Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
+      --receipt-path string                Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
+      --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
+      --timeout string                     Set the timeout for how long functions will last. (default "60m")
+      --tmpdir string                      Specify the temporary directory to use for intermediate files (default "/tmp")
+      --update-kubeconfig[=true|false]     Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
+      --values stringArray                 YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --vault-password-file string         File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
+      --verify verifyMode                  Verify the Cargoship package signature. (default if-possible)
+  -w, --work-concurrency string            Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
 ```
 
 ### Options inherited from parent commands

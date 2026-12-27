@@ -42,6 +42,7 @@ type applyParams struct {
 	AllowDowngrade      *bool    `json:"allow_downgrade"`
 	UpdateKubeconfig    *bool    `json:"update_kubeconfig"`
 	Kubeconfig          string   `json:"kubeconfig"`
+	SetCurrentContext   *bool    `json:"set_current_context"`
 	Values              []string `json:"values"`
 	Timeout             string   `json:"timeout"`
 	ReceiptPath         string   `json:"receipt_path"`
@@ -89,6 +90,7 @@ func buildApplyArgs(p *applyParams, inventory string, control Control) []string 
 	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)
 	c.flag(flagKubeConfig, p.Kubeconfig)
+	c.boolFlag(flagSetCurrentContext, p.SetCurrentContext)
 	c.flag(flagVaultPasswordFile, p.VaultPasswordFile)
 	c.repeated(flagAgeIdentityFile, p.AgeIdentityFiles)
 	c.repeated(flagValues, p.Values)

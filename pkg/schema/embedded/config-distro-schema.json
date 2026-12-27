@@ -154,6 +154,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "set_current_context": {
+          "default": true,
+          "description": "whether kube-config, apply and engine-config-sync make the cluster the\ncurrent context of the kubeconfig they update. When false the current context is left as it was",
+          "type": "boolean"
+        },
         "type": {
           "description": "of distro we are interacting with",
           "enum": [

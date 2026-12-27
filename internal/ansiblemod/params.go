@@ -53,6 +53,7 @@ const (
 	flagCacheDir            = "cache-dir"
 	flagUpdateKubeConfig    = "update-kubeconfig"
 	flagKubeConfig          = "kubeconfig"
+	flagSetCurrentContext   = "set-current-context"
 	flagVaultPasswordFile   = "vault-password-file"
 	flagAgeIdentityFile     = "age-identity-file"
 	flagValues              = "values"

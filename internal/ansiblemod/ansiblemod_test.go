@@ -201,6 +201,7 @@ func TestBuildEngineConfigSyncArgsOmitsUnsetOptionalFlags(t *testing.T) {
 	argv := strings.Join(buildEngineConfigSyncArgs(&p, "/tmp/inventory.yaml", Control{}), " ")
 	require.NotContains(t, argv, "label-nodes")
 	require.NotContains(t, argv, "update-kubeconfig")
+	require.NotContains(t, argv, "set-current-context")
 	require.NotContains(t, argv, "concurrency")
 }
 

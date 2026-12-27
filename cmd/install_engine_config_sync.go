@@ -28,11 +28,12 @@ import (
 
 type installEngineConfigSyncOptions struct {
 	InstallCommon
-	workerCon        string
-	labelNodes       bool
-	updateKubeConfig bool
-	kubeConfigPath   string
-	nodeReady        nodeReadyFlags
+	workerCon         string
+	labelNodes        bool
+	updateKubeConfig  bool
+	kubeConfigPath    string
+	setCurrentContext bool
+	nodeReady         nodeReadyFlags
 	keyFlags
 }
 
@@ -60,6 +61,7 @@ func newInstallEngineConfigSyncCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&o.workerCon, InstallWorkConcurrency, "w", resolvedConfig.DistroOpts.WorkerConcurrency, lang.CmdInstallFlagWorkerConcurrency)
 	cmd.Flags().BoolVar(&o.updateKubeConfig, InstallUpdateKubeConfig, resolvedConfig.DistroOpts.UpdateKubeConfig, lang.CmdInstallUpdateKubeConfig)
 	cmd.Flags().StringVar(&o.kubeConfigPath, InstallKubeConfigPath, resolvedConfig.DistroOpts.KubeConfig, lang.CmdInstallKubeConfigPath)
+	cmd.Flags().BoolVar(&o.setCurrentContext, InstallSetCurrentContext, resolvedConfig.DistroOpts.SetCurrentContext, lang.CmdInstallSetCurrentContext)
 	cmd.Flags().BoolVar(&o.labelNodes, InstallLabelNodes, resolvedConfig.DistroOpts.LabelNodes, lang.CmdInstallLabelNodes)
 	cmd.Flags().BoolVar(&o.allowDowngrade, InstallAllowDowngrade, resolvedConfig.DistroOpts.AllowDowngrade, lang.CmdInstallAllowDowngrade)
 	cmd.Flags().StringVar(&o.vaultPasswordFile, InstallVaultPasswordFile, "", lang.CmdInstallFlagVaultPasswordFile)
@@ -128,13 +130,14 @@ func (o *installEngineConfigSyncOptions) run(ctx context.Context, cmd *cobra.Com
 	}
 
 	engineConfigSyncOpts := action.EngineConfigSyncOptions{
-		Manager:          manager,
-		WorkerConcurrent: o.workerCon,
-		Keyring:          keyring,
-		LabelNodes:       o.labelNodes,
-		UpdateKubeConfig: o.updateKubeConfig,
-		KubeConfigPath:   o.kubeConfigPath,
-		AllowDowngrade:   o.allowDowngrade,
+		Manager:            manager,
+		WorkerConcurrent:   o.workerCon,
+		Keyring:            keyring,
+		LabelNodes:         o.labelNodes,
+		UpdateKubeConfig:   o.updateKubeConfig,
+		KubeConfigPath:     o.kubeConfigPath,
+		KeepCurrentContext: !o.setCurrentContext,
+		AllowDowngrade:     o.allowDowngrade,
 	}
 
 	engineConfigSync, runErr := action.NewEngineConfigSync(engineConfigSyncOpts)

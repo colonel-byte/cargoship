@@ -169,3 +169,28 @@ func TestKubeConfigWriteMergesIntoAnExistingFile(t *testing.T) {
 	require.Equal(t, "https://lb.example.com:6443", written.Clusters["prod"].Server)
 	require.Equal(t, "prod", written.CurrentContext)
 }
+
+// Opting out leaves the file's current context alone, and still adds the cluster to it.
+func TestKubeConfigWriteKeepsTheCurrentContext(t *testing.T) {
+	for _, current := range []string{"staging", ""} {
+		t.Run("current="+current, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "admin.conf")
+
+			existing := clientcmdapi.NewConfig()
+			existing.Contexts["staging"] = &clientcmdapi.Context{Cluster: "staging"}
+			existing.CurrentContext = current
+			require.NoError(t, clientcmd.WriteToFile(*existing, path))
+
+			p := testKubeConfigPhase()
+			p.Path = path
+			p.KeepCurrentContext = true
+			p.configAccess = p.pathOptions()
+			require.NoError(t, p.writeConfig(testCreds()))
+
+			written, err := clientcmd.LoadFromFile(path)
+			require.NoError(t, err)
+			require.Contains(t, written.Contexts, "prod")
+			require.Equal(t, current, written.CurrentContext)
+		})
+	}
+}
