@@ -67,6 +67,7 @@ func (p *ConfigureEngine) Prepare(ctx context.Context, c *cluster.Cluster, d *di
 		return err
 	}
 	p.run.Registries = c.Spec.Config.Registries
+	p.run.ImagesControllersOnly = c.Spec.Config.Images.ControllersOnly
 
 	for _, h := range p.control {
 		p.run.ControllerTLS = append(p.run.ControllerTLS, h.Configurer.Hostname(h))

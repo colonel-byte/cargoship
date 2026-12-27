@@ -1048,11 +1048,17 @@ func TestDesiredFilesEmbeddedRegistryMirrors(t *testing.T) {
 		config.EngineConfig: dig.Mapping{keyEmbeddedRegistry: true},
 	}
 
+	path := filepath.Join(filepath.Dir(d.Config), "registries.yaml")
+
 	got, err := d.DesiredFiles(context.Background(), &cluster.Host{}, cluster.RuntimeMeta{}, dis)
 	require.NoError(t, err)
+	require.NotContains(t, got, path, "embedded-registry alone must not route pulls through the mirror")
 
-	file, ok := got[filepath.Join(filepath.Dir(d.Config), "registries.yaml")]
-	require.True(t, ok, "registries.yaml must be written when embedded-registry is enabled, even with no spec.config.registries")
+	got, err = d.DesiredFiles(context.Background(), &cluster.Host{}, cluster.RuntimeMeta{ImagesControllersOnly: true}, dis)
+	require.NoError(t, err)
+
+	file, ok := got[path]
+	require.True(t, ok, "registries.yaml must be written for controllersOnly, even with no spec.config.registries")
 
 	var parsed map[string]map[string]any
 	require.NoError(t, yaml.Unmarshal(file.Content, &parsed))

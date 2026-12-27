@@ -27,7 +27,7 @@ ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 
 **Experimental: do not rely on this for an air-gapped cluster yet.** Cargoship uploads the right files, but the engine's embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on `hardened-calico`, a 14-part image the controller held in full. They were still `NotReady` 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see [spegel#1469](https://github.com/spegel-org/spegel/issues/1469) and [k3s#15185](https://github.com/k3s-io/k3s/issues/15185).
 
-If workers stay `NotReady` with `ErrImagePull`, set `controllersOnly` back to `false` and apply again, which uploads the tarballs to every host.
+If workers stay `NotReady` with `ErrImagePull`, set `controllersOnly` back to `false` and apply again, which uploads the tarballs to every host. That apply also restarts the engine on every node, so with a single controller the Kubernetes API is down for part of it.
 
 A cluster whose package enables the engine's embedded registry mirror ([Spegel](https://docs.rke2.io/install/registry_mirror), `embedded-registry: true` in the package's engine config) can skip uploading image tarballs to its workers entirely: the workers pull every image through the mirror from the nodes that have them. Opt in from the cluster inventory:
 
@@ -48,7 +48,7 @@ cargoship_cluster:
 
 With the flag set, image tarballs go only to hosts whose role is `controller`, `controller+worker` or `single`; everything else the upload phase carries -- binaries, packages, extra files -- still reaches every host. `apply` refuses to start, before touching any host, unless the package is k3s or rke2 with `embedded-registry` enabled, because without the mirror the skipped workers would have no images at all.
 
-Two things follow from flipping it on for an existing cluster. The workers' previously uploaded tarballs are deleted on the next apply, by the same reconcile described below. And whenever `embedded-registry` is enabled, Cargoship lists each registry the package's images come from -- `docker.io`, `quay.io`, and so on -- under `mirrors:` in the nodes' `registries.yaml`, which is what tells the engine to ask the embedded mirror for those images; a mirror you configured yourself under `.spec.config.registries` for the same registry is left as you wrote it.
+Two things follow from turning it on for an existing cluster. The workers' previously uploaded tarballs are deleted on the next apply, by the same reconcile described below. And Cargoship lists each registry the package's images come from -- `docker.io`, `quay.io`, and so on -- under `mirrors:` in the nodes' `registries.yaml`, which is what tells the engine to ask the embedded mirror for those images; a mirror you configured yourself under `.spec.config.registries` for the same registry is left as you wrote it. Both are undone by turning the key off: `embedded-registry` on its own adds no mirrors.
 
 ## What a later apply removes
 

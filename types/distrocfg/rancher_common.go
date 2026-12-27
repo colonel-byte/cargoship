@@ -373,7 +373,7 @@ func (d *RancherCommon) DesiredFiles(_ context.Context, host *cluster.Host, run 
 	files := map[string]DesiredFile{}
 
 	var mirrorHosts []string
-	if EmbeddedRegistryEnabled(dis) {
+	if run.ImagesControllersOnly {
 		hosts, err := embeddedRegistryMirrorHosts(dis)
 		if err != nil {
 			return nil, err

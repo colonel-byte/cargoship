@@ -190,7 +190,10 @@ func (p *EngineConfigSyncHosts) loadDesiredConfig(ctx context.Context, c *cluste
 	if err := clustercfg.DecryptRegistryAuth(c, p.Keyring); err != nil {
 		return err
 	}
-	run := cluster.RuntimeMeta{Registries: c.Spec.Config.Registries}
+	run := cluster.RuntimeMeta{
+		Registries:            c.Spec.Config.Registries,
+		ImagesControllersOnly: c.Spec.Config.Images.ControllersOnly,
+	}
 
 	desired, err := p.Distro.DesiredFiles(ctx, &cluster.Host{}, run, dis)
 	if err != nil {

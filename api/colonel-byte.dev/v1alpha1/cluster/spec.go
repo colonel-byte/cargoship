@@ -97,6 +97,8 @@ type RuntimeMeta struct {
 	Leader *Host
 	// Registries lists the container registries the cluster uses.
 	Registries []Registries
+	// ImagesControllersOnly is `.spec.config.images.controllersOnly`: workers pull through the embedded registry mirror.
+	ImagesControllersOnly bool
 }
 
 // Spec holds the configuration and hosts for a cluster.
