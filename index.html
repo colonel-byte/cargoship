@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9601c5d2.js";
+            window.path_to_searchindex_js = "searchindex-a29db229.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e8ea01a4.js"></script>
@@ -358,6 +358,10 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <h3 id="4-fetch-the-kubeconfig"><a class="header" href="#4-fetch-the-kubeconfig">4. Fetch the Kubeconfig</a></h3>
 <p>Retrieve the admin <code>kubeconfig</code> securely from the primary controller:</p>
 <pre><code class="language-bash">cargoship kube-config --config ./cargoship-config.yaml
+</code></pre>
+<p>This makes the cluster your current context. Pass <code>--set-current-context=false</code> to leave the current context as it was; <code>apply</code> and <code>engine-config-sync</code> take the same flag. To make that the default, set it in the cargoship config file:</p>
+<pre><code class="language-yaml">distro:
+  set_current_context: false
 </code></pre>
 <h3 id="5-uninstall-or-reset-target-nodes"><a class="header" href="#5-uninstall-or-reset-target-nodes">5. Uninstall or Reset Target Nodes</a></h3>
 <p>Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:</p>

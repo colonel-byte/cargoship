@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-9601c5d2.js";
+            window.path_to_searchindex_js = "../../searchindex-a29db229.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-e8ea01a4.js"></script>
@@ -210,6 +210,7 @@
 <tr><td><code>allow_downgrade</code></td><td><code>bool</code></td><td>no</td><td><code>--allow-downgrade</code></td><td>Whether to move a host to an older engine version than the one it runs. Refused unless set, before any phase has written to a host.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>bool</code></td><td>no</td><td><code>--update-kubeconfig</code></td><td>Whether to merge the cluster into the local kubeconfig after the run.</td></tr>
 <tr><td><code>kubeconfig</code></td><td><code>str</code></td><td>no</td><td><code>--kubeconfig</code></td><td>The kubeconfig to read or write.</td></tr>
+<tr><td><code>set_current_context</code></td><td><code>bool</code></td><td>no</td><td><code>--set-current-context</code></td><td>Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was.</td></tr>
 <tr><td><code>vault_password_file</code></td><td><code>str</code></td><td>no</td><td><code>--vault-password-file</code></td><td>A file holding the vault password used to decrypt encrypted inventory values. Key material is named by a path, never given by value: a module’s parameters are written into a file on disk whose mode nobody chose.</td></tr>
 <tr><td><code>age_identity_file</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--age-identity-file</code></td><td>Age identity files, or SSH private keys, used to decrypt registry credentials. One flag per entry.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
