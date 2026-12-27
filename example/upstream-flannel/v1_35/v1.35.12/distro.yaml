@@ -46,6 +46,9 @@ spec:
           # traffic silently does not route.
           podSubnet: 10.244.0.0/16
     os:
+      sysctl:
+        # kubeadm refuses to form or join a cluster on a host that does not forward packets.
+        "net.ipv4.ip_forward": 1
       # fapolicyd allows execution only from paths it trusts, and an Enterprise Linux host runs it
       # by default. The container runtime executes out of its own content store, so without these
       # rules every sandbox creation fails with `runc create failed: unable to start container
