@@ -31,6 +31,7 @@
 - [selinux](guides/selinux.md)
 - [setup-inv](guides/setup-inv.md)
 - [signing-packages](guides/signing-packages.md)
+- [timeouts](guides/timeouts.md)
 - [vault-encryption](guides/vault-encryption.md)
 
 

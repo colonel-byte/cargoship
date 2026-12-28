@@ -20,8 +20,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/k0sproject/rig/v2"
-	"github.com/k0sproject/rig/v2/cmd"
 	"github.com/k0sproject/rig/v2/protocol"
 	"github.com/stretchr/testify/require"
 
@@ -69,11 +67,22 @@ func TestInstallPackageStopsWithItsContext(t *testing.T) {
 		"sles":            SLES{},
 	} {
 		t.Run(name, func(t *testing.T) {
-			client, err := rig.NewClient(
-				rig.WithConnection(hungConn{}),
-				rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
-			)
-			require.NoError(t, err)
+			// Only the checks before an install answer, so that it is the install that hangs.
+			conn := &scriptedConn{replies: []reply{
+				{
+					contains: "/proc/",
+					outputs:  []string{""},
+				},
+				{
+					contains: "dpkg --audit",
+					outputs:  []string{""},
+				},
+				{
+					contains: "",
+					hangs:    true,
+				},
+			}}
+			client := conn.client(t)
 			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 			defer cancel()
 			require.ErrorIs(t, c.InstallPackage(ctx, client, "pkg"), context.DeadlineExceeded)
