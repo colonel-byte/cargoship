@@ -39,12 +39,12 @@ func tuiView(ctx context.Context, out *os.File) (draw, func(), error) {
 	show := func(runs []*Run, now time.Time) error {
 		final = render(runs, now, 0)
 		for _, r := range runs {
-			row := rows[r.title()]
+			row := rows[r.key()]
 			if row == nil {
 				if row, err = newTUIRun(ctx, group, r.title()); err != nil {
 					return err
 				}
-				rows[r.title()] = row
+				rows[r.key()] = row
 			}
 			row.counts.Update(r.counts())
 			row.last.Update(r.last(now))

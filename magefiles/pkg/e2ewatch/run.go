@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // walksTest is the suite's one test whose subtests are the walks, and theirs the steps. The package's
@@ -28,6 +29,8 @@ const walksTest = "TestClusterPhases/"
 
 // Run is how far one recorded run has got.
 type Run struct {
+	// path is the recorded file, which tells apart runs that share a title.
+	path string
 	Name string
 	// Worktree is the checkout that started the run, or empty for the one being watched from.
 	Worktree string
@@ -53,12 +56,14 @@ func (r *Run) apply(line []byte) {
 	if json.Unmarshal(line, &e) != nil {
 		return
 	}
+	// The text comes from the hosts, and the file from any branch that is checked out.
+	e.Test, e.Output, e.Distro = clean(e.Test), clean(e.Output), clean(e.Distro)
 	if !e.Time.IsZero() {
 		r.Updated = e.Time
 	}
 	switch e.Action {
 	case actionRunStart:
-		*r = Run{Name: r.Name, Worktree: r.Worktree, Distro: e.Distro, Started: e.Time, Updated: e.Time}
+		*r = Run{path: r.path, Name: r.Name, Worktree: r.Worktree, Distro: e.Distro, Started: e.Time, Updated: e.Time}
 	case actionRunEnd:
 		r.Ended, r.EndFailed = true, e.Failed
 	case "run":
@@ -71,8 +76,8 @@ func (r *Run) apply(line []byte) {
 		}
 	case "output":
 		// A frame is go test's own line, such as "=== RUN".
-		if text := strings.TrimSpace(e.Output); text != "" && e.OutputType != "frame" {
-			r.Last = text
+		if e.Output != "" && e.OutputType != "frame" {
+			r.Last = e.Output
 		}
 	case "pass", "skip", "fail":
 		if e.Test != "" {
@@ -110,6 +115,11 @@ func (r *Run) Step() string {
 	return stepName(r.running[len(r.running)-1])
 }
 
+// key tells a run from every other, including an earlier one recorded to the same file.
+func (r *Run) key() string {
+	return r.path + r.Started.String()
+}
+
 func (r *Run) title() string {
 	if r.Worktree != "" {
 		return fmt.Sprintf("%s (%s, %s)", r.Distro, r.Worktree, r.Name)
@@ -121,7 +131,7 @@ func (r *Run) elapsed(now time.Time) string {
 	if r.Ended {
 		now = r.Updated
 	}
-	return fmt.Sprintf("%d min", int(now.Sub(r.Started).Minutes()))
+	return fmt.Sprintf("%d min, started %s", int(now.Sub(r.Started).Minutes()), r.Started.Local().Format("15:04"))
 }
 
 func (r *Run) counts() string {
@@ -134,6 +144,27 @@ func (r *Run) last(now time.Time) string {
 		return r.Last
 	}
 	return fmt.Sprintf("%s ago: %s", now.Sub(r.Updated).Round(time.Second), r.Last)
+}
+
+// maxText is the longest text shown from a recorded run, in characters.
+const maxText = 500
+
+// clean drops what could drive a terminal, such as escape sequences and text direction marks, and
+// cuts the text to maxText.
+func clean(s string) string {
+	s = strings.TrimSpace(strings.Map(func(c rune) rune {
+		switch {
+		case c == '\t':
+			return ' '
+		case unicode.IsControl(c) || unicode.Is(unicode.Cf, c):
+			return -1
+		}
+		return c
+	}, s))
+	if runes := []rune(s); len(runes) > maxText {
+		return string(runes[:maxText])
+	}
+	return s
 }
 
 func stepName(test string) string {

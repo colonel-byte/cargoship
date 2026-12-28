@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"golang.org/x/term"
@@ -35,12 +36,15 @@ const (
 	pollInterval = time.Second
 	// recent is how long after its last output a run is still worth showing.
 	recent = time.Hour
+	// maxRead is the most of one file read at a time, well over what a whole run writes.
+	maxRead = 64 << 20
 )
 
 // draw shows the runs as they are now.
 type draw func(runs []*Run, now time.Time) error
 
-// Watch shows the recorded runs of every worktree of this repository until all of them end or ctx is done. The view is tui, plain
+// Watch shows the recorded runs of every worktree of this repository until ctx is done, or until all of them end
+// when at least one was still going: a run that had ended before is not the one being waited for. The view is tui, plain
 // (a line per step, for a pipe or an agent), json or once; empty picks tui on a terminal, else plain. The json view is for a program to draw, and goes on after the runs end.
 func Watch(ctx context.Context, view string, out *os.File) error {
 	if view == "" {
@@ -89,11 +93,14 @@ func Watch(ctx context.Context, view string, out *os.File) error {
 
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
+	sawLive := false
 	for {
 		if err := show(runs, time.Now()); err != nil {
 			return err
 		}
-		if view != "json" && len(runs) > 0 && !slices.ContainsFunc(runs, func(r *Run) bool { return !r.Ended }) {
+		live := slices.ContainsFunc(runs, func(r *Run) bool { return !r.Ended })
+		sawLive = sawLive || live
+		if view != "json" && sawLive && !live {
 			return nil
 		}
 		select {
@@ -136,10 +143,10 @@ func plainView(out io.Writer) draw {
 			if len(r.Failed) > 0 {
 				line += ", last failure " + stepName(r.Failed[len(r.Failed)-1])
 			}
-			if seen[r.title()] == line {
+			if seen[r.key()] == line {
 				continue
 			}
-			seen[r.title()] = line
+			seen[r.key()] = line
 			if _, err := fmt.Fprintf(out, "%s, %s\n", line, r.elapsed(now)); err != nil {
 				return err
 			}
@@ -206,13 +213,17 @@ func worktrees(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := exec.CommandContext(ctx, "git", "worktree", "list", "--porcelain").Output()
+	// git prints real paths, and the working directory may be reached through a link.
+	if here, err = filepath.EvalSymlinks(here); err != nil {
+		return nil, err
+	}
+	out, err := exec.CommandContext(ctx, "git", "worktree", "list", "--porcelain", "-z").Output()
 	if err != nil {
 		return nil, fmt.Errorf("list the worktrees: %w", err)
 	}
 	dirs := []string{here}
-	for line := range strings.Lines(string(out)) {
-		if dir, ok := strings.CutPrefix(strings.TrimSpace(line), "worktree "); ok && dir != here {
+	for line := range strings.SplitSeq(string(out), "\x00") {
+		if dir, ok := strings.CutPrefix(line, "worktree "); ok && dir != here {
 			dirs = append(dirs, dir)
 		}
 	}
@@ -231,64 +242,71 @@ func (w *watcher) poll(now time.Time) ([]*Run, error) {
 		if i > 0 {
 			worktree = filepath.Base(checkout)
 		}
-		found, err := w.pollCheckout(checkout, worktree, now)
-		if err != nil {
-			return nil, err
-		}
-		runs = append(runs, found...)
+		runs = append(runs, w.pollCheckout(checkout, clean(worktree), now)...)
 	}
 	return runs, nil
 }
 
-func (w *watcher) pollCheckout(checkout, worktree string, now time.Time) ([]*Run, error) {
-	paths, err := filepath.Glob(filepath.Join(checkout, LogDir, "run-*.jsonl"))
+// pollCheckout skips what it cannot read, so that one checkout does not end the view of the others.
+func (w *watcher) pollCheckout(checkout, worktree string, now time.Time) []*Run {
+	dir := filepath.Join(checkout, LogDir)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, err
+		return nil
 	}
 	var runs []*Run
-	for _, path := range paths {
-		info, err := os.Stat(path)
-		if err != nil {
-			return nil, err
-		}
-		t := w.files[path]
-		if t == nil && now.Sub(info.ModTime()) > recent {
+	for _, entry := range entries {
+		name, isRun := strings.CutPrefix(entry.Name(), "run-")
+		name, isEvents := strings.CutSuffix(name, ".jsonl")
+		if !isRun || !isEvents {
 			continue
 		}
-		// A shorter file is a new run of the same name.
-		if t == nil || info.Size() < t.offset {
-			name := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), "run-"), ".jsonl")
-			t = &tail{run: &Run{Name: name, Worktree: worktree}}
-			w.files[path] = t
-		}
-		if err := t.read(path); err != nil {
-			return nil, err
-		}
-		if !t.run.Started.IsZero() {
+		path := filepath.Join(dir, entry.Name())
+		run := &Run{path: path, Name: clean(name), Worktree: worktree}
+		if t := w.follow(path, run, now); t != nil && !t.run.Started.IsZero() {
 			runs = append(runs, t.run)
 		}
 	}
-	return runs, nil
+	return runs
 }
 
-func (t *tail) read(path string) error {
-	f, err := os.Open(path)
+// follow reads what was added to path since the last call, starting fresh for a file not seen before.
+// It returns nil for a file with nothing to show.
+func (w *watcher) follow(path string, fresh *Run, now time.Time) *tail {
+	t := w.files[path]
+	// Neither flag matters for a recorded run. They keep a link from being followed and a pipe from blocking.
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return err
+		return t
 	}
 	defer f.Close() //nolint:errcheck // read only
-	if _, err := f.Seek(t.offset, io.SeekStart); err != nil {
-		return err
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return t
 	}
-	data, err := io.ReadAll(f)
+	if t == nil && now.Sub(info.ModTime()) > recent {
+		return nil
+	}
+	// A shorter file is a new run of the same name.
+	if t == nil || info.Size() < t.offset {
+		t = &tail{run: fresh}
+		w.files[path] = t
+	}
+	t.read(f)
+	return t
+}
+
+func (t *tail) read(f *os.File) {
+	data, err := io.ReadAll(io.NewSectionReader(f, t.offset, maxRead))
 	if err != nil {
-		return err
+		return
 	}
-	// The last line may be half written, so it waits for the next poll.
-	data = data[:bytes.LastIndexByte(data, '\n')+1]
+	// The last line may be half written, so it waits for the next poll. A line that fills the whole read is no event.
+	if end := bytes.LastIndexByte(data, '\n') + 1; end > 0 || len(data) < maxRead {
+		data = data[:end]
+	}
 	t.offset += int64(len(data))
 	for line := range bytes.Lines(data) {
 		t.run.apply(line)
 	}
-	return nil
 }

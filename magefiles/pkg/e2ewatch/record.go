@@ -23,12 +23,16 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"syscall"
 	"time"
 )
 
 // LogDir is where runs are recorded, beside the host journals the suite captures.
 const LogDir = "e2e-logs"
+
+// validName is what a run can be called, since it becomes a file name.
+var validName = regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
 
 // The recorder writes these two itself, around the events go test reports.
 const (
@@ -60,12 +64,15 @@ type Recorder struct {
 // NewRecorder starts recording a run. It replaces the last one of the same name once that has ended, and
 // refuses to start while it is still going.
 func NewRecorder(dir, name, distro string, screen io.Writer) (*Recorder, error) {
+	if !validName.MatchString(name) {
+		return nil, fmt.Errorf("run name %q can hold only letters, digits, dots, underscores and hyphens: check CARGOSHIP_E2E_ID", name)
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
 	base := filepath.Join(dir, "run-"+name)
 	// Opened without truncating, because the file may be the log of a run still going.
-	events, err := os.OpenFile(base+".jsonl", os.O_CREATE|os.O_WRONLY, 0o644)
+	events, err := os.OpenFile(base+".jsonl", os.O_CREATE|os.O_WRONLY|syscall.O_NOFOLLOW, 0o644)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +84,7 @@ func NewRecorder(dir, name, distro string, screen io.Writer) (*Recorder, error) 
 		}
 		return nil, fmt.Errorf("lock %s.jsonl: %w", base, err)
 	}
-	text, err := os.Create(base + ".log")
+	text, err := os.OpenFile(base+".log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC|syscall.O_NOFOLLOW, 0o644)
 	if err == nil {
 		err = events.Truncate(0)
 	}
