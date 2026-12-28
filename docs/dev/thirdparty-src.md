@@ -6,11 +6,12 @@ This document explains what lives under `thirdparty-src/` and why it's handled d
 
 `thirdparty-src/<distro>/<version>/` holds raw, unmodified source files pulled from an upstream repo at an exact tag - e.g. `thirdparty-src/k3s/v1_35/{zz_server.go,zz_agent.go,zz_stage.go}`, pulled from k3s-io/k3s at the tag its `SOURCE.txt` records. `version` is truncated to the minor version (`v1_35`, not the full `v1.35.3-k3s1` patch tag): patch releases are assumed not to change the flag set, so one pull/generate covers every patch in that minor line. The `zz_` prefix marks these as pulled/tool-managed rather than hand-authored, the same convention used for the generated structs under `pkg/engineconfig/gen`.
 
-Three repos are pulled, one per `<distro>` directory, listed in `thirdparty-src/pins.json`:
+Four repos are pulled, one per `<distro>` directory, listed in `thirdparty-src/pins.json`:
 
 *   **`k3s`** - k3s-io/k3s. Pulls `zz_server.go` and `zz_agent.go` for the flag set, plus `zz_stage.go`, which declares the packaged components - see "Packaged components (`--disable`)" below.
 *   **`rke2`** - rancher/rke2. The same two, plus `zz_root.go` and `zz_k3sopts.go` for its flag composition - see "RKE2's flag composition" below - and `zz_types.go` for its packaged components.
 *   **`upstream`** - kubernetes/kubernetes. Not an engine: it supplies the kubeadm API surface the `upstream` distro's engine config is validated against, as `zz_constants.go` and `zz_types.go`. See `pkg/engineconfig/gen/upstream/`.
+*   **`k0s`** - k0sproject/k0s. Its config is a typed API rather than a flag set, so like `upstream` it is read for struct fields: the whole `pkg/apis/k0s/v1beta1` package, walked from `ClusterSpec`. See `pkg/engineconfig/gen/k0s/`.
 
 Everything below is about the two engine pulls unless it says otherwise.
 
@@ -32,18 +33,19 @@ The module boundary is not honoured by every tool. CodeQL's Go autobuilder walks
 
 ```
 thirdparty-src/
-  <distro>/                  # k3s, rke2, or upstream (kubernetes/kubernetes)
-    <version>/                # e.g. v1_35 (minor version only, see above)
-      zz_server.go             # verbatim upstream source
+  <distro>/                     # k3s, rke2, upstream (kubernetes/kubernetes), or k0s
+    <version>/                  # e.g. v1_35 (minor version only, see above)
+      zz_server.go              # verbatim upstream source
       zz_agent.go
-      zz_root.go               # rke2 only -- commonFlag, shared by server/agent
-      zz_k3sopts.go            # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
-      zz_stage.go              # k3s only  -- DisableItems, the packaged components
-      zz_types.go              # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
-      zz_constants.go          # upstream only -- kubeadm constants
-      SOURCE.txt               # repo, tag, resolved commit, and pulled file list
-  pins.json                    # the pinned tags and file lists, see below
-  go.mod                       # module boundary marker, see above
+      zz_root.go                # rke2 only -- commonFlag, shared by server/agent
+      zz_k3sopts.go             # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
+      zz_stage.go               # k3s only  -- DisableItems, the packaged components
+      zz_types.go               # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
+      zz_constants.go           # upstream only -- kubeadm constants
+      zz_clusterconfig_types.go # k0s only -- ClusterSpec, beside the rest of its package
+      SOURCE.txt                # repo, tag, resolved commit, and pulled file list
+  pins.json                     # the pinned tags and file lists, see below
+  go.mod                        # module boundary marker, see above
 ```
 
 ## RKE2's flag composition
@@ -119,6 +121,8 @@ var (
   ]
 }
 ```
+
+An entry in `files` may be a glob, which is how `k0s` pins `pkg/apis/k0s/v1beta1/*.go`. Its config types are spread over some twenty files, and the set differs between versions, so a fixed list would either fail on the older line or miss a file on the newer one. A missed file is the quiet failure: the extractor treats a type it cannot find as a leaf and accepts anything beneath it. A glob leaves out `_test.go` and generated `zz_*` files, and a pattern that matches nothing fails the pull. `SOURCE.txt` records the files that were actually copied.
 
 There is no destination path in the manifest: it is derived from `name` plus the tag's major.minor, so `k3s` at `v1.35.9+k3s1` always lands in `thirdparty-src/k3s/v1_35/`. That keeps the truncation rule described above from drifting out of sync with the tag it was truncated from. A tag that does not start with `vMAJOR.MINOR.PATCH` is rejected rather than guessed at.
 

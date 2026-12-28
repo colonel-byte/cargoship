@@ -36,7 +36,7 @@ func TestLookupMatchesOnMinorVersionRegardlessOfPatchOrFormat(t *testing.T) {
 }
 
 func TestLookupUnknownDistroOrVersion(t *testing.T) {
-	_, ok := Lookup("k0s", "1.35.3")
+	_, ok := Lookup("no-such-distro", "1.35.3")
 	require.False(t, ok)
 
 	_, ok = Lookup("k3s", "9.99.99")

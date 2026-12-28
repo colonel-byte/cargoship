@@ -97,8 +97,8 @@ func GenerateEngineConfig() error {
 			switch distro {
 			case "rke2":
 				written, genErr = generateRKE2ConfigVersion(version)
-			case "upstream":
-				written, genErr = generateUpstreamConfigVersion(version)
+			case "upstream", "k0s":
+				written, genErr = generateNestedConfigVersion(nestedDistros[distro], version)
 			default:
 				written, genErr = generateEngineConfigVersion(distro, version)
 			}
@@ -108,10 +108,11 @@ func GenerateEngineConfig() error {
 
 			// Only register a distro/version once every target it declares was
 			// generated -- Registry entries are looked up by consumers (types/distrocfg)
-			// that assume that. Upstream only ever produces one artifact (no separate
+			// that assume that. A nested distro only ever produces one artifact (no separate
 			// agent target -- see docs/agent/design-config-codegen.md), so it only needs
 			// "server".
-			ready := written["server"] && (distro == "upstream" || written["agent"])
+			_, nested := nestedDistros[distro]
+			ready := written["server"] && (nested || written["agent"])
 			if ready {
 				regEntries = append(regEntries, registryEntry{
 					Distro: distro,

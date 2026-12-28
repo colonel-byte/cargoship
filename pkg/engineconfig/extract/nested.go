@@ -24,27 +24,30 @@ import (
 // FieldNode describes one field of a nested config document, recovered from a real Go struct's
 // json tags. A nil Children means the field is a leaf: a scalar, a slice, or a map, whose
 // contents pass through unvalidated -- recursion stops at the first field whose type isn't
-// itself a named struct declared in the same file, rather than guessing the shape of a
+// itself a named struct declared in the files given, rather than guessing the shape of a
 // slice-of-struct or a type from another package.
 type FieldNode struct {
 	Children map[string]FieldNode
 }
 
-// structIndex indexes every top-level "type X struct {...}" declaration in a file, by name.
-func structIndex(file *ast.File) map[string]*ast.StructType {
+// structIndex indexes every top-level "type X struct {...}" declaration in one package's files,
+// by name.
+func structIndex(files ...*ast.File) map[string]*ast.StructType {
 	idx := map[string]*ast.StructType{}
-	for _, decl := range file.Decls {
-		gd, ok := decl.(*ast.GenDecl)
-		if !ok || gd.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gd.Specs {
-			ts, ok := spec.(*ast.TypeSpec)
-			if !ok {
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			gd, ok := decl.(*ast.GenDecl)
+			if !ok || gd.Tok != token.TYPE {
 				continue
 			}
-			if st, ok := ts.Type.(*ast.StructType); ok {
-				idx[ts.Name.Name] = st
+			for _, spec := range gd.Specs {
+				ts, ok := spec.(*ast.TypeSpec)
+				if !ok {
+					continue
+				}
+				if st, ok := ts.Type.(*ast.StructType); ok {
+					idx[ts.Name.Name] = st
+				}
 			}
 		}
 	}
@@ -57,9 +60,10 @@ func structIndex(file *ast.File) map[string]*ast.StructType {
 // with json:",inline") has its children merged directly into the embedding type's own node,
 // matching how encoding/json flattens an inlined struct. An embedded field naming a type from
 // another package (e.g. metav1.TypeMeta) carries no fields this walker can see, so it is
-// skipped rather than guessed at.
-func ExtractNestedKeys(file *ast.File, rootType string) (FieldNode, error) {
-	idx := structIndex(file)
+// skipped rather than guessed at. siblings are the package's other files, for an API whose types
+// are not all declared beside rootType.
+func ExtractNestedKeys(file *ast.File, rootType string, siblings ...*ast.File) (FieldNode, error) {
+	idx := structIndex(append([]*ast.File{file}, siblings...)...)
 	st, ok := idx[rootType]
 	if !ok {
 		return FieldNode{}, fmt.Errorf("no struct type %q found in %s", rootType, file.Name.Name)

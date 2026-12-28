@@ -42,6 +42,18 @@
         "v1.36.8",
         "v1.35.12"
       ]
+    },
+    {
+      "name": "k0s",
+      "repo": "https://github.com/k0sproject/k0s",
+      "files": [
+        "pkg/apis/k0s/v1beta1/*.go"
+      ],
+      "tags": [
+        "v1.37.4+k0s.0",
+        "v1.36.8+k0s.0",
+        "v1.35.12+k0s.0"
+      ]
     }
   ]
 }

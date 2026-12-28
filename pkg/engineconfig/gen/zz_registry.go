@@ -17,6 +17,9 @@
 package gen
 
 import (
+	k0s_v1_35 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k0s/v1_35"
+	k0s_v1_36 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k0s/v1_36"
+	k0s_v1_37 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k0s/v1_37"
 	k3s_v1_31 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k3s/v1_31"
 	k3s_v1_35 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k3s/v1_35"
 	k3s_v1_36 "github.com/colonel-byte/cargoship/pkg/engineconfig/gen/k3s/v1_36"
@@ -33,6 +36,11 @@ import (
 // Registry maps distro id (e.g. "k3s", "rke2") -> sanitized minor version package
 // name (e.g. "v1_35") -> Entry. See Lookup in lookup.go for the consumer-facing API.
 var Registry = map[string]map[string]Entry{
+	"k0s": {
+		"v1_35": {Server: k0s_v1_35.ClusterSpecKeys, Addons: k0s_v1_35.Addons, CNIs: k0s_v1_35.CNIs, IngressControllers: k0s_v1_35.IngressControllers},
+		"v1_36": {Server: k0s_v1_36.ClusterSpecKeys, Addons: k0s_v1_36.Addons, CNIs: k0s_v1_36.CNIs, IngressControllers: k0s_v1_36.IngressControllers},
+		"v1_37": {Server: k0s_v1_37.ClusterSpecKeys, Addons: k0s_v1_37.Addons, CNIs: k0s_v1_37.CNIs, IngressControllers: k0s_v1_37.IngressControllers},
+	},
 	"k3s": {
 		"v1_31": {Server: k3s_v1_31.ServerConfig{}, Agent: k3s_v1_31.AgentConfig{}, Addons: k3s_v1_31.Addons, CNIs: k3s_v1_31.CNIs, IngressControllers: k3s_v1_31.IngressControllers},
 		"v1_35": {Server: k3s_v1_35.ServerConfig{}, Agent: k3s_v1_35.AgentConfig{}, Addons: k3s_v1_35.Addons, CNIs: k3s_v1_35.CNIs, IngressControllers: k3s_v1_35.IngressControllers},
