@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-e8ea01a4.js"></script>
+        <script src="toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -243,6 +243,7 @@ cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 <li><strong>K3s</strong></li>
 <li><strong>RKE2</strong></li>
 <li><strong>Upstream Kubernetes</strong> (kubeadm) - installs the <code>pkgs.k8s.io</code> packages and containerd, and applies a CNI the package declares</li>
+<li><strong>k0s</strong> - best effort: runs the single <code>k0s</code> binary, and every controller is also a node. See the <a href="#k0s">k0s guide</a></li>
 </ul>
 <hr>
 <h2 id="core-concepts"><a class="header" href="#core-concepts">Core Concepts</a></h2>
@@ -341,6 +342,8 @@ cargoship dev clean-cache
 <pre><code class="language-bash">cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
 <p>A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set <code>cluster-init: true</code> (embedded etcd) or <code>datastore-endpoint</code> under <code>spec.config.engine.config</code> in the package; without either, <code>apply</code> stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.</p>
+<p>An apply that fails partway can be run again. It starts any installed engine it finds stopped, and uncordons the nodes an earlier run drained once they are ready. A node you cordoned yourself stays cordoned, unless the apply has to upgrade or restart it. While one controller is down and the apply has no upgrade or config change for it, no other controller is restarted: the run stops with an error instead. An upgrade of upstream Kubernetes also stops when a controller is down and the one that has to be upgraded first still needs it.</p>
+<p>To put back a node an interrupted run left cordoned, run apply again rather than uncordoning it yourself. Cargoship marks the nodes it drains, and <code>kubectl uncordon</code> leaves the mark, so a later apply would undo your own cordon of that node. If you do uncordon it by hand, remove the mark too: <code>kubectl annotate node &lt;name&gt; cargoship.colonel-byte.dev/drained-</code>.</p>
 <p>An apply reconciles the node’s image directory as well as filling it: a tarball the package has stopped carrying – including the older tag of an image a version bump replaced – is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package’s own images reconciled as normal:</p>
 <pre><code class="language-bash"># on the node: keep image tarballs cargoship did not upload, and warn about them every run
 sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
@@ -1153,7 +1156,7 @@ cargoship validate ./inventory.yaml
 <ul>
 <li><strong>A host in none of the mapped groups is left out.</strong> The <code>db01</code> host in the example above is not part of the cluster and does not appear in the generated inventory. A play’s inventory legitimately carries hosts that have nothing to do with Kubernetes.</li>
 <li><strong>A host in groups mapped to two different roles is an error</strong>, naming the host and both groups. There is no precedence rule, because there is no defensible one: picking a role silently would install a cluster nobody asked for.</li>
-<li><strong>Controllers are written first, and the first controller becomes the cluster leader.</strong> Within a role, hosts come out in the order the mapping names the groups, and within a group, in the order the inventory lists the hosts. If it matters which node bootstraps the cluster, put it first in the first controller group.</li>
+<li><strong>Controllers are written first, and the first controller leads a new cluster.</strong> A cluster that exists already is led by the first controller running in it. Within a role, hosts come out in the order the mapping names the groups, and within a group, in the order the inventory lists the hosts. If it matters which node bootstraps the cluster, put it first in the first controller group.</li>
 </ul>
 <p>If <code>roleGroups</code> names a group the inventory does not define, that is an error – a misspelled group name there has no other symptom. The default mapping is not held to that, so a cluster of nothing but control-plane nodes needs no <code>worker</code> group.</p>
 <h2 id="host-variables"><a class="header" href="#host-variables">Host variables</a></h2>
@@ -2424,6 +2427,64 @@ crane pull --format=oci registry.example.com/cargoship/my-package:1.0.0 ./my-pac
 <pre><code class="language-sh">cargoship import my-package.tar --verify=always --key ./cosign.pub
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="k0s"><a class="header" href="#k0s">k0s</a></h1>
+<p>Cargoship installs, upgrades and resets <a href="https://k0sproject.io">k0s</a> clusters on a best-effort basis: K3s and RKE2 get most of the testing. Set <code>spec.type: k0s</code> in a package.</p>
+<h2 id="what-a-package-carries"><a class="header" href="#what-a-package-carries">What a package carries</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>spec.version</code></td><td>The full k0s version, such as <code>v1.37.4+k0s.0</code></td></tr>
+<tr><td><code>spec.config.os.files</code></td><td>The <code>k0s</code> binary, targeted at <code>/usr/local/bin/k0s</code>, with <code>selector.package: binary</code> so that an upgrade replaces it one host at a time</td></tr>
+<tr><td><code>spec.config.imageConfig</code></td><td><code>path: /var/lib/k0s/images</code>, where k0s imports bundles from. <code>compression</code> must stay <code>none</code>: k0s cannot read a gzip bundle</td></tr>
+<tr><td><code>spec.config.engine.config</code></td><td>The body of k0s’s own <code>ClusterConfig</code> <code>spec</code></td></tr>
+<tr><td><code>spec.config.os.fapolicyd</code></td><td>Rules that let k0s run the programs it unpacks. Without them, no node starts on a host running fapolicyd</td></tr>
+</tbody>
+</table>
+</div>
+<p>For example:</p>
+<pre><code class="language-yaml">spec:
+  type: k0s
+  version: v1.37.4+k0s.0
+  config:
+    engine:
+      config:
+        network:
+          provider: kuberouter
+          podCIDR: 10.244.0.0/16
+</code></pre>
+<p>Cargoship drops keys the k0s version does not know, and adds these from the inventory unless the package sets them:</p>
+<ul>
+<li><code>api.address</code> and <code>storage.etcd.peerAddress</code>, from each controller’s private address</li>
+<li><code>api.externalAddress</code>, from <code>loadbalancer</code>, unless <code>network.nodeLocalLoadBalancing</code> is enabled, because k0s refuses both together</li>
+<li><code>api.sans</code>, which is added to rather than replaced</li>
+</ul>
+<p><code>spec.config.engine.audit</code> and <code>spec.config.engine.podSecurity</code> work as they do on the other engines.</p>
+<h2 id="load-balancer-ports"><a class="header" href="#load-balancer-ports">Load balancer ports</a></h2>
+<p>Nodes join through <code>loadbalancer</code>. With more than one controller, it has to forward three ports to all of them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Port</th><th>Used by</th></tr>
+</thead>
+<tbody>
+<tr><td><code>6443</code></td><td>The Kubernetes API</td></tr>
+<tr><td><code>8132</code></td><td>Konnectivity, from every node</td></tr>
+<tr><td><code>9443</code></td><td>Joining controllers, through k0s’s API</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<ul>
+<li>Every controller also runs a node, tainted <code>NoSchedule</code>. Controllers without a node are not supported yet.</li>
+<li><code>spec.config.registries</code> on the cluster needs k0s 1.36 or newer. Older versions use a containerd whose configuration format the next one rejects.</li>
+<li>The package’s <code>charts</code> are not supported: they need the helm controller K3s and RKE2 embed.</li>
+<li>A changed <code>engine.config</code> is written to the controllers on the next <code>apply</code>, and takes effect when k0s next restarts.</li>
+<li>A reset removes the cluster but leaves the CNI plugins in <code>/opt/cni</code>. k0s recommends rebooting the host afterwards.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="testing-rke2-in-lxc-containers"><a class="header" href="#testing-rke2-in-lxc-containers">Testing RKE2 in LXC Containers</a></h1>
 <p><code>example/rke2-lxc</code> is a testing tool: an RKE2 package that installs into LXC system containers (Incus, LXD, Proxmox VE), so you can try a cargoship install without a full virtual machine per node.</p>
 <p><strong>Do not use it for production.</strong> A container shares its host’s kernel, and this package carries none of the hardening the other RKE2 examples do. A run here also says nothing about the SELinux, fapolicyd or RPM install paths, because the package leaves all three out.</p>
@@ -3532,10 +3593,12 @@ apply anyway: worker3 (worker)
 <h2 id="removing-a-controller"><a class="header" href="#removing-a-controller">Removing a controller</a></h2>
 <p>A worker leaves the cluster by being drained, deleted and uninstalled. A controller does that and also gives up an etcd member, so the order matters and the run is more constrained.</p>
 <p><strong>Cargoship stops the engine on the target before deleting its node.</strong> That is what makes the deletion stick: k3s and RKE2 remove the etcd member when the Node object is deleted, but only once the engine behind it has stopped, and an engine that is still running re-registers the node seconds later. The one exception is a removal that leaves a single controller, where the member being removed has to still be up to form the majority of two that commits its own removal – there the engine stays running through the deletion and is uninstalled immediately after.</p>
+<p>On <code>k0s</code>, deleting the node does not touch etcd. Cargoship asks a controller that stays to remove the member first, then resets the host and deletes its node.</p>
 <p><strong>One controller per run.</strong> A run that keeps the cluster and targets two running controllers is refused. Each removal is a raft reconfiguration that needs a majority of the membership it starts from; the second one in a run would start from three members with one already stopped, and taking the next one down leaves one of two, which hangs with the cluster unavailable rather than failing cleanly. Removing them in separate runs is safe, because the cluster is whole again at the start of each.</p>
 <h3 id="removing-the-first-controller"><a class="header" href="#removing-the-first-controller">Removing the first controller</a></h3>
-<p>This section is about <code>k3s</code> and <code>rke2</code>. On <code>upstream</code> it depends on what <code>load_balancer</code> is. kubeadm is given <code>controlPlaneEndpoint: &lt;load_balancer&gt;</code> at init and every host – controllers included – joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller’s own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server’s <code>certSANs</code> until the next apply re-renders them, which changes nothing.</p>
-<p>On k3s and RKE2 there is nothing special about the first controller at runtime either – it is the first in the host list, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:</p>
+<p>You can list its replacement anywhere, first included. On every distro, Cargoship joins new hosts through the first controller already running in the cluster. When none is running it takes the first one that joined before, and it only uses the first one listed when there is no cluster yet.</p>
+<p>This section is about <code>k3s</code> and <code>rke2</code>. On <code>upstream</code> it depends on what <code>load_balancer</code> is. kubeadm is given <code>controlPlaneEndpoint: &lt;load_balancer&gt;</code> at init and every host – controllers included – joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller’s own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server’s <code>certSANs</code> until the next apply re-renders them, which changes nothing. <code>k0s</code> is the same: its nodes join through <code>&lt;load_balancer&gt;</code>, set as <code>spec.api.externalAddress</code>, and keep using it.</p>
+<p>On k3s and RKE2 there is nothing special about the first controller at runtime either – it is the first in the host list that runs the engine, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -3548,7 +3611,7 @@ apply anyway: worker3 (worker)
 </tbody>
 </table>
 </div>
-<p>So the step that makes it safe is re-rendering <code>config.yaml</code> on the controllers that stayed, which <code>cargoship apply</code> does: it re-elects the first controller from the remaining hosts and writes the new <code>server:</code> to every one of them. The engines are not restarted for it, which is the point – the file is correct again before anything reads it.</p>
+<p>So the step that makes it safe is re-rendering <code>config.yaml</code> on the controllers that stayed, which <code>cargoship apply</code> does: it re-elects a leader from the remaining controllers and writes the new <code>server:</code> to every one of them. The engines are not restarted for it, which is the point – the file is correct again before anything reads it.</p>
 <p>In OpenTofu this is already one operation. <code>tofu apply</code> removes the host and then converges what is left, in that order, in the same run.</p>
 <p>With the CLI, the targeted reset and the apply are two commands, and the apply is not optional:</p>
 <pre><code class="language-console">$ cargoship reset --config ./cargoship-config.yaml --distro rke2 --target-hosts controller1 --confirm
@@ -5088,7 +5151,7 @@ $ cargoship import ./oci-layout-dir -o ./build/
 <p>Translates an inventory Ansible has already resolved into a Cluster document, deriving each host’s role from the Ansible groups it belongs to.</p>
 <p>This does not read an Ansible inventory file. Ansible resolves the inventory – group membership, group_vars, host_vars, dynamic inventory plugins, and the precedence rules over all of them – and this reads the resolved result: a JSON document holding ‘groups’, ‘hostvars’, an optional ‘roleGroups’ mapping, and the cluster-wide settings an Ansible inventory has no way to carry. The cargoship Ansible collection produces that document; write it by hand to reproduce a translation outside a playbook run.</p>
 <p>By default the Ansible group named ‘controller’ supplies the control-plane nodes and the group named ‘worker’ supplies the rest. Set ‘roleGroups’ to map cargoship’s roles onto the group names the inventory actually uses. A host in none of the mapped groups is left out, so a play’s inventory may carry hosts that are not part of the cluster; a host in groups mapped to two different roles is an error.</p>
-<p>Host order is not cosmetic. Controllers are written first, and the first controller in the document becomes the cluster leader.</p>
+<p>Host order is not cosmetic. Controllers are written first, and the first controller in the document leads a new cluster. A cluster that exists already is led by the first controller running in it.</p>
 <p>Each host’s connection details come from its Ansible variables – ansible_host, ansible_user, ansible_port, ansible_ssh_private_key_file – and everything cargoship needs beyond those comes from variables under a ‘cargoship_’ prefix. A ‘cargoship_’ variable cargoship does not read is an error rather than a value ignored, because a misspelled variable and an unset one are indistinguishable at install time.</p>
 <p>The generated document is checked against the inventory schema before it is written. The output goes to stdout, or to –output. Ansible does not connect to the fleet: cargoship opens every SSH connection itself, from the node it runs on.</p>
 <pre><code>cargoship inventory from-ansible [FILE] [flags]
@@ -5148,7 +5211,7 @@ $ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=f
 </code></pre>
 <h3 id="options-13"><a class="header" href="#options-13">Options</a></h3>
 <pre><code>      --config string                      Config file used to bootstrap a cluster.
-  -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'.
+  -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'.
   -h, --help[=true|false]                  help for kube-config
       --kubeconfig string                  Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
       --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
@@ -5444,7 +5507,7 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
 <pre><code>  -c, --concurrency int           Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string             Config file used to bootstrap a cluster.
       --confirm[=true|false]      Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream'.
+  -D, --distro string             What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'.
       --dry-run[=true|false]      Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
   -h, --help[=true|false]         help for reset
       --receipt-path string       Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
@@ -6831,7 +6894,7 @@ $ cargoship version -o json
 <tr><td><code>receipt_path</code></td><td><code>string</code></td><td>no</td><td></td><td>is where the lifecycle commands – apply, prepare, reset and<br>engine-config-sync – write the structured JSON record of a run, empty for no receipt.<br>Equivalent to –receipt-path, and templated the same way: {command} expands to the<br>command that ran and {timestamp} to when it started, so one configured value gives<br>every run its own file rather than overwriting the last.</td></tr>
 <tr><td><code>retry</code></td><td><code>integer</code></td><td>no</td><td></td><td>how many times an operation is retried before the run fails, including a<br>package push to an OCI registry – it is what –retries defaults to on publish<br>and sign</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether kube-config, apply and engine-config-sync make the cluster the<br>current context of the kubeconfig they update. When false the current context is left as it was</td></tr>
-<tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>.</td></tr>
+<tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>, <code>k0s</code>.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether we will update a kubeconfig file with the admin creds for the cluster</td></tr>
 <tr><td><code>verify</code></td><td><code>string</code></td><td>no</td><td></td><td>the Cargoship package signature One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>worker_concurrency</code></td><td><code>string</code> or <code>integer</code></td><td>no</td><td></td><td>number of worker nodes that will be upgraded at once, as a fixed count<br>(“5”) or a percentage of the batch (“25%”)</td></tr>
@@ -7287,7 +7350,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>actions</code></td><td><a href="#actions">Actions</a></td><td>no</td><td></td><td>defines the actions cargoship runs while building the package.</td></tr>
 <tr><td><code>config</code></td><td><a href="#config-1">Config</a></td><td>yes</td><td></td><td>holds the distro engine configuration.</td></tr>
-<tr><td><code>type</code></td><td><code>string</code></td><td>yes</td><td></td><td>selects the distro engine: rke2, k3s, or upstream. One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>.</td></tr>
+<tr><td><code>type</code></td><td><code>string</code></td><td>yes</td><td></td><td>selects the distro engine: rke2, k3s, or upstream. One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>, <code>k0s</code>.</td></tr>
 <tr><td><code>values</code></td><td><a href="#values">Values</a></td><td>no</td><td></td><td>holds the default values the package is built with, and the schema they must satisfy.</td></tr>
 <tr><td><code>version</code></td><td><code>string</code></td><td>yes</td><td></td><td>is the version of the distro engine.</td></tr>
 </tbody>
@@ -7994,9 +8057,15 @@ $ cargoship version -o json
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
+<li>Start stopped engines
+<ul>
+<li>Starts the engine on any host that has it installed and is not running it, such as one an interrupted upgrade stopped. One that does not start is only warned about here, since a later phase may replace what is wrong with it</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
 <li>Initialize Controller
 <ul>
-<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the first controller already holds an etcd member</li>
+<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the controller the others join through already holds an etcd member</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8014,7 +8083,7 @@ $ cargoship version -o json
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially</li>
+<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8032,13 +8101,19 @@ $ cargoship version -o json
 </li>
 <li>Sync Registry Config Controller
 <ul>
-<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart</li>
+<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart. A controller that is down goes first, and one that is down and whose config has not drifted stops the run before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Sync Registry Config Worker
 <ul>
 <li>If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
+<li>Uncordon drained nodes
+<ul>
+<li>Waits for each node an interrupted run drained to be ready, then uncordons it. A node cordoned by anything other than Cargoship is left alone. Fails when a host still has an installed engine that is not running</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8110,15 +8185,27 @@ $ cargoship version -o json
 <li>Dry run: runs, reads only. Gather distro related facts reads the engine version already on each host. That is what tells an upgrade apart from an install, and what catches a downgrade before a real run starts one.</li>
 </ul>
 </li>
+<li>Start stopped engines
+<ul>
+<li>Starts the engine on any host that has it installed and is not running it, such as one an interrupted upgrade stopped. One that does not start is only warned about here, since a later phase may replace what is wrong with it</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
 <li>Sync Registry Config Controller
 <ul>
-<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart</li>
+<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart. A controller that is down goes first, and one that is down and whose config has not drifted stops the run before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Sync Registry Config Worker
 <ul>
 <li>If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
+<li>Uncordon drained nodes
+<ul>
+<li>Waits for each node an interrupted run drained to be ready, then uncordons it. A node cordoned by anything other than Cargoship is left alone. Fails when a host still has an installed engine that is not running</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8500,7 +8587,7 @@ spec:
 <tr><td><code>CARGOSHIP_E2E_BACKEND</code></td><td><code>inventory</code> to select this backend</td></tr>
 <tr><td><code>CARGOSHIP_E2E_INVENTORY</code></td><td>Path to the <code>Cluster</code> document</td></tr>
 <tr><td><code>CARGOSHIP_E2E_JOIN_HOST</code></td><td>Hostname the join walk should join. Unset skips that walk; see below</td></tr>
-<tr><td><code>CARGOSHIP_E2E_DISTRO</code></td><td><code>k3s</code> (default), <code>rke2</code> or <code>upstream</code>, which engine to install</td></tr>
+<tr><td><code>CARGOSHIP_E2E_DISTRO</code></td><td><code>k3s</code> (default), <code>rke2</code>, <code>upstream</code> or <code>k0s</code>, which engine to install</td></tr>
 <tr><td><code>SSH_KNOWN_HOSTS</code></td><td>Set to <code>""</code> when your hosts’ keys are not in a known-hosts file the test binary reads</td></tr>
 </tbody>
 </table>
@@ -8616,14 +8703,15 @@ INCUS_REMOTE=lab mage test:endToEndClusterIncus      # against the remote named 
 CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # with the upgrade walk after the join
 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus # rke2 rather than k3s
 CARGOSHIP_E2E_DISTRO=upstream mage test:endToEndClusterIncus # kubeadm rather than k3s
+CARGOSHIP_E2E_DISTRO=k0s mage test:endToEndClusterIncus # k0s rather than k3s
 CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # take over a cluster the last release installed
 </code></pre>
 <p>The suite brings the fleet up itself, at the size the join walk needs - a Rocky controller, an Ubuntu worker, and two Rocky workers, the last held out of the apply walk as the join machine - and tears it down afterward. Nothing needs root; everything goes through the <code>incus</code> CLI, so the only prerequisites are that CLI on <code>PATH</code> and a reachable daemon (a remote one already added with <code>incus remote add</code>).</p>
-<p>The mage target defaults <code>CARGOSHIP_E2E_DISTRO=k3s</code>, and <code>rke2</code> is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see <a href="#a-local-vm-fleet">microvm</a>. The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through <code>spec.config.os.selinux.modules</code>. <code>upstream</code> installs <code>example/upstream-cilium</code> with kubeadm, from RPMs on the Rocky nodes and debs on the Ubuntu one.</p>
+<p>The mage target defaults <code>CARGOSHIP_E2E_DISTRO=k3s</code>, and <code>rke2</code> is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see <a href="#a-local-vm-fleet">microvm</a>. The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through <code>spec.config.os.selinux.modules</code>. <code>upstream</code> installs <code>example/upstream-cilium</code> with kubeadm, from RPMs on the Rocky nodes and debs on the Ubuntu one. <code>k0s</code> installs <code>example/k0s-kuberouter</code>, the same binary on every node.</p>
 <h2 id="running-it-on-controllers-only"><a class="header" href="#running-it-on-controllers-only">Running it on controllers only</a></h2>
 <pre><code class="language-sh">CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
 </code></pre>
-<p>This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs <code>rke2</code> or <code>upstream</code>: the k3s example package does not set <code>cluster-init</code>, and cargoship refuses more than one controller without it. On <code>upstream</code> the walk takes out the last controller rather than the first, because the inventory gives the first one’s address as the load balancer, which every kubeadm node keeps using.</p>
+<p>This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. The k3s example package does not set <code>cluster-init</code>, and cargoship refuses more than one controller without it, so the suite adds it to its copy. On <code>upstream</code> and <code>k0s</code> the walk takes out the last controller rather than the first, because the inventory gives the first one’s address as the load balancer, which every node keeps using.</p>
 <h2 id="running-it-through-a-jump-host"><a class="header" href="#running-it-through-a-jump-host">Running it through a jump host</a></h2>
 <pre><code class="language-sh">CARGOSHIP_E2E_BASTION_NETWORK=incusbr0 mage test:endToEndClusterIncus
 </code></pre>
@@ -8826,13 +8914,16 @@ s.Require().True(compare.VersionLess(host, s.harness.manager.Distro.Spec.Version
 <pre><code class="language-console">$ CARGOSHIP_E2E_UPGRADE=1 go test -mod=vendor -count=1 -v -timeout=195m ./test/e2e/cluster/...
 </code></pre>
 <p>Without it, <code>TestClusterPhases/upgrade</code> skips with a message naming the variable, and the reset walk runs against the installed cluster as before.</p>
+<h3 id="interrupting-it"><a class="header" href="#interrupting-it">Interrupting it</a></h3>
+<p><code>Test_73_ResumesAnInterruptedUpgrade</code> breaks off the upgrade phases on a worker and a controller after the engine has been stopped, then runs the phases a later <code>apply</code> recovers with. Both have to come back running and schedulable, and a node the test cordoned by hand has to stay cordoned.</p>
 <h2 id="the-config-sync-walk"><a class="header" href="#the-config-sync-walk">The config-sync walk</a></h2>
 <p>The phase walks only assert that the engine-config-sync phases find nothing to do, because <code>Test_60</code> wrote that configuration moments earlier. <code>ConfigSyncSuite</code> in <code>config_sync_suite_test.go</code> is where they do something: it runs <code>action.NewEngineConfigSync</code> with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a registry file an operator wrote is left alone, and runs <code>action.NewRefresh</code>. On <code>upstream</code> the registry file is containerd’s own <code>hosts.toml</code> rather than a <code>registries.yaml</code>, and the walk asserts that containerd was restarted as well. It needs no extra machine and runs right after the install.</p>
 <h2 id="rebooting-a-host"><a class="header" href="#rebooting-a-host">Rebooting a host</a></h2>
 <p><code>Test_02_PrepareLoadsKernelModules</code> gives <code>prepare</code> a kernel module to add, which reboots every host before anything is installed. It runs on the <code>microvm</code> and <code>incus</code> backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. <code>Test_ZZ4_ApplyLoadsKernelModules</code> does the same to the running cluster through a whole apply, which has to drain each node, reboot it and uncordon it, one at a time.</p>
 <h2 id="the-removal-walk"><a class="header" href="#the-removal-walk">The removal walk</a></h2>
-<p><code>RemovalSuite</code> in <code>removal_suite_test.go</code> follows <a href="#removing-a-host-from-the-cluster">Removing a Host from the Cluster</a> against the machine the join walk added or, on a fleet of controllers, the first controller (the last on <code>upstream</code>). An apply that no longer names the host has to refuse, a reset with <code>TargetHosts</code> set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when there is neither.</p>
-<p>The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster’s address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its <code>server:</code> keeps running until its next restart and does not come back from it. See <a href="#running-it-on-controllers-only">Running it on controllers only</a>.</p>
+<p><code>RemovalSuite</code> in <code>removal_suite_test.go</code> follows <a href="#removing-a-host-from-the-cluster">Removing a Host from the Cluster</a> against the machine the join walk added or, on a fleet of controllers, the first controller (the last on <code>upstream</code> and <code>k0s</code>). An apply that no longer names the host has to refuse, a reset with <code>TargetHosts</code> set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when there is neither.</p>
+<p>The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster’s address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its <code>server:</code> keeps running until its next restart and does not come back from it. The walk then lists the removed controller first and applies again, and it has to join the cluster that is there rather than start one. On <code>k3s</code> and <code>rke2</code> that apply is cut off from the other controllers first, and run again with all of them stopped, since that is when a controller that never joined could be taken for one that did. See <a href="#running-it-on-controllers-only">Running it on controllers only</a>.</p>
+<p>Last, on every fleet, it drains and stops a controller, and a worker where there is one, and a plain apply has to bring them back.</p>
 <h2 id="prerequisites-and-running-it"><a class="header" href="#prerequisites-and-running-it">Prerequisites and running it</a></h2>
 <p>The suite needs Docker and a real distro package, and it is not fast: it provisions five containers and installs k3s onto all of them, one controller and four workers, then starts a sixth and joins it. It needs no prebuilt binary – every step calls the cargoship packages directly, so a bare checkout is enough.</p>
 <pre><code class="language-console">$ go test -mod=vendor -count=1 -v -timeout=105m ./test/e2e/cluster/...
@@ -9580,7 +9671,7 @@ mage test:fuzz                  # replay the fuzz seed corpus
 <p>A flavor also names values templates, which are rendered next to <code>distro.yaml</code> under the same name minus <code>.tmpl</code>. They are grouped per distro rather than per flavor – <code>magefiles/templates/rke2/</code> and <code>magefiles/templates/k3s/</code> – because a package carries a single schema, so everything its flavors expose has to be described in one document. The templates are rendered against the same <code>exampleVersion</code> the definition is, so a <code>{{ if eq .CNI "cilium" }}</code> in them covers what only the cilium flavors expose. Those values are what let one example stand in for several: which bundled charts the engine installs, and for cilium encryption, L2 announcements, and the Hubble UI, are chosen at install time through the cluster’s <code>spec.config.values</code> rather than baked into a separate flavor at render time.</p>
 <p>The rendered schema suggests <code>addons.disabled</code> values from <code>exampleVersion.Addons</code>, which is that distro/minor’s packaged-component vocabulary as <code>EngineConfig</code> extracted it – so a v1.37 example offers <code>rke2-gateway-api-crd</code> and a v1.34 one does not. They are <code>examples</code> rather than an <code>enum</code>: the vocabulary comes from the engine’s <code>--disable</code> help text, which does not name every chart the build bundles, so restricting to it would reject charts the engine would have honored. A version whose source has never been pulled has no vocabulary, and rendering its values files fails rather than writing a values file an editor can offer nothing for. Pull that minor line (<code>Generate.PullEngineSource</code>) and re-run <code>EngineConfig</code> first.</p>
 <p>A flavor also decides which architectures its examples target and which releases it covers. <code>arches</code> lists the architectures, defaulting to amd64 alone; <code>minors</code> limits the flavor to named minor lines, defaulting to every line the distro renders; and <code>name</code> is what follows the distro in <code>metadata.name</code> when the CNI is not the point. The multi-architecture flavors use all three: they target amd64 and arm64, cover the minor lines named in <code>exampleMultiMinors</code> (currently <code>v1_35</code>, <code>v1_36</code> and <code>v1_37</code>, in <code>magefiles/pkg/gen/examples/distros.go</code>), and are named <code>multi</code>, because they exist to show what a package covering several architectures looks like. Everything a distro publishes once per architecture – RKE2’s versioned RPMs and release tarball, the k3s binary and its digest – hangs off <code>Arches</code> on the rendered version rather than off the version itself, so the templates range over architectures whether there is one or several, and a single-architecture example renders exactly as it did before, without an <code>arch</code> selector on anything.</p>
-<p>What differs between the distros themselves sits in three hooks on the distro entry, so the rendering itself stays single-copy: <code>derive</code> builds the URLs only that distro has, <code>probe</code> names the URL whose absence retires a build, and <code>fetch</code> pulls anything else only the release can answer. RKE2 installs versioned <code>rke2-common</code>/<code>server</code>/<code>agent</code> RPMs from <code>rpm.rancher.io</code> and splits its images across a core manifest plus one per CNI. k3s installs a single binary straight from its GitHub release, ships flannel inside that binary - so <code>k3s-images.txt</code> is the whole list and there is nothing per-CNI to fetch - and publishes <code>sha256sum-&lt;arch&gt;.txt</code>, which is where each binary’s <code>shasum</code> comes from rather than downloading 70 MB per version and architecture to hash it. Both distros install their distro’s selinux policy RPM.</p>
+<p>What differs between the distros themselves sits in three hooks on the distro entry, so the rendering itself stays single-copy: <code>derive</code> builds the URLs only that distro has, <code>probe</code> names the URL whose absence retires a build, and <code>fetch</code> pulls anything else only the release can answer. RKE2 installs versioned <code>rke2-common</code>/<code>server</code>/<code>agent</code> RPMs from <code>rpm.rancher.io</code> and splits its images across a core manifest plus one per CNI. k3s installs a single binary straight from its GitHub release, ships flannel inside that binary - so <code>k3s-images.txt</code> is the whole list and there is nothing per-CNI to fetch - and publishes <code>sha256sum-&lt;arch&gt;.txt</code>, which is where each binary’s <code>shasum</code> comes from rather than downloading 70 MB per version and architecture to hash it. k0s is the same shape: one binary, one image list, and its digests in <code>sha256sums.txt</code>. Both distros install their distro’s selinux policy RPM.</p>
 <p>k3s examples share one copy of the unit files and killall script, kept in <code>example/k3s/core/</code> and referenced as <code>../../../k3s/core/…</code>; relative <code>source</code> paths resolve against the directory holding <code>distro.yaml</code>.</p>
 <p>Each RPM entry also carries a <code>shasum</code>, so cargoship can verify the file it downloads. Hashing an RPM means downloading it, and <code>rke2-common</code> alone is around 29 MB, so the digests are cached in <code>example/shasums.json</code>. It is a committed map keyed by file name, each entry holding the <code>urls</code> it has been fetched from and its <code>sha256</code>, so the file reads as an inventory of what the examples install. Only files missing from it are fetched, which makes a re-render free and a new release cost just its own four RPMs. An entry whose URL is not one already recorded against that digest is re-hashed rather than trusted, so moving a file cannot hand back a stale digest. Delete an entry to force it to be re-hashed.</p>
 <p>A file extracted out of an archive is keyed by the archive and the path inside it, joined by <code>!</code> - <code>v1.37.0%2Brke2r1/rke2.linux-amd64.tar.gz!bin/rke2</code>. That is a separate entry from the archive itself, because a <code>files</code> entry that sets <code>extractPath</code> declares the digest of the file it installs, and the archive it came out of hashes to something else. The archive is named by the last two segments of its URL rather than by its file name alone, which a whole-file entry is enough for: every rke2 release publishes its tarball as <code>rke2.linux-amd64.tar.gz</code>, so a key built from that name would be the same for all seventy of them, each render would evict the last, and every run would re-download every tarball. The segment above the file name is the release tag, which is what makes the key specific to a version.</p>
@@ -9707,11 +9798,11 @@ mage dev:vmUp -control=1 -worker=2 -infra=3 -distro=rke2
 <tr><td><code>-ubuntuControl</code></td><td><code>0</code></td><td>Control-plane nodes running Ubuntu instead of Rocky</td></tr>
 <tr><td><code>-ubuntuWorker</code></td><td><code>0</code></td><td>Worker nodes running Ubuntu instead of Rocky</td></tr>
 <tr><td><code>-rocky9Worker</code></td><td><code>0</code></td><td>Worker nodes running Rocky 9 instead of Rocky 10</td></tr>
-<tr><td><code>-distro</code></td><td><code>k3s</code></td><td>The engine the fleet is prepared for, <code>k3s</code>, <code>rke2</code> or <code>upstream</code></td></tr>
+<tr><td><code>-distro</code></td><td><code>k3s</code></td><td>The engine the fleet is prepared for, <code>k3s</code>, <code>rke2</code>, <code>upstream</code> or <code>k0s</code></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>-distro</code> changes nothing about the guests. It decides only which of the leader’s ports are forwarded to your machine, since rke2 serves its join endpoint on 9345 while k3s multiplexes onto 6443 and upstream kubeadm has no supervisor port at all.</p>
+<p><code>-distro</code> changes nothing about the guests. It decides only which of the leader’s ports are forwarded to your machine, since rke2 serves its join endpoint on 9345 while k3s multiplexes onto 6443 and upstream kubeadm has no supervisor port at all. k0s joins on 9443, but only from inside the fleet.</p>
 <p>Infra nodes join as workers – the engine has no third role – and what makes them infra is their profile, which <a href="https://github.com/colonel-byte/cargoship/blob/main/pkg/phase/81_label_nodes.go"><code>pkg/phase/81_label_nodes.go</code></a> turns into a <code>node-role.kubernetes.io/infra</code> label and which a cluster config can hang a per-profile concurrency off. They are worth asking for because every other host in the generated inventory has a profile that just restates its role, which leaves both of those mechanisms indistinguishable from the role they came from. Ask for some and the engine phases batch them separately: <code>starting agent (profile: infra)</code>.</p>
 <p>The first run downloads a pinned Rocky 10 GenericCloud image, roughly 520MiB, into <code>$XDG_CACHE_HOME/cargoship/microvm</code> and verifies its digest. That cache is outside the repository and survives a clean checkout; later runs reuse it.</p>
 <p>Each node is a copy-on-write overlay over that image, so a bring-up costs a few megabytes rather than another copy. Bring-up takes a minute or two: a node answers SSH about six seconds in, and the rest is cloud-init installing firewalld and fapolicyd. The fleet is only handed back once cloud-init has finished on every node, because the gates in phases 22 and 26 ask whether those services are <em>running</em> - a fleet returned any earlier looks healthy and has both of those phases silently skipping.</p>
@@ -9909,7 +10000,7 @@ kw1    Ready    &lt;none&gt;               10.73.156.13
 <p><strong>The join URL named the wrong port.</strong> <code>ConfigureEngine</code> wrote <code>server: https://&lt;host&gt;:9345</code> for both engines. 9345 is rke2’s – it runs its supervisor separately – while k3s multiplexes its supervisor onto 6443 and listens on nothing at 9345. <code>K3S</code> embeds the shared Rancher configuration without overriding that, so every k3s cluster was handed a join URL its own engine was not serving, and nothing could join. The port now comes from the distro.</p>
 <p><strong>The SELinux policy was staged and never installed.</strong> Every <code>example/k3s-*</code> package sets <code>selinux: true</code>, and used to ship <code>k3s-selinux-*.rpm</code> under <code>selector.package: binary</code>. The BIN upload phase moves staged files into place and runs no package manager, so the RPM landed in <code>/var/lib/rancher/k3s/rpm/</code> and the <code>%post</code> that loads the policy module never ran. The examples now name the RPM as the <code>source</code> of a <code>spec.config.os.selinux.modules</code> entry per Enterprise Linux release, cargoship takes <code>k3s.pp</code> out of it when the package is created, and the prepare phase loads it with <code>semodule</code>; see the <a href="#selinux-policy-guide">SELinux guide</a>. Uploaded files are relabeled before the engine starts, which is what puts the k3s binary in the type that policy gives it.</p>
 <p><code>CARGOSHIP_E2E_DISTRO=k3s mage test:endToEndClusterVM</code> passes on this fleet. <code>mage test:endToEndClusterVM</code> still defaults to rke2, which walks the RPM install; run both to cover the two install paths.</p>
-<h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
+<h2 id="limits-1"><a class="header" href="#limits-1">Limits</a></h2>
 <p>The fleet runs Rocky and, when asked, Ubuntu. That covers the Enterprise Linux branch against something that really has SELinux, fapolicyd and firewalld, and – with <code>-ubuntuWorker</code> – the Debian branch beside it, which is the pair apply routes between in most of the places it routes at all.</p>
 <p>It is still not the whole of what the bootloose cluster covers. That fleet also runs Fedora, which is a second Enterprise Linux opinion with a different dnf and a newer <code>selinux-policy</code>, and Alpine, which belongs to neither family and is the only host that exercises the BIN upload phase as the path it is rather than as a fallback. Adding a guest here is one pinned URL and digest in <code>test/microvm/image.go</code> plus its cloud-init packages, so neither is hard – they are simply not done. Run both suites.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -10242,11 +10333,12 @@ cargoship verify ./my-package --key cosign.pub
 <p>This document explains what lives under <code>thirdparty-src/</code> and why it’s handled differently from the rest of the repository.</p>
 <h2 id="what-it-is"><a class="header" href="#what-it-is">What it is</a></h2>
 <p><code>thirdparty-src/&lt;distro&gt;/&lt;version&gt;/</code> holds raw, unmodified source files pulled from an upstream repo at an exact tag - e.g. <code>thirdparty-src/k3s/v1_35/{zz_server.go,zz_agent.go,zz_stage.go}</code>, pulled from k3s-io/k3s at the tag its <code>SOURCE.txt</code> records. <code>version</code> is truncated to the minor version (<code>v1_35</code>, not the full <code>v1.35.3-k3s1</code> patch tag): patch releases are assumed not to change the flag set, so one pull/generate covers every patch in that minor line. The <code>zz_</code> prefix marks these as pulled/tool-managed rather than hand-authored, the same convention used for the generated structs under <code>pkg/engineconfig/gen</code>.</p>
-<p>Three repos are pulled, one per <code>&lt;distro&gt;</code> directory, listed in <code>thirdparty-src/pins.json</code>:</p>
+<p>Four repos are pulled, one per <code>&lt;distro&gt;</code> directory, listed in <code>thirdparty-src/pins.json</code>:</p>
 <ul>
 <li><strong><code>k3s</code></strong> - k3s-io/k3s. Pulls <code>zz_server.go</code> and <code>zz_agent.go</code> for the flag set, plus <code>zz_stage.go</code>, which declares the packaged components - see “Packaged components (<code>--disable</code>)” below.</li>
 <li><strong><code>rke2</code></strong> - rancher/rke2. The same two, plus <code>zz_root.go</code> and <code>zz_k3sopts.go</code> for its flag composition - see “RKE2’s flag composition” below - and <code>zz_types.go</code> for its packaged components.</li>
 <li><strong><code>upstream</code></strong> - kubernetes/kubernetes. Not an engine: it supplies the kubeadm API surface the <code>upstream</code> distro’s engine config is validated against, as <code>zz_constants.go</code> and <code>zz_types.go</code>. See <code>pkg/engineconfig/gen/upstream/</code>.</li>
+<li><strong><code>k0s</code></strong> - k0sproject/k0s. Its config is a typed API rather than a flag set, so like <code>upstream</code> it is read for struct fields: the whole <code>pkg/apis/k0s/v1beta1</code> package, walked from <code>ClusterSpec</code>. See <code>pkg/engineconfig/gen/k0s/</code>.</li>
 </ul>
 <p>Everything below is about the two engine pulls unless it says otherwise.</p>
 <p>These files exist so <code>pkg/engineconfig/extract</code> can statically parse them with <code>go/ast</code> to recover the <code>urfave/cli</code> flag declarations k3s/RKE2 ships for a given version. That, in turn, lets <code>mage generate:engineConfig</code> (see <code>magefiles/pkg/gen/engineconfig/engineconfig.go</code>) generate a typed Go struct describing the valid <code>config.yaml</code> keys for that version - see <code>docs/agent/design-config-codegen.md</code> for the full design rationale.</p>
@@ -10258,18 +10350,19 @@ cargoship verify ./my-package --key cosign.pub
 <p>The module boundary is not honoured by every tool. CodeQL’s Go autobuilder walks the whole checkout looking for module roots rather than building the main module, finds this one, and tries to resolve the imports above - mis-resolving some of them (<code>github.com/k3s-io/k3s</code> to <code>v1.21.9</code>, whose <code>go.mod</code> declares its path as <code>github.com/rancher/k3s</code>), running <code>go mod tidy -e</code>, and downloading modules this repository deliberately does not depend on. CodeQL’s <code>paths-ignore</code> cannot exclude the directory, because that filter does not apply to languages analyzed by building them, and Go is one. <code>.github/workflows/codeql.yaml</code> therefore uses <code>build-mode: manual</code> and spells the package list out - <code>./api/... ./cmd/... ./config/... ./fuzz/... ./internal/... ./pkg/... ./test/microvm/... ./types/... .</code> - rather than <code>./...</code>, which keeps the toolchain inside the main module. Anything else added to CI that walks for <code>go.mod</code> files needs the same treatment.</p>
 <h2 id="layout-2"><a class="header" href="#layout-2">Layout</a></h2>
 <pre><code>thirdparty-src/
-  &lt;distro&gt;/                  # k3s, rke2, or upstream (kubernetes/kubernetes)
-    &lt;version&gt;/                # e.g. v1_35 (minor version only, see above)
-      zz_server.go             # verbatim upstream source
+  &lt;distro&gt;/                     # k3s, rke2, upstream (kubernetes/kubernetes), or k0s
+    &lt;version&gt;/                  # e.g. v1_35 (minor version only, see above)
+      zz_server.go              # verbatim upstream source
       zz_agent.go
-      zz_root.go               # rke2 only -- commonFlag, shared by server/agent
-      zz_k3sopts.go            # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
-      zz_stage.go              # k3s only  -- DisableItems, the packaged components
-      zz_types.go              # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
-      zz_constants.go          # upstream only -- kubeadm constants
-      SOURCE.txt               # repo, tag, resolved commit, and pulled file list
-  pins.json                    # the pinned tags and file lists, see below
-  go.mod                       # module boundary marker, see above
+      zz_root.go                # rke2 only -- commonFlag, shared by server/agent
+      zz_k3sopts.go             # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
+      zz_stage.go               # k3s only  -- DisableItems, the packaged components
+      zz_types.go               # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
+      zz_constants.go           # upstream only -- kubeadm constants
+      zz_clusterconfig_types.go # k0s only -- ClusterSpec, beside the rest of its package
+      SOURCE.txt                # repo, tag, resolved commit, and pulled file list
+  pins.json                     # the pinned tags and file lists, see below
+  go.mod                        # module boundary marker, see above
 </code></pre>
 <h2 id="rke2s-flag-composition"><a class="header" href="#rke2s-flag-composition">RKE2’s flag composition</a></h2>
 <p>RKE2 doesn’t declare its <code>config.yaml</code> flags outright the way k3s does. <code>zz_server.go</code>/<code>zz_agent.go</code> import k3s’s own command and wrap it at runtime via <code>mustCmdFromK3S(cmd, K3SFlagSet{...})</code> (defined in <code>zz_k3sopts.go</code>): a map, keyed by k3s flag name, of <code>copyFlag</code>/<code>dropFlag</code>/<code>hideFlag</code> (or an inline <code>{Usage: "...", Hide: true}</code>-style literal) saying whether that k3s flag survives into RKE2 at all, and whether it’s hidden. RKE2 then appends a small literal of its own additions (<code>serverFlag</code>/<code>deprecatedFlags</code>) and a shared <code>commonFlag</code> literal declared in <code>zz_root.go</code>.</p>
@@ -10325,6 +10418,7 @@ cargoship verify ./my-package --key cosign.pub
   ]
 }
 </code></pre>
+<p>An entry in <code>files</code> may be a glob, which is how <code>k0s</code> pins <code>pkg/apis/k0s/v1beta1/*.go</code>. Its config types are spread over some twenty files, and the set differs between versions, so a fixed list would either fail on the older line or miss a file on the newer one. A missed file is the quiet failure: the extractor treats a type it cannot find as a leaf and accepts anything beneath it. A glob leaves out <code>_test.go</code> and generated <code>zz_*</code> files, and a pattern that matches nothing fails the pull. <code>SOURCE.txt</code> records the files that were actually copied.</p>
 <p>There is no destination path in the manifest: it is derived from <code>name</code> plus the tag’s major.minor, so <code>k3s</code> at <code>v1.35.9+k3s1</code> always lands in <code>thirdparty-src/k3s/v1_35/</code>. That keeps the truncation rule described above from drifting out of sync with the tag it was truncated from. A tag that does not start with <code>vMAJOR.MINOR.PATCH</code> is rejected rather than guessed at.</p>
 <p><code>mage generate:pullEngineSource</code> reads the manifest and, for each pinned tag, clones <code>repo</code>@<code>tag</code> to a throwaway temp directory, copies out <code>files</code> verbatim into the derived directory (prefixed <code>zz_</code>), and writes <code>SOURCE.txt</code> recording the repo, tag, and resolved commit for traceability. It never runs <code>go get</code> or touches this repo’s module graph.</p>
 <p>You rarely need to edit <code>pins.json</code> by hand. <code>mage generate:latestTag &lt;distro&gt; &lt;vMAJOR.MINOR&gt;</code> resolves the newest non-RC tag upstream publishes for that minor line, pins it - replacing whatever that line held, or adding the line newest-first if it is new - and re-pulls that version’s source if the pin moved, so the manifest and the committed files can never disagree. When nothing moved it prints <code>unchanged</code> and writes nothing.</p>
@@ -10437,7 +10531,7 @@ mage generate:updatePins            # refresh every line already pinned
 <p>Two independent jobs that look for newer upstream versions and file a GitHub issue when they find one:</p>
 <ul>
 <li><strong>check-dnf-pins</strong> - runs <code>mage dev:dnfPins</code> to check for newer AlmaLinux 10 DNF package versions used in containers and <code>.goreleaser.yaml</code>. If the run produces a diff, it opens or updates a tracking issue (keyed by an HTML comment marker) with the proposed diff.</li>
-<li><strong>check-engine-pins</strong> - runs <code>mage generate:updatePins</code> to check for newer releases of every flavor pinned in <code>thirdparty-src/pins.json</code> - k3s, RKE2 and upstream. It keeps one tracking issue per flavor, each keyed by its own marker and listing the tags that moved, and closes a flavor’s issue once its pins have caught up. An issue cannot be assigned to a team, so each one mentions <code>@colonel-byte/maintainers</code> instead.</li>
+<li><strong>check-engine-pins</strong> - runs <code>mage generate:updatePins</code> to check for newer releases of every flavor pinned in <code>thirdparty-src/pins.json</code> - k3s, RKE2, upstream and k0s. It keeps one tracking issue per flavor, each keyed by its own marker and listing the tags that moved, and closes a flavor’s issue once its pins have caught up. An issue cannot be assigned to a team, so each one mentions <code>@colonel-byte/maintainers</code> instead.</li>
 </ul>
 <p>Neither job pushes a fix itself - both leave the change in an issue for a human to apply by running the named mage target locally. For the engine pins, <code>refresh-examples.yaml</code> opens a weekly pull request per flavor that carries the same pin moves.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -10513,7 +10607,7 @@ mage generate:updatePins            # refresh every line already pinned
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="refresh-examplesyaml"><a class="header" href="#refresh-examplesyaml">refresh-examples.yaml</a></h1>
 <p><strong>Triggers:</strong> weekly schedule (Mondays 06:41 UTC), manual dispatch (with a <code>no_cache</code> input for when upstream re-cuts release assets in place).</p>
-<p>Regenerates everything under <code>example/</code> from whatever upstream RKE2/k3s has released since the last run, and opens (or updates) one pull request per flavor - k3s, RKE2 and upstream - with the result. The flavors release days apart, so each gets its own pull request rather than waiting on the others. Nothing else generates <code>example/</code> on a schedule - the mage targets involved are otherwise run by hand - so this turns “staying current with upstream” into a review task instead of something someone has to remember.</p>
+<p>Regenerates everything under <code>example/</code> from whatever upstream RKE2/k3s/k0s has released since the last run, and opens (or updates) one pull request per flavor - k3s, RKE2, upstream and k0s - with the result. The flavors release days apart, so each gets its own pull request rather than waiting on the others. Nothing else generates <code>example/</code> on a schedule - the mage targets involved are otherwise run by hand - so this turns “staying current with upstream” into a review task instead of something someone has to remember.</p>
 <p>Each flavor is a matrix leg that runs three mage steps in a fixed, dependency-ordered sequence: <code>generate:latestTag</code> for each of that flavor’s pinned lines (re-pulls source for any moved pin, writes <code>thirdparty-src/pins.json</code>; <code>generate:updatePins</code> is the same thing for every flavor at once) → <code>generate:engineConfig</code> (reads that source into each version’s component vocabulary) → <code>generate:examples</code> (renders values schemas against that vocabulary). Running them out of order means a schema can render empty instead of failing.</p>
 <p>The last two targets render every flavor, so a leg stages only its own directories plus the files all flavors share - <code>thirdparty-src/pins.json</code>, <code>example/assets.json</code>, <code>example/shasums.json</code>, <code>example/kube-vip</code> and <code>pkg/engineconfig/gen/zz_registry.go</code>. When <code>check-pins.yaml</code> has an open tracking issue for the flavor, the pull request body closes it. Because those are shared, merging one flavor’s pull request can leave the others conflicted until the workflow is run again.</p>
 <p>After rendering, it runs <code>go build ./...</code> and the schema validation tests against the result and reports pass/fail in the PR body - a render that doesn’t compile still opens the PR (so it’s visible for debugging) but the job itself fails.</p>
@@ -10740,7 +10834,7 @@ mage generate:updatePins            # refresh every line already pinned
 <ul>
 <li><strong>A host in none of the mapped groups is left out, and a host in two is an error.</strong> A play’s inventory legitimately carries hosts that have nothing to do with the cluster, so absence is not a mistake. Two mapped roles for one host is a mistake with no defensible resolution, and picking one silently would install a cluster whose shape nobody asked for. Neither case has a precedence rule, which is consistent with how <code>validate</code> and the keygen refusals behave elsewhere.</li>
 <li><strong>A <code>cargoship_</code> variable cargoship does not read is an error.</strong> Ansible has no notion of a variable belonging to anyone, so a misspelled <code>cargoship_profil</code> would otherwise sit in <code>hostvars</code> looking set and do nothing. An unrecognised <code>ansible_</code> variable is ignored: there are hundreds and they are not ours.</li>
-<li><strong>Host order is load-bearing.</strong> <code>60_configure_engine.go</code> makes the first controller in the document the leader, so the generated document emits controllers first, each role’s hosts in inventory order. This is the kind of fact that looks cosmetic in a diff and is not.</li>
+<li><strong>Host order is load-bearing.</strong> <code>60_configure_engine.go</code> makes the first controller in the document the leader of a new cluster, so the generated document emits controllers first, each role’s hosts in inventory order. This is the kind of fact that looks cosmetic in a diff and is not.</li>
 </ul>
 <p>The generated document is checked against the inventory schema before anything is done with it, so a translation bug surfaces as a schema error naming the field rather than as a phase failure ten minutes into an apply. It is also written to disk and inspectable: an operator debugging a wrong translation needs to see what cargoship was actually given, and <code>cargoship inventory from-ansible</code> reproduces the same translation outside a playbook run so the result can be diffed and fed to <code>cargoship validate</code>.</p>
 <p>What does not change is who connects. Ansible supplies the inventory and nothing else – no <code>ansible_connection</code> to a managed node, no per-host task, no fact gathering on the fleet. Cargoship opens every SSH connection itself, from the management node, exactly as it does when run by hand. That is the whole point of the arrangement described above, and it is the constraint every part of this design is built around.</p>

@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "../searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e8ea01a4.js"></script>
+        <script src="../toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -227,7 +227,7 @@ cargoship validate ./inventory.yaml
 <ul>
 <li><strong>A host in none of the mapped groups is left out.</strong> The <code>db01</code> host in the example above is not part of the cluster and does not appear in the generated inventory. A play’s inventory legitimately carries hosts that have nothing to do with Kubernetes.</li>
 <li><strong>A host in groups mapped to two different roles is an error</strong>, naming the host and both groups. There is no precedence rule, because there is no defensible one: picking a role silently would install a cluster nobody asked for.</li>
-<li><strong>Controllers are written first, and the first controller becomes the cluster leader.</strong> Within a role, hosts come out in the order the mapping names the groups, and within a group, in the order the inventory lists the hosts. If it matters which node bootstraps the cluster, put it first in the first controller group.</li>
+<li><strong>Controllers are written first, and the first controller leads a new cluster.</strong> A cluster that exists already is led by the first controller running in it. Within a role, hosts come out in the order the mapping names the groups, and within a group, in the order the inventory lists the hosts. If it matters which node bootstraps the cluster, put it first in the first controller group.</li>
 </ul>
 <p>If <code>roleGroups</code> names a group the inventory does not define, that is an error – a misspelled group name there has no other symptom. The default mapping is not held to that, so a cluster of nothing but control-plane nodes needs no <code>worker</code> group.</p>
 <h2 id="host-variables"><a class="header" href="#host-variables">Host variables</a></h2>

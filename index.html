@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-e8ea01a4.js"></script>
+        <script src="toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -245,6 +245,7 @@ cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 <li><strong>K3s</strong></li>
 <li><strong>RKE2</strong></li>
 <li><strong>Upstream Kubernetes</strong> (kubeadm) - installs the <code>pkgs.k8s.io</code> packages and containerd, and applies a CNI the package declares</li>
+<li><strong>k0s</strong> - best effort: runs the single <code>k0s</code> binary, and every controller is also a node. See the <a href="guides/k0s.html">k0s guide</a></li>
 </ul>
 <hr>
 <h2 id="core-concepts"><a class="header" href="#core-concepts">Core Concepts</a></h2>
@@ -343,6 +344,8 @@ cargoship dev clean-cache
 <pre><code class="language-bash">cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
 <p>A K3s package applied to more than one controller has to choose a shared datastore, because K3s defaults to SQLite and a second controller cannot join it. Set <code>cluster-init: true</code> (embedded etcd) or <code>datastore-endpoint</code> under <code>spec.config.engine.config</code> in the package; without either, <code>apply</code> stops before it starts the first controller. RKE2 always runs embedded etcd and needs neither.</p>
+<p>An apply that fails partway can be run again. It starts any installed engine it finds stopped, and uncordons the nodes an earlier run drained once they are ready. A node you cordoned yourself stays cordoned, unless the apply has to upgrade or restart it. While one controller is down and the apply has no upgrade or config change for it, no other controller is restarted: the run stops with an error instead. An upgrade of upstream Kubernetes also stops when a controller is down and the one that has to be upgraded first still needs it.</p>
+<p>To put back a node an interrupted run left cordoned, run apply again rather than uncordoning it yourself. Cargoship marks the nodes it drains, and <code>kubectl uncordon</code> leaves the mark, so a later apply would undo your own cordon of that node. If you do uncordon it by hand, remove the mark too: <code>kubectl annotate node &lt;name&gt; cargoship.colonel-byte.dev/drained-</code>.</p>
 <p>An apply reconciles the node’s image directory as well as filling it: a tarball the package has stopped carrying – including the older tag of an image a version bump replaced – is deleted from every node, and so is a tarball sitting there that no cargoship run recorded. On a node where something other than cargoship also stages images, keep those by creating a marker file in the image directory, which leaves the package’s own images reconciled as normal:</p>
 <pre><code class="language-bash"># on the node: keep image tarballs cargoship did not upload, and warn about them every run
 sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images

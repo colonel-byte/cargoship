@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "../searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e8ea01a4.js"></script>
+        <script src="../toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -186,11 +186,12 @@
 <p>This document explains what lives under <code>thirdparty-src/</code> and why it’s handled differently from the rest of the repository.</p>
 <h2 id="what-it-is"><a class="header" href="#what-it-is">What it is</a></h2>
 <p><code>thirdparty-src/&lt;distro&gt;/&lt;version&gt;/</code> holds raw, unmodified source files pulled from an upstream repo at an exact tag - e.g. <code>thirdparty-src/k3s/v1_35/{zz_server.go,zz_agent.go,zz_stage.go}</code>, pulled from k3s-io/k3s at the tag its <code>SOURCE.txt</code> records. <code>version</code> is truncated to the minor version (<code>v1_35</code>, not the full <code>v1.35.3-k3s1</code> patch tag): patch releases are assumed not to change the flag set, so one pull/generate covers every patch in that minor line. The <code>zz_</code> prefix marks these as pulled/tool-managed rather than hand-authored, the same convention used for the generated structs under <code>pkg/engineconfig/gen</code>.</p>
-<p>Three repos are pulled, one per <code>&lt;distro&gt;</code> directory, listed in <code>thirdparty-src/pins.json</code>:</p>
+<p>Four repos are pulled, one per <code>&lt;distro&gt;</code> directory, listed in <code>thirdparty-src/pins.json</code>:</p>
 <ul>
 <li><strong><code>k3s</code></strong> - k3s-io/k3s. Pulls <code>zz_server.go</code> and <code>zz_agent.go</code> for the flag set, plus <code>zz_stage.go</code>, which declares the packaged components - see “Packaged components (<code>--disable</code>)” below.</li>
 <li><strong><code>rke2</code></strong> - rancher/rke2. The same two, plus <code>zz_root.go</code> and <code>zz_k3sopts.go</code> for its flag composition - see “RKE2’s flag composition” below - and <code>zz_types.go</code> for its packaged components.</li>
 <li><strong><code>upstream</code></strong> - kubernetes/kubernetes. Not an engine: it supplies the kubeadm API surface the <code>upstream</code> distro’s engine config is validated against, as <code>zz_constants.go</code> and <code>zz_types.go</code>. See <code>pkg/engineconfig/gen/upstream/</code>.</li>
+<li><strong><code>k0s</code></strong> - k0sproject/k0s. Its config is a typed API rather than a flag set, so like <code>upstream</code> it is read for struct fields: the whole <code>pkg/apis/k0s/v1beta1</code> package, walked from <code>ClusterSpec</code>. See <code>pkg/engineconfig/gen/k0s/</code>.</li>
 </ul>
 <p>Everything below is about the two engine pulls unless it says otherwise.</p>
 <p>These files exist so <code>pkg/engineconfig/extract</code> can statically parse them with <code>go/ast</code> to recover the <code>urfave/cli</code> flag declarations k3s/RKE2 ships for a given version. That, in turn, lets <code>mage generate:engineConfig</code> (see <code>magefiles/pkg/gen/engineconfig/engineconfig.go</code>) generate a typed Go struct describing the valid <code>config.yaml</code> keys for that version - see <code>docs/agent/design-config-codegen.md</code> for the full design rationale.</p>
@@ -202,18 +203,19 @@
 <p>The module boundary is not honoured by every tool. CodeQL’s Go autobuilder walks the whole checkout looking for module roots rather than building the main module, finds this one, and tries to resolve the imports above - mis-resolving some of them (<code>github.com/k3s-io/k3s</code> to <code>v1.21.9</code>, whose <code>go.mod</code> declares its path as <code>github.com/rancher/k3s</code>), running <code>go mod tidy -e</code>, and downloading modules this repository deliberately does not depend on. CodeQL’s <code>paths-ignore</code> cannot exclude the directory, because that filter does not apply to languages analyzed by building them, and Go is one. <code>.github/workflows/codeql.yaml</code> therefore uses <code>build-mode: manual</code> and spells the package list out - <code>./api/... ./cmd/... ./config/... ./fuzz/... ./internal/... ./pkg/... ./test/microvm/... ./types/... .</code> - rather than <code>./...</code>, which keeps the toolchain inside the main module. Anything else added to CI that walks for <code>go.mod</code> files needs the same treatment.</p>
 <h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
 <pre><code>thirdparty-src/
-  &lt;distro&gt;/                  # k3s, rke2, or upstream (kubernetes/kubernetes)
-    &lt;version&gt;/                # e.g. v1_35 (minor version only, see above)
-      zz_server.go             # verbatim upstream source
+  &lt;distro&gt;/                     # k3s, rke2, upstream (kubernetes/kubernetes), or k0s
+    &lt;version&gt;/                  # e.g. v1_35 (minor version only, see above)
+      zz_server.go              # verbatim upstream source
       zz_agent.go
-      zz_root.go               # rke2 only -- commonFlag, shared by server/agent
-      zz_k3sopts.go            # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
-      zz_stage.go              # k3s only  -- DisableItems, the packaged components
-      zz_types.go              # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
-      zz_constants.go          # upstream only -- kubeadm constants
-      SOURCE.txt               # repo, tag, resolved commit, and pulled file list
-  pins.json                    # the pinned tags and file lists, see below
-  go.mod                       # module boundary marker, see above
+      zz_root.go                # rke2 only -- commonFlag, shared by server/agent
+      zz_k3sopts.go             # rke2 only -- K3SFlagOption/copyFlag/dropFlag/hideFlag
+      zz_stage.go               # k3s only  -- DisableItems, the packaged components
+      zz_types.go               # rke2 -- DisableItems/CNIItems/IngressItems; upstream -- kubeadm v1beta4 types
+      zz_constants.go           # upstream only -- kubeadm constants
+      zz_clusterconfig_types.go # k0s only -- ClusterSpec, beside the rest of its package
+      SOURCE.txt                # repo, tag, resolved commit, and pulled file list
+  pins.json                     # the pinned tags and file lists, see below
+  go.mod                        # module boundary marker, see above
 </code></pre>
 <h2 id="rke2s-flag-composition"><a class="header" href="#rke2s-flag-composition">RKE2’s flag composition</a></h2>
 <p>RKE2 doesn’t declare its <code>config.yaml</code> flags outright the way k3s does. <code>zz_server.go</code>/<code>zz_agent.go</code> import k3s’s own command and wrap it at runtime via <code>mustCmdFromK3S(cmd, K3SFlagSet{...})</code> (defined in <code>zz_k3sopts.go</code>): a map, keyed by k3s flag name, of <code>copyFlag</code>/<code>dropFlag</code>/<code>hideFlag</code> (or an inline <code>{Usage: "...", Hide: true}</code>-style literal) saying whether that k3s flag survives into RKE2 at all, and whether it’s hidden. RKE2 then appends a small literal of its own additions (<code>serverFlag</code>/<code>deprecatedFlags</code>) and a shared <code>commonFlag</code> literal declared in <code>zz_root.go</code>.</p>
@@ -269,6 +271,7 @@
   ]
 }
 </code></pre>
+<p>An entry in <code>files</code> may be a glob, which is how <code>k0s</code> pins <code>pkg/apis/k0s/v1beta1/*.go</code>. Its config types are spread over some twenty files, and the set differs between versions, so a fixed list would either fail on the older line or miss a file on the newer one. A missed file is the quiet failure: the extractor treats a type it cannot find as a leaf and accepts anything beneath it. A glob leaves out <code>_test.go</code> and generated <code>zz_*</code> files, and a pattern that matches nothing fails the pull. <code>SOURCE.txt</code> records the files that were actually copied.</p>
 <p>There is no destination path in the manifest: it is derived from <code>name</code> plus the tag’s major.minor, so <code>k3s</code> at <code>v1.35.9+k3s1</code> always lands in <code>thirdparty-src/k3s/v1_35/</code>. That keeps the truncation rule described above from drifting out of sync with the tag it was truncated from. A tag that does not start with <code>vMAJOR.MINOR.PATCH</code> is rejected rather than guessed at.</p>
 <p><code>mage generate:pullEngineSource</code> reads the manifest and, for each pinned tag, clones <code>repo</code>@<code>tag</code> to a throwaway temp directory, copies out <code>files</code> verbatim into the derived directory (prefixed <code>zz_</code>), and writes <code>SOURCE.txt</code> recording the repo, tag, and resolved commit for traceability. It never runs <code>go get</code> or touches this repo’s module graph.</p>
 <p>You rarely need to edit <code>pins.json</code> by hand. <code>mage generate:latestTag &lt;distro&gt; &lt;vMAJOR.MINOR&gt;</code> resolves the newest non-RC tag upstream publishes for that minor line, pins it - replacing whatever that line held, or adding the line newest-first if it is new - and re-pulls that version’s source if the pin moved, so the manifest and the committed files can never disagree. When nothing moved it prints <code>unchanged</code> and writes nothing.</p>

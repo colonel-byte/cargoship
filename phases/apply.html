@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "../searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e8ea01a4.js"></script>
+        <script src="../toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -307,9 +307,15 @@
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
+<li>Start stopped engines
+<ul>
+<li>Starts the engine on any host that has it installed and is not running it, such as one an interrupted upgrade stopped. One that does not start is only warned about here, since a later phase may replace what is wrong with it</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
 <li>Initialize Controller
 <ul>
-<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the first controller already holds an etcd member</li>
+<li>If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets <code>cluster-init</code> or <code>datastore-endpoint</code>, or the controller the others join through already holds an etcd member</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -327,7 +333,7 @@
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially</li>
+<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -345,13 +351,19 @@
 </li>
 <li>Sync Registry Config Controller
 <ul>
-<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart</li>
+<li>If the remote node is a controller and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node sequentially. Chart values are written in place instead, since the engine reconciles them without a restart. A controller that is down goes first, and one that is down and whose config has not drifted stops the run before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Sync Registry Config Worker
 <ul>
 <li>If the remote node is a worker and its engine config (registries/audit/pss) has drifted from the desired state, drain the node, stop the service, write the new config, restart the container runtime if it is a service of its own, start the service, and uncordon the node by the set concurrency limit</li>
+<li>Dry run: reported, not run</li>
+</ul>
+</li>
+<li>Uncordon drained nodes
+<ul>
+<li>Waits for each node an interrupted run drained to be ready, then uncordons it. A node cordoned by anything other than Cargoship is left alone. Fails when a host still has an installed engine that is not running</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>

@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d6d70ff.js";
+            window.path_to_searchindex_js = "../searchindex-e7799333.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e8ea01a4.js"></script>
+        <script src="../toc-a349b319.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,7 +195,7 @@
 <ul>
 <li><strong>A host in none of the mapped groups is left out, and a host in two is an error.</strong> A play’s inventory legitimately carries hosts that have nothing to do with the cluster, so absence is not a mistake. Two mapped roles for one host is a mistake with no defensible resolution, and picking one silently would install a cluster whose shape nobody asked for. Neither case has a precedence rule, which is consistent with how <code>validate</code> and the keygen refusals behave elsewhere.</li>
 <li><strong>A <code>cargoship_</code> variable cargoship does not read is an error.</strong> Ansible has no notion of a variable belonging to anyone, so a misspelled <code>cargoship_profil</code> would otherwise sit in <code>hostvars</code> looking set and do nothing. An unrecognised <code>ansible_</code> variable is ignored: there are hundreds and they are not ours.</li>
-<li><strong>Host order is load-bearing.</strong> <code>60_configure_engine.go</code> makes the first controller in the document the leader, so the generated document emits controllers first, each role’s hosts in inventory order. This is the kind of fact that looks cosmetic in a diff and is not.</li>
+<li><strong>Host order is load-bearing.</strong> <code>60_configure_engine.go</code> makes the first controller in the document the leader of a new cluster, so the generated document emits controllers first, each role’s hosts in inventory order. This is the kind of fact that looks cosmetic in a diff and is not.</li>
 </ul>
 <p>The generated document is checked against the inventory schema before anything is done with it, so a translation bug surfaces as a schema error naming the field rather than as a phase failure ten minutes into an apply. It is also written to disk and inspectable: an operator debugging a wrong translation needs to see what cargoship was actually given, and <code>cargoship inventory from-ansible</code> reproduces the same translation outside a playbook run so the result can be diffed and fed to <code>cargoship validate</code>.</p>
 <p>What does not change is who connects. Ansible supplies the inventory and nothing else – no <code>ansible_connection</code> to a managed node, no per-host task, no fact gathering on the fleet. Cargoship opens every SSH connection itself, from the management node, exactly as it does when run by hand. That is the whole point of the arrangement described above, and it is the constraint every part of this design is built around.</p>
