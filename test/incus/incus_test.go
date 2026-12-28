@@ -209,6 +209,11 @@ func TestContainerUserData(t *testing.T) {
 }
 
 // TestInstanceName covers the remote qualification every CLI call goes through.
+func TestStorageArgs(t *testing.T) {
+	require.Empty(t, Spec{}.storageArgs(), "an unset pool leaves the default profile's alone")
+	require.Equal(t, []string{"-d", "root,pool=local"}, Spec{StoragePool: "local"}.storageArgs())
+}
+
 func TestInstanceName(t *testing.T) {
 	n := Node{Name: "kc0"}
 	require.Equal(t, "cargoship-e2e-kc0", Fleet{Name: "cargoship-e2e"}.instanceName(n))

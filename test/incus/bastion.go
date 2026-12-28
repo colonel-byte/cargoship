@@ -75,11 +75,11 @@ func launchBastion(ctx context.Context, spec Spec, f Fleet, publicKey string) (s
 	}
 	name := f.instanceName(Node{Name: bastionName})
 	for _, args := range [][]string{
-		{
+		append([]string{
 			"create", bastionImage, name,
 			"-c", "cloud-init.user-data=" + data,
 			"-c", "cloud-init.network-config=" + bastionNetworkConfig,
-		},
+		}, spec.storageArgs()...),
 		{"config", "device", "add", name, bastionPrivate, "nic", "name=" + bastionPrivate, "network=" + spec.PrivateNetwork},
 		{"start", name},
 	} {

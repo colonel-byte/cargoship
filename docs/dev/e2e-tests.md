@@ -71,6 +71,8 @@ $ go test -mod=vendor -count=1 -v -run '^TestCargoshipSign$/^re-signing_requires
 
 *   **`CARGOSHIP_E2E_BASTION_NETWORK`** - with `CARGOSHIP_E2E_BACKEND=incus`, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory's `ssh.bastion`. Unset means the nodes are reached directly; see [e2e-incus](e2e-incus.md#running-it-through-a-jump-host).
 
+*   **`CARGOSHIP_E2E_STORAGE_POOL`** - with `CARGOSHIP_E2E_BACKEND=incus`, the Incus storage pool to put the root disks on, the bastion's included. Unset means the default profile's; see [e2e-incus](e2e-incus.md#choosing-the-storage-pool).
+
 *   **`CARGOSHIP_E2E_EMBEDDED_REGISTRY`** - turn on the engine's embedded registry mirror in the package and set `images.controllersOnly` in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at `127.0.0.1` in `/etc/hosts` on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in [Image Tarballs](../guides/image-tarballs.md#uploading-images-to-controllers-only-experimental); use it to check whether a newer engine has fixed that.
 *   **`CARGOSHIP_E2E_ID`** - with `CARGOSHIP_E2E_BACKEND=incus`, a name for this run, so that several can go at once from one checkout. See [Running several at once](e2e-incus.md#running-several-at-once).
 *   **`CARGOSHIP_E2E_CONTAINERS`** - with `CARGOSHIP_E2E_BACKEND=incus` and `CARGOSHIP_E2E_DISTRO=rke2`, make the nodes system containers instead of virtual machines and install `example/rke2-lxc`. `mage test:endToEndClusterLXC` sets all three; see [e2e-incus](e2e-incus.md#running-it-on-containers).
