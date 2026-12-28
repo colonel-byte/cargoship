@@ -61,9 +61,13 @@ func (p *InstallStagedFiles) ShouldRun() bool {
 
 // Run the phase
 func (p *InstallStagedFiles) Run(ctx context.Context) error {
-	return p.parallelDo(ctx, p.pending(), func(ctx context.Context, h *cluster.Host) error {
+	return p.parallelDoWithMessage(ctx, "installing staged files", p.pending(), func(ctx context.Context, h *cluster.Host) error {
 		logger.From(ctx).Info("installing the files this run staged", "host", h)
 		if err := p.installPackages(ctx, h); err != nil {
+			// Out of time, or interrupted: a warning here would report the run as a success.
+			if ctx.Err() != nil {
+				return err
+			}
 			logger.From(ctx).Warn("failed to install the staged files", "host", h, "error", err)
 		}
 		return nil
