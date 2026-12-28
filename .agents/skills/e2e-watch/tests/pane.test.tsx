@@ -42,8 +42,10 @@ const RUN = {
   ok: false,
 }
 
+const STOPPED = { ...RUN, title: 'rke2 (incus)', step: 'interrupted', failed: [], ended: true }
+
 test('the pane draws what the watcher wrote, split across pieces', async ($, on) => {
-  const line = JSON.stringify([RUN]) + '\n'
+  const line = JSON.stringify([RUN, STOPPED]) + '\n'
   on('command.register', () => ({ value: { command: 'e2e-watch' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.close', () => ({ value: undefined }))
@@ -64,5 +66,6 @@ test('the pane draws what the watcher wrote, split across pieces', async ($, on)
   expect(await ui.find({ type: 'Text', text: /62 passed/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /5 skipped/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /✘ apply > Test_03/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /■ rke2/ })).toBeDefined()
   await ui.unmount()
 })

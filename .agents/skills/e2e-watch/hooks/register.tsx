@@ -86,8 +86,9 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE.id }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     const { runs, tick, note } = await read($, view)
-    const mark = (r: Run) => (r.ok ? '✔' : r.ended ? '✘' : FRAMES[tick % FRAMES.length])
-    const color = (r: Run) => (r.ok ? 'success' : r.ended || r.failed.length > 0 ? 'error' : 'suggestion')
+    const isStopped = (r: Run) => r.step === 'interrupted' && r.failed.length === 0
+    const mark = (r: Run) => (r.ok ? '✔' : isStopped(r) ? '■' : r.ended ? '✘' : FRAMES[tick % FRAMES.length])
+    const color = (r: Run) => (r.ok ? 'success' : isStopped(r) ? 'warning' : r.ended || r.failed.length > 0 ? 'error' : 'suggestion')
 
     return (
       <Box flexDirection="column" gap={1}>
