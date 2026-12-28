@@ -15,10 +15,11 @@
 
 # Shows a command in one small zellij pane below the current one, without taking the focus.
 # Usage: pane.sh <name> <rows> <command> [args...]
-# Prints the pane's ID. A pane of that name still running in this tab is reused, a finished one is replaced.
+# Prints the pane's ID. A pane of this tab with the same name and command is reused while it runs, and
+# replaced once it has finished.
 set -euo pipefail
 
-if [ $# -lt 3 ]; then
+if [ $# -lt 3 ] || ! [[ $2 =~ ^[1-9][0-9]*$ ]]; then
   echo "usage: pane.sh <name> <rows> <command> [args...]" >&2
   exit 2
 fi
@@ -31,6 +32,12 @@ name=$1
 rows=$2
 shift 2
 
+# Two calls at once would both find no pane and open one each. macOS has no flock, and goes without.
+if command -v flock >/dev/null; then
+  exec 9<"$0"
+  flock 9
+fi
+
 panes() {
   zellij action list-panes --json --all
 }
@@ -39,11 +46,14 @@ rows_of() {
   panes | jq --arg id "${1#terminal_}" '.[] | select((.is_plugin | not) and (.id | tostring) == $id) | .pane_rows'
 }
 
-# Only this tab is searched, so that another session's pane of the same name is left alone.
-existing=$(panes | jq -r --arg name "$name" --arg self "$ZELLIJ_PANE_ID" '
+# The title alone does not say whose a pane is, because the program in it can change it. zellij records
+# the command itself. Only this tab is searched, so that another session's pane is left alone.
+existing=$(panes | jq -r --arg name "$name" --arg command "$*" --arg self "$ZELLIJ_PANE_ID" '
   map(select(.is_plugin | not))
   | (map(select((.id | tostring) == $self)) | first | .tab_id) as $tab
-  | .[] | select(.tab_id == $tab and .title == $name) | "terminal_\(.id) \(.exited)"')
+  | .[]
+  | select(.tab_id == $tab and .title == $name and .terminal_command == $command)
+  | "terminal_\(.id) \(.exited)"')
 
 while read -r id exited; do
   [ -n "$id" ] || continue
