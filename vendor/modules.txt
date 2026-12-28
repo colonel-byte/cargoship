@@ -819,6 +819,25 @@ github.com/munnerz/goautoneg
 ## explicit; go 1.23.0
 github.com/nao1215/markdown
 github.com/nao1215/markdown/internal
+# github.com/nfx/go-tui v0.7.0
+## explicit; go 1.27
+github.com/nfx/go-tui
+github.com/nfx/go-tui/internal/ansi
+github.com/nfx/go-tui/internal/backend
+github.com/nfx/go-tui/internal/choice
+github.com/nfx/go-tui/internal/color
+github.com/nfx/go-tui/internal/errs
+github.com/nfx/go-tui/internal/option
+github.com/nfx/go-tui/internal/prettyjson
+github.com/nfx/go-tui/internal/progress
+github.com/nfx/go-tui/internal/prompt
+github.com/nfx/go-tui/internal/render
+github.com/nfx/go-tui/internal/spinner
+github.com/nfx/go-tui/internal/subproc
+github.com/nfx/go-tui/internal/table
+github.com/nfx/go-tui/internal/term
+github.com/nfx/go-tui/internal/trie
+github.com/nfx/go-tui/theme
 # github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481
 ## explicit
 github.com/nozzle/throttler

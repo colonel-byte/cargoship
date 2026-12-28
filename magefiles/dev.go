@@ -20,11 +20,13 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/dnfpins"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/incusrun"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/microvmrun"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/devtools/osv"
+	"github.com/colonel-byte/cargoship/magefiles/pkg/e2ewatch"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/util"
 	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
@@ -277,6 +279,15 @@ func (Dev) IncusList(
 	fleet *string,
 ) error {
 	return incusrun.List(stringOr(fleet, ""), stringOr(remote, ""))
+}
+
+// E2EWatch shows how far each cluster e2e run has got, in every worktree of this repository.
+func (Dev) E2EWatch(
+	ctx context.Context,
+	// tui, plain, json or once (default tui on a terminal, plain otherwise)
+	view *string,
+) error {
+	return e2ewatch.Watch(ctx, stringOr(view, ""), os.Stdout)
 }
 
 // WriteOSVOverrides writes every override into vendor/.

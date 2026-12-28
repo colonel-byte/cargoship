@@ -573,6 +573,8 @@ github.com/nao1215/markdown v1.3.2 h1:jC4jT4PT3MG8Rdl2A+NS1ovLJqDcu9uqIo/XvHlnA+
 github.com/nao1215/markdown v1.3.2/go.mod h1:poNXkXY9Y0Ih7U9BBVzhW7oAXk0e+6CVA3qTV+JsBgI=
 github.com/natefinch/atomic v1.0.1 h1:ZPYKxkqQOx3KZ+RsbnP/YsgvxWQPGxjC0oBt2AhwV0A=
 github.com/natefinch/atomic v1.0.1/go.mod h1:N/D/ELrljoqDyT3rZrsUmtsuzvHkeB/wWjHV22AZRbM=
+github.com/nfx/go-tui v0.7.0 h1:f2pczCjM/K+SJm6fuJFfiVPM8v1oPF0M8B81h3cIGY0=
+github.com/nfx/go-tui v0.7.0/go.mod h1:qQ7uFxVOUhTsh12QFWxap95G9m5skTEJU4vuLHV2DIU=
 github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481 h1:Up6+btDp321ZG5/zdSLo48H9Iaq0UQGthrhWC6pCxzE=
 github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481/go.mod h1:yKZQO8QE2bHlgozqWDiRVqTFlLQSj30K/6SAK8EeYFw=
 github.com/nwaples/rardecode/v2 v2.4.7 h1:rfCjbiTHEjmSu5+xGpDfwEOyQcBtFLBW9i481XTgqD8=
