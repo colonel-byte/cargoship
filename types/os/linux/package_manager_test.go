@@ -17,6 +17,7 @@ package linux
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"strings"
@@ -30,6 +31,8 @@ import (
 	"github.com/k0sproject/rig/v2/protocol"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
+
+	configurer "github.com/colonel-byte/cargoship/types/os"
 )
 
 // scriptedConn is a host that answers each command with the first reply whose key it contains.
@@ -44,11 +47,13 @@ type reply struct {
 	contains string
 	// outputs are given one per call, the last one from then on.
 	outputs []string
+	// fails are written to stderr by the first calls, one each, before outputs are given.
+	fails []string
 	// hangs makes the command end only with its context.
 	hangs bool
 }
 
-func (c *scriptedConn) StartProcess(ctx context.Context, command string, _ io.Reader, stdout, _ io.Writer) (protocol.Waiter, error) {
+func (c *scriptedConn) StartProcess(ctx context.Context, command string, _ io.Reader, stdout, stderr io.Writer) (protocol.Waiter, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.ran = append(c.ran, command)
@@ -59,6 +64,11 @@ func (c *scriptedConn) StartProcess(ctx context.Context, command string, _ io.Re
 		}
 		if r.hangs {
 			return hungProcess{ctx: ctx}, nil
+		}
+		if len(r.fails) > 0 {
+			_, err := io.WriteString(stderr, r.fails[0])
+			r.fails = r.fails[1:]
+			return failedProcess{}, err
 		}
 		_, err := io.WriteString(stdout, r.outputs[0])
 		if len(r.outputs) > 1 {
@@ -79,6 +89,17 @@ func (c *scriptedConn) count(s string) int {
 type doneProcess struct{}
 
 func (doneProcess) Wait() error { return nil }
+
+type failedProcess struct{}
+
+func (failedProcess) Wait() error { return errors.New("exit status 100") }
+
+// sudoHost is a client with the method cluster.Host has.
+type sudoHost struct{ *rig.Client }
+
+func (h sudoHost) SudoExecContext(ctx context.Context, command string, opts ...cmd.ExecOption) error {
+	return h.Sudo().ExecContext(ctx, command, opts...)
+}
 
 func (c *scriptedConn) client(t *testing.T) *rig.Client {
 	t.Helper()
@@ -107,9 +128,9 @@ func TestInstallWaitsForAnotherPackageManager(t *testing.T) {
 		start := time.Now()
 
 		require.NoError(t, (&EnterpriseLinux{}).InstallPackage(ctx, conn.client(t), "a.rpm"))
-		require.Equal(t, 2*packageManagerPoll, time.Since(start))
+		require.Equal(t, 2*configurer.PackageManagerPoll, time.Since(start))
 		require.Equal(t, 1, conn.count("dnf install"))
-		require.Equal(t, 1, strings.Count(logs.String(), "waiting for it before installing"), "one notice per packageManagerNotice")
+		require.Equal(t, 1, strings.Count(logs.String(), "waiting for it before installing"), "one notice per configurer.PackageManagerNotice")
 		require.Contains(t, logs.String(), "1358 dnf")
 		require.Contains(t, logs.String(), "the other package manager is done")
 	})
@@ -181,4 +202,32 @@ func TestDebianFinishesAnInterruptedInstallFirst(t *testing.T) {
 			require.Equal(t, 1, conn.count("DPkg::Lock::Timeout=-1"))
 		})
 	}
+}
+
+// dpkgLocked is what apt-mark printed on Ubuntu 24.04 and Debian 12 while another process had the lock.
+const dpkgLocked = "dpkg: error: dpkg frontend lock was locked by another process with pid 14\n"
+
+func TestAptMarkWaitsForTheDpkgLock(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		conn := &scriptedConn{replies: []reply{{
+			contains: "apt-mark unhold",
+			fails:    []string{dpkgLocked, dpkgLocked},
+			outputs:  []string{""},
+		}}}
+		ctx, logs := logged(t)
+		require.NoError(t, configurer.ExecOnceDpkgIsFree(ctx, sudoHost{conn.client(t)}, "apt-mark unhold kubeadm"))
+		require.Equal(t, 3, conn.count("apt-mark unhold"))
+		require.Contains(t, logs.String(), "another process has the dpkg lock")
+		require.Contains(t, logs.String(), "pid 14")
+	})
+}
+
+func TestAptMarkOnlyRetriesALock(t *testing.T) {
+	conn := &scriptedConn{replies: []reply{{
+		contains: "apt-mark unhold",
+		fails:    []string{"E: Unable to locate package kubeadm\n"},
+		outputs:  []string{""},
+	}}}
+	require.Error(t, configurer.ExecOnceDpkgIsFree(t.Context(), sudoHost{conn.client(t)}, "apt-mark unhold kubeadm"))
+	require.Equal(t, 1, conn.count("apt-mark unhold"))
 }

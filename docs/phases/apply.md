@@ -78,10 +78,10 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - If the remote node does not have a running worker service, and is not a controller, install the engine and start each service by the set concurrency limit
     - Dry run: reported, not run
 1. Upgrade Controller
-    - If the remote node is a controller and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down
+    - If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down
     - Dry run: reported, not run
 1. Upgrade Worker
-    - If the remote node is a worker and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit
+    - If the remote node is a worker and is running an older version of the engine, wait for any other package manager on the host, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit
     - Dry run: reported, not run
 1. Install staged files
     - Moves staged engine files into place on any host the initialize and upgrade phases did not install

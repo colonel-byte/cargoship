@@ -40,7 +40,10 @@ type Debian struct {
 	configurer.Linux
 }
 
-var _ configurer.Configurer = (*Debian)(nil)
+var (
+	_ configurer.Configurer           = (*Debian)(nil)
+	_ configurer.PackageManagerWaiter = (*Debian)(nil)
+)
 
 func init() {
 	configurer.RegisterOSModule(
@@ -79,9 +82,14 @@ func finishInterruptedInstall(ctx context.Context, h configurer.Host) {
 	}
 }
 
+// WaitForPackageManager implements configurer.PackageManagerWaiter
+func (c Debian) WaitForPackageManager(ctx context.Context, h configurer.Host) error {
+	return waitForPackageManager(ctx, h, aptPackageManagers)
+}
+
 // InstallPackage installs packages via apt-get, once no other package manager is running
 func (c Debian) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
-	if err := waitForPackageManager(ctx, h, aptPackageManagers); err != nil {
+	if err := c.WaitForPackageManager(ctx, h); err != nil {
 		return err
 	}
 	finishInterruptedInstall(ctx, h)

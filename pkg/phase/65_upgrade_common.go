@@ -20,6 +20,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
+	configurer "github.com/colonel-byte/cargoship/types/os"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -49,6 +50,16 @@ func (p *UpgradeHosts) nodeName(ctx context.Context, h *cluster.Host) string {
 // ShouldRun is true when there are workers
 func (p *UpgradeHosts) ShouldRun() bool {
 	return len(p.hosts) > 0
+}
+
+// waitForPackageManager comes first in an upgrade, so that a node waits for another package manager
+// while it still serves, not once it is drained and stopped.
+func (p *UpgradeHosts) waitForPackageManager(ctx context.Context, h *cluster.Host) error {
+	w, ok := h.Configurer.(configurer.PackageManagerWaiter)
+	if !ok {
+		return nil
+	}
+	return w.WaitForPackageManager(ctx, h)
 }
 
 func (p *UpgradeHosts) drainNode(ctx context.Context, h *cluster.Host) error {

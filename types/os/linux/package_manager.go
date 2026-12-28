@@ -24,14 +24,8 @@ import (
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
-const (
-	// packageManagerPoll is how often a host is asked whether its package manager is done.
-	packageManagerPoll = 2 * time.Second
-	// packageManagerNotice is how often a wait that has not ended says so.
-	packageManagerNotice = 30 * time.Second
-	// interruptedCheck bounds the look at a host whose install was cut off.
-	interruptedCheck = 10 * time.Second
-)
+// interruptedCheck bounds the look at a host whose install was cut off.
+const interruptedCheck = 10 * time.Second
 
 // findProcesses is the shell script that prints "pid name" for each process with one of the names that
 // replace %s, such as dnf|rpm. It only reads, and prints nothing when there is none.
@@ -82,14 +76,14 @@ func waitForPackageManager(ctx context.Context, h configurer.Host, names []strin
 			return nil
 		}
 		last = running
-		if time.Since(noticed) >= packageManagerNotice {
+		if time.Since(noticed) >= configurer.PackageManagerNotice {
 			logger.From(ctx).Warn("another package manager is running on the host, waiting for it before installing", "host", h, "process", running)
 			noticed = time.Now()
 		}
 		select {
 		case <-ctx.Done():
 			return stillRunningError(running, ctx.Err())
-		case <-time.After(packageManagerPoll):
+		case <-time.After(configurer.PackageManagerPoll):
 		}
 	}
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	configurer "github.com/colonel-byte/cargoship/types/os"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -60,15 +61,15 @@ func packageNames(h *cluster.Host, files []v1alpha1.File, nameOf func(*cluster.H
 // upgrade cannot drag them forward independently of cargoship. apt-mark ships in the apt package
 // itself, so a Debian-family host that just installed these packages can always pin them and a
 // failure here is a real error rather than a missing tool.
-func holdAPTPackages(_ context.Context, h *cluster.Host, names []string) error {
-	return h.SudoExec(fmt.Sprintf("apt-mark hold %s", strings.Join(names, " ")))
+func holdAPTPackages(ctx context.Context, h *cluster.Host, names []string) error {
+	return configurer.ExecOnceDpkgIsFree(ctx, h, fmt.Sprintf("apt-mark hold %s", strings.Join(names, " ")))
 }
 
 // unholdAPTPackages releases a prior hold so apt-get install can move these packages to a new
 // version. Only names already held are released, because apt-mark refuses a package apt has never
 // heard of, which on an air-gapped first install is all of them. Like holdAPTPackages, a failure
 // here is a real error: apt-mark is always present.
-func unholdAPTPackages(_ context.Context, h *cluster.Host, names []string) error {
+func unholdAPTPackages(ctx context.Context, h *cluster.Host, names []string) error {
 	out, err := h.SudoExecOutput("apt-mark showhold")
 	if err != nil {
 		return fmt.Errorf("listing held packages: %w", err)
@@ -77,7 +78,7 @@ func unholdAPTPackages(_ context.Context, h *cluster.Host, names []string) error
 	if len(held) == 0 {
 		return nil
 	}
-	return h.SudoExec(fmt.Sprintf("apt-mark unhold %s", strings.Join(held, " ")))
+	return configurer.ExecOnceDpkgIsFree(ctx, h, fmt.Sprintf("apt-mark unhold %s", strings.Join(held, " ")))
 }
 
 // heldPackages returns the names that `apt-mark showhold` lists, which it prints one per line.
