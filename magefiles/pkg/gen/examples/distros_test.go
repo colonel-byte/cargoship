@@ -105,3 +105,63 @@ func TestNewExampleVersionBinarySource(t *testing.T) {
 		})
 	}
 }
+
+// k0s renamed its image list with 1.36, and puts the release tag in the binary's own name.
+func TestK0sReleaseAssets(t *testing.T) {
+	spec, err := exampleDistroByName("k0s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		tag    string
+		images string
+		binary string
+	}{
+		{
+			tag:    "v1.35.12+k0s.0",
+			images: "airgap-images-list.txt",
+			binary: "https://github.com/k0sproject/k0s/releases/download/v1.35.12%2Bk0s.0/k0s-v1.35.12%2Bk0s.0-amd64",
+		},
+		{
+			tag:    "v1.36.8+k0s.0",
+			images: "",
+			binary: "https://github.com/k0sproject/k0s/releases/download/v1.36.8%2Bk0s.0/k0s-v1.36.8%2Bk0s.0-amd64",
+		},
+	} {
+		t.Run(tc.tag, func(t *testing.T) {
+			v, err := newExampleVersion(tc.tag, spec, spec.flavors[0], emptyShasums())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v.CoreImagesAsset != tc.images {
+				t.Errorf("CoreImagesAsset = %q, want %q", v.CoreImagesAsset, tc.images)
+			}
+			if got := v.Arches[0].BinaryURL; got != tc.binary {
+				t.Errorf("BinaryURL = %q, want %q", got, tc.binary)
+			}
+			if got, want := exampleK0sBinary(v.TagURL, "amd64"), "k0s-"+tc.tag+"-amd64"; got != want {
+				t.Errorf("binary name = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestReleaseAssetSHA(t *testing.T) {
+	lines := []string{
+		"aaa  k3s",
+		"bbb *k0s-v1.37.4+k0s.0-amd64.sig",
+		"ccc *k0s-v1.37.4+k0s.0-amd64",
+	}
+	for asset, want := range map[string]string{
+		"k3s":                     "aaa",
+		"k0s-v1.37.4+k0s.0-amd64": "ccc",
+	} {
+		got, err := releaseAssetSHA(lines, asset)
+		if err != nil || got != want {
+			t.Errorf("releaseAssetSHA(%q) = %q, %v, want %q", asset, got, err, want)
+		}
+	}
+	if _, err := releaseAssetSHA(lines, "missing"); err == nil {
+		t.Error("a name the file does not list was found")
+	}
+}

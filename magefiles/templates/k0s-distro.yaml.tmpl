@@ -1,0 +1,64 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+{{- $arch := index .Arches 0 }}
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+apiVersion: colonel-byte.dev/v1alpha1
+kind: Distro
+metadata:
+  name: k0s-{{ .Name }}
+  version: {{ .Version }}
+  architecture: {{ $arch.Arch }}
+spec:
+  type: k0s
+  version: {{ .Version }}
+  config:
+    engine:
+      # The body of k0s's own ClusterConfig spec. See docs/guides/k0s.md for what cargoship adds.
+      config:
+        images:
+          # Every image is in the package, so a missing one fails at once instead of after a pull.
+          default_pull_policy: Never
+        network:
+          provider: {{ .CNI }}
+          podCIDR: 10.244.0.0/16
+          serviceCIDR: 10.96.0.0/12
+        telemetry:
+          enabled: false
+    os:
+      # k0s unpacks the programs it runs, which a host running fapolicyd refuses without these.
+      fapolicyd: |
+        # Allow k0s to function
+        allow perm=any all : path=/usr/local/bin/k0s
+        allow perm=any all : dir=/opt/cni/
+        allow perm=any all : dir=/run/k0s/
+        allow perm=any all : dir=/var/lib/k0s/
+        allow perm=any all : dir=/var/lib/kubelet/
+      files:
+        - source: {{ $arch.BinaryURL }}
+          target: /usr/local/bin/k0s
+          executable: true
+          shasum: {{ $arch.BinarySHA }}
+          selector:
+            package: binary
+    imageConfig:
+      path: /var/lib/k0s/images
+      # k0s cannot read a gzip bundle.
+      compression: none
+      images:
+{{- range .CoreImages }}
+        - {{ . }}
+{{- end }}

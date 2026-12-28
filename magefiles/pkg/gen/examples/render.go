@@ -162,5 +162,5 @@ func exampleDistroByName(name string) (exampleDistroSpec, error) {
 			return spec, nil
 		}
 	}
-	return exampleDistroSpec{}, fmt.Errorf("unknown distro %q, expected one of: k3s, rke2, upstream", name)
+	return exampleDistroSpec{}, fmt.Errorf("unknown distro %q, expected one of: k3s, rke2, k0s, upstream", name)
 }

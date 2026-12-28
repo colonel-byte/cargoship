@@ -18,6 +18,7 @@
 package examples
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -45,7 +46,9 @@ type exampleVersion struct {
 	BinaryOCI    bool
 	BinaryOCIRef string
 	CoreImages   []string // the release's own image manifest
-	CNIImages    []string // the flavor's own manifests, concatenated, for the lists no chart claims
+	// CoreImagesAsset overrides the distro's coreImages for a version that names that manifest differently.
+	CoreImagesAsset string
+	CNIImages       []string // the flavor's own manifests, concatenated, for the lists no chart claims
 	// ChartImages maps a chart entry's name to the images it declares under
 	// spec.config.engine.manifest. A chart that is disabled has none of them uploaded, so an
 	// image belongs here rather than in CNIImages whenever a chart owns it.
@@ -185,7 +188,7 @@ func newExampleVersion(tag string, spec exampleDistroSpec, f exampleFlavor, sums
 // fetchImages fills in the image lists from the release's published airgap manifests.
 func (v *exampleVersion) fetchImages(repoURL string, spec exampleDistroSpec, f exampleFlavor) error {
 	var err error
-	if v.CoreImages, err = fetchImageList(repoURL, v.TagURL, spec.coreImages); err != nil {
+	if v.CoreImages, err = fetchImageList(repoURL, v.TagURL, cmp.Or(v.CoreImagesAsset, spec.coreImages)); err != nil {
 		return err
 	}
 	for _, list := range f.imageLists {

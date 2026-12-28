@@ -421,6 +421,29 @@ var exampleDistros = []exampleDistroSpec{
 		},
 		fetch: fetchK3sBinarySHA,
 	},
+	{
+		name:       "k0s",
+		template:   "magefiles/templates/k0s-distro.yaml.tmpl",
+		coreImages: "airgap-images-linux-amd64.txt",
+		flavors: []exampleFlavor{
+			{
+				cni: "kuberouter",
+				dir: "example/k0s-kuberouter",
+			},
+		},
+		derive: func(v *exampleVersion) {
+			// The 1.35 releases publish one list for every platform, under another name.
+			if v.Minor == "1.35" {
+				v.CoreImagesAsset = "airgap-images-list.txt"
+			}
+			for i := range v.Arches {
+				a := &v.Arches[i]
+				a.BinaryURL = fmt.Sprintf("https://github.com/k0sproject/k0s/releases/download/%s/%s",
+					v.TagURL, strings.ReplaceAll(exampleK0sBinary(v.TagURL, a.Arch), "+", "%2B"))
+			}
+		},
+		fetch: fetchK0sBinarySHA,
+	},
 }
 
 // exampleRKE2RPM is the rpm.rancher.io URL of one of a build's versioned RPMs, for one
@@ -546,6 +569,26 @@ func fetchK3sBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums) 
 	if v.BinaryOCI {
 		return resolveK3sImage(v, sums)
 	}
+	return fetchBinarySHA(v, repoURL, sums, func(arch string) (string, string) {
+		return fmt.Sprintf("sha256sum-%s.txt", arch), exampleK3sBinary(arch)
+	})
+}
+
+// exampleK0sBinary is the name a k0s release publishes its binary for an architecture under.
+func exampleK0sBinary(tagURL, arch string) string {
+	return fmt.Sprintf("k0s-%s-%s", strings.ReplaceAll(tagURL, "%2B", "+"), arch)
+}
+
+// fetchK0sBinarySHA is fetchK3sBinarySHA for k0s, which lists every asset in one checksum file.
+func fetchK0sBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums) error {
+	return fetchBinarySHA(v, repoURL, sums, func(arch string) (string, string) {
+		return "sha256sums.txt", exampleK0sBinary(v.TagURL, arch)
+	})
+}
+
+// fetchBinarySHA fills in each architecture's binary digest from the shasum cache or a checksum file
+// of the release. names returns that file's name, and the binary's name in it, for an architecture.
+func fetchBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums, names func(arch string) (string, string)) error {
 	for i := range v.Arches {
 		a := &v.Arches[i]
 		key := archiveKey(a.BinaryURL)
@@ -554,12 +597,12 @@ func fetchK3sBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums) 
 			continue
 		}
 
-		asset := fmt.Sprintf("sha256sum-%s.txt", a.Arch)
+		asset, binary := names(a.Arch)
 		lines, err := fetchReleaseLines(repoURL, v.TagURL, asset)
 		if err != nil {
 			return err
 		}
-		sum, err := releaseAssetSHA(lines, exampleK3sBinary(a.Arch))
+		sum, err := releaseAssetSHA(lines, binary)
 		if err != nil {
 			return fmt.Errorf("%s for %s: %w", asset, v.TagURL, err)
 		}
@@ -621,12 +664,12 @@ func exampleK3sPinned(ref, digest string) string {
 // unreachable fails the render rather than hanging it.
 const exampleOCITimeout = 30 * time.Second
 
-// releaseAssetSHA picks one asset's digest out of a release checksum file's lines. Both distros
-// publish one of these, in the ordinary "<sha256>  <name>" form.
+// releaseAssetSHA picks one asset's digest out of a release checksum file's lines, which read
+// "<sha256>  <name>", or "<sha256> *<name>" in k0s's.
 func releaseAssetSHA(lines []string, asset string) (string, error) {
 	for _, line := range lines {
 		// "<sha256>  k3s" or "<sha256>  rke2.linux-amd64.tar.gz", alongside the airgap tarballs.
-		if sum, name, ok := strings.Cut(line, " "); ok && strings.TrimSpace(name) == asset {
+		if sum, name, ok := strings.Cut(line, " "); ok && strings.TrimLeft(name, " *") == asset {
 			return sum, nil
 		}
 	}
