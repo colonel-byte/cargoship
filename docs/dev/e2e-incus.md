@@ -98,7 +98,7 @@ A fleet a killed run left behind comes down with `mage dev:incusDown` (add `-rem
 
 ## What the user-data adds to the images
 
-The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky's ships without an SELinux policy. The bring-up supplies what is missing, in `test/incus/templates/` and `test/incus/vm.go`: an SSH server, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the `agent:config` disk Rocky's image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as `unconfined_service_t`; nothing cargoship or the engine runs is exempted.
+The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky's ships without an SELinux policy. The bring-up supplies what is missing, in `test/incus/templates/` and `test/incus/vm.go`: an SSH server, the `container-selinux` and `iptables` packages a phase or an engine RPM would otherwise fetch from a mirror a closed network cannot reach, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the `agent:config` disk Rocky's image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as `unconfined_service_t`; nothing cargoship or the engine runs is exempted.
 
 `CARGOSHIP_E2E_VM_MEMORY` sets the per-node memory in MiB. The suite brings up four nodes at 4096 each, so a host with less than about 18GiB needs it lowered. Each node gets a 20GiB root disk, because an RKE2 upgrade fills the 10GiB an Incus VM has by default.
 
