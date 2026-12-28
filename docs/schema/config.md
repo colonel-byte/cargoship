@@ -18,7 +18,7 @@ Rendered from `schema/config-distro-schema.json`.
 | `log_format`   | `string`                        | no       | `console` | how the logs are displayed well running One of `console`, `json`, `dev`.                                                         |
 | `log_level`    | `string`                        | no       | `info`    | the level of logs that will be displayed One of `warn`, `info`, `debug`, `trace`.                                                |
 | `no_color`     | `boolean`                       | no       |           | whether to disable terminal color codes in logging and stdout prints                                                             |
-| `timeout`      | `string`                        | no       | `20m`     | the longest we will run long ran tasks before failing                                                                            |
+| `timeout`      | `string`                        | no       | `60m`     | how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m                                  |
 | `tmp_dir`      | `string`                        | no       | `/tmp`    | the directory where we store stuff before deleting them                                                                          |
 
 </div>

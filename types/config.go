@@ -62,8 +62,8 @@ type DistroConfig struct {
 	Architecture string `json:"architecture,omitempty" mapstructure:"architecture"`
 	// TempDirectory the directory where we store stuff before deleting them
 	TempDirectory string `json:"tmp_dir,omitempty" mapstructure:"tmp_dir" jsonschema:"default=/tmp"`
-	// Timeout the longest we will run long ran tasks before failing
-	Timeout string `json:"timeout,omitempty" mapstructure:"timeout" jsonschema:"default=20m"`
+	// Timeout how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m
+	Timeout string `json:"timeout,omitempty" mapstructure:"timeout" jsonschema:"default=60m"`
 	// AgeOpts are the age keys used to encrypt and decrypt registry credentials
 	AgeOpts AgeOptions `json:"age,omitempty" mapstructure:"age"`
 }
