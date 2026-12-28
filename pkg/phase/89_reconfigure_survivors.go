@@ -92,11 +92,12 @@ func (p *ReconfigureSurvivors) Prepare(ctx context.Context, _ *cluster.Cluster, 
 	}
 
 	// A distro that forms its cluster with a bootstrap command has no single config file with a
-	// `server:` key in it, so there is nothing here to rewrite. kubeadm is the one such distro
-	// today: its kubeadm-config.yaml is a multi-document file -- ClusterConfiguration, Init or
-	// JoinConfiguration, KubeletConfiguration -- and none of them hold the endpoint a running
-	// node uses, which lives in kubelet.conf and admin.conf. Editing it the way this phase edits
-	// an rke2 config.yaml would read one document and write back one, dropping the other two.
+	// `server:` key in it, so there is nothing here to rewrite. A k0s node joins through the load
+	// balancer, which outlives any controller. kubeadm's kubeadm-config.yaml is a multi-document
+	// file -- ClusterConfiguration, Init or JoinConfiguration, KubeletConfiguration -- and none of
+	// them hold the endpoint a running node uses, which lives in kubelet.conf and admin.conf.
+	// Editing it the way this phase edits an rke2 config.yaml would read one document and write
+	// back one, dropping the other two.
 	// Repointing a kubeadm survivor properly is https://github.com/colonel-byte/cargoship/issues/862.
 	if _, ok := p.Distro.(distrocfg.Bootstrapper); ok {
 		p.unsupported = true

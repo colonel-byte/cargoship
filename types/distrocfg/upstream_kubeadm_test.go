@@ -264,7 +264,7 @@ func TestValidateNestedEngineConfigKnownVersionDropsUnknownTopLevelKey(t *testin
 		"totally-typod":   "value",
 	}
 
-	validateNestedEngineConfig(ctx, "1.35.8", cfg)
+	validateNestedEngineConfig(ctx, DistroUpstream, "1.35.8", cfg)
 
 	require.Contains(t, cfg, "imageRepository")
 	require.NotContains(t, cfg, "totally-typod")
@@ -284,7 +284,7 @@ func TestValidateNestedEngineConfigDropsUnknownNestedKey(t *testing.T) {
 		},
 	}
 
-	validateNestedEngineConfig(ctx, "1.35.8", cfg)
+	validateNestedEngineConfig(ctx, DistroUpstream, "1.35.8", cfg)
 
 	networking, ok := cfg["networking"].(dig.Mapping)
 	require.True(t, ok)
@@ -305,7 +305,7 @@ func TestValidateNestedEngineConfigLeavesSliceLeafUntouched(t *testing.T) {
 		},
 	}
 
-	validateNestedEngineConfig(ctx, "1.35.8", cfg)
+	validateNestedEngineConfig(ctx, DistroUpstream, "1.35.8", cfg)
 
 	apiServer, ok := cfg["apiServer"].(dig.Mapping)
 	require.True(t, ok)
@@ -319,7 +319,7 @@ func TestValidateNestedEngineConfigUnknownVersionBlindlyKeepsAllKeys(t *testing.
 
 	cfg := dig.Mapping{"anything": "goes", "totally-typod": "value"}
 
-	validateNestedEngineConfig(ctx, "9.99.99", cfg)
+	validateNestedEngineConfig(ctx, DistroUpstream, "9.99.99", cfg)
 
 	require.Equal(t, dig.Mapping{"anything": "goes", "totally-typod": "value"}, cfg)
 
@@ -340,7 +340,7 @@ func TestDropUnknownNestedKnownBranchKeepsKnownLeaf(t *testing.T) {
 		"networking": dig.Mapping{"podSubnet": "10.10.0.0/16"},
 	}
 
-	dropUnknownNested(ctx, "1.35.8", cfg, node)
+	dropUnknownNested(ctx, DistroUpstream, "1.35.8", cfg, node)
 
 	networking, ok := cfg["networking"].(dig.Mapping)
 	require.True(t, ok)

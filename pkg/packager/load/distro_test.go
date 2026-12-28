@@ -23,6 +23,7 @@ import (
 	"github.com/colonel-byte/cargoship/api"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	distro "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/stretchr/testify/require"
 )
 
 func TestResolveArchitectures(t *testing.T) {
@@ -243,5 +244,28 @@ func TestValidateArchitectures(t *testing.T) {
 				t.Errorf("validateArchitectures() error = %q, want it to contain %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidateDistroRefusesACompressedK0sBundle(t *testing.T) {
+	for compression, refused := range map[string]bool{
+		"":                     false,
+		distro.CompressionNone: false,
+		distro.CompressionGzip: true,
+		distro.CompressionZstd: true,
+	} {
+		dis := distro.Distro{}
+		dis.Metadata.Name = "k0s"
+		dis.Metadata.Version = "1.37.4"
+		dis.Metadata.Architectures = api.Arches{"amd64"}
+		dis.Spec.Type = "k0s"
+		dis.Spec.Config.ImagesConfig.Compression = compression
+
+		err := validateDistro(t.Context(), dis, api.Arches{"amd64"}, "distro.yaml")
+		if refused {
+			require.ErrorContains(t, err, "k0s cannot import a compressed image bundle", compression)
+			continue
+		}
+		require.NoError(t, err, compression)
 	}
 }

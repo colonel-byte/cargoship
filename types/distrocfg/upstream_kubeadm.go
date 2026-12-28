@@ -81,7 +81,7 @@ func extraArg(name, value string) dig.Mapping {
 // object is deliberately never rendered for them.
 func buildClusterConfiguration(ctx context.Context, dis distro.Distro, run cluster.RuntimeMeta) dig.Mapping {
 	nodeConfig := dis.Spec.Config.Engine.Dup()
-	validateNestedEngineConfig(ctx, dis.Spec.Version, nodeConfig.DigMapping(config.EngineConfig))
+	validateNestedEngineConfig(ctx, DistroUpstream, dis.Spec.Version, nodeConfig.DigMapping(config.EngineConfig))
 
 	svc := nodeConfig.DigString(config.EngineConfig, keyNetworking, keyServiceSubnet)
 	if svc == "" {
@@ -261,14 +261,14 @@ func buildKubeletConfiguration() dig.Mapping {
 }
 
 // validateNestedEngineConfig drops any `.spec.config.engine.config` key -- at any depth -- that
-// isn't part of kubeadm's ClusterConfiguration for this version, logging each one removed at
+// isn't part of the distro's own config document for this version, logging each one removed at
 // debug, the same drop-and-log contract RancherCommon.validateEngineConfig gives k3s/rke2. If no
 // generated schema exists for this version, there's nothing to check against, so it warns once
 // and leaves cfg untouched.
-func validateNestedEngineConfig(ctx context.Context, version string, cfg dig.Mapping) {
-	entry, ok := gen.Lookup(DistroUpstream, version)
+func validateNestedEngineConfig(ctx context.Context, distroID, version string, cfg dig.Mapping) {
+	entry, ok := gen.Lookup(distroID, version)
 	if !ok {
-		logger.From(ctx).Warn("no generated engine config schema for this distro/version, skipping config key validation", "distro", DistroUpstream, "version", version)
+		logger.From(ctx).Warn("no generated engine config schema for this distro/version, skipping config key validation", "distro", distroID, "version", version)
 		return
 	}
 
@@ -277,18 +277,18 @@ func validateNestedEngineConfig(ctx context.Context, version string, cfg dig.Map
 		return
 	}
 
-	dropUnknownNested(ctx, version, cfg, node)
+	dropUnknownNested(ctx, distroID, version, cfg, node)
 }
 
 // dropUnknownNested recurses into cfg alongside node, deleting any key cfg has that node doesn't
 // recognize. A leaf node (Children == nil) stops the recursion there -- its value is a scalar,
 // slice, or map, and passes through unvalidated, same as ExtractNestedKeys' extraction stopped
 // there.
-func dropUnknownNested(ctx context.Context, version string, cfg dig.Mapping, node extract.FieldNode) {
+func dropUnknownNested(ctx context.Context, distroID, version string, cfg dig.Mapping, node extract.FieldNode) {
 	for k, v := range cfg {
 		child, known := node.Children[k]
 		if !known {
-			logger.From(ctx).Debug("engine config key not recognized for this distro/version, dropping it from the kubeadm config", "distro", DistroUpstream, "version", version, "key", k)
+			logger.From(ctx).Debug("engine config key not recognized for this distro/version, dropping it from the engine config", "distro", distroID, "version", version, "key", k)
 			delete(cfg, k)
 			continue
 		}
@@ -296,7 +296,7 @@ func dropUnknownNested(ctx context.Context, version string, cfg dig.Mapping, nod
 			continue
 		}
 		if nested, ok := v.(dig.Mapping); ok {
-			dropUnknownNested(ctx, version, nested, child)
+			dropUnknownNested(ctx, distroID, version, nested, child)
 		}
 	}
 }

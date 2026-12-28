@@ -317,13 +317,13 @@ holds the configuration for a distro package.
 
 <div class="schema-table">
 
-| Property  | Type                | Required | Default | Description                                                                           |
-| --------- | ------------------- | -------- | ------- | ------------------------------------------------------------------------------------- |
-| `actions` | [Actions](#actions) | no       |         | defines the actions cargoship runs while building the package.                        |
-| `config`  | [Config](#config)   | yes      |         | holds the distro engine configuration.                                                |
-| `type`    | `string`            | yes      |         | selects the distro engine: rke2, k3s, or upstream. One of `rke2`, `k3s`, `upstream`.  |
-| `values`  | [Values](#values)   | no       |         | holds the default values the package is built with, and the schema they must satisfy. |
-| `version` | `string`            | yes      |         | is the version of the distro engine.                                                  |
+| Property  | Type                | Required | Default | Description                                                                                 |
+| --------- | ------------------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
+| `actions` | [Actions](#actions) | no       |         | defines the actions cargoship runs while building the package.                              |
+| `config`  | [Config](#config)   | yes      |         | holds the distro engine configuration.                                                      |
+| `type`    | `string`            | yes      |         | selects the distro engine: rke2, k3s, or upstream. One of `rke2`, `k3s`, `upstream`, `k0s`. |
+| `values`  | [Values](#values)   | no       |         | holds the default values the package is built with, and the schema they must satisfy.       |
+| `version` | `string`            | yes      |         | is the version of the distro engine.                                                        |
 
 </div>
 

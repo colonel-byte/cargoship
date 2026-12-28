@@ -144,11 +144,11 @@ const (
 	// CmdInstallFlagConfig install flag config
 	CmdInstallFlagConfig = "Config file used to bootstrap a cluster."
 	// CmdInstallFlagResetDistro install flag config
-	CmdInstallFlagResetDistro = "What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream'."
+	CmdInstallFlagResetDistro = "What type of distro that will be reset. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'."
 	// CmdInstallFlagResetTargetHosts names specific hosts to reset
 	CmdInstallFlagResetTargetHosts = "Hosts to delete and uninstall, by hostname or address. Repeatable. Defaults to every host in the configuration."
 	// CmdInstallFlagKubeConfigDistro kube-config flag config
-	CmdInstallFlagKubeConfigDistro = "What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'."
+	CmdInstallFlagKubeConfigDistro = "What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'."
 	// CmdInstallFlagConfirm install flag confirm
 	CmdInstallFlagConfirm = "Proceed with the run. Without it, a command that would change a host reports what it needs and stops."
 	// CmdInstallFlagDryRun install flag dry run

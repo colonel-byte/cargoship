@@ -88,10 +88,6 @@ type AssembleOptions struct {
 // keyDisable is the engine config key listing packaged components the engine must not deploy.
 const keyDisable = "disable"
 
-// distroTypeUpstream is Upstream's `.spec.type` id (distrocfg.DistroUpstream) -- repeated here
-// rather than imported to avoid a dependency from this package onto src/types/distrocfg.
-const distroTypeUpstream = "upstream"
-
 // logUnknownEngineConfig logs engine config keys -- and `disable:` values -- the distro version
 // being packaged does not recognize, so a typo is visible here rather than only on every node at
 // install time.
@@ -115,10 +111,8 @@ func logUnknownEngineConfig(ctx context.Context, d distro.Distro) {
 		return
 	}
 
-	if d.Spec.Type == distroTypeUpstream {
-		if node, ok := entry.Server.(extract.FieldNode); ok {
-			logUnknownNestedEngineConfig(ctx, d, node, cfg)
-		}
+	if node, ok := entry.Server.(extract.FieldNode); ok {
+		logUnknownNestedEngineConfig(ctx, d, node, cfg)
 		return
 	}
 
@@ -143,8 +137,8 @@ func logUnknownEngineConfig(ctx context.Context, d distro.Distro) {
 	}
 }
 
-// logUnknownNestedEngineConfig is logUnknownEngineConfig's upstream twin: it recurses through
-// cfg alongside node instead of checking a flat key set, since upstream's schema is a nested
+// logUnknownNestedEngineConfig is logUnknownEngineConfig's twin for upstream and k0s: it recurses
+// through cfg alongside node instead of checking a flat key set, since their schema is a nested
 // extract.FieldNode tree, not a flag-derived struct gen.Keys can reflect over. Warn-only, like
 // its caller -- nothing here mutates cfg.
 func logUnknownNestedEngineConfig(ctx context.Context, d distro.Distro, node extract.FieldNode, cfg map[string]any) {

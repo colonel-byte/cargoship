@@ -892,7 +892,8 @@
           "enum": [
             "rke2",
             "k3s",
-            "upstream"
+            "upstream",
+            "k0s"
           ],
           "type": "string"
         },

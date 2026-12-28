@@ -161,6 +161,12 @@ func (p *DeleteCommon) stopEngineBeforeDelete(ctx context.Context, h *cluster.Ho
 	//
 	// keepEngineForDelete is deliberately not consulted here. It exists for the delete-driven
 	// removal, and the member has to be up for a reset whatever the arithmetic says.
+	if m, ok := p.Distro.(distrocfg.MemberRemover); ok {
+		logger.From(ctx).Info("removing the etcd member before deleting its node", "host", h)
+		if err := m.RemoveMember(ctx, p.leader, h); err != nil {
+			return err
+		}
+	}
 	if r, ok := p.Distro.(distrocfg.PreUninstallResetter); ok {
 		logger.From(ctx).Info("resetting the host before deleting its node", "host", h)
 		return r.PreUninstallReset(ctx, h)

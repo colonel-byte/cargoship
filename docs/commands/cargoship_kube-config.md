@@ -36,7 +36,7 @@ $ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=f
 
 ```
       --config string                      Config file used to bootstrap a cluster.
-  -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream'.
+  -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'.
   -h, --help[=true|false]                  help for kube-config
       --kubeconfig string                  Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
       --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)

@@ -160,3 +160,12 @@ type ManifestApplier interface {
 	// declares none.
 	ManifestPaths(dis distro.Distro) []string
 }
+
+// MemberRemover is implemented by a distro whose controllers keep their etcd membership when their
+// node is deleted. The delete phase calls it, when implemented, on a controller that stays: a
+// member asked to remove itself can shut down before it answers. Same optional-interface pattern
+// as PreUninstallResetter, which runs after it.
+type MemberRemover interface {
+	// RemoveMember takes host out of the etcd cluster through leader. A host that has already left is not an error.
+	RemoveMember(ctx context.Context, leader, host *cluster.Host) error
+}

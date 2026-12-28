@@ -33,6 +33,7 @@ body:
         - K3s
         - RKE2
         - Upstream kubeadm
+        - k0s
         - Not engine-specific
     validations:
       required: true

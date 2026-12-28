@@ -18,6 +18,7 @@
 - [generating-definitions](guides/generating-definitions.md)
 - [image-tarballs](guides/image-tarballs.md)
 - [importing-archives](guides/importing-archives.md)
+- [k0s](guides/k0s.md)
 - [lxc-containers](guides/lxc-containers.md)
 - [mirror-registry](guides/mirror-registry.md)
 - [multi-architecture](guides/multi-architecture.md)
