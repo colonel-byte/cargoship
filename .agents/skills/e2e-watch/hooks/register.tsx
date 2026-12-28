@@ -20,7 +20,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Run, View } from '../types'
 
 // Run in the session's own checkout. It shows the runs of every worktree.
-const WATCH = ['go', 'run', './magefiles/core', 'dev:e2eWatch', '-view=json']
+const WATCH = ['go', 'run', './magefiles/e2ewatch', '-view=json']
 const PANE = { id: 'e2e-watch', title: 'Cluster e2e runs' }
 const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
 
@@ -31,6 +31,7 @@ const view = atom(
 )
 
 let isFollowing = false
+let isOpen = false
 
 async function follow($: EngineInterface): Promise<void> {
   if (isFollowing) return
@@ -40,8 +41,10 @@ async function follow($: EngineInterface): Promise<void> {
     let rest = ''
     let shown = ''
     for await (const { stream, text } of $.process.spawn({ argv: WATCH })) {
+      // Leaving the loop ends the watcher.
+      if (!isOpen) break
       if (stream === 'stderr') {
-        note = text.trim() || note
+        note = (note + text).slice(-500)
         continue
       }
       const lines = (rest + text).split('\n')
@@ -69,9 +72,15 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'e2e-watch' }, async $ => {
+    isOpen = true
     void follow($)
     await $.ui.open(PANE)
     return { text: 'Cluster e2e pane opened.' }
+  })
+
+  on('ui.close', async ($, e, next) => {
+    if (e.id === PANE.id) isOpen = false
+    return next(e)
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE.id }, async ($, e) => {
