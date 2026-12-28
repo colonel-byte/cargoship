@@ -15,6 +15,7 @@
 package e2ewatch
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -105,6 +106,8 @@ func (r *Run) finish(test, action string) {
 // Step is the walk and step running now, such as "upgrade > Test_66_UpgradeControllers".
 func (r *Run) Step() string {
 	switch {
+	case r.interrupted():
+		return "interrupted"
 	case r.Ended && r.EndFailed:
 		return "FAILED"
 	case r.Ended:
@@ -113,6 +116,12 @@ func (r *Run) Step() string {
 		return "starting"
 	}
 	return stepName(r.running[len(r.running)-1])
+}
+
+// interrupted is whether somebody stopped the run, with Ctrl-C or kill. go test then ends with the signal's name.
+// "signal: killed" is left out, since that is also how a run ends when memory runs out.
+func (r *Run) interrupted() bool {
+	return r.Ended && r.EndFailed && (r.Last == "signal: interrupt" || r.Last == "signal: terminated")
 }
 
 // key tells a run from every other, including an earlier one recorded to the same file.
@@ -143,7 +152,7 @@ func (r *Run) last(now time.Time) string {
 	if r.Ended {
 		return r.Last
 	}
-	return fmt.Sprintf("%s ago: %s", now.Sub(r.Updated).Round(time.Second), r.Last)
+	return fmt.Sprintf("%s ago: %s", now.Sub(r.Updated).Round(time.Second), cmp.Or(r.Last, "no output yet"))
 }
 
 // maxText is the longest text shown from a recorded run, in characters.

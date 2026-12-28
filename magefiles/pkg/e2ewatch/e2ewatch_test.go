@@ -16,6 +16,7 @@ package e2ewatch
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,6 +108,7 @@ func TestPollFollowsARun(t *testing.T) {
 	rec, err := NewRecorder(dir, "incus", "rke2", &bytes.Buffer{})
 	require.NoError(t, err)
 	require.Equal(t, "starting", poll().Step())
+	require.Contains(t, poll().last(time.Now()), "ago: no output yet")
 
 	write := func(s string) {
 		t.Helper()
@@ -252,6 +254,88 @@ func TestWatchWaitsForALiveRun(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(text), "k3s (new): finished")
 	require.Equal(t, 1, strings.Count(string(text), "k3s (old)"))
+}
+
+// TestInterrupted stops a real go test, so a toolchain that words its ending differently fails here.
+func TestInterrupted(t *testing.T) {
+	const suite = `package fake
+
+import (
+	"os"
+	"syscall"
+	"testing"
+	"time"
+)
+
+func TestClusterPhases(t *testing.T) {
+	t.Run("apply", func(t *testing.T) {
+		_ = syscall.Kill(os.Getpid(), syscall.%s)
+		time.Sleep(time.Minute)
+	})
+}
+`
+	tests := []struct {
+		signal string
+		want   string
+	}{
+		{
+			signal: "SIGINT",
+			want:   "interrupted",
+		},
+		{
+			signal: "SIGTERM",
+			want:   "interrupted",
+		},
+		{
+			signal: "SIGKILL",
+			want:   "FAILED",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.signal, func(t *testing.T) {
+			t.Parallel()
+			src, checkout := t.TempDir(), t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(src, "go.mod"), []byte("module fake\n\ngo 1.27\n"), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(src, "fake_test.go"), fmt.Appendf(nil, suite, tt.signal), 0o600))
+			rec, err := NewRecorder(filepath.Join(checkout, LogDir), "incus", "k3s", &bytes.Buffer{})
+			require.NoError(t, err)
+			cmd := exec.Command("go", "test", "-count=1", "-json", ".")
+			cmd.Dir = src
+			cmd.Env = append(os.Environ(), "GOFLAGS=", "GOWORK=off")
+			cmd.Stdout = rec
+			require.Error(t, cmd.Run())
+			rec.Close(true)
+
+			w := &watcher{checkouts: only(checkout), files: map[string]*tail{}}
+			runs, err := w.poll(time.Now())
+			require.NoError(t, err)
+			require.Len(t, runs, 1)
+			require.Equal(t, tt.want, runs[0].Step())
+		})
+	}
+}
+
+// TestInterruptedOnlyAtTheEnd has a host log the words that go test ends an interrupted run with.
+func TestInterruptedOnlyAtTheEnd(t *testing.T) {
+	r := &Run{}
+	r.apply([]byte(`{"Action":"output","Output":"signal: terminated\n"}`))
+	require.False(t, r.interrupted())
+	r.apply([]byte(`{"Action":"output","Output":"a step failed\n"}`))
+	r.apply([]byte(`{"Action":"e2e-end","Failed":true}`))
+	require.Equal(t, "FAILED", r.Step())
+}
+
+// TestLogHoldsNoNUL keeps the saved log searchable with grep.
+func TestLogHoldsNoNUL(t *testing.T) {
+	dir := t.TempDir()
+	rec, err := NewRecorder(dir, "incus", "k3s", &bytes.Buffer{})
+	require.NoError(t, err)
+	_, err = rec.Write([]byte(`{"Action":"output","Output":"/usr/local/bin\u0000/opt\u0000\n"}` + "\n"))
+	require.NoError(t, err)
+	rec.Close(false)
+	saved, err := os.ReadFile(filepath.Join(dir, "run-incus.log"))
+	require.NoError(t, err)
+	require.Equal(t, `/usr/local/bin\0/opt\0`+"\n", string(saved))
 }
 
 func only(dirs ...string) func() ([]string, error) {

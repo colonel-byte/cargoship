@@ -121,6 +121,8 @@ func (r *Recorder) line(line []byte) error {
 		_, _ = r.events.Write(line) //nolint:errcheck // see Write
 		out = []byte(e.Output)
 	}
+	// The suite logs the output of find -print0, and one NUL makes grep take the whole log for a binary.
+	out = bytes.ReplaceAll(out, []byte{0}, []byte(`\0`))
 	_, _ = r.text.Write(out) //nolint:errcheck // see Write
 	_, err := r.screen.Write(out)
 	return err
