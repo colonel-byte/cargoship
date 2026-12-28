@@ -1,0 +1,1 @@
+{ "name": "e2e-watch", "version": "0.1.0", "description": "Live progress of cargoship cluster e2e runs in a pane", "types": "./types/index.d.ts" }
