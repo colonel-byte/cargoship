@@ -84,5 +84,5 @@ func (p *UpgradeHosts) waitForNodeReady(ctx context.Context, h *cluster.Host) er
 }
 
 func (p *UpgradeHosts) uncordonNode(ctx context.Context, h *cluster.Host) error {
-	return uncordonClusterNode(p.leader, p.Distro, p.nodeName(ctx, h))
+	return uncordonClusterNode(ctx, p.leader, p.Distro, p.nodeName(ctx, h))
 }

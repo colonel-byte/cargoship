@@ -22,6 +22,8 @@
 package os
 
 import (
+	"context"
+
 	rig "github.com/k0sproject/rig/v2"
 	"github.com/k0sproject/rig/v2/cmd"
 	"github.com/k0sproject/rig/v2/remotefs"
@@ -69,8 +71,8 @@ type Configurer interface {
 	Hostname(Host) string
 	// LongHostname resolves the FQDN (long) hostname
 	LongHostname(Host) string
-	// InstallPackage installs packages
-	InstallPackage(Host, ...string) error
+	// InstallPackage installs packages, interrupting the install once the context is done
+	InstallPackage(context.Context, Host, ...string) error
 	// UninstallPackage uninstalls packages
 	UninstallPackage(Host, ...string) error
 	// CTLLockFilePath returns a path to a lock file

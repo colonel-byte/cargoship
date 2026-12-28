@@ -22,6 +22,7 @@
 package linux
 
 import (
+	"context"
 	"strings"
 
 	"al.essio.dev/pkg/shellescape"
@@ -59,8 +60,8 @@ func init() {
 }
 
 // InstallPackage installs packages via apk
-func (l *Alpine) InstallPackage(h configurer.Host, pkg ...string) error {
-	return h.Sudo().Exec("apk add --update " + strings.Join(pkg, " "))
+func (l *Alpine) InstallPackage(ctx context.Context, h configurer.Host, pkg ...string) error {
+	return h.Sudo().ExecContext(ctx, "apk add --update "+strings.Join(pkg, " "))
 }
 
 // UninstallPackage installs packages via apk
@@ -79,5 +80,5 @@ func (l *Alpine) ApplySysctl(h configurer.Host, path string) error {
 
 // Prepare will install required packages
 func (l *Alpine) Prepare(h configurer.Host) error {
-	return l.InstallPackage(h, "findutils", "coreutils")
+	return l.InstallPackage(context.Background(), h, "findutils", "coreutils")
 }

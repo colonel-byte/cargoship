@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"errors"
 
 	configurer "github.com/colonel-byte/cargoship/types/os"
@@ -51,7 +52,7 @@ func init() {
 }
 
 // InstallPackage installs packages but will throw an error
-func (l *Flatcar) InstallPackage(_ configurer.Host, _ ...string) error {
+func (l *Flatcar) InstallPackage(_ context.Context, _ configurer.Host, _ ...string) error {
 	return errors.New("FlatcarContainerLinux does not support installing packages manually")
 }
 

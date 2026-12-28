@@ -67,7 +67,7 @@ func (p *PrepareSelinux) ShouldRun() bool {
 
 func (p *PrepareSelinux) prepareHost(ctx context.Context, h *cluster.Host) error {
 	logger.From(ctx).Info("attempting to install", "host", h, "package", ContainerSELinux)
-	err := h.Configurer.InstallPackage(h, ContainerSELinux)
+	err := h.Configurer.InstallPackage(ctx, h, ContainerSELinux)
 	if err != nil {
 		logger.From(ctx).Warn("could not install", "host", h, "package", ContainerSELinux, "error", err)
 		return err

@@ -267,7 +267,7 @@ func (p *PrepareSelinuxPolicy) applyModules(ctx context.Context, h *cluster.Host
 		logger.From(ctx).Info("installing selinux module", "host", h, "module", m.Name, "priority", selinuxModulePriority(m))
 		if err := p.Wet(func() error {
 			compiled := filepath.Ext(name) == ".pp"
-			if err := h.SudoExec(install); err != nil {
+			if err := h.SudoExecContext(ctx, install); err != nil {
 				if compiled {
 					// semodule's own message is a linker error that names neither cause.
 					return fmt.Errorf("%w; a compiled module needs the policy it was built against on the host, such as container-selinux, and a module format the host's semodule reads", err)
@@ -319,7 +319,7 @@ func (p *PrepareSelinuxPolicy) applyBooleans(ctx context.Context, h *cluster.Hos
 	set := "setsebool -P " + strings.Join(selinuxBooleanArgs(booleans, names), " ")
 	logger.From(ctx).Info("setting selinux booleans", "host", h, "booleans", names)
 	if err := p.Wet(func() error {
-		return h.SudoExec(set)
+		return h.SudoExecContext(ctx, set)
 	}); err != nil {
 		return fmt.Errorf("failed to set selinux booleans: %w", err)
 	}
@@ -338,14 +338,14 @@ func (p *PrepareSelinuxPolicy) applyFileContexts(ctx context.Context, h *cluster
 		add := selinuxFcontextCommand("-a", fc)
 		logger.From(ctx).Info("adding selinux file context", "host", h, "path", fc.Path, "type", fc.Type)
 		if err := p.Wet(func() error {
-			if err := h.SudoExec(add); err == nil {
+			if err := h.SudoExecContext(ctx, add); err == nil {
 				return nil
 			}
 			// semanage rejects a mapping it already holds, so -a is not re-runnable. Modifying
 			// the existing mapping is what makes a second apply land on the configured type.
 			modify := selinuxFcontextCommand("-m", fc)
 			logger.From(ctx).Debug("file context exists, modifying it instead", "host", h, "path", fc.Path)
-			return h.SudoExec(modify)
+			return h.SudoExecContext(ctx, modify)
 		}); err != nil {
 			return fmt.Errorf("failed to add selinux file context for %q: %w", fc.Path, err)
 		}
@@ -358,7 +358,7 @@ func (p *PrepareSelinuxPolicy) applyFileContexts(ctx context.Context, h *cluster
 			}
 			// Forced only where cargoship made the directory: -F on live data strips its MCS categories.
 			if !existed {
-				if err := p.restorecon(h, "-R -F", dir); err != nil {
+				if err := p.restorecon(ctx, h, "-R -F", dir); err != nil {
 					return err
 				}
 			}
@@ -382,14 +382,14 @@ func (p *GenericPhase) relabelSELinux(ctx context.Context, h *cluster.Host, flag
 		return nil
 	}
 
-	return p.restorecon(h, flags, target)
+	return p.restorecon(ctx, h, flags, target)
 }
 
 // restorecon relabels target to what the loaded policy says.
-func (p *GenericPhase) restorecon(h *cluster.Host, flags, target string) error {
+func (p *GenericPhase) restorecon(ctx context.Context, h *cluster.Host, flags, target string) error {
 	restore := "restorecon " + flags + " " + shellQuote(target)
 	if err := p.Wet(func() error {
-		return h.SudoExec(restore)
+		return h.SudoExecContext(ctx, restore)
 	}); err != nil {
 		return fmt.Errorf("failed to relabel %q: %w", target, err)
 	}

@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -53,8 +54,8 @@ func init() {
 }
 
 // InstallPackage installs packages via pacman
-func (c Archlinux) InstallPackage(h configurer.Host, s ...string) error {
-	if err := h.Sudo().Exec("pacman -S --noconfirm --noprogressbar " + strings.Join(s, " ")); err != nil {
+func (c Archlinux) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
+	if err := h.Sudo().ExecContext(ctx, "pacman -S --noconfirm --noprogressbar "+strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil

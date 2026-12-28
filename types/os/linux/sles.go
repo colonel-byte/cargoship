@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -52,12 +53,12 @@ func init() {
 }
 
 // InstallPackage installs packages via zypper
-func (c SLES) InstallPackage(h configurer.Host, s ...string) error {
+func (c SLES) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
 	sudo := h.Sudo()
-	if err := sudo.Exec("zypper refresh"); err != nil {
+	if err := sudo.ExecContext(ctx, "zypper refresh"); err != nil {
 		return fmt.Errorf("failed to refresh zypper: %w", err)
 	}
-	if err := sudo.Exec("zypper -n install -y " + strings.Join(s, " ")); err != nil {
+	if err := sudo.ExecContext(ctx, "zypper -n install -y "+strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil

@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -52,7 +53,7 @@ func init() {
 }
 
 // InstallPackage installs packages but will throw an error
-func (l *CoreOS) InstallPackage(_ configurer.Host, _ ...string) error {
+func (l *CoreOS) InstallPackage(_ context.Context, _ configurer.Host, _ ...string) error {
 	return errors.New("CoreOS does not support installing packages manually")
 }
 

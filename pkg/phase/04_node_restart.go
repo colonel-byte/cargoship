@@ -92,11 +92,11 @@ const (
 // drainClusterNode drains nodeName through the leader, retrying for the manager's timeout. The node
 // is marked first, so that a run that ends before uncordoning it leaves a trace a later one can find.
 func (p *GenericPhase) drainClusterNode(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
-	err := p.manager.RetryTimeout(ctx, func(_ context.Context) error {
-		if err := leader.Sudo().Exec(d.KubectlCmdf(leader, d.DataDirPath(), markDrained, nodeName)); err != nil {
+	err := p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
+		if err := leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), markDrained, nodeName)); err != nil {
 			return err
 		}
-		return leader.Sudo().Exec(d.KubectlCmdf(leader, d.DataDirPath(), drainNode, nodeName))
+		return leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), drainNode, nodeName))
 	})
 	if err != nil {
 		return fmt.Errorf("failed to drain node %s, it may still be cordoned: %w", nodeName, err)
@@ -112,7 +112,7 @@ func (p *GenericPhase) drainClusterNode(ctx context.Context, leader *cluster.Hos
 func (p *GenericPhase) waitNodeReady(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
 	return p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
 		return p.manager.NodeReady.wait(ctx, func() error {
-			out, err := leader.Sudo().ExecOutput(d.KubectlCmdf(leader, d.DataDirPath(), readyNode, nodeName))
+			out, err := leader.Sudo().ExecOutputContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), readyNode, nodeName))
 			if err != nil {
 				return err
 			}
@@ -168,11 +168,11 @@ func (r NodeReady) wait(ctx context.Context, check func() error) error {
 
 // uncordonClusterNode puts nodeName back into scheduling. No retry: it is the last step of a
 // walk whose earlier steps already established that the leader answers.
-func uncordonClusterNode(leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
-	if err := leader.Sudo().Exec(d.KubectlCmdf(leader, d.DataDirPath(), uncordonNode, nodeName)); err != nil {
+func uncordonClusterNode(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
+	if err := leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), uncordonNode, nodeName)); err != nil {
 		return err
 	}
-	return leader.Sudo().Exec(d.KubectlCmdf(leader, d.DataDirPath(), unmarkDrained, nodeName))
+	return leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), unmarkDrained, nodeName))
 }
 
 // installPackages runs the install closure the package staged on h, when it staged one.

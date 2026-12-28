@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -52,9 +53,9 @@ func init() {
 }
 
 // InstallPackage installs packages via slackpkg
-func (l *Slackware) InstallPackage(h configurer.Host, pkg ...string) error {
+func (l *Slackware) InstallPackage(ctx context.Context, h configurer.Host, pkg ...string) error {
 	cmd := fmt.Sprintf("slackpkg update && slackpkg install --priority ADD %s", strings.Join(pkg, " "))
-	return h.Sudo().Exec(cmd)
+	return h.Sudo().ExecContext(ctx, cmd)
 }
 
 // UninstallPackage remove packages via slackpkg

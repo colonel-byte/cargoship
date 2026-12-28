@@ -68,16 +68,16 @@ func (d *Upstream) Bootstrap(ctx context.Context, host *cluster.Host, run cluste
 
 	switch {
 	case host.Metadata.IsLeader:
-		return d.bootstrapLeader(host)
+		return d.bootstrapLeader(ctx, host)
 	default:
-		return d.bootstrapJoin(host, run)
+		return d.bootstrapJoin(ctx, host, run)
 	}
 }
 
 // bootstrapLeader runs `kubeadm init`. `--upload-certs` stashes the control-plane certs in a Secret
 // so an additional controller can join.
-func (d *Upstream) bootstrapLeader(host *cluster.Host) error {
-	if _, err := host.SudoExecOutput(fmt.Sprintf("kubeadm init --config %s --upload-certs", kubeadmConfigPath)); err != nil {
+func (d *Upstream) bootstrapLeader(ctx context.Context, host *cluster.Host) error {
+	if _, err := host.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm init --config %s --upload-certs", kubeadmConfigPath)); err != nil {
 		return fmt.Errorf("kubeadm init: %w", err)
 	}
 	return nil
@@ -92,12 +92,12 @@ const joinCommand = "kubeadm token create --ttl 1h --print-join-command"
 //
 // A controller also needs a certificate key. The Secret `--upload-certs` leaves behind expires after 2
 // hours, so the certs are uploaded again for each join rather than racing that.
-func (d *Upstream) bootstrapJoin(host *cluster.Host, run cluster.RuntimeMeta) error {
+func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta) error {
 	if run.Leader == nil {
 		return ErrNoLeader
 	}
 
-	out, err := run.Leader.SudoExecOutput(joinCommand)
+	out, err := run.Leader.SudoExecOutputContext(ctx, joinCommand)
 	if err != nil {
 		return fmt.Errorf("creating a join token on the leader: %w", err)
 	}
@@ -108,7 +108,7 @@ func (d *Upstream) bootstrapJoin(host *cluster.Host, run cluster.RuntimeMeta) er
 
 	certKey := ""
 	if host.IsController() {
-		certOut, err := run.Leader.SudoExecOutput(fmt.Sprintf("kubeadm init phase upload-certs --upload-certs --config %s", kubeadmConfigPath))
+		certOut, err := run.Leader.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm init phase upload-certs --upload-certs --config %s", kubeadmConfigPath))
 		if err != nil {
 			return fmt.Errorf("re-uploading control-plane certs: %w", err)
 		}
@@ -125,7 +125,7 @@ func (d *Upstream) bootstrapJoin(host *cluster.Host, run cluster.RuntimeMeta) er
 		return err
 	}
 
-	if _, err := host.SudoExecOutput(fmt.Sprintf("kubeadm join --config %s", kubeadmConfigPath)); err != nil {
+	if _, err := host.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm join --config %s", kubeadmConfigPath)); err != nil {
 		return fmt.Errorf("kubeadm join: %w", err)
 	}
 	return nil

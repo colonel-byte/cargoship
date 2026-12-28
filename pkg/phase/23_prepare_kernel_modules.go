@@ -107,7 +107,7 @@ func (p *PrepareKernelModules) Run(ctx context.Context) error {
 			if err := p.waitNodeReady(ctx, leader, p.Distro, node); err != nil {
 				return fmt.Errorf("node %s is still cordoned: %w", node, err)
 			}
-			return uncordonClusterNode(leader, p.Distro, node)
+			return uncordonClusterNode(ctx, leader, p.Distro, node)
 		},
 	)
 }

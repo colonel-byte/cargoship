@@ -261,7 +261,7 @@ func (p *UploadFilesCommon) installPackagesFor(ctx context.Context, byArch map[a
 		return nil
 	}
 
-	return h.Configurer.InstallPackage(h, getPath(files)...)
+	return h.Configurer.InstallPackage(ctx, h, getPath(files)...)
 }
 
 // ShouldRun is true when there are workers
