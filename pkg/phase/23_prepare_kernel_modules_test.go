@@ -93,6 +93,8 @@ type fakeKernelConn struct {
 	mu        sync.Mutex
 	fsys      *fileFS
 	failOn    string
+	rebootErr error
+	staysUp   bool
 	rebooted  bool
 	performed []string
 }
@@ -131,6 +133,9 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 			match: "reboot",
 		},
 		{
+			match: "shutdown",
+		},
+		{
 			match:  "get node ",
 			output: "True",
 		},
@@ -143,11 +148,14 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 		}
 		name := strings.TrimSpace(step.match)
 		if name == "reboot" {
-			c.rebooted = true
+			c.rebooted = !c.staysUp
 			name = fmt.Sprintf("reboot with %d module file", len(c.fsys.files))
 		}
 		if name != "boot_id" {
 			c.performed = append(c.performed, name)
+		}
+		if c.rebootErr != nil && (step.match == "reboot" || step.match == "shutdown") {
+			return nil, c.rebootErr
 		}
 		_, err := io.WriteString(stdout, step.output)
 		return c, err
@@ -158,6 +166,8 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 func TestKernelModulesOnANodeInACluster(t *testing.T) {
 	cases := map[string]struct {
 		failOn        string
+		rebootErr     error
+		staysUp       bool
 		want          []string
 		wantErr       string
 		wantFileCount int
@@ -170,6 +180,30 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 				"get node",
 				"uncordon",
 			},
+			wantFileCount: 1,
+		},
+		"a reboot whose answer is lost is told by the boot id": {
+			rebootErr: errors.New("remote command exited without exit status or exit signal"),
+			want: []string{
+				"get nodes",
+				"drain",
+				"reboot with 1 module file",
+				"shutdown",
+				"get node",
+				"uncordon",
+			},
+			wantFileCount: 1,
+		},
+		"a host that refuses to reboot is left cordoned": {
+			rebootErr: errors.New("operation refused"),
+			staysUp:   true,
+			want: []string{
+				"get nodes",
+				"drain",
+				"reboot with 1 module file",
+				"shutdown",
+			},
+			wantErr:       "operation refused",
 			wantFileCount: 1,
 		},
 		// The module file is what a later run takes for done, so it must not be left behind.
@@ -186,7 +220,7 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			fsys := &fileFS{files: map[string]string{}}
-			conn := &fakeKernelConn{fsys: fsys, failOn: tc.failOn}
+			conn := &fakeKernelConn{fsys: fsys, failOn: tc.failOn, rebootErr: tc.rebootErr, staysUp: tc.staysUp}
 			client, err := rig.NewClient(
 				rig.WithConnection(conn),
 				rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),

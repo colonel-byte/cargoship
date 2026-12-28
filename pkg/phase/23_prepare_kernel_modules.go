@@ -175,8 +175,10 @@ func (p *PrepareKernelModules) rebootNode(ctx context.Context, h *cluster.Host) 
 		return fmt.Errorf("reading the boot id: %w", err)
 	}
 	logger.From(ctx).Info("rebooting to load the kernel modules", "host", h)
-	if err := h.Sudo().FS().Reboot(ctx); err != nil {
-		return fmt.Errorf("rebooting: %w", err)
+	// A host going down can drop SSH before it answers, so an error here is not proof: the boot ID is.
+	rebootErr := h.Sudo().FS().Reboot(ctx)
+	if rebootErr != nil {
+		logger.From(ctx).Debug("the reboot command failed, checking whether the host went down", "host", h, "error", rebootErr)
 	}
 
 	if err := p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
@@ -197,7 +199,7 @@ func (p *PrepareKernelModules) rebootNode(ctx context.Context, h *cluster.Host) 
 		}
 		return nil
 	}); err != nil {
-		return fmt.Errorf("waiting for the reboot: %w", err)
+		return fmt.Errorf("waiting for the reboot: %w", errors.Join(err, rebootErr))
 	}
 
 	// SSH answers before the engine does, and the next controller must not go down until this one
