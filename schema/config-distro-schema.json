@@ -364,7 +364,7 @@
     },
     "timeout": {
       "default": "60m",
-      "description": "how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m",
+      "description": "how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m.\nUploading files and images to the hosts is not limited by it.",
       "type": "string"
     },
     "tmp_dir": {

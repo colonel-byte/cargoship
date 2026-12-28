@@ -82,6 +82,7 @@ options:
   timeout:
     description:
       - "How long one batch of hosts may spend on a step before the run fails, as a Go duration such as C(45m)."
+      - "Uploading files and images to the hosts is not limited by it."
     type: str
     required: false
     cli_flag: "--timeout"

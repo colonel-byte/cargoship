@@ -154,7 +154,7 @@ const (
 	// CmdInstallFlagDryRun install flag dry run
 	CmdInstallFlagDryRun = "Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm."
 	// CmdInstallFlagTimeout install flag timeout
-	CmdInstallFlagTimeout = "How long one batch of hosts may spend on a step before the run fails, as a duration such as 45m."
+	CmdInstallFlagTimeout = "How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m."
 	// CmdInstallFlagValues install flag values
 	CmdInstallFlagValues = "YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md."
 	// CmdInstallFlagVaultPasswordFile install flag vault password file
