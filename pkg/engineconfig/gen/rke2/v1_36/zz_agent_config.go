@@ -74,6 +74,7 @@ type AgentConfig struct {
 	NodeInternalDns     []string `yaml:"node-internal-dns,omitempty"`
 	NodeExternalDns     []string `yaml:"node-external-dns,omitempty"`
 	ResolvConf          string   `yaml:"resolv-conf,omitempty"`
+	ApiserverLbPolicy   string   `yaml:"apiserver-lb-policy,omitempty"`
 	KubeletArg          []string `yaml:"kubelet-arg,omitempty"`
 	KubeProxyArg        []string `yaml:"kube-proxy-arg,omitempty"`
 	EnablePprof         bool     `yaml:"enable-pprof,omitempty"`
