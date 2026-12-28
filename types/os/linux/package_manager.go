@@ -33,14 +33,26 @@ const (
 	interruptedCheck = 10 * time.Second
 )
 
-// runningPackageManagers lists the processes on h named in names, as "pid name" joined by commas.
+// findProcesses is the shell script that prints "pid name" for each process with one of the names that
+// replace %s, such as dnf|rpm. It only reads, and prints nothing when there is none.
 //
-// It reads /proc because a minimal host has no pgrep, and skips other PID namespaces because a package
-// manager in a pod holds none of the host's locks.
+//  1. /proc/<pid>/comm holds the name of a process, so grep lists the ones whose whole name matches.
+//     A minimal host has no pgrep to ask instead.
+//  2. A process in another PID namespace is in a container, such as a pod. It holds none of the host's
+//     package locks, so it is skipped. -ef is true when both paths are the same namespace.
+//  3. The last line is there because finding nothing is not a failure.
+const findProcesses = `
+for name_file in $(grep -lxE '%s' /proc/[0-9]*/comm 2>/dev/null); do
+  process_dir=$(dirname "$name_file")
+  if [ "$process_dir/ns/pid" -ef /proc/self/ns/pid ]; then
+    echo "$(basename "$process_dir") $(cat "$name_file")"
+  fi
+done
+true`
+
+// runningPackageManagers lists the processes on h named in names, as "pid name" joined by commas.
 func runningPackageManagers(ctx context.Context, h configurer.Host, names []string) (string, error) {
-	out, err := h.Sudo().ExecOutputContext(ctx, fmt.Sprintf(
-		`for c in $(grep -lxE '%s' /proc/[0-9]*/comm 2>/dev/null); do p=${c%%/comm}; [ $p/ns/pid -ef /proc/self/ns/pid ] && echo "${p#/proc/} $(cat $c)"; done; true`,
-		strings.Join(names, "|")))
+	out, err := h.Sudo().ExecOutputContext(ctx, fmt.Sprintf(findProcesses, strings.Join(names, "|")))
 	if err != nil {
 		return "", err
 	}
