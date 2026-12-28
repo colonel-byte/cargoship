@@ -11707,6 +11707,12 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.35.12%2Bk0s.0/k0s-v1.35.12%2Bk0s.0-amd64": {
+    "urls": [
+      "https://github.com/k0sproject/k0s/releases/download/v1.35.12%2Bk0s.0/k0s-v1.35.12%2Bk0s.0-amd64"
+    ],
+    "sha256": "e2c01975a7bdab9920612fbe682c4ffb43dbee1137a1c19cb254a13a3571526d"
+  },
   "v1.35.12%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.35.12%2Bk3s1/k3s"
@@ -13351,6 +13357,12 @@
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
   },
+  "v1.36.8%2Bk0s.0/k0s-v1.36.8%2Bk0s.0-amd64": {
+    "urls": [
+      "https://github.com/k0sproject/k0s/releases/download/v1.36.8%2Bk0s.0/k0s-v1.36.8%2Bk0s.0-amd64"
+    ],
+    "sha256": "041774d77736910f151240ecfb66ddfe0606ddf438f0daecb2f64dd0cc78bbd3"
+  },
   "v1.36.8%2Bk3s1/k3s": {
     "urls": [
       "https://github.com/k3s-io/k3s/releases/download/v1.36.8%2Bk3s1/k3s"
@@ -13770,6 +13782,12 @@
       "https://github.com/rancher/rke2/releases/download/v1.37.3%2Brke2r1/rke2.linux-arm64.tar.gz"
     ],
     "sha256": "30cb868bfbc40d69b3c3b7553493c50c17538f3a550c89ff2300d13bb66a61b1"
+  },
+  "v1.37.4%2Bk0s.0/k0s-v1.37.4%2Bk0s.0-amd64": {
+    "urls": [
+      "https://github.com/k0sproject/k0s/releases/download/v1.37.4%2Bk0s.0/k0s-v1.37.4%2Bk0s.0-amd64"
+    ],
+    "sha256": "db366ea4f8b0a36e1e55f64d76e5a42f2f33ac4c4e419e9811060ea420121cb4"
   },
   "v1.37.4%2Bk3s1/k3s": {
     "urls": [

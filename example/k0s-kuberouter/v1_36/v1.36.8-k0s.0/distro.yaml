@@ -1,0 +1,72 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+apiVersion: colonel-byte.dev/v1alpha1
+kind: Distro
+metadata:
+  name: k0s-kuberouter
+  version: 1.36.8-k0s.0
+  architecture: amd64
+spec:
+  type: k0s
+  version: 1.36.8-k0s.0
+  config:
+    engine:
+      # The body of k0s's own ClusterConfig spec. See docs/guides/k0s.md for what cargoship adds.
+      config:
+        images:
+          # Every image is in the package, so a missing one fails at once instead of after a pull.
+          default_pull_policy: Never
+        network:
+          provider: kuberouter
+          podCIDR: 10.244.0.0/16
+          serviceCIDR: 10.96.0.0/12
+        telemetry:
+          enabled: false
+    os:
+      # k0s unpacks the programs it runs, which a host running fapolicyd refuses without these.
+      fapolicyd: |
+        # Allow k0s to function
+        allow perm=any all : path=/usr/local/bin/k0s
+        allow perm=any all : dir=/opt/cni/
+        allow perm=any all : dir=/run/k0s/
+        allow perm=any all : dir=/var/lib/k0s/
+        allow perm=any all : dir=/var/lib/kubelet/
+      files:
+        - source: https://github.com/k0sproject/k0s/releases/download/v1.36.8%2Bk0s.0/k0s-v1.36.8%2Bk0s.0-amd64
+          target: /usr/local/bin/k0s
+          executable: true
+          shasum: 041774d77736910f151240ecfb66ddfe0606ddf438f0daecb2f64dd0cc78bbd3
+          selector:
+            package: binary
+    imageConfig:
+      path: /var/lib/k0s/images
+      # k0s cannot read a gzip bundle.
+      compression: none
+      images:
+        - quay.io/k0sproject/pause:3.10.2-0
+        - quay.io/k0sproject/apiserver-network-proxy-agent:v0.36.0-k0s.4
+        - quay.io/k0sproject/kube-proxy:v1.36.8-k0s.0
+        - quay.io/k0sproject/coredns:1.14.7-k0s.3
+        - quay.io/k0sproject/metrics-server:v0.9.1-k0s.1
+        - quay.io/k0sproject/pushgateway-ttl:1.4.0-k0s.6
+        - quay.io/k0sproject/cni-node:v1.9.1-k0s.3
+        - quay.io/k0sproject/kube-router:v2.10.0-iptables1.8.13-k0s.5
+        - quay.io/k0sproject/calico-cni:v3.32.4-k0s.1
+        - quay.io/k0sproject/calico-kube-controllers:v3.32.4-k0s.1
+        - quay.io/k0sproject/calico-node:v3.32.4-k0s.1
+        - quay.io/k0sproject/envoy-distroless:v1.39.6-k0s.1
+        - quay.io/k0sproject/traefik:v3.7.21-k0s.0
