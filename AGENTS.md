@@ -9,6 +9,16 @@
 
 - Code comments should be no longer than one line, unless they are required to cover complex unintuitive logic.
 
+## Shell that runs on a host is readable at a glance
+
+Cargoship runs these scripts on somebody's hosts, usually as root, so a reviewer has to be able to tell what one does from a quick read.
+
+- Write anything longer than a simple command as a multi-line raw string, one statement per line, not a one-liner chained with `;` and `&&`.
+- Give variables real names: `process_dir`, not `p`.
+- Say in a comment what each non-obvious step does and why, and whether the script changes anything on the host. This is the complex logic the one-line comment rule above makes an exception for.
+
+`findProcesses` in [`types/os/linux/package_manager.go`](types/os/linux/package_manager.go) is an example.
+
 # Working in this repository
 
 Cargoship is a Go CLI for building offline Kubernetes distro packages (K3s, RKE2, and upstream Kubernetes through kubeadm) and for running the whole cluster lifecycle - `prepare`, `apply`, `kube-config`, `reset` - against target hosts over SSH. It also ships as an Ansible collection, `colonel_byte.cargoship`, so the same phases run as playbook tasks. See [`README.md`](README.md) for the full pitch, and [`docs/dev/e2e-tests.md`](docs/dev/e2e-tests.md) / [`docs/dev/e2e-phase-tests.md`](docs/dev/e2e-phase-tests.md) for how the phase model is exercised end to end. An OpenTofu provider drives the same phases from [`colonel-byte/terraform-provider-cargoship`](https://github.com/colonel-byte/terraform-provider-cargoship), which consumes this module as a library; see [`docs/agent/choice-tofu-provider-removal.md`](docs/agent/choice-tofu-provider-removal.md) for what moved and what stayed.
