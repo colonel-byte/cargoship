@@ -78,6 +78,9 @@ func NewEngineConfigSync(opts EngineConfigSyncOptions) (*EngineConfigSync, error
 				AllowDowngrade: opts.AllowDowngrade,
 			},
 
+			&phase.StartStoppedEngines{
+				Distro: d,
+			},
 			&phase.EngineConfigSyncController{
 				EngineConfigSyncHosts: phase.EngineConfigSyncHosts{
 					Distro:  d,
@@ -90,6 +93,9 @@ func NewEngineConfigSync(opts EngineConfigSyncOptions) (*EngineConfigSync, error
 					Keyring: opts.Keyring,
 				},
 				WorkerConcurrent: opts.WorkerConcurrent,
+			},
+			&phase.UncordonDrained{
+				Distro: d,
 			},
 			&phase.KubeConfig{
 				Distro:             d,

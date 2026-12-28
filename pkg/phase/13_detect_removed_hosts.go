@@ -170,7 +170,7 @@ func (p *DetectRemovedHosts) Run(ctx context.Context) error {
 // kubectlNodeList is the subset of `kubectl get nodes -o json` this phase reads.
 //
 // The node list arrives as JSON from kubectl on the leader rather than from an API
-// client, so decoding it needs a shape, not the Kubernetes API types. Four fields are
+// client, so decoding it needs a shape, not the Kubernetes API types. Five fields are
 // read; depending on k8s.io/api for them linked the whole core/v1 group into the
 // binary for a struct this file can spell in twelve lines.
 type kubectlNodeList struct {
@@ -180,8 +180,9 @@ type kubectlNodeList struct {
 // kubectlNode is one node in that list.
 type kubectlNode struct {
 	Metadata struct {
-		Name   string            `json:"name"`
-		Labels map[string]string `json:"labels"`
+		Name        string            `json:"name"`
+		Labels      map[string]string `json:"labels"`
+		Annotations map[string]string `json:"annotations"`
 	} `json:"metadata"`
 	Status struct {
 		Addresses []kubectlNodeAddress `json:"addresses"`

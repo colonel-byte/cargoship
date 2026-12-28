@@ -22,10 +22,12 @@ package phase
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -41,7 +43,7 @@ func (p *UpgradeController) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *UpgradeController) Explanation() string {
-	return "If the remote node is a controller and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially"
+	return "If the remote node is a controller and is running an older version of the engine, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down"
 }
 
 // Prepare the phase
@@ -82,6 +84,13 @@ func (p *UpgradeController) Prepare(ctx context.Context, _ *cluster.Cluster, d *
 
 // Run the phase
 func (p *UpgradeController) Run(ctx context.Context) error {
+	if err := p.checkOtherControllers(ctx, p.leader, p.Distro, p.hosts); err != nil {
+		return err
+	}
+	// kubeadm has to upgrade the leader first, so a controller that is down cannot go ahead of it.
+	if _, ok := p.Distro.(distrocfg.PreStartUpgrader); ok && slices.Contains(p.hosts, p.leader) && p.hosts[0] != p.leader {
+		return fmt.Errorf("%s is down and %s has to be upgraded before it: bring it back, then apply again", p.hosts[0], p.leader)
+	}
 	return p.batchedParallelWithMessage(
 		ctx,
 		"upgrading controller nodes",
