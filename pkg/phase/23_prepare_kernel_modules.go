@@ -178,7 +178,7 @@ func (p *PrepareKernelModules) rebootNode(ctx context.Context, h *cluster.Host) 
 	// A host going down can drop SSH before it answers, so an error here is not proof: the boot ID is.
 	rebootErr := h.Sudo().FS().Reboot(ctx)
 	if rebootErr != nil {
-		logger.From(ctx).Debug("the reboot command failed, checking whether the host went down", "host", h, "error", rebootErr)
+		logger.From(ctx).Warn("the reboot command failed, checking whether the host went down", "host", h, "error", rebootErr)
 	}
 
 	if err := p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
