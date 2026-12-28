@@ -337,11 +337,14 @@ func (s *RemovalSuite) bareManager() *phase.Manager {
 }
 
 // etcdMembers is the command that lists the etcd membership one member per line, from the member on
-// host. kubeadm runs etcd as a static pod, whose image carries etcdctl. The rke2 package puts it on
-// every host instead; see enableEtcdctl.
+// host. kubeadm runs etcd as a static pod, whose image carries etcdctl. k0s lists them itself, as JSON.
+// The rke2 package puts etcdctl on every host instead; see enableEtcdctl.
 func etcdMembers(dis distrocfg.Distro, host *apicluster.Host) string {
-	if distroID() == distrocfg.DistroUpstream {
+	switch distroID() {
+	case distrocfg.DistroUpstream:
 		return dis.KubectlCmdf(host, dis.DataDirPath(), kubeadmEtcdMembers, host.Hostname)
+	case distrocfg.DistroK0s:
+		return dis.DistroCmdf("etcd member-list") + ` | grep -o 'https://[^"]*'`
 	}
 	return rke2EtcdMembers
 }
@@ -361,12 +364,12 @@ func removesController() bool {
 	return provisions() && clusterWorkers == 0 && clusterControllers > 2
 }
 
-// removedHostname names that host. kubeadm bakes the cluster's address into every node, and in this
-// fleet it is the first controller's own where a real one has a VIP, so upstream loses the last.
+// removedHostname names that host. kubeadm and k0s bake the cluster's address into every node, and in
+// this fleet it is the first controller's own where a real one has a VIP, so those lose the last.
 func removedHostname() string {
 	if removesController() {
 		names := clusterConfig().hostnames()
-		if distroID() == distrocfg.DistroUpstream {
+		if distroID() == distrocfg.DistroUpstream || distroID() == distrocfg.DistroK0s {
 			return names[len(names)-1]
 		}
 		return names[0]

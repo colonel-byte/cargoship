@@ -131,7 +131,7 @@ func TestSpecNormalizeDefaultsAndRejections(t *testing.T) {
 				Controllers: 1,
 				Distro:      "openshift",
 			},
-			wantErr: "must be k3s, rke2 or upstream",
+			wantErr: "must be k3s, rke2, upstream or k0s",
 		},
 	}
 

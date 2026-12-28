@@ -24,7 +24,7 @@ import (
 )
 
 // distroEnvVar picks which distro the suite installs, instead of the k3s default. See
-// distroID. Set to "rke2" or "upstream" to walk the suite against one of those instead --
+// distroID. Set to "rke2", "upstream" or "k0s" to walk the suite against one of those instead --
 // see cluster_lifecycle_test.go for what package that selects, and upgrade_suite_test.go
 // for the package the upgrade walk moves it to.
 const distroEnvVar = "CARGOSHIP_E2E_DISTRO"
