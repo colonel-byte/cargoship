@@ -21,6 +21,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
 const (
@@ -74,10 +75,26 @@ func (d *Upstream) Bootstrap(ctx context.Context, host *cluster.Host, run cluste
 	}
 }
 
+// runKubeadm runs a kubeadm command that changes host, and lets it finish once it has started.
+//
+// kubeadm cannot pick up where it was cut off: a half-run init or join already looks bootstrapped to
+// the next apply, and a killed upgrade skips its own rollback. Its waits have limits of their own.
+func runKubeadm(ctx context.Context, host *cluster.Host, command string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	stop := context.AfterFunc(ctx, func() {
+		logger.From(ctx).Warn("interrupted, but kubeadm has to finish first", "host", host, "command", command)
+	})
+	defer stop()
+	_, err := host.SudoExecOutputContext(context.WithoutCancel(ctx), command)
+	return err
+}
+
 // bootstrapLeader runs `kubeadm init`. `--upload-certs` stashes the control-plane certs in a Secret
 // so an additional controller can join.
 func (d *Upstream) bootstrapLeader(ctx context.Context, host *cluster.Host) error {
-	if _, err := host.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm init --config %s --upload-certs", kubeadmConfigPath)); err != nil {
+	if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm init --config %s --upload-certs", kubeadmConfigPath)); err != nil {
 		return fmt.Errorf("kubeadm init: %w", err)
 	}
 	return nil
@@ -125,7 +142,7 @@ func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cl
 		return err
 	}
 
-	if _, err := host.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm join --config %s", kubeadmConfigPath)); err != nil {
+	if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm join --config %s", kubeadmConfigPath)); err != nil {
 		return fmt.Errorf("kubeadm join: %w", err)
 	}
 	return nil

@@ -91,12 +91,19 @@ const (
 
 // drainClusterNode drains nodeName through the leader, retrying for the manager's timeout. The node
 // is marked first, so that a run that ends before uncordoning it leaves a trace a later one can find.
+//
+// With no timeout set, as in a reset, the default one only limits the retries: a drain that is still
+// moving pods is left to finish.
 func (p *GenericPhase) drainClusterNode(ctx context.Context, leader *cluster.Host, d distrocfg.Distro, nodeName string) error {
-	err := p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
-		if err := leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), markDrained, nodeName)); err != nil {
+	err := p.manager.RetryTimeout(ctx, func(retryCtx context.Context) error {
+		if err := leader.Sudo().ExecContext(retryCtx, d.KubectlCmdf(leader, d.DataDirPath(), markDrained, nodeName)); err != nil {
 			return err
 		}
-		return leader.Sudo().ExecContext(ctx, d.KubectlCmdf(leader, d.DataDirPath(), drainNode, nodeName))
+		drainCtx := retryCtx
+		if p.manager.Timeout <= 0 {
+			drainCtx = ctx
+		}
+		return leader.Sudo().ExecContext(drainCtx, d.KubectlCmdf(leader, d.DataDirPath(), drainNode, nodeName))
 	})
 	if err != nil {
 		return fmt.Errorf("failed to drain node %s, it may still be cordoned: %w", nodeName, err)

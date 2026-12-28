@@ -116,13 +116,13 @@ func (d *Upstream) PreStartUpgrade(ctx context.Context, host *cluster.Host, dis 
 			return fmt.Errorf("kubeadm upgrade plan: %w", err)
 		}
 		target := strings.TrimPrefix(dis.Spec.Version, "v")
-		if _, err := host.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm upgrade apply v%s -y", target)); err != nil {
+		if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm upgrade apply v%s -y", target)); err != nil {
 			return fmt.Errorf("kubeadm upgrade apply: %w", err)
 		}
 		return nil
 	}
 
-	if _, err := host.SudoExecOutputContext(ctx, "kubeadm upgrade node"); err != nil {
+	if err := runKubeadm(ctx, host, "kubeadm upgrade node"); err != nil {
 		return fmt.Errorf("kubeadm upgrade node: %w", err)
 	}
 	return nil
