@@ -22,7 +22,7 @@ The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask 
 CARGOSHIP_E2E_CONTROLLERS_ONLY=1 CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
 ```
 
-This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. It needs `rke2`, `upstream` or `k0s`: the k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it. On `upstream` and `k0s` the walk takes out the last controller rather than the first, because the inventory gives the first one's address as the load balancer, which every node keeps using.
+This brings up three Rocky controllers and no worker, which is the only fleet here with an etcd quorum to keep. The join walk is skipped, since it adds a worker, and the removal walk takes out the first controller instead of a joined machine. The k3s example package does not set `cluster-init`, and cargoship refuses more than one controller without it, so the suite adds it to its copy. On `upstream` and `k0s` the walk takes out the last controller rather than the first, because the inventory gives the first one's address as the load balancer, which every node keeps using.
 
 ## Running it through a jump host
 

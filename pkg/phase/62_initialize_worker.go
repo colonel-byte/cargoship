@@ -66,13 +66,7 @@ func (p *InitializeWorkers) Explanation() string {
 
 // Prepare the phase
 func (p *InitializeWorkers) Prepare(ctx context.Context, c *cluster.Cluster, _ *distro.Distro) error {
-	control := p.manager.Config.Spec.Hosts.Filter(func(h *cluster.Host) bool { return h.IsController() })
-	// Recomputed independently of ConfigureEngine.Prepare's identical Leader/LoadBalancer setup --
-	// deliberate, not DRY-able, so this phase does not depend on phase-ordering assumptions.
-	if len(control) > 0 {
-		control[0].Metadata.IsLeader = true
-		p.run.Leader = control[0]
-	}
+	p.run.Leader = currentLeader(ctx, p.manager.Config.Spec.Hosts, p.Distro)
 	p.run.LoadBalancer = c.Spec.Config.LoadBalancer
 
 	p.worker = workersNeedingInit(ctx, p.manager.Config.Spec.Hosts, p.Distro)

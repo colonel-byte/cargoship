@@ -39,17 +39,16 @@ import (
 var ErrK3SNeedsClusterDatastore = errors.New("k3s needs a shared datastore for more than one controller: set cluster-init: true or datastore-endpoint under spec.config.engine.config in the package")
 
 // validateK3SDatastore refuses a multi-controller k3s cluster that would come up on SQLite.
-func validateK3SDatastore(d *distro.Distro, hosts cluster.Hosts, dataDir string) error {
-	controllers := hosts.Controllers()
-	if d == nil || d.Spec.Type != distrocfg.DistroK3S || len(controllers) < 2 {
+func validateK3SDatastore(d *distro.Distro, hosts cluster.Hosts, leader *cluster.Host, dataDir string) error {
+	if d == nil || d.Spec.Type != distrocfg.DistroK3S || len(hosts.Controllers()) < 2 {
 		return nil
 	}
 	engine := &d.Spec.Config.Engine
 	if engine.Dig(config.EngineConfig, "cluster-init") == true || engine.DigString(config.EngineConfig, "datastore-endpoint") != "" {
 		return nil
 	}
-	// An etcd member already on the first controller is what a joining one needs, whatever the config says.
-	if controllers[0].FileExist(filepath.Join(dataDir, "server", "db", "etcd", "name")) {
+	// An etcd member already on the leader is what a joining one needs, whatever the config says.
+	if leader.FileExist(filepath.Join(dataDir, "server", "db", "etcd", "name")) {
 		return nil
 	}
 	return ErrK3SNeedsClusterDatastore
@@ -81,13 +80,7 @@ func controllersNeedingInit(ctx context.Context, hosts cluster.Hosts, d distrocf
 
 // Prepare the phase
 func (p *InitializeControllers) Prepare(ctx context.Context, c *cluster.Cluster, _ *distro.Distro) error {
-	control := p.manager.Config.Spec.Hosts.Filter(func(h *cluster.Host) bool { return h.IsController() })
-	// Recomputed independently of ConfigureEngine.Prepare's identical Leader/LoadBalancer setup --
-	// deliberate, not DRY-able, so this phase does not depend on phase-ordering assumptions.
-	if len(control) > 0 {
-		control[0].Metadata.IsLeader = true
-		p.run.Leader = control[0]
-	}
+	p.run.Leader = currentLeader(ctx, p.manager.Config.Spec.Hosts, p.Distro)
 	p.run.LoadBalancer = c.Spec.Config.LoadBalancer
 
 	p.control = controllersNeedingInit(ctx, p.manager.Config.Spec.Hosts, p.Distro)
@@ -104,12 +97,12 @@ func (p *InitializeControllers) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *InitializeControllers) Explanation() string {
-	return "If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets `cluster-init` or `datastore-endpoint`, or the first controller already holds an etcd member"
+	return "If the remote node does not have a running controller service, and is a controller, install the engine and start each service sequentially. A k3s package with more than one controller is refused first unless it sets `cluster-init` or `datastore-endpoint`, or the controller the others join through already holds an etcd member"
 }
 
 // Run the phase
 func (p *InitializeControllers) Run(ctx context.Context) error {
-	if err := validateK3SDatastore(p.GetDistro(), p.manager.Config.Spec.Hosts, p.Distro.DataDirPath()); err != nil {
+	if err := validateK3SDatastore(p.GetDistro(), p.manager.Config.Spec.Hosts, p.run.Leader, p.Distro.DataDirPath()); err != nil {
 		return err
 	}
 	err := p.parallelDoWithMessage(

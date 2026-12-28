@@ -44,6 +44,7 @@ type fakeServiceDistro struct {
 
 func (fakeServiceDistro) GetControllerService() string { return "control-service" }
 func (fakeServiceDistro) GetWorkerService() string     { return "worker-service" }
+func (fakeServiceDistro) DataDirPath() string          { return "/data" }
 
 // fakeBootstrapperDistro is a Distro that implements Bootstrapper, matching upstream/kubeadm.
 type fakeBootstrapperDistro struct {
@@ -180,7 +181,7 @@ func TestValidateK3SDatastore(t *testing.T) {
 			d.Spec.Type = tt.distroType
 			d.Spec.Config.Engine = tt.engine
 
-			err := validateK3SDatastore(d, hosts, "/var/lib/rancher/k3s")
+			err := validateK3SDatastore(d, hosts, hosts[0], "/var/lib/rancher/k3s")
 			if tt.wantErr {
 				require.ErrorIs(t, err, ErrK3SNeedsClusterDatastore)
 				return
@@ -194,6 +195,6 @@ func TestValidateK3SDatastore(t *testing.T) {
 			&cluster.Host{Role: cluster.RoleController},
 			&cluster.Host{Role: cluster.RoleController},
 		}
-		require.NoError(t, validateK3SDatastore(nil, hosts, "/var/lib/rancher/k3s"))
+		require.NoError(t, validateK3SDatastore(nil, hosts, hosts[0], "/var/lib/rancher/k3s"))
 	})
 }

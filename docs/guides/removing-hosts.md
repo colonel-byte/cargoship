@@ -96,11 +96,11 @@ On `k0s`, deleting the node does not touch etcd. Cargoship asks a controller tha
 
 ### Removing the first controller
 
-When you replace that controller, list the new one after a controller that stayed. On every distro, Cargoship treats the first controller in the list as the one the others join through, so a fresh host in first place could start a cluster of its own.
+You can list its replacement anywhere, first included. On every distro, Cargoship joins new hosts through the first controller already running in the cluster. When none is running it takes the first one that joined before, and it only uses the first one listed when there is no cluster yet.
 
 This section is about `k3s` and `rke2`. On `upstream` it depends on what `load_balancer` is. kubeadm is given `controlPlaneEndpoint: <load_balancer>` at init and every host -- controllers included -- joins through that address and keeps using it. When it is a VIP or a DNS name that outlives the controller, there is nothing to do. When it is the first controller's own address, do not remove that controller: every kubelet still points at it, and no apply rewrites that. The removed controller lingers in the API server's `certSANs` until the next apply re-renders them, which changes nothing. `k0s` is the same: its nodes join through `<load_balancer>`, set as `spec.api.externalAddress`, and keep using it.
 
-On k3s and RKE2 there is nothing special about the first controller at runtime either -- it is the first in the host list, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:
+On k3s and RKE2 there is nothing special about the first controller at runtime either -- it is the first in the host list that runs the engine, re-elected on every run, and it holds no state the others do not. Three things point at it by name, and only one of them needs attention:
 
 | Points at                            | Removing the first controller                                                                                                                                                                                           |
 | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,7 +108,7 @@ On k3s and RKE2 there is nothing special about the first controller at runtime e
 | Workers                              | Unaffected. They join through `https://<load_balancer>:9345` for the same reason                                                                                                                                        |
 | The other controllers' `config.yaml` | `server:` names the first controller, written when they joined. A running controller never reads it -- it is the join address, used at startup -- so the cluster keeps working, and the next restart is what would fail |
 
-So the step that makes it safe is re-rendering `config.yaml` on the controllers that stayed, which `cargoship apply` does: it re-elects the first controller from the remaining hosts and writes the new `server:` to every one of them. The engines are not restarted for it, which is the point -- the file is correct again before anything reads it.
+So the step that makes it safe is re-rendering `config.yaml` on the controllers that stayed, which `cargoship apply` does: it re-elects a leader from the remaining controllers and writes the new `server:` to every one of them. The engines are not restarted for it, which is the point -- the file is correct again before anything reads it.
 
 In OpenTofu this is already one operation. `tofu apply` removes the host and then converges what is left, in that order, in the same run.
 
