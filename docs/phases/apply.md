@@ -24,7 +24,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Compares the nodes joined to the cluster against the hosts in the config and stops the apply when the cluster holds a node the config does not, since nothing later in an apply removes a node
     - Dry run: runs, reads only. Checking for removed nodes lists the nodes joined to the cluster and compares them to the config. It writes nothing, and a dry run is exactly when an operator wants to be told that a host they deleted from the config is still running.
 1. Acquire exclusive host lock
-    - Runs a background task that touches a file every 30 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for over a minute
+    - Runs a background task that touches a file every 10 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for 30 seconds
     - Dry run: reported, not run
 1. Prepare hosts
     - Updates the remote nodes; environment variables and sysctl

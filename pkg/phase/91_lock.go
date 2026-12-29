@@ -62,7 +62,7 @@ func (p *Lock) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *Lock) Explanation() string {
-	return "Runs a background task that touches a file every 30 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for over a minute"
+	return "Runs a background task that touches a file every 10 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for 30 seconds"
 }
 
 // Cancel releases the lock
@@ -75,9 +75,23 @@ func (p *Lock) Cancel(_ context.Context) {
 	p.wg.Wait()
 }
 
-// CleanUp calls Cancel to release the lock
-func (p *Lock) CleanUp() {
-	p.Cancel(context.Background())
+// cleanUpTimeout bounds the wait for the lock files to go, since a run can fail because a host stopped answering.
+const cleanUpTimeout = 15 * time.Second
+
+var _ withcleanup = (*Lock)(nil)
+
+// CleanUp releases the lock of a run that failed. A lock file it cannot remove in time expires on its own.
+func (p *Lock) CleanUp(ctx context.Context) {
+	released := make(chan struct{})
+	go func() {
+		p.Cancel(ctx)
+		close(released)
+	}()
+	select {
+	case <-released:
+	case <-time.After(cleanUpTimeout):
+		logger.From(ctx).Warn("a host did not answer in time to release its lock, the next run waits for it to expire")
+	}
 }
 
 // UnlockPhase returns an unlock phase for this lock phase
