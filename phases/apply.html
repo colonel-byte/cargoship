@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-6b27ed65.js";
+            window.path_to_searchindex_js = "../searchindex-1fab128b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -225,7 +225,7 @@
 </li>
 <li>Acquire exclusive host lock
 <ul>
-<li>Runs a background task that touches a file every 30 seconds on each remote node. This prevents other <code>cargoships</code> from making any changes until the lock file has not been touched for over a minute</li>
+<li>Runs a background task that touches a file every 10 seconds on each remote node. This prevents other <code>cargoships</code> from making any changes until the lock file has not been touched for 30 seconds</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
