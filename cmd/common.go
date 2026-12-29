@@ -47,6 +47,8 @@ import (
 type InstallCommon struct {
 	config      string
 	concurrency int
+	// uploadLimit reaches phase.Manager.UploadLimit. Only apply and prepare register the flag: they are the commands that upload files.
+	uploadLimit string
 	confirm     bool
 	// dryRun reaches phase.Manager.DryRun. Only apply, reset, and engine-config-sync register
 	// the flag; the other commands embedding InstallCommon carry the field unset, which is the
@@ -183,6 +185,7 @@ func managerFromLayout(ctx context.Context, cluster clusterapi.Cluster, distroLa
 		Layout:         distroLayout,
 		ValueOverrides: overrides,
 		Concurrency:    opt.concurrency,
+		UploadLimit:    opt.uploadLimit,
 		DryRun:         opt.dryRun,
 	})
 }

@@ -246,6 +246,13 @@ distro:
     passes: 3
 ```
 
+An apply uploads to every host at once, as fast as the link allows. To leave room for whatever else shares that link, cap it with `--upload-limit` or in the config file. The value is a size per second such as `512KiB`, `4MiB` or `1GiB`, and it is the total across all hosts, so it does not grow with `--concurrency`. Only file uploads count toward it:
+
+```yaml
+distro:
+  upload_limit: 4MiB
+```
+
 A package that lists kernel modules under `spec.config.os.kernel` has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down. If a reboot fails, run `apply` again and it is retried. No controller is rebooted while another one is down, unless the one that is down needs the reboot too, in which case it goes first.
 
 ### 4. Fetch the Kubeconfig

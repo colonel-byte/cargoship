@@ -33,6 +33,7 @@ type prepareParams struct {
 	Package string `json:"package"`
 
 	Concurrency *int     `json:"concurrency"`
+	UploadLimit string   `json:"upload_limit"`
 	Values      []string `json:"values"`
 	Timeout     string   `json:"timeout"`
 	ReceiptPath string   `json:"receipt_path"`
@@ -67,6 +68,7 @@ func buildPrepareArgs(p *prepareParams, inventory string, control Control) []str
 		surface{confirm: true, dryRun: true})
 
 	c.intFlag(flagConcurrency, p.Concurrency)
+	c.flag(flagUploadLimit, p.UploadLimit)
 	c.repeated(flagValues, p.Values)
 	c.flag(flagTimeout, p.Timeout)
 	c.flag(flagReceiptPath, p.ReceiptPath)

@@ -225,7 +225,7 @@ func (p *PrepareSelinuxPolicy) applyModules(ctx context.Context, h *cluster.Host
 			// Compared by digest and uploaded as bytes: a .pp is binary, so there is no text to read back or diff.
 			same = exists && !h.FileChanged(m.LocalPath, path)
 			write = func() error {
-				return remotefs.Upload(h.Sudo().FS(), m.LocalPath, path, remotefs.WithPermissions(0o600))
+				return remotefs.Upload(p.manager.UploadLimit.FS(h.Sudo().FS()), m.LocalPath, path, remotefs.WithPermissions(0o600))
 			}
 		} else {
 			current := ""

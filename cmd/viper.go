@@ -341,6 +341,7 @@ func setDefaults() {
 	// these -- omitting any of them silently drops that key's env-var support.
 	v.SetDefault(configPath("Architecture"), "")
 	v.SetDefault(configPath("DistroOpts", "WorkerConcurrency"), "0")
+	v.SetDefault(configPath("DistroOpts", "UploadLimit"), "")
 	v.SetDefault(configPath("DistroOpts", "KubeConfig"), "")
 	v.SetDefault(configPath("DistroOpts", "CreateOpts", "ContentStore"), []string{})
 	v.SetDefault(configPath("DistroOpts", "CreateOpts", "HaulerStore"), "")

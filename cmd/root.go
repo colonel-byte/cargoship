@@ -78,6 +78,8 @@ const (
 	InstallDryRun = "dry-run"
 	// InstallConcurrency flag
 	InstallConcurrency = "concurrency"
+	// InstallUploadLimit flag
+	InstallUploadLimit = "upload-limit"
 	// InstallWorkConcurrency flag
 	InstallWorkConcurrency = "work-concurrency"
 	// InstallNodeReadyInterval flag

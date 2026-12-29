@@ -47,6 +47,7 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --timeout string         How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
+      --upload-limit SIZE      Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
       --values stringArray     YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
 ```

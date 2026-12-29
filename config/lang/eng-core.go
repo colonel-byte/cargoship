@@ -141,6 +141,8 @@ const (
 	CmdInstallFirewallUpdate = "Whether to update every host node's firewall configuration."
 	// CmdInstallFlagConcurrency install flag concurrency
 	CmdInstallFlagConcurrency = "Maximum number of hosts to configure in parallel, set to 0 for unlimited."
+	// CmdInstallFlagUploadLimit install flag upload-limit
+	CmdInstallFlagUploadLimit = "Most `SIZE` per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit."
 	// CmdInstallFlagConfig install flag config
 	CmdInstallFlagConfig = "Config file used to bootstrap a cluster."
 	// CmdInstallFlagResetDistro install flag config

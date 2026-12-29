@@ -132,7 +132,7 @@ func (p *GenericPhase) uploadFile(ctx context.Context, h *cluster.Host, f *v1alp
 					perm = fs.FileMode(v)
 				}
 			}
-			err = remotefs.Upload(h.Sudo().FS(), path.Join(f.Base, f.LocalSource.Path), target, remotefs.WithPermissions(perm))
+			err = remotefs.Upload(p.manager.UploadLimit.FS(h.Sudo().FS()), path.Join(f.Base, f.LocalSource.Path), target, remotefs.WithPermissions(perm))
 			if err != nil {
 				return err
 			}

@@ -67,6 +67,7 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --timeout string                          How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]          Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
+      --upload-limit SIZE                       Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
       --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --vault-password-file string              File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
   -w, --work-concurrency string                 Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
