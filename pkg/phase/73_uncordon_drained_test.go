@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -236,4 +237,26 @@ func TestStartStoppedEngines(t *testing.T) {
 	require.Equal(t, "worker-service", <-services["worker"].started)
 	require.Equal(t, "worker-service", <-services["broken"].started)
 	require.Empty(t, services["fresh"].started, "a host that never joined is not this phase's to start")
+}
+
+// TestStoppedEngineDoesNotHoldTheRun has an engine that never starts, under a timeout of an hour.
+func TestStoppedEngineDoesNotHoldTheRun(t *testing.T) {
+	config.CommonOptions.CachePath = t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		h := newServiceHost("broken", false, false)
+		h.Metadata.DistroVersion = "v1.36.0"
+		h.SetServices(&startableService{
+			broken:  true,
+			started: make(chan string, 1),
+		})
+		manager := resumeManager((&fakeKubectl{}).connect(t, h))
+		manager.Timeout = time.Hour
+		p := &StartStoppedEngines{Distro: fakeServiceDistro{}}
+		p.SetManager(manager)
+		require.NoError(t, p.Prepare(t.Context(), nil, nil))
+
+		start := time.Now()
+		require.NoError(t, p.Run(t.Context()))
+		require.Equal(t, stoppedEngineTimeout, time.Since(start))
+	})
 }

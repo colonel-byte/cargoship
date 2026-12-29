@@ -16,12 +16,17 @@ package phase
 
 import (
 	"context"
+	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
+
+// stoppedEngineTimeout is how long an engine gets to come up here. The manager's timeout can be an hour,
+// and holding the run that long for an engine with a broken config keeps back the phases that repair it.
+const stoppedEngineTimeout = 10 * time.Minute
 
 // StartStoppedEngines starts the engine on every host that has one and is not running it, which is
 // how a run that failed between stopping a node and starting it again leaves the host.
@@ -56,6 +61,8 @@ func (p *StartStoppedEngines) ShouldRun() bool {
 func (p *StartStoppedEngines) Run(ctx context.Context) error {
 	// All together, because a controller waits for its etcd peers.
 	return p.parallelDo(ctx, p.hosts, func(ctx context.Context, h *cluster.Host) error {
+		ctx, cancel := context.WithTimeout(ctx, stoppedEngineTimeout)
+		defer cancel()
 		service := engineService(h, p.Distro)
 		logger.From(ctx).Info("starting the stopped engine", "host", h, "service", service)
 		if err := p.startAndEnableService(ctx, h, service); err != nil {
