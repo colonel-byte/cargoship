@@ -12,7 +12,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Gathers information about the remote host, including: OS and OS version
     - Dry run: runs, reads only. Reads `/etc/os-release` and the kernel to pick a configurer for the host. Reporting what each host runs is half of what makes a dry run worth running.
 1. Acquire exclusive host lock
-    - Runs a background task that touches a file every 30 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for over a minute
+    - Runs a background task that touches a file every 10 seconds on each remote node. This prevents other `cargoships` from making any changes until the lock file has not been touched for 30 seconds
     - Dry run: reported, not run
 1. Prepare hosts
     - Updates the remote nodes; environment variables and sysctl
