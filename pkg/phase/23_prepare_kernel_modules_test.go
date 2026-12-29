@@ -15,6 +15,7 @@
 package phase
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -401,4 +402,37 @@ func TestKernelModulesKeepTheOtherControllersUp(t *testing.T) {
 			require.Contains(t, kubectl.changes()[0], "annotate --overwrite node "+tt.first+" ")
 		})
 	}
+}
+
+// TestKernelModulesDryRunNamesTheReboots has a new host, a node of the cluster, and one that needs nothing.
+func TestKernelModulesDryRunNamesTheReboots(t *testing.T) {
+	host := func(name, version string, files map[string]string) *cluster.Host {
+		h := &cluster.Host{Hostname: name}
+		h.Metadata.DistroVersion = version
+		h.SetFS(&fileFS{files: files})
+		return h
+	}
+	dis := &distro.Distro{}
+	dis.Spec.Config.OS.Kernel = []string{"br_netfilter"}
+	config := &cluster.Cluster{}
+	config.Spec.Hosts = cluster.Hosts{
+		host("fresh", UnknownVersion, map[string]string{}),
+		host("node", "v1.37.0", map[string]string{}),
+		host("done", "v1.37.0", map[string]string{moduleFile("br_netfilter"): ""}),
+	}
+
+	var buf bytes.Buffer
+	p := &PrepareKernelModules{
+		Enabled: true,
+		Distro:  &distrocfg.RKE2{},
+	}
+	p.SetManager(&Manager{
+		Config: config,
+		Distro: dis,
+		DryRun: true,
+	})
+	require.NoError(t, p.Prepare(capturingLogger(t, &buf), config, dis))
+	require.Equal(t, 2, strings.Count(buf.String(), "would reboot to load kernel modules"))
+	require.Equal(t, 1, strings.Count(buf.String(), `"missing":["br_netfilter"],"drained":false`))
+	require.Equal(t, 1, strings.Count(buf.String(), `"missing":["br_netfilter"],"drained":true`))
 }
