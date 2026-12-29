@@ -43,7 +43,7 @@ func (p *UpgradeController) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *UpgradeController) Explanation() string {
-	return "If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down"
+	return "If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro's own upgrade step if it has one, drain the node, stop the service, upgrade the engine, write any file its config names that is not there yet, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down"
 }
 
 // Prepare the phase
@@ -97,10 +97,12 @@ func (p *UpgradeController) Run(ctx context.Context) error {
 		p.hosts,
 		1,
 		p.waitForPackageManager,
+		p.checkEngineFiles,
 		p.preStartUpgrade,
 		p.drainNode,
 		p.stopService,
 		p.installDistro,
+		p.writeMissingFiles,
 		p.startService,
 		p.waitForNodeReady,
 		p.uncordonNode,

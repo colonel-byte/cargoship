@@ -25,7 +25,9 @@ import (
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/k0sproject/rig/v2"
 	"github.com/k0sproject/rig/v2/cmd"
 	"github.com/k0sproject/rig/v2/protocol"
@@ -39,6 +41,10 @@ type kubectlDistro struct {
 
 func (kubectlDistro) KubectlCmdf(_ *cluster.Host, _, format string, args ...any) string {
 	return "kubectl " + fmt.Sprintf(format, args...)
+}
+
+func (kubectlDistro) DesiredFiles(context.Context, *cluster.Host, cluster.RuntimeMeta, distro.Distro) (map[string]distrocfg.DesiredFile, error) {
+	return nil, nil
 }
 
 // fakeKubectl is a connection that records the kubectl commands run through it and answers them.

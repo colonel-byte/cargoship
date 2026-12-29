@@ -21,6 +21,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/require"
 )
 
@@ -84,4 +85,58 @@ func TestUpgradeRunsTheDistroStepFirst(t *testing.T) {
 	workers := &UpgradeWorkers{WorkerConcurrent: "1"}
 	setUp(&workers.UpgradeHosts)
 	require.ErrorIs(t, workers.Run(context.Background()), wantErr)
+}
+
+// fakeEngineFilesDistro is a Distro whose engine reads two files beside its config.
+type fakeEngineFilesDistro struct {
+	fakeServiceDistro
+	err error
+}
+
+func (f fakeEngineFilesDistro) DesiredFiles(context.Context, *cluster.Host, cluster.RuntimeMeta, distro.Distro) (map[string]distrocfg.DesiredFile, error) {
+	return map[string]distrocfg.DesiredFile{
+		"/etc/engine/audit.yaml":      {Content: []byte("new policy")},
+		"/etc/engine/registries.yaml": {Content: []byte("new registries")},
+	}, f.err
+}
+
+// TestUpgradeWritesTheFilesTheNewConfigNames upgrades a node to a package that adds an audit policy.
+func TestUpgradeWritesTheFilesTheNewConfigNames(t *testing.T) {
+	fsys := &fileFS{files: map[string]string{"/etc/engine/registries.yaml": "old registries"}}
+	h := &cluster.Host{Hostname: "node1"}
+	h.SetFS(fsys)
+	p := &UpgradeHosts{
+		Distro: fakeEngineFilesDistro{},
+		dis:    &distro.Distro{},
+	}
+	p.manager = &Manager{Config: &cluster.Cluster{}}
+
+	require.NoError(t, p.writeMissingFiles(t.Context(), h))
+	require.Equal(t, map[string]string{
+		"/etc/engine/audit.yaml": "new policy",
+		// A changed file is the config sync's, which compares it to tell whether to restart the engine.
+		"/etc/engine/registries.yaml": "old registries",
+	}, fsys.files)
+}
+
+// TestUpgradeChecksTheFilesFirst fails if a node is touched for files that cannot be rendered. The host
+// is not connected, so any step ahead of the check would return another error.
+func TestUpgradeChecksTheFilesFirst(t *testing.T) {
+	wantErr := errors.New("these registries need a newer engine")
+	h := &cluster.Host{Hostname: "node1"}
+	setUp := func(p *UpgradeHosts) {
+		p.manager = &Manager{Config: &cluster.Cluster{}}
+		p.Distro = fakeEngineFilesDistro{err: wantErr}
+		p.dis = &distro.Distro{}
+		p.hosts = cluster.Hosts{h}
+		p.leader = h
+	}
+
+	controller := &UpgradeController{}
+	setUp(&controller.UpgradeHosts)
+	require.ErrorIs(t, controller.Run(t.Context()), wantErr)
+
+	workers := &UpgradeWorkers{WorkerConcurrent: "1"}
+	setUp(&workers.UpgradeHosts)
+	require.ErrorIs(t, workers.Run(t.Context()), wantErr)
 }
