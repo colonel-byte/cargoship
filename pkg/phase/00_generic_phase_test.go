@@ -19,7 +19,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -69,38 +68,42 @@ func capturingLogger(t *testing.T, buf *bytes.Buffer) context.Context {
 // and reported the phase as over the moment it began, which a real reset walk showed as seven
 // "timed out ... timeout=0s" lines for work that was only just starting.
 func TestTickerHelperZeroTimeoutIsNoDeadline(t *testing.T) {
-	var buf bytes.Buffer
-	ctx := capturingLogger(t, &buf)
-	p := &GenericPhase{manager: &Manager{}}
+	synctest.Test(t, func(t *testing.T) {
+		var buf bytes.Buffer
+		ctx := capturingLogger(t, &buf)
+		p := &GenericPhase{manager: &Manager{}}
 
-	_, cancel := p.tickerHelper(ctx, "stopping engines", time.Hour)
+		_, cancel := p.tickerHelper(ctx, "stopping engines", time.Hour)
 
-	// Long enough that an already-expired context would have fired by now.
-	time.Sleep(50 * time.Millisecond)
-	require.NotContains(t, buf.String(), "timed out",
-		"a zero Timeout must mean no deadline, not one already passed")
-	require.Empty(t, buf.String(), "nothing should be reported while the work is still running")
+		// Long enough that an already-expired context would have fired by now.
+		time.Sleep(50 * time.Millisecond)
+		synctest.Wait()
+		require.NotContains(t, buf.String(), "timed out",
+			"a zero Timeout must mean no deadline, not one already passed")
+		require.Empty(t, buf.String(), "nothing should be reported while the work is still running")
 
-	cancel()
-	require.Eventually(t, func() bool {
-		return strings.Contains(buf.String(), "finished: stopping engines")
-	}, time.Second, 10*time.Millisecond)
-	require.NotContains(t, buf.String(), "timed out")
+		cancel()
+		synctest.Wait()
+		require.Contains(t, buf.String(), "finished: stopping engines")
+		require.NotContains(t, buf.String(), "timed out")
+	})
 }
 
 // TestTickerHelperReportsATimeout keeps the other half honest: a Manager that does set a timeout
 // must still say so once the deadline passes.
 func TestTickerHelperReportsATimeout(t *testing.T) {
-	var buf bytes.Buffer
-	ctx := capturingLogger(t, &buf)
-	p := &GenericPhase{manager: &Manager{Timeout: 20 * time.Millisecond}}
+	synctest.Test(t, func(t *testing.T) {
+		var buf bytes.Buffer
+		ctx := capturingLogger(t, &buf)
+		p := &GenericPhase{manager: &Manager{Timeout: 20 * time.Millisecond}}
 
-	_, cancel := p.tickerHelper(ctx, "uploading files", time.Hour)
-	defer cancel()
+		_, cancel := p.tickerHelper(ctx, "uploading files", time.Hour)
+		defer cancel()
 
-	require.Eventually(t, func() bool {
-		return strings.Contains(buf.String(), "timed out: uploading files")
-	}, time.Second, 10*time.Millisecond)
+		time.Sleep(20 * time.Millisecond)
+		synctest.Wait()
+		require.Contains(t, buf.String(), "timed out: uploading files")
+	})
 }
 
 // TestTimeoutStopsTheWork is the regression: the deadline used to reach the keepalive and not the
@@ -148,17 +151,18 @@ func TestTimeoutIsPerBatch(t *testing.T) {
 // work succeeded -- the caller defers cancel either way -- so it reports that it stopped watching,
 // not that the task completed.
 func TestTickerHelperDoesNotClaimCompletion(t *testing.T) {
-	var buf bytes.Buffer
-	ctx := capturingLogger(t, &buf)
-	p := &GenericPhase{manager: &Manager{}}
+	synctest.Test(t, func(t *testing.T) {
+		var buf bytes.Buffer
+		ctx := capturingLogger(t, &buf)
+		p := &GenericPhase{manager: &Manager{}}
 
-	_, cancel := p.tickerHelper(ctx, "deleting nodes", time.Hour)
-	cancel()
+		_, cancel := p.tickerHelper(ctx, "deleting nodes", time.Hour)
+		cancel()
 
-	require.Eventually(t, func() bool {
-		return strings.Contains(buf.String(), "finished: deleting nodes")
-	}, time.Second, 10*time.Millisecond)
-	require.NotContains(t, buf.String(), "completed task")
+		synctest.Wait()
+		require.Contains(t, buf.String(), "finished: deleting nodes")
+		require.NotContains(t, buf.String(), "completed task")
+	})
 }
 
 func TestEveryStepRunsPastAFailure(t *testing.T) {
