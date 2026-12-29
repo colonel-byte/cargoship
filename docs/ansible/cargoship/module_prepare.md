@@ -10,7 +10,7 @@ Added in `colonel_byte.cargoship` 0.26.0.
 
 Runs `cargoship prepare` against the fleet described by an Ansible inventory.
 
-Deprecated, and will be removed: use `cargoship_apply`, which runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use `cargoship_apply`, which drains a node first.
+Deprecated, and will be removed: use `cargoship_apply`, which runs the same preparation itself. The only files it uploads are the SELinux modules the package carries, and it reboots any host that gains a kernel module without draining it. On a running cluster use `cargoship_apply`, which drains a node first.
 
 It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name.
 

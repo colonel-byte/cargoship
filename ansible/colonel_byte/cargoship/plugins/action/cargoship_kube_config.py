@@ -67,6 +67,8 @@ options:
     choices:
       - k3s
       - rke2
+      - k0s
+      - upstream
     cli_flag: "--distro"
   kubeconfig:
     description:

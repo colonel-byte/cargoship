@@ -115,7 +115,7 @@ const (
 	CmdDistroPrepareLong = "Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.\n\n" +
 		"Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.\n\n" +
 		"Its one use beyond an apply is getting a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.\n\n" +
-		"It uploads nothing, and it leaves the firewall and /etc/hosts to apply.\n\n" +
+		"The only files it uploads are the SELinux modules the package carries, and it leaves the firewall and /etc/hosts to apply.\n\n" +
 		"This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead."
 	// CmdDistroResetShort reset short
 	CmdDistroResetShort = "Reset a cluster, stopping, uninstalling, and removing all data for an engine"

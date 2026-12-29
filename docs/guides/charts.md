@@ -169,7 +169,7 @@ This is stricter than a file entry, which only forces a shasum when an override 
 
 ## Only the Rancher engines
 
-k3s and rke2 run the helm controller; upstream Kubernetes does not. A package that declares `charts` with `spec.type: upstream` is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use `.spec.config.manifests`, which cargoship `kubectl apply`s from the leader.
+k3s and rke2 run the helm controller; upstream Kubernetes and k0s do not. A package that declares `charts` with `spec.type: upstream` or `k0s` is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use `.spec.config.manifests`, which cargoship `kubectl apply`s from the leader.
 
 ## What is already in the package
 
