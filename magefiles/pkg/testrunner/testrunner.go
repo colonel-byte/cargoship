@@ -16,6 +16,7 @@
 package testrunner
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/colonel-byte/cargoship/magefiles/pkg/build"
+	"github.com/colonel-byte/cargoship/magefiles/pkg/e2ewatch"
 	"github.com/magefile/mage/sh"
 )
 
@@ -43,15 +45,31 @@ func RunE2ENoBuild(timeout string, pkg string, extra ...string) error {
 	if err := os.MkdirAll(e2eTmpDir, 0o755); err != nil {
 		return err
 	}
-	args := append([]string{"test", "-timeout=" + timeout, pkg, "-count=1", "-v"}, extra...)
-	return sh.RunWithV(
-		map[string]string{
-			"CARGOSHIP_E2E_TMPDIR": e2eTmpDir,
-			"TMPDIR":               e2eTmpDir,
-		},
-		"go",
-		args...,
-	)
+	env := map[string]string{
+		"CARGOSHIP_E2E_TMPDIR": e2eTmpDir,
+		"TMPDIR":               e2eTmpDir,
+	}
+	args := append([]string{"test", "-timeout=" + timeout, pkg, "-count=1"}, extra...)
+	// Only the cluster suite alone is recorded: -json interleaves the output of several packages.
+	if !strings.Contains(pkg, "/e2e/cluster") {
+		return sh.RunWithV(env, "go", append(args, "-v")...)
+	}
+	rec, err := e2ewatch.NewRecorder(e2ewatch.LogDir, runName(), cmp.Or(os.Getenv("CARGOSHIP_E2E_DISTRO"), "k3s"), os.Stdout)
+	if err != nil {
+		return err
+	}
+	_, err = sh.Exec(env, rec, os.Stderr, "go", append(args, "-json")...)
+	rec.Close(err != nil)
+	return err
+}
+
+// runName is what tells runs going at once apart: the backend, and the ID when there is one.
+func runName() string {
+	name := cmp.Or(os.Getenv("CARGOSHIP_E2E_BACKEND"), "bootloose")
+	if id := os.Getenv("CARGOSHIP_E2E_ID"); id != "" {
+		name += "-" + id
+	}
+	return name
 }
 
 // StopBootlooseContainers force-removes leftover bootloose containers.

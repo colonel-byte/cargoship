@@ -50,6 +50,7 @@ The `Dev` namespace aggregates convenience tasks for day-to-day development:
 *   `IncusUp` - Brings up a mixed-family VM fleet on an Incus daemon - the `incus` CLI's current remote, or the one named with `-remote` - and writes an inventory pointing at it. Real VMs and both OS families at once. See [e2e-incus](e2e-incus.md).
 *   `IncusDown` - Deletes an Incus fleet's instances and its local state under `build/incus/<fleet>/`. `-fleet` names one other than `cargoship-e2e`.
 *   `IncusList` - Prints an Incus fleet's instances and their states, straight from the daemon.
+*   `E2EWatch` - Shows how far each cluster e2e run has got, in every worktree of this repository: the walk and step, the time taken, the steps passed, skipped and failed, and the last log line. It only reads `e2e-logs/run-*.jsonl`, so it can be closed and reopened during a run, and it ends when the runs it saw going do. A run stopped with Ctrl-C or `kill` shows as `interrupted` rather than `FAILED`. `go run ./magefiles/e2ewatch` is the same without `mage`, for starting it beside a run: two `mage` commands that compile at the same moment can break each other. `-view` picks how: `tui` (the default on a terminal), `plain` (a line per step, the default through a pipe), `json` (for a program to draw, and it does not end with the runs) or `once`. See [e2e-tests](e2e-tests.md#artifacts-and-logs).
 *   `CheckTables` - Checks that every Markdown table in the tree is padded to its column widths, the way the style guide in `AGENTS.md` requires, and prints the expected form of each line that is not. It reads tracked `*.md` files outside `vendor/`, skips tables inside fenced code blocks (several `AGENTS.md` files show deliberately unpadded tables as examples), and exits non-zero when anything is misaligned. The root `AGENTS.md`, and `CLAUDE.md` which symlinks to it, are exempt.
 *   `Digest` - Resolves `docker.io/library/alpine:latest` through the host's Docker credentials and prints its digest. This is a connectivity and auth smoke test, not part of a build.
 *   `DnfPins` - Queries the AlmaLinux 10 RPM repository metadata over HTTP to find the newest available versions of the packages installed in the container images (`ansible-core` and `bash-completion`), then updates `containers/ansible/Dockerfile` and `containers/ubi/Dockerfile` (via `ARG` defaults) and `.goreleaser.yaml` (via `build_args`). A package is queried only while an image installs it: `shadow-utils` was dropped when the ubi image stopped installing it, because a pin nothing consumes makes this target fail looking for an `ARG` that is not there. `TestUpdatersMatchTheRepositoryFiles` holds the updaters against the real files for that reason.
@@ -62,6 +63,8 @@ mage dev:digest                 # print the alpine:latest digest, to check regis
 mage dev:writeOSVOverrides      # write every osv-scanner.toml override into vendor/
 mage dev:verifyVendor           # check those overrides are present, current, and complete
 mage dev:dnfPins                # query AlmaLinux repodata and bump dnf/microdnf package pins
+mage dev:e2eWatch               # follow the cluster e2e runs going on in every worktree
+mage dev:e2eWatch -view=once    # print where they are and exit
 mage dev:checkTables            # check every markdown table is padded to its column widths
 ```
 

@@ -15,8 +15,10 @@ All implementation logic belongs in modular Go packages under `magefiles/pkg/`:
 | `magefiles/generate.go`     | Mage entrypoint for the `Generate` namespace (`generate:document`, `generate:schema`, etc.)           |
 | `magefiles/test.go`         | Mage entrypoint for the `Test` namespace (`test:endToEnd`, `test:fuzz`, etc.)                         |
 | `magefiles/core/core.go`    | Bootstrapping main package for `go run ./magefiles/core`                                              |
+| `magefiles/e2ewatch/`       | `dev:e2eWatch` without mage, for starting it beside a run                                             |
 | `magefiles/pkg/build/`      | Binary building, compiler/linker flag assembly, and example package compilation                       |
 | `magefiles/pkg/devtools/`   | Developer tooling: AlmaLinux repodata parsing (`dnfpins`), Scorecard vendor overrides (`osv`)         |
+| `magefiles/pkg/e2ewatch/`   | Records cluster e2e runs, and shows how far each one has got                                          |
 | `magefiles/pkg/gen/`        | Generators: `completion/`, `docs/`, `engineconfig/` (k3s/rke2 codegen & pins), `examples/`, `schema/` |
 | `magefiles/pkg/testrunner/` | End-to-end and fuzz test runners                                                                      |
 | `magefiles/pkg/util/`       | Shared helper functions (aligned table formatting, git commit resolution, clean utilities)            |
