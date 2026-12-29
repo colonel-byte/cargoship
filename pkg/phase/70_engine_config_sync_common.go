@@ -416,5 +416,5 @@ func (p *EngineConfigSyncHosts) waitForNodeReady(ctx context.Context, h *cluster
 }
 
 func (p *EngineConfigSyncHosts) uncordonNode(ctx context.Context, h *cluster.Host) error {
-	return uncordonClusterNode(p.leader, p.Distro, p.nodeName(ctx, h))
+	return uncordonClusterNode(ctx, p.leader, p.Distro, p.nodeName(ctx, h))
 }

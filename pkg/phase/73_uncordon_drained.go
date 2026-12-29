@@ -86,7 +86,7 @@ func (p *UncordonDrained) Run(ctx context.Context) error {
 		if err := p.waitNodeReady(ctx, p.leader, p.Distro, name); err != nil {
 			return fmt.Errorf("node %s is still cordoned: %w", name, err)
 		}
-		return uncordonClusterNode(p.leader, p.Distro, name)
+		return uncordonClusterNode(ctx, p.leader, p.Distro, name)
 	})
 }
 

@@ -443,6 +443,22 @@ func (h *Host) SudoExec(command string, opts ...cmd.ExecOption) error {
 	return h.Sudo().Exec(command, opts...)
 }
 
+// SudoExecContext is SudoExec that interrupts the command once ctx is done.
+func (h *Host) SudoExecContext(ctx context.Context, command string, opts ...cmd.ExecOption) error {
+	if !h.connected() {
+		return ErrNotConnected
+	}
+	return h.Sudo().ExecContext(ctx, command, opts...)
+}
+
+// SudoExecOutputContext is SudoExecOutput that interrupts the command once ctx is done.
+func (h *Host) SudoExecOutputContext(ctx context.Context, command string, opts ...cmd.ExecOption) (string, error) {
+	if !h.connected() {
+		return "", ErrNotConnected
+	}
+	return h.Sudo().ExecOutputContext(ctx, command, opts...)
+}
+
 // SudoExecOutput runs a command on the host with privilege escalation and returns its output.
 // Like ExecOutput, it returns an error rather than panicking on a host that was never connected.
 func (h *Host) SudoExecOutput(command string, opts ...cmd.ExecOption) (string, error) {

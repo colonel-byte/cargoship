@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -50,8 +51,8 @@ type EnterpriseLinux struct {
 }
 
 // InstallPackage installs packages via dnf
-func (c *EnterpriseLinux) InstallPackage(h configurer.Host, s ...string) error {
-	if err := h.Sudo().Exec("dnf install -y --nogpgcheck " + strings.Join(s, " ")); err != nil {
+func (c *EnterpriseLinux) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
+	if err := h.Sudo().ExecContext(ctx, "dnf install -y --nogpgcheck "+strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil

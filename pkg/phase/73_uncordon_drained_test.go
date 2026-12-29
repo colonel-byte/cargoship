@@ -137,7 +137,7 @@ func TestADrainedNodeIsMarkedUntilItIsUncordoned(t *testing.T) {
 	}, kubectl.changes())
 
 	kubectl.ran = nil
-	require.NoError(t, uncordonClusterNode(leader, kubectlDistro{}, "w1"))
+	require.NoError(t, uncordonClusterNode(t.Context(), leader, kubectlDistro{}, "w1"))
 	require.Equal(t, []string{
 		"uncordon w1",
 		"annotate node w1 cargoship.colonel-byte.dev/drained-",
@@ -145,7 +145,7 @@ func TestADrainedNodeIsMarkedUntilItIsUncordoned(t *testing.T) {
 
 	kubectl.ran = nil
 	kubectl.fail = "uncordon"
-	require.Error(t, uncordonClusterNode(leader, kubectlDistro{}, "w1"))
+	require.Error(t, uncordonClusterNode(t.Context(), leader, kubectlDistro{}, "w1"))
 	require.Equal(t, []string{"uncordon w1"}, kubectl.changes(), "a node still cordoned lost its mark")
 }
 

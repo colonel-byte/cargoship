@@ -177,7 +177,7 @@ type recordingConfigurer struct {
 	installed [][]string
 }
 
-func (c *recordingConfigurer) InstallPackage(_ hostos.Host, pkgs ...string) error {
+func (c *recordingConfigurer) InstallPackage(_ context.Context, _ hostos.Host, pkgs ...string) error {
 	c.installed = append(c.installed, pkgs)
 	return nil
 }

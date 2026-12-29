@@ -107,22 +107,22 @@ func (d *Upstream) PreStartUpgrade(ctx context.Context, host *cluster.Host, dis 
 	if err := unholdKubeadm(ctx, host, pkgManager); err != nil {
 		return fmt.Errorf("unholding kubeadm: %w", err)
 	}
-	if err := host.Configurer.InstallPackage(host, path); err != nil {
+	if err := host.Configurer.InstallPackage(ctx, host, path); err != nil {
 		return fmt.Errorf("installing new kubeadm: %w", err)
 	}
 
 	if host.Metadata.IsLeader {
-		if _, err := host.SudoExecOutput("kubeadm upgrade plan"); err != nil {
+		if _, err := host.SudoExecOutputContext(ctx, "kubeadm upgrade plan"); err != nil {
 			return fmt.Errorf("kubeadm upgrade plan: %w", err)
 		}
 		target := strings.TrimPrefix(dis.Spec.Version, "v")
-		if _, err := host.SudoExecOutput(fmt.Sprintf("kubeadm upgrade apply v%s -y", target)); err != nil {
+		if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm upgrade apply v%s -y", target)); err != nil {
 			return fmt.Errorf("kubeadm upgrade apply: %w", err)
 		}
 		return nil
 	}
 
-	if _, err := host.SudoExecOutput("kubeadm upgrade node"); err != nil {
+	if err := runKubeadm(ctx, host, "kubeadm upgrade node"); err != nil {
 		return fmt.Errorf("kubeadm upgrade node: %w", err)
 	}
 	return nil

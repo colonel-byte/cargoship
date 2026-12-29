@@ -21,6 +21,7 @@
 package linux
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -52,13 +53,13 @@ func init() {
 }
 
 // InstallPackage installs packages via apt-get
-func (c Debian) InstallPackage(h configurer.Host, s ...string) error {
+func (c Debian) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
 	sudo := h.Sudo()
-	if err := sudo.Exec("apt-get update"); err != nil {
+	if err := sudo.ExecContext(ctx, "apt-get update"); err != nil {
 		return fmt.Errorf("failed to update apt cache: %w", err)
 	}
 	// noninteractive does not reach dpkg's own prompt, so keep a config file cargoship already wrote, as rpm does.
-	if err := sudo.Exec("DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold " + strings.Join(s, " ")); err != nil {
+	if err := sudo.ExecContext(ctx, "DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "+strings.Join(s, " ")); err != nil {
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil

@@ -182,7 +182,7 @@ func (p *UploadFilesCommon) installAndPinPackagesFor(ctx context.Context, byArch
 		return err
 	}
 
-	if err := h.Configurer.InstallPackage(h, getPath(files)...); err != nil {
+	if err := h.Configurer.InstallPackage(ctx, h, getPath(files)...); err != nil {
 		return err
 	}
 
