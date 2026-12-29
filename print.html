@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e7799333.js";
+            window.path_to_searchindex_js = "searchindex-f8c74063.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a349b319.js"></script>
@@ -355,7 +355,7 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
     interval: 10s
     passes: 3
 </code></pre>
-<p>A package that lists kernel modules under <code>spec.config.os.kernel</code> has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down.</p>
+<p>A package that lists kernel modules under <code>spec.config.os.kernel</code> has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down. If a reboot fails, run <code>apply</code> again and it is retried. No controller is rebooted while another one is down, unless the one that is down needs the reboot too, in which case it goes first.</p>
 <h3 id="4-fetch-the-kubeconfig"><a class="header" href="#4-fetch-the-kubeconfig">4. Fetch the Kubeconfig</a></h3>
 <p>Retrieve the admin <code>kubeconfig</code> securely from the primary controller:</p>
 <pre><code class="language-bash">cargoship kube-config --config ./cargoship-config.yaml
@@ -8005,7 +8005,7 @@ $ cargoship version -o json
 </li>
 <li>Enable the requested kernel modules
 <ul>
-<li>Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first</li>
+<li>Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first, and reboots no controller while another one is down, unless that one needs the reboot too. A host whose reboot failed is rebooted by the next run</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8315,7 +8315,7 @@ $ cargoship version -o json
 </li>
 <li>Enable the requested kernel modules
 <ul>
-<li>Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first</li>
+<li>Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first, and reboots no controller while another one is down, unless that one needs the reboot too. A host whose reboot failed is rebooted by the next run</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8919,7 +8919,7 @@ s.Require().True(compare.VersionLess(host, s.harness.manager.Distro.Spec.Version
 <h2 id="the-config-sync-walk"><a class="header" href="#the-config-sync-walk">The config-sync walk</a></h2>
 <p>The phase walks only assert that the engine-config-sync phases find nothing to do, because <code>Test_60</code> wrote that configuration moments earlier. <code>ConfigSyncSuite</code> in <code>config_sync_suite_test.go</code> is where they do something: it runs <code>action.NewEngineConfigSync</code> with a registry in the inventory, again with the same one, and then with none, and asserts what is on every node and that every node came back schedulable. It also asserts that a registry file an operator wrote is left alone, and runs <code>action.NewRefresh</code>. On <code>upstream</code> the registry file is containerd’s own <code>hosts.toml</code> rather than a <code>registries.yaml</code>, and the walk asserts that containerd was restarted as well. It needs no extra machine and runs right after the install.</p>
 <h2 id="rebooting-a-host"><a class="header" href="#rebooting-a-host">Rebooting a host</a></h2>
-<p><code>Test_02_PrepareLoadsKernelModules</code> gives <code>prepare</code> a kernel module to add, which reboots every host before anything is installed. It runs on the <code>microvm</code> and <code>incus</code> backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. <code>Test_ZZ4_ApplyLoadsKernelModules</code> does the same to the running cluster through a whole apply, which has to drain each node, reboot it and uncordon it, one at a time.</p>
+<p><code>Test_02_PrepareLoadsKernelModules</code> gives <code>prepare</code> a kernel module to add, which reboots every host before anything is installed. It runs on the <code>microvm</code> and <code>incus</code> backends only, and the rest of the apply walk then installs onto hosts that rebooted. No example package lists a kernel module, so the test sets one itself. <code>Test_ZZ4_ApplyLoadsKernelModules</code> does the same to the running cluster through a whole apply, which has to drain each node, reboot it and uncordon it, one at a time. <code>Test_ZZ5_ApplyRetriesAKernelModuleReboot</code> leaves one host marked as still owing its reboot, and the next apply has to reboot that host alone. On the three-controller fleet it also takes another controller down, and the apply has to refuse until that one can start.</p>
 <h2 id="the-removal-walk"><a class="header" href="#the-removal-walk">The removal walk</a></h2>
 <p><code>RemovalSuite</code> in <code>removal_suite_test.go</code> follows <a href="#removing-a-host-from-the-cluster">Removing a Host from the Cluster</a> against the machine the join walk added or, on a fleet of controllers, the first controller (the last on <code>upstream</code> and <code>k0s</code>). An apply that no longer names the host has to refuse, a reset with <code>TargetHosts</code> set to it has to clean that host and leave the others Ready, and the apply after that has to go through and leave no peer trusting or resolving the address. It runs whole actions rather than single phases, and it is skipped when there is neither.</p>
 <p>The first controller is the hard one to lose, because it is the one the others joined through and the one the inventory gives as the cluster’s address. On that fleet the walk also asserts that the etcd membership shrank, and restarts each controller that stayed: one still naming the removed host as its <code>server:</code> keeps running until its next restart and does not come back from it. The walk then lists the removed controller first and applies again, and it has to join the cluster that is there rather than start one. On <code>k3s</code> and <code>rke2</code> that apply is cut off from the other controllers first, and run again with all of them stopped, since that is when a controller that never joined could be taken for one that did. See <a href="#running-it-on-controllers-only">Running it on controllers only</a>.</p>
