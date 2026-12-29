@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -201,7 +201,7 @@
 <tr><td><code>log_format</code></td><td><code>string</code></td><td>no</td><td><code>console</code></td><td>how the logs are displayed well running One of <code>console</code>, <code>json</code>, <code>dev</code>.</td></tr>
 <tr><td><code>log_level</code></td><td><code>string</code></td><td>no</td><td><code>info</code></td><td>the level of logs that will be displayed One of <code>warn</code>, <code>info</code>, <code>debug</code>, <code>trace</code>.</td></tr>
 <tr><td><code>no_color</code></td><td><code>boolean</code></td><td>no</td><td></td><td>whether to disable terminal color codes in logging and stdout prints</td></tr>
-<tr><td><code>timeout</code></td><td><code>string</code></td><td>no</td><td><code>20m</code></td><td>the longest we will run long ran tasks before failing</td></tr>
+<tr><td><code>timeout</code></td><td><code>string</code></td><td>no</td><td><code>60m</code></td><td>how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m.<br>Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>tmp_dir</code></td><td><code>string</code></td><td>no</td><td><code>/tmp</code></td><td>the directory where we store stuff before deleting them</td></tr>
 </tbody>
 </table>

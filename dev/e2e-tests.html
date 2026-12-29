@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -240,6 +240,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="e2e-incus.html#running-it-through-a-jump-host">e2e-incus</a>.</p>
 </li>
 <li>
+<p><strong><code>CARGOSHIP_E2E_STORAGE_POOL</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus storage pool to put the root disks on, the bastion’s included. Unset means the default profile’s; see <a href="e2e-incus.html#choosing-the-storage-pool">e2e-incus</a>.</p>
+</li>
+<li>
 <p><strong><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY</code></strong> - turn on the engine’s embedded registry mirror in the package and set <code>images.controllersOnly</code> in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at <code>127.0.0.1</code> in <code>/etc/hosts</code> on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in <a href="../guides/image-tarballs.html#uploading-images-to-controllers-only-experimental">Image Tarballs</a>; use it to check whether a newer engine has fixed that.</p>
 </li>
 <li>
@@ -259,6 +262,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_FROM_RELEASE</code></strong> - a release tag (<code>v0.49.4</code>), or <code>latest</code>, to install the cluster with in place of this checkout. The suite downloads that release’s binary for this machine, checks it against the release’s <code>checksums.txt</code>, and has it build the package and run <code>apply</code>; this checkout then syncs, joins, upgrades, removes and resets the cluster it finds. The dry-run and apply walks do not run, since they need fresh hosts. Combine it with <code>CARGOSHIP_E2E_UPGRADE=1</code> to upgrade that cluster’s engine as well. It covers <code>k3s</code> and <code>rke2</code>, with any backend, and the release has to accept the example definitions as they are in this checkout.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_INSTALL_TIMEOUT</code></strong> - set to a truthy value to run <code>TestInstallTimeout</code>, which interrupts a large package install partway and then requires a second one to finish it. It brings up a Rocky and an Ubuntu container of its own on the Incus remote and needs no cluster, so run it alone: <code>CARGOSHIP_E2E_INSTALL_TIMEOUT=1 go test ./test/e2e/cluster/ -run TestInstallTimeout -count=1 -v</code>. It honours <code>INCUS_REMOTE</code> and <code>CARGOSHIP_E2E_STORAGE_POOL</code>. The second install starts at once, so it covers the wait for a <code>dnf</code> that is still running and the repair of what <code>apt-get</code> left; see <a href="../guides/timeouts.html">timeouts</a>.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_REGISTRY_LOG</code></strong> - set to any non-empty value to keep the in-memory registry’s request log for passing tests as well as failing ones. See “Artifacts and logs” below.</p>

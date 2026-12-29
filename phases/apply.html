@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -333,13 +333,13 @@
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
+<li>If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Upgrade Worker
 <ul>
-<li>If the remote node is a worker and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
+<li>If the remote node is a worker and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>

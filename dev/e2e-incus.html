@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,6 +214,11 @@ CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClus
 </code></pre>
 <p>The containers’ MTU is set to 1400. A container otherwise takes the MTU of the bridge it is on, and on a cluster whose bridges are jumbo and whose links are not, a TLS handshake between nodes on two members is lost while <code>ping</code> works.</p>
 <p><strong>Security:</strong> the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.</p>
+<h2 id="choosing-the-storage-pool"><a class="header" href="#choosing-the-storage-pool">Choosing the storage pool</a></h2>
+<pre><code class="language-sh">CARGOSHIP_E2E_STORAGE_POOL=local mage test:endToEndClusterLXC
+mage dev:incusUp -storage=local
+</code></pre>
+<p>The root disks go on the pool this names instead of the default profile’s, on virtual machines, containers and the bastion alike. Use it to keep a fleet off a pool that is slow or replicated, such as Ceph: etcd is sensitive to disk latency, and a disposable fleet has no use for the copies. On an Incus cluster the pool has to exist on every member the fleet can land on.</p>
 <h2 id="running-several-at-once"><a class="header" href="#running-several-at-once">Running several at once</a></h2>
 <p><code>CARGOSHIP_E2E_ID</code> names a run. It is added to the fleet’s name, so the instances become <code>cargoship-e2e-quorum-kc0</code> and so on, and to the generated inventories and the <code>e2e-logs/</code> directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two <code>mage</code> commands that compile at the same moment overwrite each other’s scratch file:</p>
 <pre><code class="language-console">$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 mage test:endToEndClusterLXC
@@ -223,6 +228,7 @@ $ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEnd
 <h2 id="the-developer-targets"><a class="header" href="#the-developer-targets">The developer targets</a></h2>
 <pre><code class="language-sh">mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs
+mage dev:incusUp -storage=local       # root disks on the pool named "local"
 mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 </code></pre>
@@ -235,7 +241,7 @@ mage dev:incusDown                    # delete the instances and the local state
 <li>Host log monitoring gets an out-of-band channel. The suite streams every host’s journal over SSH on all backends; on this one it additionally streams through the Incus guest agent (<code>incus exec</code>, which rides vsock rather than the guest’s network) and captures each node’s serial console at teardown. The agent-borne stream keeps recording through events that kill an SSH-borne one - a firewall coming up, the network settling after a sysctl apply - which is the evidence trail for the known CNI-traffic drop around <code>sysctl --system</code>. Captures land under <code>e2e-logs/&lt;timestamp&gt;/</code>; failed runs keep them, and <code>CARGOSHIP_E2E_KEEP_HOST_LOGS=1</code> keeps them for passing runs too.</li>
 </ul>
 <h2 id="what-the-user-data-adds-to-the-images"><a class="header" href="#what-the-user-data-adds-to-the-images">What the user-data adds to the images</a></h2>
-<p>The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky’s ships without an SELinux policy. The bring-up supplies what is missing, in <code>test/incus/templates/</code> and <code>test/incus/vm.go</code>: an SSH server, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the <code>agent:config</code> disk Rocky’s image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as <code>unconfined_service_t</code>; nothing cargoship or the engine runs is exempted.</p>
+<p>The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky’s ships without an SELinux policy. The bring-up supplies what is missing, in <code>test/incus/templates/</code> and <code>test/incus/vm.go</code>: an SSH server, the <code>container-selinux</code> and <code>iptables</code> packages a phase or an engine RPM would otherwise fetch from a mirror a closed network cannot reach, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the <code>agent:config</code> disk Rocky’s image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as <code>unconfined_service_t</code>; nothing cargoship or the engine runs is exempted.</p>
 <p><code>CARGOSHIP_E2E_VM_MEMORY</code> sets the per-node memory in MiB. The suite brings up four nodes at 4096 each, so a host with less than about 18GiB needs it lowered. Each node gets a 20GiB root disk, because an RKE2 upgrade fills the 10GiB an Incus VM has by default.</p>
 <h2 id="image-pins"><a class="header" href="#image-pins">Image pins</a></h2>
 <p>The fleet launches <code>images:rockylinux/10/cloud</code> and <code>images:ubuntu/26.04/cloud</code> from the community image server. These are floating tags, not digests: Incus’s launch has no digest pinning to offer, so unlike the microvm fleet’s checksummed qcow2 pins, what these resolve to moves as upstream rebuilds. The constants live in <code>test/incus/node.go</code>; bumping to a new release line means changing them there and running the suite once to see it boot. If a rebuild breaks the fleet (Rocky has shipped a cloud image with no cloud-init in it), the fix is to pin a dated alias from <code>incus image list images:</code> until upstream repairs it.</p>

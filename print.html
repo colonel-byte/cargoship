@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a349b319.js"></script>
+        <script src="toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2304,6 +2304,7 @@ done
 <p>Every file an upload phase puts on a node is also recorded in that node’s upload manifest, at <code>/var/lib/cargoship/manifest.txt</code>, one <code>category&lt;tab&gt;path</code> line per file. The manifest is how a later run knows what it is responsible for, and it is worth reading when a node looks wrong:</p>
 <pre><code class="language-bash">ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 </code></pre>
+<p><code>--timeout</code> does not limit the upload. It covers the steps cargoship runs on the hosts, such as installing packages and starting the engine, so a large package over a slow link is never cut off. An upload that has stalled is not cut off either: press Ctrl-C twice to stop it, because the first one waits for the file in progress. See <a href="#timeouts-and-interrupted-installs">timeouts</a> for what the limit does cover.</p>
 <h2 id="uploading-images-to-controllers-only-experimental"><a class="header" href="#uploading-images-to-controllers-only-experimental">Uploading images to controllers only (experimental)</a></h2>
 <p><strong>Experimental: do not rely on this for an air-gapped cluster yet.</strong> Cargoship uploads the right files, but the engine’s embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on <code>hardened-calico</code>, a 14-part image the controller held in full. They were still <code>NotReady</code> 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see <a href="https://github.com/spegel-org/spegel/issues/1469">spegel#1469</a> and <a href="https://github.com/k3s-io/k3s/issues/15185">k3s#15185</a>.</p>
 <p>If workers stay <code>NotReady</code> with <code>ErrImagePull</code>, set <code>controllersOnly</code> back to <code>false</code> and apply again, which uploads the tarballs to every host. That apply also restarts the engine on every node, so with a single controller the Kubernetes API is down for part of it.</p>
@@ -4390,6 +4391,64 @@ export DISTRO_DISTRO_PUBLIC_KEY=./cosign.pub
 </code></pre>
 <p><code>--verify=always</code> on the publish step matters. The step fails instead of pushing a package whose signature does not validate against the public key you distribute.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="timeouts-and-interrupted-installs"><a class="header" href="#timeouts-and-interrupted-installs">Timeouts and interrupted installs</a></h1>
+<p><code>--timeout</code> (<code>timeout</code> in the config file, 60 minutes by default) is how long one batch of hosts may spend on a step before the run fails. Installing packages, draining a node and starting the engine are all under it. Uploading files and images is not; see <a href="#image-tarballs-on-a-node">image tarballs</a>.</p>
+<p>When it passes, the run fails with <code>timed out after 45m0s: &lt;step&gt;</code>. The first Ctrl-C ends a run in the same way. Both interrupt the command that is running on the host if it is one that can be interrupted:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>What is running</th><th>When the timeout passes</th></tr>
+</thead>
+<tbody>
+<tr><td>Installing packages, draining a node, waiting for a node or service, SELinux changes</td><td>Interrupted.</td></tr>
+<tr><td><code>kubeadm init</code>, <code>join</code> and <code>upgrade</code></td><td>Left to finish, because <code>kubeadm</code> cannot resume. The log says so.</td></tr>
+<tr><td>Stopping an engine, importing images, pinning packages with <code>dnf versionlock</code>, applying manifests, <code>kubeadm reset</code></td><td>Left to finish, however long it takes.</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>reset</code> has no <code>--timeout</code>, so only Ctrl-C interrupts a drain there.</p>
+<h2 id="an-interrupted-upgrade"><a class="header" href="#an-interrupted-upgrade">An interrupted upgrade</a></h2>
+<p>An upgrade drains a node and stops its engine before it installs anything, so a run that ends partway can leave a node drained, stopped or both. Run the same apply again: it starts an engine it finds stopped, and uncordons the nodes an earlier run drained once they are ready.</p>
+<p>Do not uncordon such a node by hand, since cargoship’s own mark stays on it; <a href="#3-deploy-or-upgrade-a-cluster">the overview</a> has the details and how to remove the mark.</p>
+<h2 id="package-installs"><a class="header" href="#package-installs">Package installs</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Host</th><th>When the install is interrupted</th><th>What the next run does</th></tr>
+</thead>
+<tbody>
+<tr><td>Enterprise Linux and Fedora (<code>dnf</code>)</td><td><code>dnf</code> stops if it has not begun installing. Once it has, it ignores the interrupt and finishes alone.</td><td>Waits for it to finish, then installs.</td></tr>
+<tr><td>Debian and Ubuntu (<code>apt-get</code>)</td><td><code>apt-get</code> stops, and can leave packages unpacked but not configured.</td><td>Finishes those with <code>dpkg --configure -a</code>, then installs.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Do not kill a <code>dnf</code> or <code>rpm</code> that is still installing.</strong> That can leave the package database damaged. Let it finish, or start the next run, which waits for it.</p>
+<p>On these hosts cargoship waits for any <code>dnf</code>, <code>yum</code>, <code>rpm</code>, <code>apt</code> or <code>dpkg</code>, not only one it started, so an administrator’s <code>dnf upgrade</code> holds an install back rather than breaking it. An upgrade waits before it drains the node, which keeps serving meanwhile. The wait counts against <code>--timeout</code>. A package manager inside a container is ignored.</p>
+<p><code>unattended-upgrades</code> is not named in the log when <code>apt-get</code> waits for it: its background service always runs, so seeing it says nothing about whether it is upgrading. An install on Ubuntu that seems to hang may be waiting for it.</p>
+<p>SUSE, Arch, Alpine and Slackware hosts have none of this. Make sure no other package manager is running there.</p>
+<h2 id="what-the-log-says"><a class="header" href="#what-the-log-says">What the log says</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Message</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>the install was interrupted but is still running on the host, leave it to finish; the next run waits for it</code></td><td><code>dnf</code> is finishing alone. <code>process</code> has its PID.</td></tr>
+<tr><td><code>the interrupted install left packages unconfigured on the host, the next run finishes them</code></td><td><code>apt-get</code> stopped partway. Nothing to do before the next run.</td></tr>
+<tr><td><code>another package manager is running on the host, waiting for it before installing</code></td><td>The install has not started. Repeated every 30 seconds, with the PID in <code>process</code>.</td></tr>
+<tr><td><code>another process has the dpkg lock on the host, waiting for it</code></td><td>Packages are about to be pinned or unpinned. <code>error</code> has the PID of the other process.</td></tr>
+<tr><td><code>interrupted, but kubeadm has to finish first</code></td><td>Nothing to do. The run ends once <code>kubeadm</code> has.</td></tr>
+<tr><td><code>an earlier install on the host was interrupted, finishing it with dpkg --configure -a</code></td><td>The next run is repairing what the interrupted one left.</td></tr>
+<tr><td><code>another package manager is still running on the host (1358 dnf): context deadline exceeded</code></td><td>It ran for longer than <code>--timeout</code>. Look at that process on the host before running again.</td></tr>
+</tbody>
+</table>
+</div>
+<p>These are warnings, apart from the last, which fails the run.</p>
+<h2 id="before-running-again"><a class="header" href="#before-running-again">Before running again</a></h2>
+<p>Run the same command again. To see whether an install is still going first:</p>
+<pre><code class="language-bash">ssh node-01 'ps -C dnf,rpm,apt-get,dpkg -o pid,etime,args'
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="vault-encryption"><a class="header" href="#vault-encryption">Vault Encryption</a></h1>
 <p>This guide explains how Cargoship encrypts registry credentials in a cluster configuration with Ansible Vault, and how to read them back out. It covers the four fields Cargoship decrypts, the <code>cargoship vault</code> commands, and the password-rotation workflow.</p>
 <p>Ansible Vault is one of two formats Cargoship reads. The other is <a href="https://github.com/FiloSottile/age">age</a>, which encrypts to a set of public keys instead of a shared password – see <a href="#age-encryption">age-encryption</a>. The same commands write both, one configuration can hold both, and <code>vault rekey</code> moves a configuration from one to the other. Everything below describes the Ansible Vault side.</p>
@@ -4683,7 +4742,7 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
       --node-ready-passes int                Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
       --receipt-path string                  Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --set-current-context[=true|false]     Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
-      --timeout string                       Set the timeout for how long functions will last. (default "60m")
+      --timeout string                       How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                        Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]       Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --values stringArray                   YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
@@ -4841,7 +4900,7 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --receipt-path string                     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --registry-override strings               Redirect registry pulls, as SOURCE=TARGET registry prefixes. Repeatable. See docs/guides/registry-override.md.
       --set-current-context[=true|false]        Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
-      --timeout string                          Set the timeout for how long functions will last. (default "60m")
+      --timeout string                          How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]          Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
@@ -5060,7 +5119,7 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --node-ready-passes int              Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
       --receipt-path string                Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
-      --timeout string                     Set the timeout for how long functions will last. (default "60m")
+      --timeout string                     How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                      Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]     Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --values stringArray                 YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
@@ -5366,7 +5425,7 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
   -h, --help[=true|false]      help for prepare
   -k, --key string             Path to public key file for validating signed packages
       --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string         Set the timeout for how long functions will last. (default "60m")
+      --timeout string         How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
       --values stringArray     YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
       --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
@@ -6827,7 +6886,7 @@ $ cargoship version -o json
 <tr><td><code>log_format</code></td><td><code>string</code></td><td>no</td><td><code>console</code></td><td>how the logs are displayed well running One of <code>console</code>, <code>json</code>, <code>dev</code>.</td></tr>
 <tr><td><code>log_level</code></td><td><code>string</code></td><td>no</td><td><code>info</code></td><td>the level of logs that will be displayed One of <code>warn</code>, <code>info</code>, <code>debug</code>, <code>trace</code>.</td></tr>
 <tr><td><code>no_color</code></td><td><code>boolean</code></td><td>no</td><td></td><td>whether to disable terminal color codes in logging and stdout prints</td></tr>
-<tr><td><code>timeout</code></td><td><code>string</code></td><td>no</td><td><code>20m</code></td><td>the longest we will run long ran tasks before failing</td></tr>
+<tr><td><code>timeout</code></td><td><code>string</code></td><td>no</td><td><code>60m</code></td><td>how long one batch of hosts may spend on a step before the run fails, as a duration such as 45m.<br>Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>tmp_dir</code></td><td><code>string</code></td><td>no</td><td><code>/tmp</code></td><td>the directory where we store stuff before deleting them</td></tr>
 </tbody>
 </table>
@@ -7603,7 +7662,7 @@ $ cargoship version -o json
 <tr><td><code>vault_password_file</code></td><td><code>str</code></td><td>no</td><td><code>--vault-password-file</code></td><td>A file holding the vault password used to decrypt encrypted inventory values. Key material is named by a path, never given by value: a module’s parameters are written into a file on disk whose mode nobody chose.</td></tr>
 <tr><td><code>age_identity_file</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--age-identity-file</code></td><td>Age identity files, or SSH private keys, used to decrypt registry credentials. One flag per entry.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
-<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long the run may take before it is abandoned, as a Go duration such as <code>45m</code>.</td></tr>
+<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
@@ -7671,7 +7730,7 @@ $ cargoship version -o json
 <tr><td><code>vault_password_file</code></td><td><code>str</code></td><td>no</td><td><code>--vault-password-file</code></td><td>A file holding the vault password used to decrypt encrypted inventory values. Key material is named by a path, never given by value: a module’s parameters are written into a file on disk whose mode nobody chose.</td></tr>
 <tr><td><code>age_identity_file</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--age-identity-file</code></td><td>Age identity files, or SSH private keys, used to decrypt registry credentials. One flag per entry.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
-<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long the run may take before it is abandoned, as a Go duration such as <code>45m</code>.</td></tr>
+<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
@@ -7778,7 +7837,7 @@ $ cargoship version -o json
 <tr><td><code>package</code></td><td><code>str</code></td><td>yes</td><td>None</td><td>The distro package that says what the hosts need. It is read on the management node and not uploaded. The positional argument of the command, so it renders no flag.</td></tr>
 <tr><td><code>concurrency</code></td><td><code>int</code></td><td>no</td><td><code>--concurrency</code></td><td>How many hosts to work on at once.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
-<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long the run may take before it is abandoned, as a Go duration such as <code>45m</code>.</td></tr>
+<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>
@@ -8083,13 +8142,13 @@ $ cargoship version -o json
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
+<li>If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Upgrade Worker
 <ul>
-<li>If the remote node is a worker and is running an older version of the engine, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
+<li>If the remote node is a worker and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -8728,6 +8787,11 @@ CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClus
 </code></pre>
 <p>The containers’ MTU is set to 1400. A container otherwise takes the MTU of the bridge it is on, and on a cluster whose bridges are jumbo and whose links are not, a TLS handshake between nodes on two members is lost while <code>ping</code> works.</p>
 <p><strong>Security:</strong> the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.</p>
+<h2 id="choosing-the-storage-pool"><a class="header" href="#choosing-the-storage-pool">Choosing the storage pool</a></h2>
+<pre><code class="language-sh">CARGOSHIP_E2E_STORAGE_POOL=local mage test:endToEndClusterLXC
+mage dev:incusUp -storage=local
+</code></pre>
+<p>The root disks go on the pool this names instead of the default profile’s, on virtual machines, containers and the bastion alike. Use it to keep a fleet off a pool that is slow or replicated, such as Ceph: etcd is sensitive to disk latency, and a disposable fleet has no use for the copies. On an Incus cluster the pool has to exist on every member the fleet can land on.</p>
 <h2 id="running-several-at-once"><a class="header" href="#running-several-at-once">Running several at once</a></h2>
 <p><code>CARGOSHIP_E2E_ID</code> names a run. It is added to the fleet’s name, so the instances become <code>cargoship-e2e-quorum-kc0</code> and so on, and to the generated inventories and the <code>e2e-logs/</code> directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two <code>mage</code> commands that compile at the same moment overwrite each other’s scratch file:</p>
 <pre><code class="language-console">$ CARGOSHIP_E2E_ID=quorum CARGOSHIP_E2E_CONTROLLERS_ONLY=1 mage test:endToEndClusterLXC
@@ -8737,6 +8801,7 @@ $ CARGOSHIP_E2E_ID=jump CARGOSHIP_E2E_BASTION_NETWORK=private mage test:endToEnd
 <h2 id="the-developer-targets"><a class="header" href="#the-developer-targets">The developer targets</a></h2>
 <pre><code class="language-sh">mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs
+mage dev:incusUp -storage=local       # root disks on the pool named "local"
 mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 </code></pre>
@@ -8749,7 +8814,7 @@ mage dev:incusDown                    # delete the instances and the local state
 <li>Host log monitoring gets an out-of-band channel. The suite streams every host’s journal over SSH on all backends; on this one it additionally streams through the Incus guest agent (<code>incus exec</code>, which rides vsock rather than the guest’s network) and captures each node’s serial console at teardown. The agent-borne stream keeps recording through events that kill an SSH-borne one - a firewall coming up, the network settling after a sysctl apply - which is the evidence trail for the known CNI-traffic drop around <code>sysctl --system</code>. Captures land under <code>e2e-logs/&lt;timestamp&gt;/</code>; failed runs keep them, and <code>CARGOSHIP_E2E_KEEP_HOST_LOGS=1</code> keeps them for passing runs too.</li>
 </ul>
 <h2 id="what-the-user-data-adds-to-the-images"><a class="header" href="#what-the-user-data-adds-to-the-images">What the user-data adds to the images</a></h2>
-<p>The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky’s ships without an SELinux policy. The bring-up supplies what is missing, in <code>test/incus/templates/</code> and <code>test/incus/vm.go</code>: an SSH server, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the <code>agent:config</code> disk Rocky’s image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as <code>unconfined_service_t</code>; nothing cargoship or the engine runs is exempted.</p>
+<p>The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky’s ships without an SELinux policy. The bring-up supplies what is missing, in <code>test/incus/templates/</code> and <code>test/incus/vm.go</code>: an SSH server, the <code>container-selinux</code> and <code>iptables</code> packages a phase or an engine RPM would otherwise fetch from a mirror a closed network cannot reach, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the <code>agent:config</code> disk Rocky’s image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as <code>unconfined_service_t</code>; nothing cargoship or the engine runs is exempted.</p>
 <p><code>CARGOSHIP_E2E_VM_MEMORY</code> sets the per-node memory in MiB. The suite brings up four nodes at 4096 each, so a host with less than about 18GiB needs it lowered. Each node gets a 20GiB root disk, because an RKE2 upgrade fills the 10GiB an Incus VM has by default.</p>
 <h2 id="image-pins"><a class="header" href="#image-pins">Image pins</a></h2>
 <p>The fleet launches <code>images:rockylinux/10/cloud</code> and <code>images:ubuntu/26.04/cloud</code> from the community image server. These are floating tags, not digests: Incus’s launch has no digest pinning to offer, so unlike the microvm fleet’s checksummed qcow2 pins, what these resolve to moves as upstream rebuilds. The constants live in <code>test/incus/node.go</code>; bumping to a new release line means changing them there and running the suite once to see it boot. If a rebuild breaks the fleet (Rocky has shipped a cloud image with no cloud-init in it), the fix is to pin a dated alias from <code>incus image list images:</code> until upstream repairs it.</p>
@@ -9039,6 +9104,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 <p><strong><code>CARGOSHIP_E2E_BASTION_NETWORK</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus network to put the nodes on behind a bastion, which every connection then goes through as the inventory’s <code>ssh.bastion</code>. Unset means the nodes are reached directly; see <a href="#running-it-through-a-jump-host">e2e-incus</a>.</p>
 </li>
 <li>
+<p><strong><code>CARGOSHIP_E2E_STORAGE_POOL</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus storage pool to put the root disks on, the bastion’s included. Unset means the default profile’s; see <a href="#choosing-the-storage-pool">e2e-incus</a>.</p>
+</li>
+<li>
 <p><strong><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY</code></strong> - turn on the engine’s embedded registry mirror in the package and set <code>images.controllersOnly</code> in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at <code>127.0.0.1</code> in <code>/etc/hosts</code> on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in <a href="#uploading-images-to-controllers-only-experimental">Image Tarballs</a>; use it to check whether a newer engine has fixed that.</p>
 </li>
 <li>
@@ -9058,6 +9126,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_FROM_RELEASE</code></strong> - a release tag (<code>v0.49.4</code>), or <code>latest</code>, to install the cluster with in place of this checkout. The suite downloads that release’s binary for this machine, checks it against the release’s <code>checksums.txt</code>, and has it build the package and run <code>apply</code>; this checkout then syncs, joins, upgrades, removes and resets the cluster it finds. The dry-run and apply walks do not run, since they need fresh hosts. Combine it with <code>CARGOSHIP_E2E_UPGRADE=1</code> to upgrade that cluster’s engine as well. It covers <code>k3s</code> and <code>rke2</code>, with any backend, and the release has to accept the example definitions as they are in this checkout.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_INSTALL_TIMEOUT</code></strong> - set to a truthy value to run <code>TestInstallTimeout</code>, which interrupts a large package install partway and then requires a second one to finish it. It brings up a Rocky and an Ubuntu container of its own on the Incus remote and needs no cluster, so run it alone: <code>CARGOSHIP_E2E_INSTALL_TIMEOUT=1 go test ./test/e2e/cluster/ -run TestInstallTimeout -count=1 -v</code>. It honours <code>INCUS_REMOTE</code> and <code>CARGOSHIP_E2E_STORAGE_POOL</code>. The second install starts at once, so it covers the wait for a <code>dnf</code> that is still running and the repair of what <code>apt-get</code> left; see <a href="#timeouts-and-interrupted-installs">timeouts</a>.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_REGISTRY_LOG</code></strong> - set to any non-empty value to keep the in-memory registry’s request log for passing tests as well as failing ones. See “Artifacts and logs” below.</p>

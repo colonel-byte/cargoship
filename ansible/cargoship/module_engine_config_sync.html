@@ -37,10 +37,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-a349b319.js"></script>
+        <script src="../../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -211,7 +211,7 @@
 <tr><td><code>vault_password_file</code></td><td><code>str</code></td><td>no</td><td><code>--vault-password-file</code></td><td>A file holding the vault password used to decrypt encrypted inventory values. Key material is named by a path, never given by value: a module’s parameters are written into a file on disk whose mode nobody chose.</td></tr>
 <tr><td><code>age_identity_file</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--age-identity-file</code></td><td>Age identity files, or SSH private keys, used to decrypt registry credentials. One flag per entry.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
-<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long the run may take before it is abandoned, as a Go duration such as <code>45m</code>.</td></tr>
+<tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
 <tr><td><code>architecture</code></td><td><code>str</code></td><td>no</td><td><code>--architecture</code></td><td>The architecture of the package and its images, when it is not the management node’s own.</td></tr>
 <tr><td><code>tmpdir</code></td><td><code>str</code></td><td>no</td><td><code>--tmpdir</code></td><td>The directory to use for intermediate files.</td></tr>

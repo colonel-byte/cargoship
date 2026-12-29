@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -232,7 +232,7 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --receipt-path string                     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --registry-override strings               Redirect registry pulls, as SOURCE=TARGET registry prefixes. Repeatable. See docs/guides/registry-override.md.
       --set-current-context[=true|false]        Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
-      --timeout string                          Set the timeout for how long functions will last. (default "60m")
+      --timeout string                          How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]          Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.

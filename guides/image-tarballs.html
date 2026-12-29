@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f8c74063.js";
+            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a349b319.js"></script>
+        <script src="../toc-8902222b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -203,6 +203,7 @@
 <p>Every file an upload phase puts on a node is also recorded in that node’s upload manifest, at <code>/var/lib/cargoship/manifest.txt</code>, one <code>category&lt;tab&gt;path</code> line per file. The manifest is how a later run knows what it is responsible for, and it is worth reading when a node looks wrong:</p>
 <pre><code class="language-bash">ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 </code></pre>
+<p><code>--timeout</code> does not limit the upload. It covers the steps cargoship runs on the hosts, such as installing packages and starting the engine, so a large package over a slow link is never cut off. An upload that has stalled is not cut off either: press Ctrl-C twice to stop it, because the first one waits for the file in progress. See <a href="timeouts.html">timeouts</a> for what the limit does cover.</p>
 <h2 id="uploading-images-to-controllers-only-experimental"><a class="header" href="#uploading-images-to-controllers-only-experimental">Uploading images to controllers only (experimental)</a></h2>
 <p><strong>Experimental: do not rely on this for an air-gapped cluster yet.</strong> Cargoship uploads the right files, but the engine’s embedded registry mirror does not always serve them. In testing on RKE2 v1.37.4, which bundles Spegel v0.8.3, the workers pulled small images through the mirror and failed on <code>hardened-calico</code>, a 14-part image the controller held in full. They were still <code>NotReady</code> 15 minutes later. The mirror gives up on a peer that takes longer than about 100 ms to answer and reports the image as not found; see <a href="https://github.com/spegel-org/spegel/issues/1469">spegel#1469</a> and <a href="https://github.com/k3s-io/k3s/issues/15185">k3s#15185</a>.</p>
 <p>If workers stay <code>NotReady</code> with <code>ErrImagePull</code>, set <code>controllersOnly</code> back to <code>false</code> and apply again, which uploads the tarballs to every host. That apply also restarts the engine on every node, so with a single controller the Kubernetes API is down for part of it.</p>
