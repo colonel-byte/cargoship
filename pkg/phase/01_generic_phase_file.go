@@ -33,7 +33,6 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
-	"github.com/colonel-byte/cargoship/pkg/throttle"
 	"github.com/k0sproject/rig/v2/remotefs"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -133,11 +132,7 @@ func (p *GenericPhase) uploadFile(ctx context.Context, h *cluster.Host, f *v1alp
 					perm = fs.FileMode(v)
 				}
 			}
-			fsys, err := throttle.FS(h.Sudo().FS())
-			if err != nil {
-				return err
-			}
-			err = remotefs.Upload(fsys, path.Join(f.Base, f.LocalSource.Path), target, remotefs.WithPermissions(perm))
+			err = remotefs.Upload(p.manager.UploadLimit.FS(h.Sudo().FS()), path.Join(f.Base, f.LocalSource.Path), target, remotefs.WithPermissions(perm))
 			if err != nil {
 				return err
 			}

@@ -19,6 +19,9 @@ distro:
   oci_concurrency: 10
   concurrency: 300
   worker_concurrency: 5
+  # Uncomment to cap what apply and prepare upload per second, across all hosts together, so a
+  # run leaves room on a shared link. A size such as 512KiB, 4MiB or 1GiB.
+  # upload_limit: 4MiB
   # How a node has to look after its engine restarts before apply and engine-config-sync move
   # on to the next one. A restarted node can read Ready, drop to NotReady, then come back, so
   # it has to be Ready this many checks in a row; a check that fails starts the count again.

@@ -20,28 +20,28 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
-	"sync"
 
 	"github.com/dustin/go-humanize"
 	"github.com/k0sproject/rig/v2/remotefs"
 	"golang.org/x/time/rate"
 )
 
-// EnvLimit names the cap per second, shared by every host, as a size such as 512KiB, 4MiB or 1GiB.
-// shortcut: an environment variable and a process-wide limiter, replace with a flag and config key if this graduates.
-const EnvLimit = "CARGOSHIP_UPLOAD_LIMIT"
-
 // chunk bounds one read, so the pause between writes stays short at low rates.
 const chunk = 32 << 10
 
-var limiter = sync.OnceValues(func() (*rate.Limiter, error) {
-	bytes, err := ParseRate(os.Getenv(EnvLimit))
+// Limiter caps upload bytes per second across every host that shares it; a nil Limiter is unlimited.
+type Limiter struct {
+	lim *rate.Limiter
+}
+
+// New reads a limit with ParseRate; an empty or zero limit gives a nil, unlimited Limiter.
+func New(limit string) (*Limiter, error) {
+	bytes, err := ParseRate(limit)
 	if bytes == 0 {
 		return nil, err
 	}
-	return rate.NewLimiter(rate.Limit(bytes), chunk), nil
-})
+	return &Limiter{rate.NewLimiter(rate.Limit(bytes), chunk)}, nil
+}
 
 // ParseRate reads a limit as bytes per second; empty or zero is unlimited, and a bare number is bytes.
 func ParseRate(v string) (uint64, error) {
@@ -50,18 +50,17 @@ func ParseRate(v string) (uint64, error) {
 	}
 	bytes, err := humanize.ParseBytes(v)
 	if err != nil {
-		return 0, fmt.Errorf("%s=%q: want a size per second such as 512KiB, 4MiB or 1GiB", EnvLimit, v)
+		return 0, fmt.Errorf("upload limit %q: want a size per second such as 512KiB, 4MiB or 1GiB", v)
 	}
 	return bytes, nil
 }
 
-// FS returns fsys with writes through CopyFrom held to the configured rate.
-func FS(fsys remotefs.FS) (remotefs.FS, error) {
-	lim, err := limiter()
-	if lim == nil {
-		return fsys, err
+// FS returns fsys with writes through CopyFrom held to the limit.
+func (l *Limiter) FS(fsys remotefs.FS) remotefs.FS {
+	if l == nil {
+		return fsys
 	}
-	return limitedFS{fsys, lim}, nil
+	return limitedFS{fsys, l.lim}
 }
 
 type limitedFS struct {

@@ -104,3 +104,16 @@ func TestParseRate(t *testing.T) {
 		}
 	}
 }
+
+func TestNewWithoutALimitLeavesTheFilesystemAlone(t *testing.T) {
+	lim, err := New("")
+	if err != nil || lim != nil {
+		t.Fatalf("New(\"\") = %v, %v, want a nil limiter", lim, err)
+	}
+	if got := lim.FS(nil); got != nil {
+		t.Fatalf("an unlimited FS wrapped its filesystem: %v", got)
+	}
+	if _, err := New("fast"); err == nil {
+		t.Fatal("New(\"fast\") accepted a limit that is not a size")
+	}
+}

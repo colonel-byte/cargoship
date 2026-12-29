@@ -31,6 +31,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/internal/heartbeat"
 	"github.com/colonel-byte/cargoship/pkg/retry"
+	"github.com/colonel-byte/cargoship/pkg/throttle"
 	"github.com/creasty/defaults"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -532,10 +533,12 @@ type Manager struct {
 	DistroID          string
 	Concurrency       int
 	ConcurrentUploads int
-	DryRun            bool
-	Writer            io.Writer
-	TempDirectory     string
-	Timeout           time.Duration
+	// UploadLimit caps the bytes per second of file uploads across all hosts; nil is unlimited.
+	UploadLimit   *throttle.Limiter
+	DryRun        bool
+	Writer        io.Writer
+	TempDirectory string
+	Timeout       time.Duration
 	// NodeReady is what upgrade and engine-config-sync wait for before moving on from a restarted node.
 	NodeReady NodeReady
 	// Result is what the last Run did, phase by phase. Run fills it in whether it succeeded or

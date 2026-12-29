@@ -54,6 +54,7 @@ func newInstallPrepareCommand() *cobra.Command {
 	}
 
 	cmd.Flags().IntVarP(&o.concurrency, InstallConcurrency, "c", resolvedConfig.DistroOpts.Concurrency, lang.CmdInstallFlagConcurrency)
+	cmd.Flags().StringVar(&o.uploadLimit, InstallUploadLimit, resolvedConfig.DistroOpts.UploadLimit, lang.CmdInstallFlagUploadLimit)
 	cmd.Flags().StringVarP(&o.config, InstallConfig, "f", "", lang.CmdInstallFlagConfig)
 	cmd.Flags().BoolVar(&o.confirm, InstallConfirm, false, lang.CmdInstallFlagConfirm)
 	cmd.Flags().BoolVar(&o.dryRun, InstallDryRun, false, lang.CmdInstallFlagDryRun)

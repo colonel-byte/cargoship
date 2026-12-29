@@ -133,6 +133,7 @@ func newManager(
 		Layout:      distroLayout,
 		Concurrency: concurrency,
 		Timeout:     timeout,
+		UploadLimit: os.Getenv(uploadLimitEnvVar),
 	})
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to build the phase manager for %s: %w", pkgPath, err)
@@ -147,6 +148,10 @@ func newManager(
 
 	return manager, dis, nil
 }
+
+// uploadLimitEnvVar caps what the walks upload per second, as --upload-limit does, so a run leaves
+// room on a link it shares. Test_49_UploadLimit runs only when it is set.
+const uploadLimitEnvVar = "CARGOSHIP_E2E_UPLOAD_LIMIT"
 
 // containersEnvVar makes the incus backend's nodes system containers instead of virtual machines,
 // for a change that needs a cluster and none of what a VM adds: SELinux, fapolicyd, a firewall, a

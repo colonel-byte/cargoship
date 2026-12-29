@@ -24,6 +24,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/phase"
+	"github.com/colonel-byte/cargoship/pkg/throttle"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -50,6 +51,8 @@ type ManagerOptions struct {
 	Concurrency int
 	// DryRun reaches phase.Manager.DryRun.
 	DryRun bool
+	// UploadLimit caps file uploads per second across all hosts, as a size such as 4MiB. Empty is unlimited.
+	UploadLimit string
 	// Timeout bounds the retry loops phases run through Manager.RetryTimeout. Zero leaves the
 	// manager's own default in place.
 	Timeout time.Duration
@@ -84,11 +87,17 @@ func NewManager(ctx context.Context, opts ManagerOptions) (*phase.Manager, error
 		opts.Concurrency = 0
 	}
 
+	uploadLimit, err := throttle.New(opts.UploadLimit)
+	if err != nil {
+		return nil, err
+	}
+
 	manager := &phase.Manager{
 		Config:            &opts.Cluster,
 		DistroID:          opts.DistroID,
 		Concurrency:       opts.Concurrency,
 		ConcurrentUploads: opts.Concurrency,
+		UploadLimit:       uploadLimit,
 		DryRun:            opts.DryRun,
 	}
 

@@ -106,6 +106,8 @@ type DistroOptions struct {
 	OCIConcurrency int `json:"oci_concurrency,omitempty" mapstructure:"oci_concurrency"`
 	// Concurrency how many nodes we will try to interact with at a time, 0 means that all nodes will be done at once
 	Concurrency int `json:"concurrency,omitempty" mapstructure:"concurrency" jsonschema:"minimum=0"`
+	// UploadLimit is the most apply and prepare upload per second, across all hosts together, as a size such as 512KiB, 4MiB or 1GiB. Empty or 0 is no limit. Only file uploads count; commands and their output do not
+	UploadLimit string `json:"upload_limit,omitempty" mapstructure:"upload_limit" jsonschema:"example=512KiB,example=4MiB,example=1GiB"`
 	// FirewallUpdate whether apply updates the host firewall
 	FirewallUpdate bool `json:"firewall,omitempty" mapstructure:"firewall"`
 	// HostUpdate whether apply updates the /etc/hosts file on every host

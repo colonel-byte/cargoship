@@ -38,10 +38,10 @@ const uploadLimitSeconds = 3
 //
 // It runs before phase 50, so the whole budget is the probe's and nothing else is uploading.
 func (s *ApplyPhaseSuite) Test_49_UploadLimit() {
-	rate, err := throttle.ParseRate(os.Getenv(throttle.EnvLimit))
+	rate, err := throttle.ParseRate(os.Getenv(uploadLimitEnvVar))
 	s.Require().NoError(err)
 	if rate == 0 {
-		s.T().Skipf("%s is not set, so uploads are unlimited and there is no rate to hold them to", throttle.EnvLimit)
+		s.T().Skipf("%s is not set, so uploads are unlimited and there is no rate to hold them to", uploadLimitEnvVar)
 	}
 
 	hosts := s.harness.hosts()
@@ -59,12 +59,9 @@ func (s *ApplyPhaseSuite) Test_49_UploadLimit() {
 	start := time.Now()
 	for i, host := range hosts {
 		wg.Go(func() {
-			fsys, err := throttle.FS(host.Sudo().FS())
-			if err == nil {
-				// Upload compares digests itself, so a pass also says the bytes arrived intact.
-				err = remotefs.Upload(fsys, local, remote, remotefs.WithPermissions(0o600))
-			}
-			errs[i] = err
+			// Upload compares digests itself, so a pass also says the bytes arrived intact.
+			fsys := s.harness.manager.UploadLimit.FS(host.Sudo().FS())
+			errs[i] = remotefs.Upload(fsys, local, remote, remotefs.WithPermissions(0o600))
 		})
 	}
 	wg.Wait()
