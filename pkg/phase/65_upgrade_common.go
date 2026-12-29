@@ -15,7 +15,9 @@
 package phase
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
@@ -82,6 +84,45 @@ func (p *UpgradeHosts) preStartUpgrade(ctx context.Context, h *cluster.Host) err
 	}
 	logger.From(ctx).Info("running pre-start upgrade step", "host", h)
 	return u.PreStartUpgrade(ctx, h, *p.dis)
+}
+
+// engineFiles renders the files the engine reads beside its config. kubeadm gets none here: its upgrade
+// keeps the API server's flags, so nothing it starts names a new file.
+func (p *UpgradeHosts) engineFiles(ctx context.Context, h *cluster.Host) (map[string]distrocfg.DesiredFile, error) {
+	if _, ok := p.Distro.(distrocfg.PreStartUpgrader); ok {
+		return nil, nil
+	}
+	spec := p.manager.Config.Spec.Config
+	return p.Distro.DesiredFiles(ctx, h, cluster.RuntimeMeta{
+		Registries:            spec.Registries,
+		ImagesControllersOnly: spec.Images.ControllersOnly,
+	}, *p.dis)
+}
+
+// checkEngineFiles finds files that cannot be rendered while the node is still in service.
+func (p *UpgradeHosts) checkEngineFiles(ctx context.Context, h *cluster.Host) error {
+	_, err := p.engineFiles(ctx, h)
+	return err
+}
+
+// writeMissingFiles writes the engine files the host does not have. The config already names them, such
+// as an audit policy new in this package, and the engine does not start without them. One the host has
+// is left to the config sync after the upgrade.
+func (p *UpgradeHosts) writeMissingFiles(ctx context.Context, h *cluster.Host) error {
+	files, err := p.engineFiles(ctx, h)
+	if err != nil {
+		return err
+	}
+	for path, file := range files {
+		if h.FileExist(path) {
+			continue
+		}
+		logger.From(ctx).Info("writing a file the upgraded engine needs", "host", h, "file", path)
+		if err := h.WriteFile(path, string(file.Content), cmp.Or(file.Mode, defaultFileMode)); err != nil {
+			return fmt.Errorf("writing %s: %w", path, err)
+		}
+	}
+	return nil
 }
 
 func (p *UpgradeHosts) startService(ctx context.Context, h *cluster.Host) error {
