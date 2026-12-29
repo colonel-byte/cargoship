@@ -15,7 +15,9 @@
 package cluster
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -23,6 +25,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/pkg/logger"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/pkg/phase"
@@ -44,6 +47,9 @@ type installCase struct {
 	running string
 	// broken prints what the package database holds that is not whole, and nothing when it is.
 	broken string
+	// interrupted and resumed are what the log says after the interrupt, and during the second install.
+	interrupted string
+	resumed     string
 }
 
 var installCases = map[string]installCase{ //nolint:gochecknoglobals
@@ -53,6 +59,9 @@ var installCases = map[string]installCase{ //nolint:gochecknoglobals
 		count:    "rpm -qa | wc -l",
 		running:  "pgrep -ax dnf || true",
 		broken:   "dnf -q check 2>&1 || true",
+		// rpm ignores the interrupt once its transaction has begun.
+		interrupted: "is still running on the host",
+		resumed:     "waiting for it before installing",
 	},
 	"ubuntu": {
 		packages: "build-essential git cmake ruby perl php nodejs golang rustc default-jdk-headless mariadb-server postgresql apache2 podman imagemagick vim python3-dev autoconf automake libtool",
@@ -60,6 +69,9 @@ var installCases = map[string]installCase{ //nolint:gochecknoglobals
 		count:    "dpkg-query -W -f '${db:Status-Abbrev}\\n' | grep -c '^i[^n]'",
 		running:  "pgrep -ax 'apt-get|dpkg' || true",
 		broken:   "dpkg --audit",
+		// apt-get stops, and leaves packages unpacked.
+		interrupted: "left packages unconfigured",
+		resumed:     "finishing it with dpkg --configure -a",
 	},
 }
 
@@ -115,6 +127,9 @@ func interruptInstall(ctx context.Context, t *testing.T, host *apicluster.Host, 
 		return n
 	}
 
+	var logs bytes.Buffer
+	ctx = logger.WithContext(ctx, slog.New(slog.NewTextHandler(&logs, nil)))
+
 	require.NoError(t, host.SudoExec(c.download+c.packages))
 	before := count()
 
@@ -130,11 +145,13 @@ func interruptInstall(ctx context.Context, t *testing.T, host *apicluster.Host, 
 	require.ErrorIs(t, err, context.Canceled)
 	require.Less(t, time.Since(interrupted), 30*time.Second, "the interrupt did not end the wait for the install")
 	t.Logf("%d packages before, %d at the interrupt, still running: %q", before, count(), ask(c.running))
+	require.Contains(t, logs.String(), c.interrupted)
 
-	// rpm ignores the interrupt once its transaction has begun, and dnf finishes the install unwatched.
-	require.Eventually(t, func() bool { return ask(c.running) == "" }, 10*time.Minute, 2*time.Second, "the package manager never ended")
-	t.Logf("ended by itself after %s with %d packages", time.Since(interrupted).Round(time.Second), count())
-
+	// At once, as an operator would: InstallPackage is what has to cope with what the first one left.
+	logs.Reset()
+	again := time.Now()
 	require.NoError(t, host.Configurer.InstallPackage(ctx, host, c.packages), "a second run could not finish the install")
+	t.Logf("the second install took %s, %d packages", time.Since(again).Round(time.Second), count())
+	require.Contains(t, logs.String(), c.resumed)
 	require.Empty(t, ask(c.broken))
 }

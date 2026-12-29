@@ -50,9 +50,27 @@ type EnterpriseLinux struct {
 	configurer.Linux
 }
 
-// InstallPackage installs packages via dnf
+// rpmPackageManagers are the processes that hold, or are about to take, the rpm lock.
+var rpmPackageManagers = []string{"dnf", "dnf-3", "dnf5", "dnf-automatic", "yum", "rpm"} //nolint:gochecknoglobals
+
+var _ configurer.PackageManagerWaiter = (*EnterpriseLinux)(nil)
+
+// WaitForPackageManager implements configurer.PackageManagerWaiter
+func (c *EnterpriseLinux) WaitForPackageManager(ctx context.Context, h configurer.Host) error {
+	return waitForPackageManager(ctx, h, rpmPackageManagers)
+}
+
+// InstallPackage installs packages via dnf, once no other package manager is running
 func (c *EnterpriseLinux) InstallPackage(ctx context.Context, h configurer.Host, s ...string) error {
+	if err := c.WaitForPackageManager(ctx, h); err != nil {
+		return err
+	}
 	if err := h.Sudo().ExecContext(ctx, "dnf install -y --nogpgcheck "+strings.Join(s, " ")); err != nil {
+		if ctx.Err() != nil {
+			checkCtx, cancel := afterInterrupt(ctx)
+			defer cancel()
+			warnStillInstalling(checkCtx, h, rpmPackageManagers)
+		}
 		return fmt.Errorf("failed to install packages: %w", err)
 	}
 	return nil

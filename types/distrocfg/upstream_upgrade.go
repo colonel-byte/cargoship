@@ -25,6 +25,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/utils"
+	configurer "github.com/colonel-byte/cargoship/types/os"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -69,7 +70,7 @@ func dnfVersionlockPresent(host *cluster.Host) error {
 // error rather than absent tooling.
 func unholdKubeadm(ctx context.Context, host *cluster.Host, pkgManager string) error {
 	return unholdKubeadmUsing(ctx, host, pkgManager, dnfVersionlockPresent, func(h *cluster.Host, cmd string) error {
-		return h.SudoExec(cmd)
+		return configurer.ExecOnceDpkgIsFree(ctx, h, cmd)
 	})
 }
 

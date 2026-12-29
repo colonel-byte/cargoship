@@ -23,7 +23,7 @@ Every file an upload phase puts on a node is also recorded in that node's upload
 ssh node-01 sudo cat /var/lib/cargoship/manifest.txt
 ```
 
-`--timeout` does not limit the upload. It covers the steps cargoship runs on the hosts, such as installing packages and starting the engine, so a large package over a slow link is never cut off. An upload that has stalled is not cut off either: press Ctrl-C twice to stop it, because the first one waits for the file in progress.
+`--timeout` does not limit the upload. It covers the steps cargoship runs on the hosts, such as installing packages and starting the engine, so a large package over a slow link is never cut off. An upload that has stalled is not cut off either: press Ctrl-C twice to stop it, because the first one waits for the file in progress. See [timeouts](timeouts.md) for what the limit does cover.
 
 ## Uploading images to controllers only (experimental)
 
