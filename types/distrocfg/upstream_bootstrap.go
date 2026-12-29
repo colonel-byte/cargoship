@@ -16,11 +16,13 @@ package distrocfg
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/k0sproject/rig/v2/cmd"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -92,9 +94,10 @@ func runKubeadm(ctx context.Context, host *cluster.Host, command string) error {
 }
 
 // bootstrapLeader runs `kubeadm init`. `--upload-certs` stashes the control-plane certs in a Secret
-// so an additional controller can join.
+// so an additional controller can join. A join mints its own secrets, so init is told not to print any:
+// what it prints goes to the debug log.
 func (d *Upstream) bootstrapLeader(ctx context.Context, host *cluster.Host) error {
-	if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm init --config %s --upload-certs", kubeadmConfigPath)); err != nil {
+	if err := runKubeadm(ctx, host, fmt.Sprintf("kubeadm init --config %s --upload-certs --skip-token-print --skip-certificate-key-print", kubeadmConfigPath)); err != nil {
 		return fmt.Errorf("kubeadm init: %w", err)
 	}
 	return nil
@@ -114,7 +117,7 @@ func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cl
 		return ErrNoLeader
 	}
 
-	out, err := run.Leader.SudoExecOutputContext(ctx, joinCommand)
+	out, err := run.Leader.SudoExecOutputContext(ctx, joinCommand, cmd.HideOutput())
 	if err != nil {
 		return fmt.Errorf("creating a join token on the leader: %w", err)
 	}
@@ -125,7 +128,7 @@ func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cl
 
 	certKey := ""
 	if host.IsController() {
-		certOut, err := run.Leader.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm init phase upload-certs --upload-certs --config %s", kubeadmConfigPath))
+		certOut, err := run.Leader.SudoExecOutputContext(ctx, fmt.Sprintf("kubeadm init phase upload-certs --upload-certs --config %s", kubeadmConfigPath), cmd.HideOutput())
 		if err != nil {
 			return fmt.Errorf("re-uploading control-plane certs: %w", err)
 		}
@@ -164,11 +167,11 @@ func joinConfig(host *cluster.Host, run cluster.RuntimeMeta, token, hash, certKe
 func parseJoinCommand(out string) (token, hash string, err error) {
 	tm := joinTokenRegex.FindStringSubmatch(out)
 	if tm == nil {
-		return "", "", fmt.Errorf("no join token found in the join command: %q", out)
+		return "", "", errors.New("no join token found in the join command kubeadm printed")
 	}
 	hm := caCertHashRegex.FindStringSubmatch(out)
 	if hm == nil {
-		return "", "", fmt.Errorf("no CA cert hash found in the join command: %q", out)
+		return "", "", errors.New("no CA cert hash found in the join command kubeadm printed")
 	}
 	return tm[1], hm[1], nil
 }
@@ -178,7 +181,7 @@ func parseJoinCommand(out string) (token, hash string, err error) {
 func parseCertificateKey(out string) (string, error) {
 	m := certificateKeyRegex.FindStringSubmatch(out)
 	if m == nil {
-		return "", fmt.Errorf("no certificate key found in upload-certs output: %q", out)
+		return "", errors.New("no certificate key found in what kubeadm upload-certs printed")
 	}
 	return m[1], nil
 }

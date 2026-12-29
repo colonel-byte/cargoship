@@ -14,13 +14,17 @@
 package distrocfg
 
 import (
+	"bytes"
 	"context"
 	"io"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/k0sproject/rig/v2"
 	"github.com/k0sproject/rig/v2/cmd"
+	riglog "github.com/k0sproject/rig/v2/log"
 	"github.com/k0sproject/rig/v2/protocol"
 	"github.com/stretchr/testify/require"
 
@@ -79,4 +83,54 @@ func TestKubeadmFinishesOnceStarted(t *testing.T) {
 
 	require.ErrorIs(t, runKubeadm(ctx, host, "kubeadm init"), context.DeadlineExceeded)
 	require.Equal(t, 1, conn.started, "kubeadm was started after the timeout")
+}
+
+// kubeadmConn is a leader that answers the two commands whose output holds a join secret.
+type kubeadmConn struct {
+	slowConn
+	riglog.LoggerInjectable
+}
+
+const (
+	testJoinToken = "abcdef.0123456789abcdef"
+	testCertKey   = "e6a2eb8581237ab72a4f494f30285ec12a13dd4b972954d5e5194bff2b93e33a"
+)
+
+func (*kubeadmConn) StartProcess(_ context.Context, command string, _ io.Reader, stdout, _ io.Writer) (protocol.Waiter, error) {
+	var answer string
+	switch {
+	case strings.Contains(command, "token create"):
+		answer = "kubeadm join 10.0.0.1:6443 --token " + testJoinToken + " --discovery-token-ca-cert-hash sha256:abc\n"
+	case strings.Contains(command, "upload-certs"):
+		answer = "[upload-certs] Using certificate key:\n" + testCertKey + "\n"
+	}
+	_, err := io.WriteString(stdout, answer)
+	return waiter(func() error { return nil }), err
+}
+
+func TestJoinSecretsStayOutOfTheLog(t *testing.T) {
+	var log bytes.Buffer
+	client, err := rig.NewClient(
+		rig.WithConnection(&kubeadmConn{}),
+		rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
+		rig.WithLogger(slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug}))),
+	)
+	require.NoError(t, err)
+	leader := &cluster.Host{ClientWithConfig: rig.ClientWithConfig{Client: client}}
+	files := &fakeHost{}
+	joining := files.attach(&cluster.Host{
+		ClientWithConfig: rig.ClientWithConfig{Client: client},
+		Role:             cluster.RoleController,
+	})
+
+	require.NoError(t, newTestUpstream().bootstrapJoin(t.Context(), joining, cluster.RuntimeMeta{Leader: leader}))
+	require.Contains(t, files.files[kubeadmConfigPath], testJoinToken)
+	require.Contains(t, files.files[kubeadmConfigPath], testCertKey)
+	require.Contains(t, log.String(), "token create", "the commands were not logged, so nothing was tested")
+	require.NotContains(t, log.String(), testJoinToken)
+	require.NotContains(t, log.String(), testCertKey)
+
+	_, _, err = parseJoinCommand("--token " + testJoinToken)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), testJoinToken)
 }
