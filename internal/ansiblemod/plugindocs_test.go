@@ -236,6 +236,7 @@ func fullApplyParams() *applyParams {
 		Package:             "/srv/staging/rke2.tar.zst",
 		Concurrency:         &concurrency,
 		WorkConcurrency:     "50%",
+		UploadLimit:         "4MiB",
 		NodeReadyInterval:   "5s",
 		NodeReadyPasses:     &passes,
 		LabelNodes:          &yes,
@@ -259,6 +260,7 @@ func fullPrepareParams() *prepareParams {
 		ReceiptPath:  "/srv/staging/receipt.json",
 		Package:      "/srv/staging/rke2.tar.zst",
 		Concurrency:  &concurrency,
+		UploadLimit:  "4MiB",
 		Values:       []string{"/srv/staging/values.yaml"},
 		Timeout:      "45m",
 	}

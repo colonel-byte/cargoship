@@ -77,6 +77,13 @@ options:
     type: str
     required: false
     cli_flag: "--work-concurrency"
+  upload_limit:
+    description:
+      - "The most to upload per second, across all hosts together, as a size such as C(512KiB) or C(4MiB)."
+      - "Unset, the C(distro.upload_limit) key of the cargoship configuration file applies, and with neither there is no limit."
+    type: str
+    required: false
+    cli_flag: "--upload-limit"
   node_ready_interval:
     description:
       - "Time between checks that a restarted node is Ready, as a Go duration such as C(10s)."

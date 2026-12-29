@@ -72,6 +72,13 @@ options:
     type: int
     required: false
     cli_flag: "--concurrency"
+  upload_limit:
+    description:
+      - "The most to upload per second, across all hosts together, as a size such as C(512KiB) or C(4MiB)."
+      - "Unset, the C(distro.upload_limit) key of the cargoship configuration file applies, and with neither there is no limit."
+    type: str
+    required: false
+    cli_flag: "--upload-limit"
   values:
     description:
       - "Package values files to apply, one flag per entry."

@@ -39,6 +39,7 @@ const (
 	flagDistro              = "distro"
 	flagConcurrency         = "concurrency"
 	flagWorkConcurrency     = "work-concurrency"
+	flagUploadLimit         = "upload-limit"
 	flagNodeReadyInterval   = "node-ready-interval"
 	flagNodeReadyPasses     = "node-ready-passes"
 	flagHosts               = "hosts"

@@ -31,6 +31,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/colonel-byte/cargoship/pkg/riglogger"
+	"github.com/colonel-byte/cargoship/pkg/throttle"
 	"github.com/spf13/cobra"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -154,6 +155,11 @@ func (o *installApplyOptions) run(ctx context.Context, cmd *cobra.Command, args 
 		return err
 	}
 	defer func() { finishReceipt(manager, args[0], distroLayout, runErr) }()
+
+	// Before the package is read, so a mistyped limit costs nothing to find.
+	if _, runErr = throttle.ParseRate(o.uploadLimit); runErr != nil {
+		return runErr
+	}
 
 	d, runErr := o.source.preflightOrDefault()(args[0], o.config, o.confirm, o.dryRun)
 	if runErr != nil {
