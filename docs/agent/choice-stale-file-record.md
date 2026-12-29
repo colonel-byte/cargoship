@@ -17,4 +17,6 @@ It also never covered `registries.yaml`, which sits in the engine's config direc
 - **A file cargoship did not write is never removed**, whatever it is called and wherever it is. The one case left is a file an operator put at a path cargoship also writes to: cargoship overwrites it while it wants that path, and records it as its own.
 - **A node with no record, or one that does not parse, is left alone.** Its first sync writes a record, and pruning starts from the one after. A file orphaned before then is not found.
 
+- **On `upstream`, `/etc/kubernetes/audit.yaml` and `pss.yaml` are never removed.** kubeadm writes the API server's flags and mounts once, at `kubeadm init`, and cargoship does not change them afterwards. The mounts are `hostPath` with `type: File`, so removing either file leaves an API server that runs until its next restart and then does not start on any controller. Dropping `engine.audit` or `engine.podSecurity` from an `upstream` package therefore leaves the old policy in force.
+
 `ManagedDirs` stays, for the uninstall: it names the directories that go whole when the engine does.
