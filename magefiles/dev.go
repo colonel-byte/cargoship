@@ -243,6 +243,8 @@ func (Dev) IncusUp(
 	memory *string,
 	// vCPUs per node (default 2)
 	cpus *int,
+	// Incus storage pool for the root disks (default the default profile's)
+	storage *string,
 ) error {
 	return incusrun.Up(ctx, incusrun.Options{
 		Remote:        stringOr(remote, ""),
@@ -251,6 +253,7 @@ func (Dev) IncusUp(
 		UbuntuWorkers: intOr(ubuntuWorker, 1),
 		Memory:        stringOr(memory, ""),
 		CPUs:          intOr(cpus, 0),
+		StoragePool:   stringOr(storage, ""),
 	})
 }
 

@@ -39,6 +39,8 @@ type Options struct {
 	// CPUs and Memory are per node; zero and empty mean the package defaults.
 	CPUs   int
 	Memory string
+	// StoragePool is the Incus storage pool for the root disks. Empty means the default profile's.
+	StoragePool string
 }
 
 // Up brings up a fleet and prints what to do with it.
@@ -53,6 +55,7 @@ func Up(ctx context.Context, opts Options) error {
 		UbuntuWorkers: opts.UbuntuWorkers,
 		CPUs:          opts.CPUs,
 		Memory:        opts.Memory,
+		StoragePool:   opts.StoragePool,
 	})
 	if err != nil {
 		return err

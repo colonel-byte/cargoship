@@ -147,6 +147,10 @@ const vmRocky9 = "r9w%d"
 // that every connection then goes through. Unset means the nodes are reached directly.
 const bastionNetworkEnvVar = "CARGOSHIP_E2E_BASTION_NETWORK"
 
+// storagePoolEnvVar names the Incus storage pool the incus backend puts its root disks on. Unset means
+// the default profile's.
+const storagePoolEnvVar = "CARGOSHIP_E2E_STORAGE_POOL"
+
 // vmMemoryEnvVar overrides the per-node memory the microvm and incus backends ask for, in MiB.
 //
 // The fleet is brought up at the size the join walk needs, so the default of 4096 asks for 16GiB
@@ -281,6 +285,7 @@ func incusSpec(f fleetSpec) incus.Spec {
 		Fleet:          withRunID(f.name),
 		Remote:         os.Getenv(incusRemoteEnvVar),
 		PrivateNetwork: os.Getenv(bastionNetworkEnvVar),
+		StoragePool:    os.Getenv(storagePoolEnvVar),
 		Containers:     containers(),
 	}
 	if mib := vmMemoryMiB(); mib > 0 {

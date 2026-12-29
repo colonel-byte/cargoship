@@ -56,6 +56,15 @@ The containers' MTU is set to 1400. A container otherwise takes the MTU of the b
 
 **Security:** the containers are privileged and unconfined, so root in one is effectively root on the Incus host. The bring-up sets that on each instance rather than through a profile, so nothing is left on the daemon afterward.
 
+## Choosing the storage pool
+
+```sh
+CARGOSHIP_E2E_STORAGE_POOL=local mage test:endToEndClusterLXC
+mage dev:incusUp -storage=local
+```
+
+The root disks go on the pool this names instead of the default profile's, on virtual machines, containers and the bastion alike. Use it to keep a fleet off a pool that is slow or replicated, such as Ceph: etcd is sensitive to disk latency, and a disposable fleet has no use for the copies. On an Incus cluster the pool has to exist on every member the fleet can land on.
+
 ## Running several at once
 
 `CARGOSHIP_E2E_ID` names a run. It is added to the fleet's name, so the instances become `cargoship-e2e-quorum-kc0` and so on, and to the generated inventories and the `e2e-logs/` directory. Give each run its own ID, or leave one of them without. Start them a few seconds apart, because two `mage` commands that compile at the same moment overwrite each other's scratch file:
@@ -72,6 +81,7 @@ An ID is at most 32 lowercase letters, digits and hyphens. A fleet that a killed
 ```sh
 mage dev:incusUp                      # 1 Rocky controller, 1 Rocky worker, 1 Ubuntu worker
 mage dev:incusUp -remote=lab -cpus=4  # on a remote, with knobs
+mage dev:incusUp -storage=local       # root disks on the pool named "local"
 mage dev:incusList                    # the fleet's instances and their states
 mage dev:incusDown                    # delete the instances and the local state
 ```
@@ -88,7 +98,7 @@ A fleet a killed run left behind comes down with `mage dev:incusDown` (add `-rem
 
 ## What the user-data adds to the images
 
-The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky's ships without an SELinux policy. The bring-up supplies what is missing, in `test/incus/templates/` and `test/incus/vm.go`: an SSH server, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the `agent:config` disk Rocky's image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as `unconfined_service_t`; nothing cargoship or the engine runs is exempted.
+The community images are far barer than the vendor cloud images the microvm fleet boots, and Rocky's ships without an SELinux policy. The bring-up supplies what is missing, in `test/incus/templates/` and `test/incus/vm.go`: an SSH server, the `container-selinux` and `iptables` packages a phase or an engine RPM would otherwise fetch from a mirror a closed network cannot reach, the SELinux policy followed by a restart that relabels the filesystem and comes back enforcing, and the `agent:config` disk Rocky's image refuses to start without. An enforcing policy also denies the Incus guest agent the vsock it serves on, so the agent alone runs as `unconfined_service_t`; nothing cargoship or the engine runs is exempted.
 
 `CARGOSHIP_E2E_VM_MEMORY` sets the per-node memory in MiB. The suite brings up four nodes at 4096 each, so a host with less than about 18GiB needs it lowered. Each node gets a 20GiB root disk, because an RKE2 upgrade fills the 10GiB an Incus VM has by default.
 

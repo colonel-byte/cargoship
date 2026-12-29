@@ -207,6 +207,7 @@ func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey, member s
 		"-d", "root,size=" + rootDiskSize,
 		"-c", "cloud-init.user-data=" + data,
 	}
+	create = append(create, spec.storageArgs()...)
 	if member != "" {
 		create = append(create, "--target", member)
 	}

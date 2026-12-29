@@ -22,6 +22,8 @@ packages:
   - openssh-server
   - firewalld
   - fapolicyd
+  - container-selinux
+  - iptables-nft
   - python3-dnf-plugin-versionlock
 runcmd:
   - [semodule, -i, /root/incus_agent.cil]

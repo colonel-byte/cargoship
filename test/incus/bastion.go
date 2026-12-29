@@ -19,6 +19,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -75,11 +76,11 @@ func launchBastion(ctx context.Context, spec Spec, f Fleet, publicKey string) (s
 	}
 	name := f.instanceName(Node{Name: bastionName})
 	for _, args := range [][]string{
-		{
+		append([]string{
 			"create", bastionImage, name,
 			"-c", "cloud-init.user-data=" + data,
 			"-c", "cloud-init.network-config=" + bastionNetworkConfig,
-		},
+		}, spec.storageArgs()...),
 		{"config", "device", "add", name, bastionPrivate, "nic", "name=" + bastionPrivate, "network=" + spec.PrivateNetwork},
 		{"start", name},
 	} {
@@ -128,6 +129,9 @@ func spansMembers(network string) (bool, error) {
 func moveToPrivate(ctx context.Context, network string, f Fleet) error {
 	for _, n := range f.Nodes {
 		name := f.instanceName(n)
+		if err := waitForBoot(ctx, f, n); err != nil {
+			return err
+		}
 		for _, args := range [][]string{
 			{"stop", name},
 			{"config", "device", "override", name, bastionPublic, "network=" + network},
@@ -144,6 +148,28 @@ func moveToPrivate(ctx context.Context, network string, f Fleet) error {
 		}
 	}
 	return nil
+}
+
+// waitForBoot blocks until systemd has started everything on a node. The guest agent answers before
+// logind does, and a VM asked to stop in between loses the request and never shuts down.
+func waitForBoot(ctx context.Context, f Fleet, n Node) error {
+	for {
+		out, _ := exec.CommandContext(ctx, "incus", "exec", f.instanceName(n), "--", "systemctl", "is-system-running").Output() //nolint:errcheck // it exits non-zero for every state but running
+		if booted(string(out)) {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%s did not finish booting, so it cannot be moved to the fleet's network: %w", n.Name, ctx.Err())
+		case <-time.After(pollInterval):
+		}
+	}
+}
+
+// booted reads `systemctl is-system-running`. A degraded node has finished booting too.
+func booted(out string) bool {
+	state := strings.TrimSpace(out)
+	return state == "running" || state == "degraded"
 }
 
 // ensureDefaultRoute gives a node a default route when its network hands out none. K3s and RKE2 need

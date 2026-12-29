@@ -8,6 +8,7 @@ users:
 packages:
   - openssh-server
   - ufw
+  - iptables
 runcmd:
   - [systemctl, enable, --now, ssh]
   - [ufw, allow, "22/tcp"]

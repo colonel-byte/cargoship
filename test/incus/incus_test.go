@@ -177,12 +177,14 @@ func TestUserData(t *testing.T) {
 	require.Contains(t, rocky, "fapolicyd")
 	require.Contains(t, rocky, "firewalld")
 	require.Contains(t, rocky, "python3-dnf-plugin-versionlock")
+	require.Contains(t, rocky, "container-selinux", "phase 21 installs it by name")
 
 	ubuntu, err := userData(Node{Name: "uw0", OSID: "ubuntu"}, "ssh-ed25519 AAAA test", false)
 	require.NoError(t, err)
 	require.Contains(t, ubuntu, "ssh-ed25519 AAAA test")
 	for _, data := range []string{rocky, ubuntu} {
 		require.Contains(t, data, "openssh-server")
+		require.Contains(t, data, "iptables")
 		require.NotContains(t, data, "6443", "opening it is the firewall phase's work, from the inventory")
 		require.NotContains(t, data, "ssh_pwauth", "it displaces the packaged sshd_config")
 	}
@@ -206,6 +208,18 @@ func TestContainerUserData(t *testing.T) {
 			require.NotContains(t, data, absent, osID)
 		}
 	}
+}
+
+func TestStorageArgs(t *testing.T) {
+	require.Empty(t, Spec{}.storageArgs(), "an unset pool leaves the default profile's alone")
+	require.Equal(t, []string{"-d", "root,pool=local"}, Spec{StoragePool: "local"}.storageArgs())
+}
+
+func TestBooted(t *testing.T) {
+	require.True(t, booted("running\n"))
+	require.True(t, booted("degraded\n"))
+	require.False(t, booted("starting\n"))
+	require.False(t, booted(""))
 }
 
 // TestInstanceName covers the remote qualification every CLI call goes through.

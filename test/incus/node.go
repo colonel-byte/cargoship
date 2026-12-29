@@ -81,6 +81,9 @@ type Spec struct {
 	// PrivateNetwork, when set, is the Incus network the nodes go on in place of the default
 	// profile's, with a bastion on both as the way in. Nothing else about the fleet changes.
 	PrivateNetwork string
+	// StoragePool, when set, is the Incus storage pool the root disks go on, the bastion's included,
+	// in place of the default profile's.
+	StoragePool string
 	// Containers makes the nodes privileged system containers instead of VMs. They start in seconds
 	// and have no SELinux, fapolicyd or firewall, so only a package built for them installs there.
 	Containers bool
@@ -103,6 +106,14 @@ type Node struct {
 	Address string
 	// Interface is the guest interface Address is on, filled in with it.
 	Interface string
+}
+
+// storageArgs are the create arguments that put an instance's root disk on the spec's pool.
+func (s Spec) storageArgs() []string {
+	if s.StoragePool == "" {
+		return nil
+	}
+	return []string{"-d", "root,pool=" + s.StoragePool}
 }
 
 // Normalize fills in the defaults a Spec leaves empty and reports what it cannot default.
