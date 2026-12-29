@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1fab128b.js";
+            window.path_to_searchindex_js = "../searchindex-c1a38deb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -189,7 +189,7 @@
 <p>Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.</p>
 <p>Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.</p>
 <p>Its one use beyond an apply is getting a new host’s reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.</p>
-<p>It uploads nothing, and it leaves the firewall and /etc/hosts to apply.</p>
+<p>The only files it uploads are the SELinux modules the package carries, and it leaves the firewall and /etc/hosts to apply.</p>
 <p>This changes every host it is pointed at, so it needs –confirm. Pass –dry-run to report what it would change instead.</p>
 <pre><code>cargoship prepare [Distro Package] [flags]
 </code></pre>

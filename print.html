@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1fab128b.js";
+            window.path_to_searchindex_js = "searchindex-c1a38deb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8902222b.js"></script>
@@ -334,7 +334,7 @@ cargoship dev clean-cache
 </code></pre>
 <p>Run logs and the local dev fleet’s images are never removed, and neither is an area this version does not recognise. An age window cannot prune the image layout, which is an index over shared blobs; it is reported as skipped and comes out whole when <code>--older-than</code> is omitted.</p>
 <h3 id="2-prepare-target-nodes-deprecated"><a class="header" href="#2-prepare-target-nodes-deprecated">2. Prepare Target Nodes (Deprecated)</a></h3>
-<p><code>prepare</code> is deprecated and will be removed. <code>apply</code> runs the same preparation itself, so skip this step and go straight to it. Until it is removed, <code>prepare</code> is still there for when a new host’s reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs <code>container-selinux</code>, applies the package’s SELinux policy and <code>fapolicyd</code> rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and <code>/etc/hosts</code> to <code>apply</code>:</p>
+<p><code>prepare</code> is deprecated and will be removed. <code>apply</code> runs the same preparation itself, so skip this step and go straight to it. Until it is removed, <code>prepare</code> is still there for when a new host’s reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs <code>container-selinux</code>, applies the package’s SELinux policy and <code>fapolicyd</code> rules, and enables kernel modules. The only files it uploads are the package’s SELinux modules, and it leaves the firewall and <code>/etc/hosts</code> to <code>apply</code>:</p>
 <pre><code class="language-bash">cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 </code></pre>
 <h3 id="3-deploy-or-upgrade-a-cluster"><a class="header" href="#3-deploy-or-upgrade-a-cluster">3. Deploy or Upgrade a Cluster</a></h3>
@@ -1539,7 +1539,7 @@ values: |
 <p><code>shasum</code> is optional for a local path and required for anything fetched - an <code>oci://</code> reference pinned by <code>@sha256:</code> excepted, since that is already a digest. A package that leaves it out is refused when it is built rather than carrying a chart nobody verified.</p>
 <p>This is stricter than a file entry, which only forces a shasum when an override or a content store redirects it. A chart earns the extra strictness: it installs into the cluster with whatever RBAC and privileges its own templates ask for, so “bytes from a URL nobody checked” is a different proposition than it is for a binary that lands on disk.</p>
 <h2 id="only-the-rancher-engines"><a class="header" href="#only-the-rancher-engines">Only the Rancher engines</a></h2>
-<p>k3s and rke2 run the helm controller; upstream Kubernetes does not. A package that declares <code>charts</code> with <code>spec.type: upstream</code> is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use <code>.spec.config.manifests</code>, which cargoship <code>kubectl apply</code>s from the leader.</p>
+<p>k3s and rke2 run the helm controller; upstream Kubernetes and k0s do not. A package that declares <code>charts</code> with <code>spec.type: upstream</code> or <code>k0s</code> is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use <code>.spec.config.manifests</code>, which cargoship <code>kubectl apply</code>s from the leader.</p>
 <h2 id="what-is-already-in-the-package"><a class="header" href="#what-is-already-in-the-package">What is already in the package</a></h2>
 <p>The helm controller runs each install as a Job using <code>rancher/klipper-helm</code>, which both engines already carry in their own image lists - so nothing extra is needed for the installer itself. The chart’s <em>own</em> images are yours to declare, in <code>images</code> above or in <code>imageConfig.images</code>.</p>
 <h2 id="where-the-chart-sits-in-a-built-package"><a class="header" href="#where-the-chart-sits-in-a-built-package">Where the chart sits in a built package</a></h2>
@@ -5407,7 +5407,7 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 <p>Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.</p>
 <p>Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.</p>
 <p>Its one use beyond an apply is getting a new host’s reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.</p>
-<p>It uploads nothing, and it leaves the firewall and /etc/hosts to apply.</p>
+<p>The only files it uploads are the SELinux modules the package carries, and it leaves the firewall and /etc/hosts to apply.</p>
 <p>This changes every host it is pointed at, so it needs –confirm. Pass –dry-run to report what it would change instead.</p>
 <pre><code>cargoship prepare [Distro Package] [flags]
 </code></pre>
@@ -7793,7 +7793,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>inventory</code></td><td><code>dict</code></td><td>yes</td><td>None</td><td>The resolved Ansible inventory the module translates into a Cluster document: <code>groups</code>, <code>hostvars</code>, and a <code>cluster</code> block. The action plugin fills <code>groups</code> and <code>hostvars</code> in from the play, so a task normally sets only <code>cluster</code>. Renders no flag of its own. The translated document is passed to the command as <code>--config</code>.</td></tr>
 <tr><td><code>parameters</code></td><td><code>dict</code></td><td>no</td><td>None</td><td>Further module parameters, merged into the ones given directly. It is how the <code>cluster</code> role passes a caller-supplied set without templating a whole task’s arguments. A parameter given both directly and inside <code>parameters</code> is an error naming it. The action plugin consumes this key; the module never sees it.</td></tr>
-<tr><td><code>distro</code></td><td><code>str</code></td><td>no</td><td><code>--distro</code></td><td>The distro the cluster runs. One of <code>k3s</code>, <code>rke2</code>.</td></tr>
+<tr><td><code>distro</code></td><td><code>str</code></td><td>no</td><td><code>--distro</code></td><td>The distro the cluster runs. One of <code>k3s</code>, <code>rke2</code>, <code>k0s</code>, <code>upstream</code>.</td></tr>
 <tr><td><code>kubeconfig</code></td><td><code>str</code></td><td>no</td><td><code>--kubeconfig</code></td><td>The kubeconfig to read or write.</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>bool</code></td><td>no</td><td><code>--set-current-context</code></td><td>Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was.</td></tr>
 <tr><td><code>inventory_path</code></td><td><code>str</code></td><td>no</td><td><code>--config</code></td><td>Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded. A run that fails leaves the document on disk either way, because it is the first thing to look at when a failure reads like the wrong cluster.</td></tr>
@@ -7832,7 +7832,7 @@ $ cargoship version -o json
 <p>Write it as <code>colonel_byte.cargoship.cargoship_prepare</code>. It runs on the management node; nothing is installed on the fleet.</p>
 <p>Added in <code>colonel_byte.cargoship</code> 0.26.0.</p>
 <p>Runs <code>cargoship prepare</code> against the fleet described by an Ansible inventory.</p>
-<p>Deprecated, and will be removed: use <code>cargoship_apply</code>, which runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use <code>cargoship_apply</code>, which drains a node first.</p>
+<p>Deprecated, and will be removed: use <code>cargoship_apply</code>, which runs the same preparation itself. The only files it uploads are the SELinux modules the package carries, and it reboots any host that gains a kernel module without draining it. On a running cluster use <code>cargoship_apply</code>, which drains a node first.</p>
 <p>It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name.</p>
 <h3 id="parameters-4"><a class="header" href="#parameters-4">Parameters</a></h3>
 <div class="table-wrapper">
@@ -7899,7 +7899,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>inventory</code></td><td><code>dict</code></td><td>yes</td><td>None</td><td>The resolved Ansible inventory the module translates into a Cluster document: <code>groups</code>, <code>hostvars</code>, and a <code>cluster</code> block. The action plugin fills <code>groups</code> and <code>hostvars</code> in from the play, so a task normally sets only <code>cluster</code>. Renders no flag of its own. The translated document is passed to the command as <code>--config</code>.</td></tr>
 <tr><td><code>parameters</code></td><td><code>dict</code></td><td>no</td><td>None</td><td>Further module parameters, merged into the ones given directly. It is how the <code>cluster</code> role passes a caller-supplied set without templating a whole task’s arguments. A parameter given both directly and inside <code>parameters</code> is an error naming it. The action plugin consumes this key; the module never sees it.</td></tr>
-<tr><td><code>distro</code></td><td><code>str</code></td><td>no</td><td><code>--distro</code></td><td>The distro to remove. One of <code>k3s</code>, <code>rke2</code>.</td></tr>
+<tr><td><code>distro</code></td><td><code>str</code></td><td>no</td><td><code>--distro</code></td><td>The distro to remove. One of <code>k3s</code>, <code>rke2</code>, <code>k0s</code>, <code>upstream</code>.</td></tr>
 <tr><td><code>concurrency</code></td><td><code>int</code></td><td>no</td><td><code>--concurrency</code></td><td>How many hosts to work on at once.</td></tr>
 <tr><td><code>work_concurrency</code></td><td><code>str</code></td><td>no</td><td><code>--work-concurrency</code></td><td>How much work to run concurrently on each host. A count or a percentage, as a string.</td></tr>
 <tr><td><code>target_hosts</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--target-hosts</code></td><td>The hosts to delete and uninstall, by hostname or address. Every host in the inventory when unset.</td></tr>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1fab128b.js";
+            window.path_to_searchindex_js = "../searchindex-c1a38deb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -331,7 +331,7 @@ values: |
 <p><code>shasum</code> is optional for a local path and required for anything fetched - an <code>oci://</code> reference pinned by <code>@sha256:</code> excepted, since that is already a digest. A package that leaves it out is refused when it is built rather than carrying a chart nobody verified.</p>
 <p>This is stricter than a file entry, which only forces a shasum when an override or a content store redirects it. A chart earns the extra strictness: it installs into the cluster with whatever RBAC and privileges its own templates ask for, so “bytes from a URL nobody checked” is a different proposition than it is for a binary that lands on disk.</p>
 <h2 id="only-the-rancher-engines"><a class="header" href="#only-the-rancher-engines">Only the Rancher engines</a></h2>
-<p>k3s and rke2 run the helm controller; upstream Kubernetes does not. A package that declares <code>charts</code> with <code>spec.type: upstream</code> is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use <code>.spec.config.manifests</code>, which cargoship <code>kubectl apply</code>s from the leader.</p>
+<p>k3s and rke2 run the helm controller; upstream Kubernetes and k0s do not. A package that declares <code>charts</code> with <code>spec.type: upstream</code> or <code>k0s</code> is refused when it is built rather than built with the charts dropped. For upstream, render the chart to plain manifests and use <code>.spec.config.manifests</code>, which cargoship <code>kubectl apply</code>s from the leader.</p>
 <h2 id="what-is-already-in-the-package"><a class="header" href="#what-is-already-in-the-package">What is already in the package</a></h2>
 <p>The helm controller runs each install as a Job using <code>rancher/klipper-helm</code>, which both engines already carry in their own image lists - so nothing extra is needed for the installer itself. The chart’s <em>own</em> images are yours to declare, in <code>images</code> above or in <code>imageConfig.images</code>.</p>
 <h2 id="where-the-chart-sits-in-a-built-package"><a class="header" href="#where-the-chart-sits-in-a-built-package">Where the chart sits in a built package</a></h2>

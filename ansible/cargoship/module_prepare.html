@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-1fab128b.js";
+            window.path_to_searchindex_js = "../../searchindex-c1a38deb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-8902222b.js"></script>
@@ -188,7 +188,7 @@
 <p>Write it as <code>colonel_byte.cargoship.cargoship_prepare</code>. It runs on the management node; nothing is installed on the fleet.</p>
 <p>Added in <code>colonel_byte.cargoship</code> 0.26.0.</p>
 <p>Runs <code>cargoship prepare</code> against the fleet described by an Ansible inventory.</p>
-<p>Deprecated, and will be removed: use <code>cargoship_apply</code>, which runs the same preparation itself. It uploads nothing, and reboots any host that gains a kernel module without draining it. On a running cluster use <code>cargoship_apply</code>, which drains a node first.</p>
+<p>Deprecated, and will be removed: use <code>cargoship_apply</code>, which runs the same preparation itself. The only files it uploads are the SELinux modules the package carries, and it reboots any host that gains a kernel module without draining it. On a running cluster use <code>cargoship_apply</code>, which drains a node first.</p>
 <p>It takes no key material: it neither reads an encrypted value nor writes a kubeconfig, so there is no vault password and no age identity to name.</p>
 <h3 id="parameters"><a class="header" href="#parameters">Parameters</a></h3>
 <div class="table-wrapper">
