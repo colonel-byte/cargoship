@@ -23,6 +23,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -104,6 +105,7 @@ type fakeKernelConn struct {
 	mu        sync.Mutex
 	fsys      *fileFS
 	failOn    string
+	slowAPI   bool
 	rebootErr error
 	staysUp   bool
 	rebooted  bool
@@ -125,6 +127,10 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 	defer c.mu.Unlock()
 	if c.failOn != "" && strings.Contains(cmd, c.failOn) {
 		return nil, errors.New("exit status 1")
+	}
+	if c.slowAPI && strings.Contains(cmd, "get nodes") {
+		c.slowAPI = false
+		return nil, errors.New("connection refused")
 	}
 	for _, step := range []struct {
 		match, output string
@@ -183,6 +189,8 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 func TestKernelModulesOnANodeInACluster(t *testing.T) {
 	cases := map[string]struct {
 		failOn        string
+		slowAPI       bool
+		enabled       bool
 		rebootErr     error
 		staysUp       bool
 		want          []string
@@ -229,6 +237,22 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 			want:    []string{"get nodes"},
 			wantErr: "failed to drain node kc0",
 		},
+		"an API that is still starting is waited for": {
+			slowAPI: true,
+			want: []string{
+				"get nodes",
+				"drain",
+				"reboot with 1 module file",
+				"get node",
+				"uncordon",
+			},
+			wantFileCount: 1,
+		},
+		"a host picked by a failed file check is left alone": {
+			enabled:       true,
+			want:          []string{"get nodes"},
+			wantFileCount: 1,
+		},
 		"nothing is rebooted when the nodes cannot be listed": {
 			failOn:  "get nodes",
 			wantErr: "could not be listed",
@@ -236,39 +260,44 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			fsys := &fileFS{files: map[string]string{}}
-			conn := &fakeKernelConn{fsys: fsys, failOn: tc.failOn, rebootErr: tc.rebootErr, staysUp: tc.staysUp}
-			client, err := rig.NewClient(
-				rig.WithConnection(conn),
-				rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
-			)
-			require.NoError(t, err)
-			h := &cluster.Host{Hostname: "kc0", Role: cluster.RoleController}
-			h.Client = client
-			h.SetFS(fsys)
-			h.SetServices(fakeRunningServices{})
-
-			config := &cluster.Cluster{}
-			config.Spec.Hosts = cluster.Hosts{h}
-			p := &PrepareKernelModules{
-				Distro:  &distrocfg.RKE2{},
-				modules: []string{"br_netfilter"},
-				hosts:   config.Spec.Hosts,
-			}
-			p.SetManager(&Manager{
-				Config:    config,
-				Timeout:   200 * time.Millisecond,
-				NodeReady: NodeReady{Interval: time.Millisecond, Passes: 1},
-			})
-
-			err = p.Run(t.Context())
-			if tc.wantErr == "" {
+			synctest.Test(t, func(t *testing.T) {
+				fsys := &fileFS{files: map[string]string{}}
+				if tc.enabled {
+					fsys.files[moduleFile("br_netfilter")] = "br_netfilter"
+				}
+				conn := &fakeKernelConn{fsys: fsys, failOn: tc.failOn, slowAPI: tc.slowAPI, rebootErr: tc.rebootErr, staysUp: tc.staysUp}
+				client, err := rig.NewClient(
+					rig.WithConnection(conn),
+					rig.WithSudoProvider(func(r cmd.Runner) (cmd.Runner, error) { return r, nil }),
+				)
 				require.NoError(t, err)
-			} else {
-				require.ErrorContains(t, err, tc.wantErr)
-			}
-			require.Equal(t, tc.want, conn.performed)
-			require.Len(t, fsys.files, tc.wantFileCount)
+				h := &cluster.Host{Hostname: "kc0", Role: cluster.RoleController}
+				h.Client = client
+				h.SetFS(fsys)
+				h.SetServices(fakeRunningServices{})
+
+				config := &cluster.Cluster{}
+				config.Spec.Hosts = cluster.Hosts{h}
+				p := &PrepareKernelModules{
+					Distro:  &distrocfg.RKE2{},
+					modules: []string{"br_netfilter"},
+					hosts:   config.Spec.Hosts,
+				}
+				p.SetManager(&Manager{
+					Config:    config,
+					Timeout:   time.Minute,
+					NodeReady: NodeReady{Interval: time.Millisecond, Passes: 1},
+				})
+
+				err = p.Run(t.Context())
+				if tc.wantErr == "" {
+					require.NoError(t, err)
+				} else {
+					require.ErrorContains(t, err, tc.wantErr)
+				}
+				require.Equal(t, tc.want, conn.performed)
+				require.Len(t, fsys.files, tc.wantFileCount)
+			})
 		})
 	}
 }

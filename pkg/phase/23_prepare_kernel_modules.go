@@ -102,6 +102,11 @@ func (p *PrepareKernelModules) Run(ctx context.Context) error {
 		p.hosts,
 		1,
 		func(ctx context.Context, h *cluster.Host) error {
+			// Checked again, since a file check that fails looks the same as a file that is missing.
+			if len(p.missingModules(h)) == 0 && !h.FileExist(rebootPending) {
+				logger.From(ctx).Info("the kernel modules are already enabled, not rebooting", "host", h)
+				return nil
+			}
 			node, ok := nodes[h.String()]
 			if !ok {
 				return p.enableAndReboot(ctx, h)
@@ -147,9 +152,16 @@ func (p *PrepareKernelModules) clusterNodes(ctx context.Context) (*cluster.Host,
 	if leader == nil {
 		return nil, nil, nil
 	}
-	nodes := resolveNodeNames(ctx, leader, p.Distro, p.manager.Config.Spec.Hosts)
-	if nodes == nil {
-		return nil, nil, fmt.Errorf("%s runs a cluster whose nodes could not be listed, so no host can be drained before its reboot", leader)
+	var nodes map[string]string
+	// Retried, because a control plane started moments ago may not answer yet.
+	err := p.manager.RetryTimeout(ctx, func(ctx context.Context) error {
+		if nodes = resolveNodeNames(ctx, leader, p.Distro, p.manager.Config.Spec.Hosts); nodes == nil {
+			return errors.New("the cluster did not list its nodes")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s runs a cluster whose nodes could not be listed, so no host can be drained before its reboot: %w", leader, err)
 	}
 	return leader, nodes, nil
 }
