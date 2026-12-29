@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-6244a878.js";
+            window.path_to_searchindex_js = "searchindex-6b27ed65.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8902222b.js"></script>
@@ -8152,13 +8152,13 @@ $ cargoship version -o json
 </li>
 <li>Upgrade Controller
 <ul>
-<li>If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
+<li>If the remote node is a controller and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, write any file its config names that is not there yet, start the service, and uncordon the node sequentially. A controller that is down goes first, unless the distro has to upgrade another one before it, which stops the run. One that is down and not up for an upgrade stops the run too, before anything else is taken down</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
 <li>Upgrade Worker
 <ul>
-<li>If the remote node is a worker and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, start the service, and uncordon the node by the set concurrency limit</li>
+<li>If the remote node is a worker and is running an older version of the engine, wait for any other package manager on the host, run the distro’s own upgrade step if it has one, drain the node, stop the service, upgrade the engine, write any file its config names that is not there yet, start the service, and uncordon the node by the set concurrency limit</li>
 <li>Dry run: reported, not run</li>
 </ul>
 </li>
@@ -12088,9 +12088,18 @@ import (
 <p>It also never covered <code>registries.yaml</code>, which sits in the engine’s config directory rather than a managed one. Dropping the last registry left the file on every node with its credentials in it.</p>
 <h2 id="what-follows-from-it"><a class="header" href="#what-follows-from-it">What follows from it</a></h2>
 <ul>
-<li><strong>The removal comes before the write.</strong> Writing the desired files replaces the record, so a removal after it has nothing to compare against.</li>
-<li><strong>A file cargoship did not write is never removed</strong>, whatever it is called and wherever it is. The one case left is a file an operator put at a path cargoship also writes to: cargoship overwrites it while it wants that path, and records it as its own.</li>
-<li><strong>A node with no record, or one that does not parse, is left alone.</strong> Its first sync writes a record, and pruning starts from the one after. A file orphaned before then is not found.</li>
+<li>
+<p><strong>The removal comes before the write.</strong> Writing the desired files replaces the record, so a removal after it has nothing to compare against.</p>
+</li>
+<li>
+<p><strong>A file cargoship did not write is never removed</strong>, whatever it is called and wherever it is. The one case left is a file an operator put at a path cargoship also writes to: cargoship overwrites it while it wants that path, and records it as its own.</p>
+</li>
+<li>
+<p><strong>A node with no record, or one that does not parse, is left alone.</strong> Its first sync writes a record, and pruning starts from the one after. A file orphaned before then is not found.</p>
+</li>
+<li>
+<p><strong>On <code>upstream</code>, <code>/etc/kubernetes/audit.yaml</code> and <code>pss.yaml</code> are never removed.</strong> kubeadm writes the API server’s flags and mounts once, at <code>kubeadm init</code>, and cargoship does not change them afterwards. The mounts are <code>hostPath</code> with <code>type: File</code>, so removing either file leaves an API server that runs until its next restart and then does not start on any controller. Dropping <code>engine.audit</code> or <code>engine.podSecurity</code> from an <code>upstream</code> package therefore leaves the old policy in force.</p>
+</li>
 </ul>
 <p><code>ManagedDirs</code> stays, for the uninstall: it names the directories that go whole when the engine does.</p>
 <div style="break-before: page; page-break-before: always;"></div>
