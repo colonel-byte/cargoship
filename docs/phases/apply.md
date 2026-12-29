@@ -39,7 +39,7 @@ A dry run takes no cluster lock, so it does not block a real run, and it can rep
     - Installs the policy modules the host's operating system selects, and the booleans and file contexts, from spec.config.os.selinux, creating the directories a file context lists, on hosts running SELinux in enforcing mode, using semodule, setsebool and semanage fcontext
     - Dry run: reported, not run
 1. Enable the requested kernel modules
-    - Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first
+    - Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first, and reboots no controller while another one is down, unless that one needs the reboot too. A host whose reboot failed is rebooted by the next run
     - Dry run: reported, not run
 1. Updating hosts file for clusters nodes
     - If enabled, then this will modify the `/etc/hosts` file on the remote nodes with the fully qualified domain name for each node in the cluster, and remove the entries it added for hosts no longer in the config

@@ -29,6 +29,8 @@ import (
 const (
 	// readBootID reads the ID the kernel generates once per boot, so a new one proves the host restarted.
 	readBootID = "cat /proc/sys/kernel/random/boot_id"
+	// rebootPending marks a host that still owes the reboot its new modules need. A boot empties /run.
+	rebootPending = "/run/cargoship-reboot-pending"
 	// rebootAttemptTimeout bounds one try at reaching a host that may be going down under it.
 	rebootAttemptTimeout = 30 * time.Second
 	// rebootSettleTimeout bounds the wait for the services a host starts at boot.
@@ -56,7 +58,7 @@ func (p *PrepareKernelModules) Title() string {
 
 // Explanation about the current phase, used for documentation generation
 func (p *PrepareKernelModules) Explanation() string {
-	return "Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first"
+	return "Turns on the list of requested modules on the host, then reboots the box if modules are added. Hosts are taken one at a time, and each has to come back before the next one goes down. An apply drains a host that is already in the cluster first, and reboots no controller while another one is down, unless that one needs the reboot too. A host whose reboot failed is rebooted by the next run"
 }
 
 // Prepare the phase
@@ -66,13 +68,13 @@ func (p *PrepareKernelModules) Prepare(ctx context.Context, _ *cluster.Cluster, 
 		return nil
 	}
 	p.hosts = p.manager.Config.Spec.Hosts.Filter(func(h *cluster.Host) bool {
-		return len(p.missingModules(h)) > 0
+		return len(p.missingModules(h)) > 0 || h.FileExist(rebootPending)
 	})
-	logger.From(ctx).Debug("number of hosts missing a kernel module", "hosts", len(p.hosts))
+	logger.From(ctx).Debug("number of hosts to reboot for a kernel module", "hosts", len(p.hosts))
 	return nil
 }
 
-// ShouldRun is true when a host is missing a module
+// ShouldRun is true when a host is missing a module or still has to reboot for one
 func (p *PrepareKernelModules) ShouldRun() bool {
 	return len(p.hosts) > 0
 }
@@ -82,9 +84,17 @@ func (p *PrepareKernelModules) Run(ctx context.Context) error {
 	for _, h := range p.manager.Config.Spec.Hosts {
 		p.observed(h)
 	}
+	if err := p.startStoppedControllers(ctx); err != nil {
+		return err
+	}
 	leader, nodes, err := p.clusterNodes(ctx)
 	if err != nil {
 		return err
+	}
+	if leader != nil && len(p.hosts.Controllers()) > 0 {
+		if err := p.checkOtherControllers(ctx, leader, p.Distro, p.hosts); err != nil {
+			return err
+		}
 	}
 	return p.batchedParallelWithMessage(
 		ctx,
@@ -96,7 +106,6 @@ func (p *PrepareKernelModules) Run(ctx context.Context) error {
 			if !ok {
 				return p.enableAndReboot(ctx, h)
 			}
-			// Drained before the module file is written: that file is what a later run takes for done.
 			logger.From(ctx).Info("draining node to load the kernel modules", "node", h)
 			if err := p.drainClusterNode(ctx, leader, p.Distro, node); err != nil {
 				return err
@@ -110,6 +119,20 @@ func (p *PrepareKernelModules) Run(ctx context.Context) error {
 			return uncordonClusterNode(leader, p.Distro, node)
 		},
 	)
+}
+
+// startStoppedControllers starts the engine an interrupted run left stopped, so that the check on the
+// other controllers does not refuse a cluster StartStoppedEngines would have repaired later on.
+func (p *PrepareKernelModules) startStoppedControllers(ctx context.Context) error {
+	if p.Distro == nil {
+		return nil
+	}
+	start := &StartStoppedEngines{
+		GenericPhase: p.GenericPhase,
+		Distro:       p.Distro,
+		hosts:        stoppedEngines(ctx, p.manager.Config.Spec.Hosts.Controllers(), p.Distro),
+	}
+	return start.Run(ctx)
 }
 
 // clusterNodes returns a running controller and the node name of every host already in its cluster.
@@ -153,6 +176,10 @@ func (p *PrepareKernelModules) enableAndReboot(ctx context.Context, h *cluster.H
 }
 
 func (p *PrepareKernelModules) enableModules(ctx context.Context, h *cluster.Host) error {
+	// Before the module files, which are what a later run would otherwise take for done.
+	if err := h.WriteFile(rebootPending, "cargoship enabled a kernel module\n", "0600"); err != nil {
+		return fmt.Errorf("marking the host for a reboot: %w", err)
+	}
 	for _, m := range p.missingModules(h) {
 		logger.From(ctx).Info("enabling kernel module", "host", h, "modules", m)
 		if err := h.WriteFile(moduleFile(m), m, "0600"); err != nil {
@@ -164,12 +191,8 @@ func (p *PrepareKernelModules) enableModules(ctx context.Context, h *cluster.Hos
 	return nil
 }
 
-// rebootNode reboots a host that gained a module and waits for it to finish starting.
+// rebootNode reboots a host and waits for it to finish starting.
 func (p *PrepareKernelModules) rebootNode(ctx context.Context, h *cluster.Host) error {
-	if !h.Metadata.ModulesAdded {
-		return nil
-	}
-
 	before, err := h.SudoExecOutput(readBootID)
 	if err != nil {
 		return fmt.Errorf("reading the boot id: %w", err)

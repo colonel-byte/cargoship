@@ -253,35 +253,95 @@ const e2eApplyKernelModule = "ip_vs"
 func (s *ApplyPhaseSuite) Test_ZZ4_ApplyLoadsKernelModules() {
 	s.requireEngine()
 	s.requireRebootableHosts()
-	apply := func() {
-		manager, cleanup := s.newManager(e2e.ClusterConfigPath)
-		defer cleanup()
-		manager.Distro.Spec.Config.OS.Kernel = []string{e2eKernelModule, e2eApplyKernelModule}
-		apply, err := action.NewApply(action.ApplyOptions{
-			Manager:          manager,
-			ModifyHosts:      true,
-			ModifyFirewall:   true,
-			WorkerConcurrent: applyWorkerConcurrent,
-		})
-		s.Require().NoError(err)
-		s.Require().NoError(apply.Run(s.ctx))
-	}
 
 	before := s.bootIDs("")
-	apply()
+	s.Require().NoError(s.applyKernelModules(applyTimeout))
 	rebooted := s.bootIDs(e2eApplyKernelModule)
 	for name, id := range before {
 		s.Require().NotEqualf(id, rebooted[name], "%s did not reboot", name)
 	}
-	nodes, err := nodeStatuses(s.ctx)
+	s.requireNodesReady(len(before))
+
+	s.Require().NoError(s.applyKernelModules(applyTimeout))
+	s.Require().Equal(rebooted, s.bootIDs(e2eApplyKernelModule), "an apply with nothing to add rebooted a host")
+}
+
+// refusedApplyTimeout is what each step gets of an apply that waits for an engine that cannot start.
+const refusedApplyTimeout = 2 * time.Minute
+
+// Test_ZZ5_ApplyRetriesAKernelModuleReboot marks one host the way a reboot that failed leaves it, and
+// the next apply has to reboot that one alone. With an etcd quorum to lose, another controller is
+// down meanwhile: the apply refuses while its engine cannot start, and starts it once it can.
+func (s *ApplyPhaseSuite) Test_ZZ5_ApplyRetriesAKernelModuleReboot() {
+	s.requireEngine()
+	s.requireRebootableHosts()
+	manager, err := newBareManager(s.ctx, e2e.ClusterConfigPath, distroID(), applyConcurrency)
 	s.Require().NoError(err)
-	s.Require().Len(nodes, len(before))
-	for name, status := range nodes {
-		s.Require().Equalf("Ready", status, "%s came back from its reboot unready or cordoned", name)
+	hosts := manager.Config.Spec.Hosts
+	defer disconnectAll(hosts)
+	s.Require().NoError(reconnectHosts(s.ctx, manager))
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	service := dis.GetControllerService()
+
+	before := s.bootIDs(e2eApplyKernelModule)
+	controllers := hosts.Controllers()
+	marked := controllers.Last()
+	s.Require().NoError(marked.WriteFile("/run/cargoship-reboot-pending", "", "0600"))
+
+	if len(controllers) >= 3 {
+		down := controllers[1]
+		override := "/run/systemd/system/" + service + ".service.d"
+		s.Require().NoError(down.SudoExec("mkdir -p " + override))
+		s.Require().NoError(down.WriteFile(override+"/e2e.conf", "[Service]\nExecStartPre=/bin/false\n", "0644"))
+		s.Require().NoError(down.SudoExec("systemctl daemon-reload"))
+		s.Require().NoError(down.StopService(s.ctx, service))
+
+		s.Require().ErrorContains(s.applyKernelModules(refusedApplyTimeout), "not taking another controller down")
+		s.Require().Equal(before, s.bootIDs(e2eApplyKernelModule), "a host was rebooted beside a controller that is down")
+
+		s.Require().NoError(down.SudoExec("rm -r " + override))
+		s.Require().NoError(down.SudoExec("systemctl daemon-reload"))
+		s.Require().NoError(down.StopService(s.ctx, service))
 	}
 
-	apply()
-	s.Require().Equal(rebooted, s.bootIDs(e2eApplyKernelModule), "an apply with nothing to add rebooted a host")
+	s.Require().NoError(s.applyKernelModules(applyTimeout))
+	after := s.bootIDs(e2eApplyKernelModule)
+	s.Require().NotEqualf(before[marked.Hostname], after[marked.Hostname], "%s still owed a reboot", marked)
+	delete(before, marked.Hostname)
+	delete(after, marked.Hostname)
+	s.Require().Equal(before, after, "a host that owed no reboot was rebooted")
+	s.requireNodesReady(len(hosts))
+}
+
+// applyKernelModules runs an apply of the package with both modules listed.
+func (s *ApplyPhaseSuite) applyKernelModules(timeout time.Duration) error {
+	s.T().Helper()
+	manager, _, err := newManager(s.ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, timeout)
+	s.Require().NoError(err)
+	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
+	defer disconnectAll(manager.Config.Spec.Hosts)
+
+	manager.Distro.Spec.Config.OS.Kernel = []string{e2eKernelModule, e2eApplyKernelModule}
+	apply, err := action.NewApply(action.ApplyOptions{
+		Manager:          manager,
+		ModifyHosts:      true,
+		ModifyFirewall:   true,
+		WorkerConcurrent: applyWorkerConcurrent,
+	})
+	s.Require().NoError(err)
+	return apply.Run(s.ctx)
+}
+
+// requireNodesReady fails unless the cluster has want nodes, every one Ready and schedulable.
+func (s *ApplyPhaseSuite) requireNodesReady(want int) {
+	s.T().Helper()
+	nodes, err := nodeStatuses(s.ctx)
+	s.Require().NoError(err)
+	s.Require().Len(nodes, want)
+	for name, status := range nodes {
+		s.Require().Equalf("Ready", status, "%s was left unready or cordoned", name)
+	}
 }
 
 // newManager builds a package-loading manager for one of the actions above, along with the
