@@ -304,6 +304,16 @@ Pins live all over the tree - container image digests in `containers/*/Dockerfil
 
 A git worktree for parallel or isolated work goes in `.agents/worktrees/<1-2 relevant words>` under the repository root - `git worktree add .agents/worktrees/exit-codes -b <branch>`. Name it in kebab case for the work it holds, not for the agent or the date. `.agents/worktrees/` is in [`.gitignore`](.gitignore), so a worktree there never shows up as untracked in the main checkout; remove it with `git worktree remove` when the work has landed.
 
+### Look at a branch before opening it in an agent
+
+Everything under `.agents/skills/` can run as code. Claude Code loads it through the `.claude/skills` link in any checkout it trusts, worktrees included, and picks up a changed plugin as soon as a branch is checked out, without asking. `.claude/settings.json` can hold hooks as well. So before checking out a branch from someone else where an agent is running, or starting one in a worktree of it, read what it changes there:
+
+```sh
+git fetch origin pull/<number>/head && git diff origin/main...FETCH_HEAD -- .agents .claude
+```
+
+Any change there deserves the same review as a script that runs on your own machine, because it is one.
+
 ## Committing changes
 
 Run the hooks over the whole tree before every commit and fix anything they flag. Prefer [`prek`](https://github.com/j178/prek) - `prek run --all-files` - if it is on `PATH`; it reads the same [`.pre-commit-config.yaml`](.pre-commit-config.yaml) and runs the same hooks, just faster. Fall back to `pre-commit run --all-files` when it isn't. Several of the hooks rewrite files (`end-of-file-fixer`, `trailing-whitespace`, `keep-sorted`, `addlicense`, doc/schema generators) - re-stage after the run. Don't skip hooks with `--no-verify` or `SKIP=`.
