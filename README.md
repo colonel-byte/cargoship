@@ -206,7 +206,7 @@ Run logs and the local dev fleet's images are never removed, and neither is an a
 
 ### 2. Prepare Target Nodes (Deprecated)
 
-`prepare` is deprecated and will be removed. `apply` runs the same preparation itself, so skip this step and go straight to it. Until it is removed, `prepare` is still there for when a new host's reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs `container-selinux`, applies the package's SELinux policy and `fapolicyd` rules, and enables kernel modules. It uploads nothing, and it leaves the firewall and `/etc/hosts` to `apply`:
+`prepare` is deprecated and will be removed. `apply` runs the same preparation itself, so skip this step and go straight to it. Until it is removed, `prepare` is still there for when a new host's reboot should happen ahead of the install, which any host that gains a kernel module gets. It sets environment variables and sysctls, installs `container-selinux`, applies the package's SELinux policy and `fapolicyd` rules, and enables kernel modules. The only files it uploads are the package's SELinux modules, and it leaves the firewall and `/etc/hosts` to `apply`:
 
 ```bash
 cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm

@@ -12,7 +12,7 @@ Brings every host the cluster configuration names up to the prerequisites the pa
 
 Its one use beyond an apply is getting a new host's reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.
 
-It uploads nothing, and it leaves the firewall and /etc/hosts to apply.
+The only files it uploads are the SELinux modules the package carries, and it leaves the firewall and /etc/hosts to apply.
 
 This changes every host it is pointed at, so it needs --confirm. Pass --dry-run to report what it would change instead.
 
