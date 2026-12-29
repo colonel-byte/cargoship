@@ -34,6 +34,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -90,13 +91,8 @@ func (p *GenericPhase) parallelDo(ctx context.Context, hosts cluster.Hosts, func
 	return hosts.BatchedParallelEach(ctx, p.manager.Concurrency, funcs...)
 }
 
-func (p *GenericPhase) parallelDoWithMessage(ctx context.Context, msg string, hosts cluster.Hosts, funcs ...func(context.Context, *cluster.Host) error) (err error) {
-	cancel, err := p.tickerHelper(ctx, msg, Interval)
-	if err != nil {
-		logger.From(ctx).Warn("got error well setting up ticket", "error", err)
-	}
-	defer cancel()
-	return p.parallelDo(ctx, hosts, funcs...)
+func (p *GenericPhase) parallelDoWithMessage(ctx context.Context, msg string, hosts cluster.Hosts, funcs ...func(context.Context, *cluster.Host) error) error {
+	return p.batchedParallelWithMessage(ctx, msg, hosts, p.manager.Concurrency, funcs...)
 }
 
 func (p *GenericPhase) parallelDoUpload(ctx context.Context, hosts cluster.Hosts, funcs ...func(context.Context, *cluster.Host) error) error {
@@ -114,16 +110,34 @@ func (p *GenericPhase) parallelDoUpload(ctx context.Context, hosts cluster.Hosts
 	return hosts.BatchedParallelEach(ctx, batchSize, funcs...)
 }
 
-func (p *GenericPhase) batchedParallelWithMessageInterval(ctx context.Context, msg string, interval time.Duration, hosts cluster.Hosts, batchSize int, funcs ...func(context.Context, *cluster.Host) error) (err error) {
-	cancel, err := p.tickerHelper(ctx, msg, interval)
-	if err != nil {
-		logger.From(ctx).Warn("got error well setting up ticket", "error", err)
+// batchedParallelWithMessageInterval runs funcs over hosts batchSize at a time, all at once when
+// batchSize is not positive. Each batch gets the manager's whole timeout, so a rolling upgrade is not
+// cut off for having many hosts.
+func (p *GenericPhase) batchedParallelWithMessageInterval(ctx context.Context, msg string, interval time.Duration, hosts cluster.Hosts, batchSize int, funcs ...func(context.Context, *cluster.Host) error) error {
+	if len(hosts) == 0 {
+		return nil
 	}
-	defer cancel()
 	if batchSize <= 0 {
-		return hosts.ParallelEach(ctx, funcs...)
+		batchSize = len(hosts)
 	}
-	return hosts.BatchedParallelEach(ctx, batchSize, funcs...)
+	for batch := range slices.Chunk(hosts, batchSize) {
+		if err := p.timedBatch(ctx, msg, interval, batch, funcs...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// timedBatch runs funcs over hosts under the manager's timeout, reporting msg while they run.
+func (p *GenericPhase) timedBatch(ctx context.Context, msg string, interval time.Duration, hosts cluster.Hosts, funcs ...func(context.Context, *cluster.Host) error) error {
+	batchCtx, cancel := p.tickerHelper(ctx, msg, interval)
+	defer cancel()
+
+	err := hosts.ParallelEach(batchCtx, funcs...)
+	if err != nil && ctx.Err() == nil && errors.Is(batchCtx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("timed out after %s: %s: %w", p.manager.Timeout, msg, err)
+	}
+	return err
 }
 
 func (p *GenericPhase) batchedParallelWithMessage(ctx context.Context, msg string, hosts cluster.Hosts, batchSize int, funcs ...func(context.Context, *cluster.Host) error) (err error) {
@@ -226,9 +240,12 @@ func (p *GenericPhase) VersionSkewTooGreat(host *cluster.Host, target string) bo
 // tickerHelper starts a keepalive that reports msg every interval until the returned cancel is
 // called, so a phase that spends twenty minutes inside one remote command still says it is alive.
 //
+// The returned context carries the manager's timeout. The work has to run on it, or the timeout
+// ends the keepalive and nothing else.
+//
 // The caller is expected to defer the returned CancelFunc, which is what ends the goroutine and
 // prints the closing line.
-func (p *GenericPhase) tickerHelper(ctx context.Context, msg string, interval time.Duration) (context.CancelFunc, error) {
+func (p *GenericPhase) tickerHelper(ctx context.Context, msg string, interval time.Duration) (context.Context, context.CancelFunc) {
 	ticker := time.NewTicker(interval)
 	start := time.Now()
 
@@ -276,5 +293,5 @@ func (p *GenericPhase) tickerHelper(ctx context.Context, msg string, interval ti
 		}
 	}()
 
-	return cancel, nil
+	return child, cancel
 }

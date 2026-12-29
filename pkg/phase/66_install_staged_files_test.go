@@ -16,7 +16,10 @@ package phase
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/stretchr/testify/require"
@@ -71,4 +74,38 @@ func TestInstallPackagesOnAHostWithNothingStaged(t *testing.T) {
 
 	require.NoError(t, p.installPackages(t.Context(), h))
 	require.Nil(t, h.Metadata.Install)
+}
+
+// stagedInstall is the phase over one host carrying install, under a 50ms timeout.
+func stagedInstall(install func(context.Context, *cluster.Host) error) *InstallStagedFiles {
+	h := &cluster.Host{}
+	h.Metadata.Install = install
+	p := &InstallStagedFiles{}
+	p.SetManager(&Manager{
+		Config:  &cluster.Cluster{Spec: cluster.Spec{Hosts: cluster.Hosts{h}}},
+		Timeout: 50 * time.Millisecond,
+	})
+	return p
+}
+
+// TestInstallStagedFilesFailsOnTheTimeout keeps an install the timeout cut off from reading as a
+// success, which only warning about it would.
+func TestInstallStagedFilesFailsOnTheTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		err := stagedInstall(func(ctx context.Context, _ *cluster.Host) error {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(time.Second):
+				return nil
+			}
+		}).Run(t.Context())
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+	})
+}
+
+func TestInstallStagedFilesOnlyWarnsAboutAFailedInstall(t *testing.T) {
+	require.NoError(t, stagedInstall(func(context.Context, *cluster.Host) error {
+		return errors.New("no such file")
+	}).Run(t.Context()))
 }

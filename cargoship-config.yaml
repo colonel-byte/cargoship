@@ -4,6 +4,8 @@ log_level: info
 log_format: console
 tmp_dir: /tmp
 cache_dir: ~/.cache/cargoship
+# How long one batch of hosts may spend on a step before the run fails. Uploading files and
+# images to the hosts is not limited by it.
 timeout: 60m
 # Uncomment to always write a full-verbosity debug log to a file, whatever log_level says.
 # log_file: true

@@ -68,7 +68,8 @@ func (c *nodeNameCache) nameFor(ctx context.Context, leader *cluster.Host, d dis
 func (p *GenericPhase) startAndEnableService(ctx context.Context, h *cluster.Host, service string) error {
 	startedAt := time.Now()
 	go func() {
-		if err := h.StartService(ctx, service); err != nil {
+		// The batch cancels ctx when it is done, and a start cut short by that has not failed.
+		if err := h.StartService(ctx, service); err != nil && ctx.Err() == nil {
 			logger.From(ctx).Warn("failed to start", "service", service, "host", h)
 		}
 	}()

@@ -20,7 +20,9 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -71,8 +73,7 @@ func TestTickerHelperZeroTimeoutIsNoDeadline(t *testing.T) {
 	ctx := capturingLogger(t, &buf)
 	p := &GenericPhase{manager: &Manager{}}
 
-	cancel, err := p.tickerHelper(ctx, "stopping engines", time.Hour)
-	require.NoError(t, err)
+	_, cancel := p.tickerHelper(ctx, "stopping engines", time.Hour)
 
 	// Long enough that an already-expired context would have fired by now.
 	time.Sleep(50 * time.Millisecond)
@@ -94,13 +95,53 @@ func TestTickerHelperReportsATimeout(t *testing.T) {
 	ctx := capturingLogger(t, &buf)
 	p := &GenericPhase{manager: &Manager{Timeout: 20 * time.Millisecond}}
 
-	cancel, err := p.tickerHelper(ctx, "uploading files", time.Hour)
-	require.NoError(t, err)
+	_, cancel := p.tickerHelper(ctx, "uploading files", time.Hour)
 	defer cancel()
 
 	require.Eventually(t, func() bool {
 		return strings.Contains(buf.String(), "timed out: uploading files")
 	}, time.Second, 10*time.Millisecond)
+}
+
+// TestTimeoutStopsTheWork is the regression: the deadline used to reach the keepalive and not the
+// host functions, so a phase past its timeout ran on and then reported success.
+func TestTimeoutStopsTheWork(t *testing.T) {
+	p := &GenericPhase{manager: &Manager{Timeout: 20 * time.Millisecond}}
+	hosts := cluster.Hosts{&cluster.Host{}, &cluster.Host{}}
+	var ran atomic.Int32
+
+	err := p.batchedParallelWithMessage(t.Context(), "upgrading nodes", hosts, 1, func(ctx context.Context, _ *cluster.Host) error {
+		ran.Add(1)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(5 * time.Second):
+			return nil
+		}
+	})
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.ErrorContains(t, err, "timed out after 20ms: upgrading nodes")
+	require.Equal(t, int32(1), ran.Load(), "the batch after a timed-out one must not start")
+}
+
+// TestTimeoutIsPerBatch holds a rolling run to a timeout per batch, not one for the whole fleet.
+func TestTimeoutIsPerBatch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		p := &GenericPhase{manager: &Manager{Timeout: time.Hour}}
+		hosts := cluster.Hosts{&cluster.Host{}, &cluster.Host{}, &cluster.Host{}}
+		start := time.Now()
+
+		err := p.batchedParallelWithMessage(t.Context(), "upgrading nodes", hosts, 1, func(ctx context.Context, _ *cluster.Host) error {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(40 * time.Minute):
+				return nil
+			}
+		})
+		require.NoError(t, err)
+		require.Equal(t, 2*time.Hour, time.Since(start))
+	})
 }
 
 // TestTickerHelperDoesNotClaimCompletion pins the wording. The goroutine cannot know whether the
@@ -111,8 +152,7 @@ func TestTickerHelperDoesNotClaimCompletion(t *testing.T) {
 	ctx := capturingLogger(t, &buf)
 	p := &GenericPhase{manager: &Manager{}}
 
-	cancel, err := p.tickerHelper(ctx, "deleting nodes", time.Hour)
-	require.NoError(t, err)
+	_, cancel := p.tickerHelper(ctx, "deleting nodes", time.Hour)
 	cancel()
 
 	require.Eventually(t, func() bool {
