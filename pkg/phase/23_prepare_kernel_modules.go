@@ -71,6 +71,12 @@ func (p *PrepareKernelModules) Prepare(ctx context.Context, _ *cluster.Cluster, 
 		return len(p.missingModules(h)) > 0 || h.FileExist(rebootPending)
 	})
 	logger.From(ctx).Debug("number of hosts to reboot for a kernel module", "hosts", len(p.hosts))
+	if p.manager.DryRun {
+		for _, h := range p.hosts {
+			logger.From(ctx).Info("would reboot to load kernel modules", "host", h,
+				"missing", p.missingModules(h), "drained", p.Distro != nil && engineInstalled(h, p.Distro))
+		}
+	}
 	return nil
 }
 
