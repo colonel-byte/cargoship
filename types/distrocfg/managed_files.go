@@ -17,6 +17,7 @@ package distrocfg
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -28,6 +29,10 @@ type ManagedDir struct {
 	Path string
 }
 
+// apiServerFiles are mounted into kubeadm's API server, which cargoship does not reconfigure once the cluster
+// is up. The mounts require the files, so with one gone the API server does not start again.
+var apiServerFiles = []string{upstreamAuditFilePath, upstreamPSSFilePath}
+
 // StaleFiles returns the files an earlier run wrote to h that desired no longer names, sorted by
 // path.
 //
@@ -36,6 +41,7 @@ type ManagedDir struct {
 // whatever an operator put there by hand. See docs/agent/choice-stale-file-record.md.
 //
 // A host with no readable record contributes nothing, and neither does a recorded file already gone.
+// Nor do apiServerFiles, which stay until the reset that takes their directory.
 func StaleFiles(h *cluster.Host, desired map[string]DesiredFile) []string {
 	if !h.FileExist(DistroReleaseFile) {
 		return nil
@@ -53,7 +59,7 @@ func StaleFiles(h *cluster.Host, desired map[string]DesiredFile) []string {
 
 	var stale []string
 	for _, path := range release.ManagedFiles {
-		if _, ok := desired[path]; !ok && h.FileExist(path) {
+		if _, ok := desired[path]; !ok && !slices.Contains(apiServerFiles, path) && h.FileExist(path) {
 			stale = append(stale, path)
 		}
 	}

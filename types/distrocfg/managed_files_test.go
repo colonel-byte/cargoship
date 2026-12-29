@@ -38,7 +38,7 @@ func recordedHost(record string) *fakeHost {
 		files:     map[string]string{DistroReleaseFile: record},
 		fileExist: map[string]bool{DistroReleaseFile: true},
 	}
-	for _, path := range []string{staleCA, keptCA, registries, nftRules, operatorValues} {
+	for _, path := range []string{staleCA, keptCA, registries, nftRules, operatorValues, upstreamAuditFilePath, upstreamPSSFilePath} {
 		fake.files[path] = "content"
 		fake.fileExist[path] = true
 	}
@@ -57,6 +57,10 @@ func TestStaleFiles(t *testing.T) {
 		"only what the record names and nothing wants": {
 			fake: recordedHost(record),
 			want: []string{staleCA, registries},
+		},
+		"never what kubeadm's API server still mounts": {
+			fake: recordedHost(`{"managedFiles": ["` + upstreamAuditFilePath + `", "` + upstreamPSSFilePath + `", "` + staleCA + `"]}`),
+			want: []string{staleCA},
 		},
 		"no record": {
 			fake: &fakeHost{},
