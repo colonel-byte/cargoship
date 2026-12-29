@@ -21,6 +21,7 @@
 package config
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -67,6 +68,16 @@ func GetArch(archs ...string) string {
 // GetAbsCachePath gets the absolute cache path for images and git repos.
 func GetAbsCachePath() (string, error) {
 	return GetAbsHomePath(CommonOptions.CachePath)
+}
+
+// GetAbsLogsPath gets the absolute directory the debug and service logs are saved in. The default cache
+// is used when none is set, which is the case in a program that uses the phases as a library.
+func GetAbsLogsPath() (string, error) {
+	cacheDir, err := GetAbsHomePath(cmp.Or(CommonOptions.CachePath, DefaultCachePath))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cacheDir, "logs"), nil
 }
 
 // GetAbsHomePath replaces a leading ~ with the absolute path to the running user's home dir.

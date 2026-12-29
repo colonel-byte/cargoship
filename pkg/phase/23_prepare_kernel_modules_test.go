@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -26,6 +27,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/k0sproject/rig/v2"
 	"github.com/k0sproject/rig/v2/cmd"
@@ -82,6 +84,15 @@ func TestKernelModulesRunsOnlyWhereOneIsMissing(t *testing.T) {
 	require.NoError(t, p.Prepare(t.Context(), config, dis))
 	require.Equal(t, cluster.Hosts{missing}, p.hosts)
 	require.True(t, p.ShouldRun())
+
+	owing := &cluster.Host{Hostname: "owing"}
+	owing.SetFS(&fileFS{files: map[string]string{
+		"/etc/modules-load.d/br_netfilter.conf": "br_netfilter",
+		rebootPending:                           "",
+	}})
+	config.Spec.Hosts = cluster.Hosts{loaded, owing}
+	require.NoError(t, p.Prepare(t.Context(), config, dis))
+	require.Equal(t, cluster.Hosts{owing}, p.hosts, "a host that never rebooted was taken for done")
 
 	config.Spec.Hosts = cluster.Hosts{loaded}
 	require.NoError(t, p.Prepare(t.Context(), config, dis))
@@ -148,8 +159,14 @@ func (c *fakeKernelConn) StartProcess(_ context.Context, cmd string, _ io.Reader
 		}
 		name := strings.TrimSpace(step.match)
 		if name == "reboot" {
-			c.rebooted = !c.staysUp
-			name = fmt.Sprintf("reboot with %d module file", len(c.fsys.files))
+			name = "reboot unmarked"
+			if c.fsys.FileExist(rebootPending) {
+				name = fmt.Sprintf("reboot with %d module file", len(c.fsys.files)-1)
+			}
+			if !c.staysUp {
+				c.rebooted = true
+				delete(c.fsys.files, rebootPending)
+			}
 		}
 		if name != "boot_id" {
 			c.performed = append(c.performed, name)
@@ -203,10 +220,10 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 				"reboot with 1 module file",
 				"shutdown",
 			},
-			wantErr:       "operation refused",
-			wantFileCount: 1,
+			wantErr: "operation refused",
+			// The module file, and the marker that makes the next run reboot the host.
+			wantFileCount: 2,
 		},
-		// The module file is what a later run takes for done, so it must not be left behind.
 		"a node that will not drain is left alone": {
 			failOn:  " drain ",
 			want:    []string{"get nodes"},
@@ -252,6 +269,107 @@ func TestKernelModulesOnANodeInACluster(t *testing.T) {
 			}
 			require.Equal(t, tc.want, conn.performed)
 			require.Len(t, fsys.files, tc.wantFileCount)
+		})
+	}
+}
+
+// TestKernelModulesKeepTheOtherControllersUp gives a module to some of three controllers, one of them down.
+func TestKernelModulesKeepTheOtherControllersUp(t *testing.T) {
+	previous := config.CommonOptions.CachePath
+	config.CommonOptions.CachePath = t.TempDir()
+	t.Cleanup(func() { config.CommonOptions.CachePath = previous })
+
+	tests := []struct {
+		name string
+		// stopped and stuck name a controller whose engine is down, the second for good.
+		stopped  string
+		stuck    string
+		notReady string
+		missing  []string
+		// first is the node drained first, or "" when the run has to refuse.
+		first string
+	}{
+		{
+			name:    "every controller is up",
+			missing: []string{"c1", "c2", "c3"},
+			first:   "c1",
+		},
+		{
+			name:    "a stopped one is started",
+			stopped: "c2",
+			missing: []string{"c1", "c3"},
+			first:   "c1",
+		},
+		{
+			name:    "one that will not start needs no reboot",
+			stuck:   "c2",
+			missing: []string{"c1", "c3"},
+		},
+		{
+			name:     "one that is not ready needs no reboot",
+			notReady: "c2",
+			missing:  []string{"c1", "c3"},
+		},
+		{
+			name:    "one that will not start is rebooted first",
+			stuck:   "c3",
+			missing: []string{"c1", "c2", "c3"},
+			first:   "c3",
+		},
+		{
+			name:     "a worker alone puts no controller at risk",
+			notReady: "c2",
+			missing:  []string{"w1"},
+			first:    "w1",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kubectl := &fakeKubectl{
+				nodes:    "c1\nc2\nc3\nw1\n",
+				notReady: tt.notReady,
+				// Ends a run that got past the check at its first drain.
+				fail: "drain ",
+			}
+			var hosts cluster.Hosts
+			for _, name := range []string{"c1", "c2", "c3", "w1"} {
+				h := kubectl.connect(t, newServiceHost(name, name != "w1", true))
+				h.Metadata.DistroVersion = "v1.37.0"
+				service := &startableService{
+					broken:  name == tt.stuck,
+					started: make(chan string, 2),
+				}
+				if name != tt.stopped {
+					service.started <- "control-service"
+				}
+				h.SetServices(service)
+				fsys := &fileFS{files: map[string]string{}}
+				if !slices.Contains(tt.missing, name) {
+					fsys.files[moduleFile("br_netfilter")] = "br_netfilter"
+				}
+				h.SetFS(fsys)
+				hosts = append(hosts, h)
+			}
+			dis := &distro.Distro{}
+			dis.Spec.Config.OS.Kernel = []string{"br_netfilter"}
+			manager := resumeManager(hosts...)
+			manager.Distro = dis
+			p := &PrepareKernelModules{
+				Enabled: true,
+				Distro:  kubectlDistro{},
+			}
+			p.SetManager(manager)
+			require.NoError(t, p.Prepare(t.Context(), manager.Config, dis))
+
+			err := p.Run(t.Context())
+			if tt.first == "" {
+				require.ErrorContains(t, err, "not taking another controller down")
+				require.Empty(t, kubectl.changes(), "a controller was taken down beside one that already was")
+				return
+			}
+			require.ErrorContains(t, err, "failed to drain node "+tt.first)
+			require.NotEmpty(t, kubectl.changes())
+			require.Contains(t, kubectl.changes()[0], "annotate --overwrite node "+tt.first+" ")
 		})
 	}
 }

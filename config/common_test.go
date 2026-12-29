@@ -19,6 +19,47 @@ import (
 	"testing"
 )
 
+func TestGetAbsLogsPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	previous := CommonOptions.CachePath
+	t.Cleanup(func() { CommonOptions.CachePath = previous })
+
+	tests := []struct {
+		name  string
+		cache string
+		want  string
+	}{
+		{
+			name: "no cache set",
+			want: filepath.Join(home, ".cargoship-cache", "logs"),
+		},
+		{
+			name:  "tilde in the cache",
+			cache: "~/elsewhere",
+			want:  filepath.Join(home, "elsewhere", "logs"),
+		},
+		{
+			name:  "absolute cache",
+			cache: "/var/cache/cargoship",
+			want:  "/var/cache/cargoship/logs",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			CommonOptions.CachePath = tt.cache
+			got, err := GetAbsLogsPath()
+			if err != nil {
+				t.Fatalf("GetAbsLogsPath() error = %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("GetAbsLogsPath() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestGetAbsHomePath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

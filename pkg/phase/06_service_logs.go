@@ -63,11 +63,10 @@ func (p *GenericPhase) captureServiceLogsOnFailure(ctx context.Context, h *clust
 // --log-file debug log uses, named so repeated failures for the same host/service don't
 // clobber each other.
 func writeServiceLogFile(h *cluster.Host, service, content string) (string, error) {
-	cacheDir, err := config.GetAbsCachePath()
-	if err != nil || cacheDir == "" {
-		cacheDir = config.DefaultCachePath
+	logsDir, err := config.GetAbsLogsPath()
+	if err != nil {
+		return "", err
 	}
-	logsDir := filepath.Join(cacheDir, "logs")
 	if err := os.MkdirAll(logsDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create log directory: %w", err)
 	}
