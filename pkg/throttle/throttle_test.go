@@ -25,10 +25,7 @@ import (
 
 func TestReaderHoldsRate(t *testing.T) {
 	// 64 KiB/s with a 32 KiB burst: 96 KiB takes about a second past the burst.
-	lim, err := parse("64")
-	if err != nil {
-		t.Fatal(err)
-	}
+	lim := rate.NewLimiter(64<<10, chunk)
 	data := bytes.Repeat([]byte{1}, 96<<10)
 	start := time.Now()
 	got, err := io.ReadAll(reader{bytes.NewReader(data), lim})
@@ -43,10 +40,10 @@ func TestReaderHoldsRate(t *testing.T) {
 	}
 }
 
-func TestParse(t *testing.T) {
+func TestParseRate(t *testing.T) {
 	for _, tc := range []struct {
 		in      string
-		want    rate.Limit
+		want    uint64
 		wantErr bool
 	}{
 		{
@@ -58,29 +55,52 @@ func TestParse(t *testing.T) {
 			want: 0,
 		},
 		{
-			in:   "1024",
+			in:   "1KiB",
+			want: 1 << 10,
+		},
+		{
+			in:   "1MiB",
 			want: 1 << 20,
 		},
 		{
-			in:      "2M",
+			in:   "1Mib",
+			want: 1 << 20,
+		},
+		{
+			in:   "1GiB",
+			want: 1 << 30,
+		},
+		{
+			in:   "1.5 MiB",
+			want: 3 << 19,
+		},
+		{
+			in:   "1MB",
+			want: 1000000,
+		},
+		{
+			in:   "4096",
+			want: 4096,
+		},
+		{
+			in:      "fast",
 			wantErr: true,
 		},
 		{
-			in:      "-1",
+			in:      "-1MiB",
+			wantErr: true,
+		},
+		{
+			in:      "1MiB/s",
 			wantErr: true,
 		},
 	} {
-		lim, err := parse(tc.in)
+		got, err := ParseRate(tc.in)
 		if (err != nil) != tc.wantErr {
-			t.Fatalf("parse(%q) error = %v", tc.in, err)
+			t.Fatalf("ParseRate(%q) error = %v, want error %v", tc.in, err, tc.wantErr)
 		}
-		if got := rate.Limit(0); lim != nil {
-			got = lim.Limit()
-			if got != tc.want {
-				t.Fatalf("parse(%q) = %v, want %v", tc.in, got, tc.want)
-			}
-		} else if tc.want != 0 {
-			t.Fatalf("parse(%q) = unlimited, want %v", tc.in, tc.want)
+		if got != tc.want {
+			t.Fatalf("ParseRate(%q) = %d, want %d", tc.in, got, tc.want)
 		}
 	}
 }

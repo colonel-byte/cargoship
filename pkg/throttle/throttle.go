@@ -21,36 +21,38 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"strconv"
 	"sync"
 
+	"github.com/dustin/go-humanize"
 	"github.com/k0sproject/rig/v2/remotefs"
 	"golang.org/x/time/rate"
 )
 
-// EnvLimit names the cap in KiB per second, shared by every host; unset or 0 is unlimited.
+// EnvLimit names the cap per second, shared by every host, as a size such as 512KiB, 4MiB or 1GiB.
 // shortcut: an environment variable and a process-wide limiter, replace with a flag and config key if this graduates.
-const EnvLimit = "CARGOSHIP_UPLOAD_LIMIT_KIB"
+const EnvLimit = "CARGOSHIP_UPLOAD_LIMIT"
 
 // chunk bounds one read, so the pause between writes stays short at low rates.
 const chunk = 32 << 10
 
 var limiter = sync.OnceValues(func() (*rate.Limiter, error) {
-	return parse(os.Getenv(EnvLimit))
+	bytes, err := ParseRate(os.Getenv(EnvLimit))
+	if bytes == 0 {
+		return nil, err
+	}
+	return rate.NewLimiter(rate.Limit(bytes), chunk), nil
 })
 
-func parse(v string) (*rate.Limiter, error) {
+// ParseRate reads a limit as bytes per second; empty or zero is unlimited, and a bare number is bytes.
+func ParseRate(v string) (uint64, error) {
 	if v == "" {
-		return nil, nil
+		return 0, nil
 	}
-	kib, err := strconv.Atoi(v)
-	if err != nil || kib < 0 {
-		return nil, fmt.Errorf("%s=%q: want a whole number of KiB per second", EnvLimit, v)
+	bytes, err := humanize.ParseBytes(v)
+	if err != nil {
+		return 0, fmt.Errorf("%s=%q: want a size per second such as 512KiB, 4MiB or 1GiB", EnvLimit, v)
 	}
-	if kib == 0 {
-		return nil, nil
-	}
-	return rate.NewLimiter(rate.Limit(kib<<10), chunk), nil
+	return bytes, nil
 }
 
 // FS returns fsys with writes through CopyFrom held to the configured rate.

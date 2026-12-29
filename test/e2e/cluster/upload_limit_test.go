@@ -18,11 +18,11 @@ import (
 	"crypto/rand"
 	"os"
 	"path/filepath"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/colonel-byte/cargoship/pkg/throttle"
+	"github.com/dustin/go-humanize"
 	"github.com/k0sproject/rig/v2/remotefs"
 )
 
@@ -38,17 +38,16 @@ const uploadLimitSeconds = 3
 //
 // It runs before phase 50, so the whole budget is the probe's and nothing else is uploading.
 func (s *ApplyPhaseSuite) Test_49_UploadLimit() {
-	limit := os.Getenv(throttle.EnvLimit)
-	if limit == "" || limit == "0" {
+	rate, err := throttle.ParseRate(os.Getenv(throttle.EnvLimit))
+	s.Require().NoError(err)
+	if rate == 0 {
 		s.T().Skipf("%s is not set, so uploads are unlimited and there is no rate to hold them to", throttle.EnvLimit)
 	}
-	kib, err := strconv.Atoi(limit)
-	s.Require().NoError(err)
 
 	hosts := s.harness.hosts()
 	s.Require().NotEmpty(hosts)
 
-	probe := make([]byte, uploadLimitSeconds*kib<<10/len(hosts))
+	probe := make([]byte, uploadLimitSeconds*int(rate)/len(hosts))
 	_, err = rand.Read(probe)
 	s.Require().NoError(err)
 	local := filepath.Join(s.T().TempDir(), "upload-limit-probe")
@@ -78,7 +77,7 @@ func (s *ApplyPhaseSuite) Test_49_UploadLimit() {
 
 	// A second under the nominal time: the limiter's opening burst and timer slack both shorten it.
 	floor := (uploadLimitSeconds - 1) * time.Second
-	s.T().Logf("sent %d bytes to each of %d hosts in %s at %d KiB/s", len(probe), len(hosts), elapsed, kib)
+	s.T().Logf("sent %d bytes to each of %d hosts in %s at %s/s", len(probe), len(hosts), elapsed, humanize.IBytes(rate))
 	s.Require().GreaterOrEqualf(elapsed, floor,
-		"%d hosts took %s to receive %ds of data at %d KiB/s, so the limit is not shared or not applied", len(hosts), elapsed, uploadLimitSeconds, kib)
+		"%d hosts took %s to receive %ds of data at %s/s, so the limit is not shared or not applied", len(hosts), elapsed, uploadLimitSeconds, humanize.IBytes(rate))
 }

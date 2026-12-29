@@ -10,6 +10,7 @@ require (
 	github.com/avast/retry-go/v5 v5.1.1
 	github.com/containerd/platforms v1.0.0-rc.5
 	github.com/creasty/defaults v1.11.1
+	github.com/dustin/go-humanize v1.1.0
 	github.com/fatih/color v1.19.0
 	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/go-sprout/sprout v1.1.2
@@ -99,7 +100,6 @@ require (
 	github.com/docker/docker-credential-helpers v0.9.14 // indirect
 	github.com/docker/go-connections v0.8.2 // indirect
 	github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707 // indirect
-	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/emirpasic/gods v1.18.1 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/fxamacker/cbor/v2 v2.10.0 // indirect
