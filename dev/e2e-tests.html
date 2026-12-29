@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
+            window.path_to_searchindex_js = "../searchindex-6244a878.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -250,6 +250,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_CONTAINERS</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code> and <code>CARGOSHIP_E2E_DISTRO=rke2</code>, make the nodes system containers instead of virtual machines and install <code>example/rke2-lxc</code>. <code>mage test:endToEndClusterLXC</code> sets all three; see <a href="e2e-incus.html#running-it-on-containers">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_UPLOAD_LIMIT</code></strong> - a size per second such as <code>4MiB</code>, which caps what the cluster suite uploads to its fleet the way <code>--upload-limit</code> does. Set it when the run shares a link with something else. <code>Test_49_UploadLimit</code> checks the cap on a real connection and skips when this is unset.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_KEEP_HOST_LOGS</code></strong> - set to a truthy value to keep the cluster suite’s per-host journal captures under <code>e2e-logs/&lt;timestamp&gt;/</code> after a passing run. A failed run keeps them regardless, because they are the evidence it left behind.</p>

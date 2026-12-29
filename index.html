@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1392c96d.js";
+            window.path_to_searchindex_js = "searchindex-6244a878.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8902222b.js"></script>
@@ -356,6 +356,10 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
   node_ready:
     interval: 10s
     passes: 3
+</code></pre>
+<p>An apply uploads to every host at once, as fast as the link allows. To leave room for whatever else shares that link, cap it with <code>--upload-limit</code> or in the config file. The value is a size per second such as <code>512KiB</code>, <code>4MiB</code> or <code>1GiB</code>, and it is the total across all hosts, so it does not grow with <code>--concurrency</code>. Only file uploads count toward it:</p>
+<pre><code class="language-yaml">distro:
+  upload_limit: 4MiB
 </code></pre>
 <p>A package that lists kernel modules under <code>spec.config.os.kernel</code> has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down. If a reboot fails, run <code>apply</code> again and it is retried. No controller is rebooted while another one is down, unless the one that is down needs the reboot too, in which case it goes first.</p>
 <h3 id="4-fetch-the-kubeconfig"><a class="header" href="#4-fetch-the-kubeconfig">4. Fetch the Kubeconfig</a></h3>

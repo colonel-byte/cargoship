@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1392c96d.js";
+            window.path_to_searchindex_js = "../searchindex-6244a878.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -270,6 +270,7 @@
 <tr><td><code>set_current_context</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether kube-config, apply and engine-config-sync make the cluster the<br>current context of the kubeconfig they update. When false the current context is left as it was</td></tr>
 <tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>, <code>k0s</code>.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether we will update a kubeconfig file with the admin creds for the cluster</td></tr>
+<tr><td><code>upload_limit</code></td><td><code>string</code></td><td>no</td><td></td><td>is the most apply and prepare upload per second, across all hosts together, as a size such as 512KiB, 4MiB or 1GiB. Empty or 0 is no limit. Only file uploads count; commands and their output do not</td></tr>
 <tr><td><code>verify</code></td><td><code>string</code></td><td>no</td><td></td><td>the Cargoship package signature One of <code>never</code>, <code>if-possible</code>, <code>always</code>.</td></tr>
 <tr><td><code>worker_concurrency</code></td><td><code>string</code> or <code>integer</code></td><td>no</td><td></td><td>number of worker nodes that will be upgraded at once, as a fixed count<br>(“5”) or a percentage of the batch (“25%”)</td></tr>
 </tbody>
