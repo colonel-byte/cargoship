@@ -65,6 +65,7 @@ func TestSelectLayer(t *testing.T) {
 		sel       FileSelector
 		manifest  *ocispec.Manifest
 		wantTitle string
+		wantLayer int
 		wantErr   error
 		wantIn    []string
 	}{
@@ -98,6 +99,29 @@ func TestSelectLayer(t *testing.T) {
 			sel:      FileSelector{},
 			manifest: manifestWith(""),
 		},
+		{
+			name: "a digest names an untitled layer",
+			sel: FileSelector{
+				Layer: manifestWith("", "", "").Layers[1].Digest.String(),
+			},
+			manifest:  manifestWith("", "", ""),
+			wantLayer: 1,
+		},
+		{
+			name: "a digest the artifact does not carry",
+			sel: FileSelector{
+				Layer: manifestWith("", "", "").Layers[2].Digest.String(),
+			},
+			manifest: manifestWith("", ""),
+			wantIn:   []string{"or with that digest", manifestWith("").Layers[0].Digest.String()},
+		},
+		{
+			name:     "several untitled layers are listed by digest",
+			sel:      FileSelector{},
+			manifest: manifestWith("", ""),
+			wantErr:  ErrLayerRequired,
+			wantIn:   []string{"carries 2 layers", manifestWith("").Layers[0].Digest.String()},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			desc, err := selectLayer("oci://registry.example.com/vendor/engine:v1", tc.sel, tc.manifest)
@@ -107,6 +131,9 @@ func TestSelectLayer(t *testing.T) {
 				}
 				if got := desc.Annotations[ocispec.AnnotationTitle]; got != tc.wantTitle {
 					t.Errorf("selected %q, want %q", got, tc.wantTitle)
+				}
+				if tc.wantLayer != 0 && desc.Digest != tc.manifest.Layers[tc.wantLayer].Digest {
+					t.Errorf("selected %s, want layer %d", desc.Digest, tc.wantLayer)
 				}
 				return
 			}

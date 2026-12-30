@@ -48,8 +48,8 @@ type FileSelector struct {
 	// It may be empty for an artifact published as a single manifest, and is api.ArchNone for
 	// content that is the same on every platform, which takes the first one by name.
 	Arch string
-	// Layer names a layer by its org.opencontainers.image.title annotation. It is required
-	// when the manifest carries more than one layer.
+	// Layer names a layer by its org.opencontainers.image.title annotation, or by its digest
+	// when it has no title. It is required when the manifest carries more than one layer.
 	Layer string
 	// ExtractPath is a path inside the selected layer, for a layer that is an archive. The
 	// layer must carry a title, because the archive format is identified from its file name.
@@ -73,8 +73,8 @@ var (
 	// than one architecture and the selector named none.
 	ErrArchRequired = errors.New("no single architecture was selected")
 	// ErrLayerRequired is returned when the resolved manifest carries more than one layer and
-	// the selector named no layer title.
-	ErrLayerRequired = errors.New("no layer title was selected")
+	// the selector named none.
+	ErrLayerRequired = errors.New("no layer was selected")
 )
 
 // maxReportedLayerTitles caps how many titles an error lists. A per-file artifact can carry
@@ -734,22 +734,27 @@ func indexArches(index ocispec.Index) string {
 // docs/agent/choice-oci-file-source.md.
 func selectLayer(ref string, sel FileSelector, manifest *ocispec.Manifest) (ocispec.Descriptor, error) {
 	if sel.Layer != "" {
-		desc := spec.LocateLayer(manifest, sel.Layer)
-		if spec.IsEmptyDescriptor(desc) {
-			return ocispec.Descriptor{}, fmt.Errorf("%s carries no layer titled %q; it carries %s", ref, sel.Layer, layerTitles(manifest))
+		if desc := spec.LocateLayer(manifest, sel.Layer); !spec.IsEmptyDescriptor(desc) {
+			return desc, nil
 		}
-		return desc, nil
+		// A container image's layers have no titles, so a digest is the only way to name one.
+		for _, layer := range manifest.Layers {
+			if layer.Digest.String() == sel.Layer {
+				return layer, nil
+			}
+		}
+		return ocispec.Descriptor{}, fmt.Errorf("%s carries no layer titled %q, or with that digest; it carries %s", ref, sel.Layer, layerNames(manifest))
 	}
 	if len(manifest.Layers) == 1 {
 		return manifest.Layers[0], nil
 	}
 	return ocispec.Descriptor{}, fmt.Errorf("%s carries %d layers, so the reference alone does not name one file and %w; it carries %s",
-		ref, len(manifest.Layers), ErrLayerRequired, layerTitles(manifest))
+		ref, len(manifest.Layers), ErrLayerRequired, layerNames(manifest))
 }
 
-// layerTitles lists what an artifact's layers are titled, for an error that would otherwise
-// leave a reader to go and look.
-func layerTitles(manifest *ocispec.Manifest) string {
+// layerNames lists what an artifact's layers can be selected by, for an error that would
+// otherwise leave a reader to go and look: their titles, or their digests when none has one.
+func layerNames(manifest *ocispec.Manifest) string {
 	titles := make([]string, 0, len(manifest.Layers))
 	for _, layer := range manifest.Layers {
 		if title := layer.Annotations[ocispec.AnnotationTitle]; title != "" {
@@ -757,9 +762,15 @@ func layerTitles(manifest *ocispec.Manifest) string {
 		}
 	}
 	if len(titles) == 0 {
-		return "no titled layers"
+		for _, layer := range manifest.Layers {
+			titles = append(titles, layer.Digest.String())
+		}
+	} else {
+		slices.Sort(titles)
 	}
-	slices.Sort(titles)
+	if len(titles) == 0 {
+		return "no layers"
+	}
 	if len(titles) > maxReportedLayerTitles {
 		return fmt.Sprintf("%s and %d more", strings.Join(titles[:maxReportedLayerTitles], ", "), len(titles)-maxReportedLayerTitles)
 	}

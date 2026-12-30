@@ -28,7 +28,7 @@ Two artifact shapes are in use, and they are resolved differently, so an entry s
 | Entry declares                    | What cargoship takes                                                                  |
 | --------------------------------- | ------------------------------------------------------------------------------------- |
 | neither `layer` nor `extractPath` | The artifact's single layer is the file. More than one layer fails, naming the titles |
-| `layer`                           | The layer with that `org.opencontainers.image.title` annotation is the file           |
+| `layer`                           | The layer with that `org.opencontainers.image.title` or digest is the file            |
 | `extractPath`                     | The artifact's single layer is an archive, and that member is extracted out of it     |
 | both                              | The named layer is an archive, and that member is extracted out of it                 |
 
@@ -105,14 +105,16 @@ The `shasum` is the **extracted member's**, not the layer's - the same rule any 
       - amd64
 ```
 
-This works because that image has exactly one layer. An image with several is **refused**, and deliberately: layers of a multi-layer image are overlay diffs, so taking a file out of one of them is not the same as taking it out of the filesystem the image describes - whiteouts and later layers can replace or delete what an earlier one holds. Reading one layer of such an image would be wrong more often than it was right, so cargoship will not guess which.
+This works because that image has exactly one layer. With several, cargoship **refuses to guess**: layers of a multi-layer image are overlay diffs, so taking a file out of one of them is not the same as taking it out of the filesystem the image describes - whiteouts and later layers can replace or delete what an earlier one holds.
+
+**A container image with several layers.** Name the one that holds the file by its digest, since an image's layers have no titles. The digest differs per architecture, and a wrong one fails with the list of digests the image has. Read the image's history to see which layer adds the file and that no later one changes it, and give the entry a `shasum` from the vendor's release, which proves the file is the one you meant.
 
 An entry naming a layer the artifact does not carry fails and lists the titles it does, so a typo costs one build rather than an afternoon:
 
 ```text
 ERR failed to create distro package: unable to stage file 0 (crio):
-    oci://ghcr.io/cri-o/bundle:d816c7e carries no layer titled "cri-o/bin/conmonrs-typo";
-    it carries cri-o/LICENSE, cri-o/Makefile, cri-o/README.md, cri-o/bin/conmon,
+    oci://ghcr.io/cri-o/bundle:d816c7e carries no layer titled "cri-o/bin/conmonrs-typo",
+    or with that digest; it carries cri-o/LICENSE, cri-o/Makefile, cri-o/README.md, cri-o/bin/conmon,
     cri-o/bin/conmonrs, cri-o/bin/crictl, cri-o/bin/crio,
     cri-o/bin/crio-credential-provider and 38 more
 ```

@@ -230,7 +230,7 @@ const (
 	// CmdSha256SumFlagExtractPath flag description
 	CmdSha256SumFlagExtractPath = "Path inside an archive, or inside the layer --layer names, to checksum. See docs/guides/oci-file-source.md."
 	// CmdSha256SumFlagLayer flag description
-	CmdSha256SumFlagLayer = "For an oci:// reference, the layer to take by its image title annotation. See docs/guides/oci-file-source.md."
+	CmdSha256SumFlagLayer = "For an oci:// reference, the layer to take by its title annotation or digest. See docs/guides/oci-file-source.md."
 	// CmdSha256SumFlagArch flag description
 	CmdSha256SumFlagArch = "For an oci:// index, the architecture whose manifest to read. Never defaulted. See docs/guides/oci-file-source.md."
 	// CmdVaultShort vault short
