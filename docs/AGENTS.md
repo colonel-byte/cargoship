@@ -33,6 +33,8 @@ Adding a row that is wider than the column repads the whole table, which is expe
 
 Every page under `docs/` is published at `https://colonel-byte.github.io/cargoship/<path>.html`, so renaming or moving one breaks whatever already links to it from outside this repository -- a bookmark, an older release's `galaxy.yml`, a listing on Galaxy. mdBook does not notice: the old URL simply 404s.
 
+The binary is one of those places. Flag help in [`config/lang/`](../config/lang/AGENTS.md#name-a-guide-by-its-published-url-not-its-path-in-this-repository) ends with `See https://colonel-byte.github.io/cargoship/guides/NAME.html`, so a guide's file name is compiled into every release that named it, and a renamed guide leaves those releases printing a dead link in `--help`. `grep -rn 'guides/NAME.html' config/lang/` shows whether a guide is named there.
+
 So a move comes with an entry in `[output.html.redirect]` in [`book.toml`](../book.toml), keyed on the old path and valued with the new one. The value is resolved relative to the key's own directory, not the site root, so a page that moved one level down reads `"/ansible/collection.html" = "cargoship/collection.html"`. mdBook writes a small redirecting HTML file at each key when the book is built.
 
 Keep the entry for as long as anything outside the repository might still hold the old link. They cost one file each, and `mdbook build` is what proves one works -- the redirect file appears at the old path and names the new one.

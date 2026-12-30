@@ -46,7 +46,7 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --record[=true|false]                     Record the published package so cargoship ls can find it and resolve the newest version. Off by default.
       --retries int                             Number of retries to perform for Cargoship's operations, such as package publishes.
-      --signing-key string                      Private key for signing or re-signing: a path or env://ENV_VAR, no cloud KMS. See docs/guides/signing-packages.md.
+      --signing-key string                      Key to re-sign with: path or env://ENV_VAR, no KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html
       --signing-key-pass string                 Password to the private key used for publishing packages.
       --tag string                              The tag to be used in the OCI reference for the package in the registry
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")

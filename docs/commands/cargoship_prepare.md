@@ -48,7 +48,7 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --timeout string         How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
       --upload-limit SIZE      Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
-      --values stringArray     YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --values stringArray     YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
 ```
 

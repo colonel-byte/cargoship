@@ -38,9 +38,9 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
 ### Options
 
 ```
-      --age-identity-file stringArray           age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray               age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray         File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+      --age-identity-file stringArray           age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipient stringArray               age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipients-file stringArray         File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --allow-downgrade[=true|false]            Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
       --allow-unmanaged-nodes[=true|false]      Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node.
   -a, --architecture string                     Architecture for OCI images and cargoship packages
@@ -48,9 +48,9 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
   -c, --concurrency int                         Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string                           Config file used to bootstrap a cluster.
       --confirm[=true|false]                    Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --content-store PATH                      PATH of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md.
+      --content-store PATH                      PATH of a content store to use, not the network. See https://colonel-byte.github.io/cargoship/guides/content-store.html
       --dry-run[=true|false]                    Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-      --file-override strings                   Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md.
+      --file-override strings                   Redirect downloads, SOURCE=TARGET prefix or directory. See https://colonel-byte.github.io/cargoship/guides/file-override.html
   -F, --firewall[=true|false]                   Whether to update every host node's firewall configuration.
   -h, --help[=true|false]                       help for apply
   -H, --hosts[=true|false]                      Whether to update every host node's /etc/hosts file.
@@ -62,15 +62,15 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --oci-concurrency int                     Number of concurrent layer operations when pulling or pushing images or packages to/from OCI registries. (default 6)
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --receipt-path string                     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --registry-override strings               Redirect registry pulls, as SOURCE=TARGET registry prefixes. Repeatable. See docs/guides/registry-override.md.
+      --registry-override strings               Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html
       --set-current-context[=true|false]        Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
       --timeout string                          How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]          Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --upload-limit SIZE                       Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
-      --values stringArray                      YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --values stringArray                      YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --vault-password-file string              File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
-  -w, --work-concurrency string                 Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
+  -w, --work-concurrency string                 Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html (default "0")
 ```
 
 ### Options inherited from parent commands

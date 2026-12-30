@@ -45,7 +45,7 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://
       --overwrite[=true|false]                  Overwrite an existing signature if the package is already signed
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --retries int                             Number of retries to perform for Cargoship's operations, such as package publishes.
-      --signing-key string                      Private key for signing: a file path or env://ENV_VAR, no cloud KMS. See docs/guides/signing-packages.md.
+      --signing-key string                      Signing key: a path or env://ENV_VAR, no cloud KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html
       --signing-key-pass string                 Password for encrypted private key
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)

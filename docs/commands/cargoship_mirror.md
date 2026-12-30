@@ -47,10 +47,10 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 ```
   -a, --architecture string                                   Architecture for OCI images and cargoship packages
       --cache-dir string                                      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -f, --config PATH                                           PATH of a cluster configuration to read the registry from. See docs/guides/mirror-registry.md.
+  -f, --config PATH                                           PATH of a cluster config naming the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
       --context NAME                                          NAME of the kubeconfig context holding the zarf deployment to read. Requires --from-zarf-state; defaults to the current one.
       --files[=true|false]                                    Mirror only the files the package stages. Mutually exclusive with --images; both are mirrored when neither is given.
-      --from-zarf-state[=true|false]                          Take the registry and its credentials from a zarf deployment. See docs/guides/mirror-registry.md.
+      --from-zarf-state[=true|false]                          Use the registry and credentials zarf deployed. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
   -h, --help[=true|false]                                     help for mirror
       --images[=true|false]                                   Mirror only the images the package carries. Mutually exclusive with --files; both are mirrored when neither is given.
       --insecure-skip-tls-verify[=true|false]                 Skip validating the registry's TLS certificate. Reduces security; use only with reason.
@@ -58,7 +58,7 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
       --no-record[=true|false]                                Skip the record a finished mirror writes about itself, which is what makes cargoship ls able to see it.
       --oci-concurrency int                                   Number of concurrent layer operations when pulling or pushing images or packages to/from OCI registries. (default 6)
       --plain-http[=true|false]                               Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
-      --publish[=true|false]                                  Also publish the package itself to the same registry, so a consumer can pull it. See docs/guides/mirror-registry.md.
+      --publish[=true|false]                                  Also publish the package itself to the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
       --retries int                                           Number of retries to perform for Cargoship's operations, such as package publishes.
       --tmpdir string                                         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                                     Verify the Cargoship package signature. (default if-possible)

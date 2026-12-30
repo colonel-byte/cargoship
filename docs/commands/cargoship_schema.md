@@ -42,7 +42,7 @@ $ cargoship schema config -o ./cargoship.schema.json
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
   -o, --output string                           Path to write the schema to. Omit it to write to stdout.
-      --package string                          Graft a package's values schema onto spec.config.values; 'inventory' only. See docs/guides/package-values.md.
+      --package string                          Graft a package's values schema; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)

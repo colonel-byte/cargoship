@@ -55,7 +55,7 @@ Several directories carry their own `AGENTS.md` with rules specific to that dire
 | [`example/AGENTS.md`](example/AGENTS.md)                                               | Generated versus hand-written                                                                                       |
 | [`ansible/AGENTS.md`](ansible/AGENTS.md)                                               | Markdown/string formatting rules that feed generated docs                                                           |
 | [`ansible/colonel_byte/cargoship/AGENTS.md`](ansible/colonel_byte/cargoship/AGENTS.md) | Scope of the Ansible collection: drives cargoship from the management node, does not configure fleet hosts directly |
-| [`config/lang/AGENTS.md`](config/lang/AGENTS.md)                                       | Markdown/string formatting rules that feed generated docs                                                           |
+| [`config/lang/AGENTS.md`](config/lang/AGENTS.md)                                       | String formatting rules that feed generated docs; why help names a guide by its published URL                       |
 | [`fuzz/AGENTS.md`](fuzz/AGENTS.md)                                                     | Don't name two `Fuzz*` functions where one is a prefix of the other                                                 |
 | [`magefiles/AGENTS.md`](magefiles/AGENTS.md)                                           | Mage target layout and structure rules; how pinned versions, digests, and checksums are kept current                |
 
@@ -252,11 +252,11 @@ Where a setting is deliberately left out of the collection - a one-invocation de
 
 ### Flag help: 125 characters, hard cap
 
-One sentence. It has to fit the hanging-indent column of an 80-column terminal, which is about a line and a half. Over the cap, the detail goes into a guide under `docs/guides/` and the flag string names it:
+One sentence. It has to fit the hanging-indent column of an 80-column terminal, which is about a line and a half. Over the cap, the detail goes into a guide under `docs/guides/` and the flag string names the published page, `https://colonel-byte.github.io/cargoship/guides/NAME.html`. A bare `docs/guides/NAME.md` path means nothing to an operator who has only the binary, and the URL takes about 72 of the 125 characters, so the sentence in front of it is short. [`config/lang/AGENTS.md`](config/lang/AGENTS.md#name-a-guide-by-its-published-url-not-its-path-in-this-repository) has the reasoning and what it commits a guide's file name to:
 
 ```go
 // Good: one sentence, then where the rest lives.
-CmdPackageCreateFlagContentStore = "`PATH` of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md."
+CmdPackageCreateFlagContentStore = "`PATH` of a content store to use, not the network. See https://colonel-byte.github.io/cargoship/guides/content-store.html"
 ```
 
 **The trap is that the cap is invisible from where the string is written.** The same constant feeds `--help` and the generated page under `docs/commands/`, and the page renders 600 characters as a tidy paragraph. Nobody writing one of these was being careless - they were reading the Markdown. So check the terminal, not the page:

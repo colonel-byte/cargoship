@@ -35,9 +35,9 @@ $ cargoship vault rekey ./cluster.yaml --age-identity-file ./key.txt --age-recip
 ### Options
 
 ```
-      --age-identity-file stringArray     age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --dry-run[=true|false]              Print the resulting document to stdout instead of writing it back to FILE.
   -h, --help[=true|false]                 help for rekey
       --new-vault-password-file string    File holding the Ansible Vault password to move to. Omit to re-salt under the current key. No environment fallback.

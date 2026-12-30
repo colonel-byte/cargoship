@@ -56,13 +56,13 @@ const (
 		"# Mirror into a zarf deployment's in-cluster registry, tunnelled over ssh to a node:\n" +
 		"$ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --config ./cluster.yaml\n"
 	// CmdFlagClusterConfigRegistry cluster configuration flag, shared by mirror and ls
-	CmdFlagClusterConfigRegistry = "`PATH` of a cluster configuration to read the registry from. See docs/guides/mirror-registry.md."
+	CmdFlagClusterConfigRegistry = "`PATH` of a cluster config naming the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
 	// CmdPackageMirrorFlagImages mirror flag images
 	CmdPackageMirrorFlagImages = "Mirror only the images the package carries. Mutually exclusive with --files; both are mirrored when neither is given."
 	// CmdPackageMirrorFlagFiles mirror flag files
 	CmdPackageMirrorFlagFiles = "Mirror only the files the package stages. Mutually exclusive with --images; both are mirrored when neither is given."
 	// CmdFlagFromZarfState from-zarf-state flag, shared by mirror and ls
-	CmdFlagFromZarfState = "Take the registry and its credentials from a zarf deployment. See docs/guides/mirror-registry.md."
+	CmdFlagFromZarfState = "Use the registry and credentials zarf deployed. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
 	// CmdFlagViaKube registry target flag via-kube
 	CmdFlagViaKube = "Tunnel the push through the api server to an in-cluster `SERVICE`, as namespace/service:port. Implies --from-zarf-state."
 	// CmdFlagKubeContext kubeconfig context flag, shared by mirror and ls
@@ -86,7 +86,7 @@ const (
 	// CmdPackageMirrorFlagNoRecord mirror flag no-record
 	CmdPackageMirrorFlagNoRecord = "Skip the record a finished mirror writes about itself, which is what makes `cargoship ls` able to see it."
 	// CmdPackageMirrorFlagPublish mirror flag publish
-	CmdPackageMirrorFlagPublish = "Also publish the package itself to the same registry, so a consumer can pull it. See docs/guides/mirror-registry.md."
+	CmdPackageMirrorFlagPublish = "Also publish the package itself to the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
 	// CmdPackagePublishFlagRecord publish flag record
 	CmdPackagePublishFlagRecord = "Record the published package so `cargoship ls` can find it and resolve the newest version. Off by default."
 	// CmdPackagePublishFlagArchTags publish flag arch tags
@@ -161,11 +161,11 @@ const (
 	// CmdInstallFlagTimeout install flag timeout
 	CmdInstallFlagTimeout = "How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m."
 	// CmdInstallFlagValues install flag values
-	CmdInstallFlagValues = "YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md."
+	CmdInstallFlagValues = "YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html"
 	// CmdInstallFlagVaultPasswordFile install flag vault password file
 	CmdInstallFlagVaultPasswordFile = "File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD."
 	// CmdInstallFlagWorkerConcurrency install flag worker concurrency
-	CmdInstallFlagWorkerConcurrency = "Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md."
+	CmdInstallFlagWorkerConcurrency = "Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html"
 	// CmdInstallFlagNodeReadyInterval install flag node ready interval
 	CmdInstallFlagNodeReadyInterval = "Time between checks that a restarted node is Ready, as a duration."
 	// CmdInstallFlagNodeReadyPasses install flag node ready passes
@@ -204,16 +204,16 @@ const (
 	// password prompt -- create does neither, and cargoship has no such prompt anywhere.
 	CmdPackageCreateFlagConfirm = "Build the package without asking for confirmation first."
 	// CmdPackageCreateFlagContentStore create flag content store
-	CmdPackageCreateFlagContentStore = "`PATH` of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md."
+	CmdPackageCreateFlagContentStore = "`PATH` of a content store to use, not the network. See https://colonel-byte.github.io/cargoship/guides/content-store.html"
 	// CmdPackageCreateFlagHaulerStore create flag hauler store. Deprecated: superseded by
 	// CmdPackageCreateFlagContentStore, and kept only for the deprecated --hauler-store flag.
-	CmdPackageCreateFlagHaulerStore = "`PATH` of a hauler store to resolve images and files from instead of the network. See docs/guides/content-store.md."
+	CmdPackageCreateFlagHaulerStore = "`PATH` of a hauler store to use, not the network. See https://colonel-byte.github.io/cargoship/guides/content-store.html"
 	// CmdPackageCreateFlagRegistryOverride create flag registry override. It replaces zarf's
 	// string of the same name, which describes the flag as applying to image pulls only --
 	// cargoship also redirects an oci:// file source through it.
-	CmdPackageCreateFlagRegistryOverride = "Redirect registry pulls, as SOURCE=TARGET registry prefixes. Repeatable. See docs/guides/registry-override.md."
+	CmdPackageCreateFlagRegistryOverride = "Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html"
 	// CmdPackageCreateFlagFileOverride create flag file override
-	CmdPackageCreateFlagFileOverride = "Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md."
+	CmdPackageCreateFlagFileOverride = "Redirect downloads, SOURCE=TARGET prefix or directory. See https://colonel-byte.github.io/cargoship/guides/file-override.html"
 	// CmdPackageCreateFlagOutput create flag output
 	CmdPackageCreateFlagOutput = "Where to write the package: a local directory, or an oci:// registry URL."
 	// CmdPackageCreateFlagTag create flag tag
@@ -231,11 +231,11 @@ const (
 	// CmdSha256SumShort sha256sum short
 	CmdSha256SumShort = "Generates a SHA256SUM for the given file"
 	// CmdSha256SumFlagExtractPath flag description
-	CmdSha256SumFlagExtractPath = "Path inside an archive, or inside the layer --layer names, to checksum. See docs/guides/oci-file-source.md."
+	CmdSha256SumFlagExtractPath = "Path inside an archive or the --layer to checksum. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html"
 	// CmdSha256SumFlagLayer flag description
-	CmdSha256SumFlagLayer = "For an oci:// reference, the layer to take by its title annotation or digest. See docs/guides/oci-file-source.md."
+	CmdSha256SumFlagLayer = "For oci://, the layer to take, by title or digest. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html"
 	// CmdSha256SumFlagArch flag description
-	CmdSha256SumFlagArch = "For an oci:// index, the architecture whose manifest to read. Never defaulted. See docs/guides/oci-file-source.md."
+	CmdSha256SumFlagArch = "For an oci:// index, the architecture. No default. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html"
 	// CmdVaultShort vault short
 	CmdVaultShort = "Encrypts and decrypts cluster configuration values with Ansible Vault or age"
 	// CmdVaultLong vault long
@@ -247,11 +247,11 @@ const (
 	// CmdVaultEncryptFlagPasswordFile flag description
 	CmdVaultEncryptFlagPasswordFile = "File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD."
 	// CmdFlagAgeIdentityFile flag description
-	CmdFlagAgeIdentityFile = "age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md."
+	CmdFlagAgeIdentityFile = "age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html"
 	// CmdFlagAgeRecipient flag description
-	CmdFlagAgeRecipient = "age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md."
+	CmdFlagAgeRecipient = "age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html"
 	// CmdFlagAgeRecipientsFile flag description
-	CmdFlagAgeRecipientsFile = "File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md."
+	CmdFlagAgeRecipientsFile = "File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html"
 	// CmdVaultFlagDryRun flag description, shared by every vault command that rewrites a file in place
 	CmdVaultFlagDryRun = "Print the resulting document to stdout instead of writing it back to FILE."
 	// CmdVaultEncryptPathShort vault encrypt-path short
@@ -344,9 +344,9 @@ const (
 	// CmdPackageFlagVerify flag
 	CmdPackageFlagVerify = "Verify the Cargoship package signature."
 	// CmdPackageFlagSigningKey signing key flag
-	CmdPackageFlagSigningKey = "Private key for signing: a file path or env://ENV_VAR, no cloud KMS. See docs/guides/signing-packages.md."
+	CmdPackageFlagSigningKey = "Signing key: a path or env://ENV_VAR, no cloud KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html"
 	// CmdPackagePublishFlagSigningKey publish signing key flag
-	CmdPackagePublishFlagSigningKey = "Private key for signing or re-signing: a path or env://ENV_VAR, no cloud KMS. See docs/guides/signing-packages.md."
+	CmdPackagePublishFlagSigningKey = "Key to re-sign with: path or env://ENV_VAR, no KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html"
 	// CmdPackagePublishFlagSigningKeyPassword publish signing key password flag. Replaces zarf's
 	// string of the same name, which zarf 1.0.1 removed.
 	CmdPackagePublishFlagSigningKeyPassword = "Password to the private key used for publishing packages."
@@ -363,7 +363,7 @@ const (
 	// CmdSchemaFlagOutput flag description
 	CmdSchemaFlagOutput = "Path to write the schema to. Omit it to write to stdout."
 	// CmdSchemaFlagPackage flag description
-	CmdSchemaFlagPackage = "Graft a package's values schema onto spec.config.values; 'inventory' only. See docs/guides/package-values.md."
+	CmdSchemaFlagPackage = "Graft a package's values schema; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html"
 
 	// CmdCleanCacheShort clean-cache short
 	CmdCleanCacheShort = "Reports what the shared cache holds, and removes it"
@@ -463,7 +463,7 @@ const (
 	// CmdValidateFlagKind flag description
 	CmdValidateFlagKind = "Name the schema instead of reading the document's 'kind'. Required for a config file, which declares none."
 	// CmdValidateFlagPackage flag description
-	CmdValidateFlagPackage = "Check spec.config.values against a package's values schema; 'inventory' only. See docs/guides/package-values.md."
+	CmdValidateFlagPackage = "Check values against a package; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html"
 
 	// CmdDistroSignShort sign short
 	CmdDistroSignShort = "Signs an existing Cargoship distro package"
