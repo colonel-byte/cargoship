@@ -172,13 +172,43 @@ func booted(out string) bool {
 	return state == "running" || state == "degraded"
 }
 
+// defaultRouteScript changes nothing on a node whose network handed out a default route. On any other it
+// writes a systemd unit that adds one on every boot, and starts it. The interface is its first argument.
+const defaultRouteScript = `set -e
+interface="$1"
+
+if ip route show default | grep -q .; then
+  exit 0
+fi
+
+# Restart is for Ubuntu, which can start the unit before the interface is up.
+cat >/etc/systemd/system/e2e-default-route.service <<UNIT
+[Unit]
+Description=Default route for the e2e fleet
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=1
+ExecStart=/bin/sh -c 'ip route replace default dev $interface'
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now e2e-default-route.service
+`
+
 // ensureDefaultRoute gives a node a default route when its network hands out none. K3s and RKE2 need
-// one to exist, though not to lead anywhere: https://docs.k3s.io/installation/airgap.
-//
-// shortcut: it does not survive a reboot, persist it when a walk on such a network reboots its nodes.
+// one to exist, though not to lead anywhere: https://docs.k3s.io/installation/airgap. The kernel
+// module steps reboot the nodes, so the route has to come back on its own.
 func ensureDefaultRoute(ctx context.Context, f Fleet, n Node, iface string) error {
-	_, err := incusCmd(ctx, "exec", f.instanceName(n), "--", "sh", "-c",
-		"ip route show default | grep -q . || ip route add default dev "+iface)
+	_, err := incusCmd(ctx, "exec", f.instanceName(n), "--", "sh", "-c", defaultRouteScript, "sh", iface)
 	return err
 }
 
