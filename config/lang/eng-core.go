@@ -294,6 +294,10 @@ const (
 	CmdVaultRekeyLong = "Re-wraps every encrypted registry credential FILE holds -- each registry's auth.user, auth.pass, auth.token and tls.ca -- under the key named by --new-vault-password-file or by --age-recipient, leaving comments, key order, and the rest of the document untouched. Naming age recipients while reading with the vault password is how a configuration moves from Ansible Vault to age; naming neither re-wraps the values under the key they already carry, which gives every one of them fresh ciphertext without changing the key. The plaintext is never written to FILE: each value is decrypted and encrypted again in memory, which is what makes this safer than a decrypt-file followed by an encrypt-file, where the file holds the credentials in the clear in between. Every encrypted value has to be readable with the keys given, and the command stops without touching FILE if one is not, because a configuration encrypted under two keys is one no single key can read back."
 	// CmdInstallFlagReceiptPath flag description
 	CmdInstallFlagReceiptPath = "Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host."
+	// CmdDevZarfYAMLShort zarf-yaml short
+	CmdDevZarfYAMLShort = "Writes a zarf.yaml that keeps a published package through a Zarf registry prune"
+	// CmdDevZarfYAMLLong zarf-yaml long
+	CmdDevZarfYAMLLong = "Reads the package index at REFERENCE and writes a Zarf package definition to standard output that lists the package's per-architecture tags as images. Deploying the Zarf package built from it is what has 'zarf tools registry prune' keep the distro package. A package published without those tags, by an older cargoship or with --arch-tags=false, is listed by digest instead, with a warning. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
 	// CmdRedactReceiptShort redact-receipt short
 	CmdRedactReceiptShort = "Rewrites a run receipt so it can be attached to an issue"
 	// CmdRedactReceiptLong redact-receipt long

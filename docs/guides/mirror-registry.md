@@ -151,20 +151,54 @@ One sharp edge, which applies to every destination and not just this one: if the
 `zarf tools registry prune` deletes every tagged manifest that no deployed Zarf package lists, and it has no exclusion flag. A distro package published into a Zarf registry is one of those. To have Zarf account for it, list the package's per-architecture tag in a small Zarf package and deploy that:
 
 ```yaml
+apiVersion: zarf.dev/v1beta1
 kind: ZarfPackageConfig
 metadata:
-  name: distro-k3s
+  name: distro-rancher-k3s-multi
   version: 1.36.4-k3s1
 components:
   - name: distro
-    required: true
     images:
-      - registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
+      - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
 ```
+
+`cargoship dev zarf-yaml` writes that file from the published reference, with one image per architecture in the index:
+
+```bash
+cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 > zarf.yaml
+```
+
+The file is a `zarf.dev/v1beta1` package, so it needs a Zarf that reads that version; 1.2.0 does. In that version a component is deployed unless it is marked `optional`, which is why the file carries no `required: true`, and each image is an entry with a `name`.
+
+The file goes to standard output and anything else to standard error, so the redirect captures the YAML alone. The command reads the registry and changes nothing in it. It takes `--plain-http` and `--insecure-skip-tls-verify`, and reads credentials from the Docker configuration file.
+
+#### A package published without the tags
+
+A package has no per-architecture tags when it was published by a cargoship older than them, or with `--arch-tags=false`. The command then reads each manifest's digest from the index and lists that instead:
+
+```yaml
+apiVersion: zarf.dev/v1beta1
+kind: ZarfPackageConfig
+metadata:
+  name: distro-rancher-k3s-multi
+  version: 1.36.4-k3s1
+components:
+  - name: distro
+    images:
+      - name: registry.example.com/distros/rancher-k3s-multi@sha256:8218aa1c36cf42eb3ad3e45b03812d9c4cf85538837fe607f6f77a136857e0fc
+```
+
+It says so with a warning, `the package has no per-architecture tags, so it is listed by digest`. Three things to know about that form:
+
+- **It is decided per architecture.** An index entry whose tag exists is listed by tag and one whose tag is missing by digest, so a package published once by an old cargoship and once by a new one still gives a complete file.
+- **A multi-architecture package gives one line.** Its architectures share one manifest, so the digest is listed once.
+- **Publishing the package again is the better fix.** It writes the tags and uploads no content the registry already holds, and a tag is what the second point below asks for.
+
+#### What to check in the file
 
 - **Use the `-<arch>` tag, not the version tag.** The version tag names an index whose entries have the platform OS `multi`, and Zarf fails on it with `no matching manifest was found in the manifest list`. See [Publishing](multi-architecture.md#publishing) for the tags a publish writes.
 - **Use a tag, not a digest.** Prune can abort on an image that was pushed only by digest; see [zarf-dev/zarf#5814](https://github.com/zarf-dev/zarf/issues/5814).
-- **Try it with a prune you can afford first.** Zarf accepting the tag in `zarf package create` has been tested; a deploy followed by a prune has not, and that the package is then kept comes from reading Zarf's prune code.
+- **Try it with a prune you can afford first.** Zarf 1.2.0 accepting the tag in `zarf package create` has been tested with a `v1alpha1` file, and the `v1beta1` file this command writes passes `zarf dev lint`. A deploy followed by a prune has not been run, and that the package is then kept comes from reading Zarf's prune code.
 
 This covers the package alone. The images `cargoship mirror` pushes, and the records in the `cargoship` repository that `cargoship ls` reads, are pruned by the same rule and need listing too.
 

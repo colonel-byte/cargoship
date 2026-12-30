@@ -404,6 +404,9 @@ cargoship schema inventory -o ./inventory.schema.json
 
 # Checksum a file, or one file inside an archive
 cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst
+
+# Write a zarf.yaml that keeps a published package through a Zarf registry prune
+cargoship dev zarf-yaml oci://ghcr.io/my-org/my-package:1.0.0 > zarf.yaml
 ```
 
 ### 11. Record a Run for Audit

@@ -131,6 +131,45 @@ func TestTagArches(t *testing.T) {
 	})
 }
 
+// TestManifestRefs covers naming a published package's manifests, by tag and by digest.
+func TestManifestRefs(t *testing.T) {
+	ctx := context.Background()
+	arches := api.Arches{"amd64", "arm64"}
+	repository := func(remote *Remote) string {
+		return remote.Reference().Registry() + "/" + remote.Reference().Repository()
+	}
+
+	t.Run("names a tag per architecture in the index", func(t *testing.T) {
+		remote := testRemote(t, "0.0.1")
+		desc := pushManifest(t, remote, "package")
+		require.NoError(t, remote.tagArches(ctx, "0.0.1", desc, arches))
+		require.NoError(t, remote.updateIndexForArches(ctx, "0.0.1", desc, arches))
+
+		got, byDigest, err := remote.ManifestRefs(ctx)
+		require.NoError(t, err)
+		require.False(t, byDigest)
+		require.Equal(t, []string{repository(remote) + ":0.0.1-amd64", repository(remote) + ":0.0.1-arm64"}, got)
+	})
+
+	t.Run("names the digest once for a package published without the tags", func(t *testing.T) {
+		remote := testRemote(t, "0.0.1")
+		desc := pushManifest(t, remote, "package")
+		require.NoError(t, remote.updateIndexForArches(ctx, "0.0.1", desc, arches))
+
+		got, byDigest, err := remote.ManifestRefs(ctx)
+		require.NoError(t, err)
+		require.True(t, byDigest)
+		require.Equal(t, []string{repository(remote) + "@" + desc.Digest.String()}, got)
+	})
+
+	t.Run("refuses a tag that names no index", func(t *testing.T) {
+		remote := testRemote(t, "0.0.1")
+
+		_, _, err := remote.ManifestRefs(ctx)
+		require.ErrorContains(t, err, "does not name a package index")
+	})
+}
+
 // TestCheckArchTags covers the tag that fits by itself and not with its architecture suffix.
 func TestCheckArchTags(t *testing.T) {
 	arches := api.Arches{"amd64", "arm64"}

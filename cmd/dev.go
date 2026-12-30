@@ -35,6 +35,7 @@ func newDevCommand() *cobra.Command {
 	cmd.AddCommand(newSha256SumCommand())
 	cmd.AddCommand(newCleanCacheCommand())
 	cmd.AddCommand(newRedactReceiptCommand())
+	cmd.AddCommand(newDevZarfYAMLCommand())
 
 	return cmd
 }

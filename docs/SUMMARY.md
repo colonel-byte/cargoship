@@ -48,6 +48,7 @@
     - [redact-receipt](commands/cargoship_dev_redact-receipt.md)
     - [render](commands/cargoship_dev_render.md)
     - [sha256sum](commands/cargoship_dev_sha256sum.md)
+    - [zarf-yaml](commands/cargoship_dev_zarf-yaml.md)
   - [engine-config-sync](commands/cargoship_engine-config-sync.md)
   - [import](commands/cargoship_import.md)
   - [inventory](commands/cargoship_inventory.md)
