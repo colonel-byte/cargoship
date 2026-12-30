@@ -183,22 +183,26 @@ spec:
       files:
         # One binary per architecture, each landing at the same target. The selector decides
         # which one a host receives; an entry without an arch selector goes to every host.
-        # The binary comes out of the published k3s image, which is built FROM scratch -- so
-        # its one layer is the root filesystem, and extractPath names a path inside it. The
-        # reference is pinned to the digest its tag resolved to when this was rendered, which
-        # is what verifies the bytes; a shasum of the extracted file would add nothing.
-        - source: oci://docker.io/rancher/k3s@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956
-          extractPath: bin/k3s
+        # The binary comes out of the k3s-upgrade image, which carries the same file the release
+        # publishes. The bin/k3s in the rancher/k3s image is not that file: it is only the program
+        # the release binary unpacks, and does not start without the files beside it. The image has
+        # several layers, so each entry names the one holding the binary by its digest.
+        - source: oci://docker.io/rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
+          layer: sha256:c4266758c63e93e0e70c1860129313760c990de53708b49699e2c62dd9bfa76d
+          extractPath: opt/k3s
           target: /usr/local/bin/k3s
           executable: true
+          shasum: 08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c
           selector:
             package: binary
             arch:
               - amd64
-        - source: oci://docker.io/rancher/k3s@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956
-          extractPath: bin/k3s
+        - source: oci://docker.io/rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
+          layer: sha256:0b7ec18d6715572f4fe80ec0c07a1eceb51543cf9e9173bde3b5becf9a1ba4a3
+          extractPath: opt/k3s
           target: /usr/local/bin/k3s
           executable: true
+          shasum: 7bbdc4f00188922273a26ab6309a9faa5ae197bd9665a2c30f9449a51693af84
           selector:
             package: binary
             arch:

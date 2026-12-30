@@ -5359,173 +5359,509 @@
     ],
     "sha256": "c2ca1185c01e6e7f53dd1b7d131f0c9b3fa50e003ed068b784563a1b5a3422a1"
   },
-  "oci://docker.io/rancher/k3s:v1.35.0-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.0-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1"
     ],
-    "sha256": "10464930d9bad0c06aef9830e84cd4019c24ed44d5eab594efb7416119097248"
+    "sha256": "07b8f10dd8438d4124bae6f371e3e9743dd8c7e31d802d9d7f52a08b6e8391d1"
   },
-  "oci://docker.io/rancher/k3s:v1.35.0-k3s3": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.0-k3s3"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1"
     ],
-    "sha256": "ee87a9c9105fafb0d99bb0b3efc9cf91ce78fdd5dc1686c65ad612720e3cb3c5"
+    "sha256": "35d4ccafcc9b7e2aac119a80e08cab92b5e191b39168cf88162ad2879f852350"
   },
-  "oci://docker.io/rancher/k3s:v1.35.1-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.1-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s1"
     ],
-    "sha256": "634920385dc89133d80060b3a3b2b547e734d711ef8c050e6b5c6341800d53fd"
+    "sha256": "960b825738b62026a3cd7b61ae60bbae97301fd06c44ee406fa383d83780ee8c"
   },
-  "oci://docker.io/rancher/k3s:v1.35.10-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.10-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3"
     ],
-    "sha256": "8262ca99a558dca0c0437443421986480b2359f9118f2371359f88a41514522f"
+    "sha256": "85ded50fa6525c2433668f0a8c2800d7e646c5a1f31df0e80f44328bdab5864d"
   },
-  "oci://docker.io/rancher/k3s:v1.35.11-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.11-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3"
     ],
-    "sha256": "3bbeca94f0c61095d6426f42985d54f0d287bdacb24234041df12533a2ce133e"
+    "sha256": "a9682e69928fb484c5ac9c5264f3b1cd01274020ba67f1ac0d0a19431daf7056"
   },
-  "oci://docker.io/rancher/k3s:v1.35.12-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.12-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.0-k3s3"
     ],
-    "sha256": "e3b28e9af06f7e25ca4a056d340ef52ca43d47f85b68455b723d72ef4e96a49a"
+    "sha256": "8386c733ca5fa5f7a2974c75da2b6b35fa34c387192da2ce3412cc679b0a2b12"
   },
-  "oci://docker.io/rancher/k3s:v1.35.2-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.2-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1"
     ],
-    "sha256": "c3184157c3048112bab0c3e17405991da486cb3413511eba23f7650efd70776b"
+    "sha256": "9a5105bfdf67e2840b23640d42555689a26e88e813f8b8945c4594bfd3ca8749"
   },
-  "oci://docker.io/rancher/k3s:v1.35.3-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.3-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1"
     ],
-    "sha256": "4607083d3cac07e1ccde7317297271d13ed5f60f35a78f33fcef84858a9f1d69"
+    "sha256": "dd2a6a4ed9b958271f98d808e494c215a483a366640acd77fcb3b8286478d1d1"
   },
-  "oci://docker.io/rancher/k3s:v1.35.4-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.4-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.1-k3s1"
     ],
-    "sha256": "475e036b3fd595472c13ec708c148ffd95459d5f9e40e6df76ba4d5b27098570"
+    "sha256": "ffd600ed14a385ef42122436ea6fb41d58d67560be07d2aed9ba9a5a3e5afe7b"
   },
-  "oci://docker.io/rancher/k3s:v1.35.5-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.5-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1"
     ],
-    "sha256": "2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65"
+    "sha256": "df1815be259ebe5411909d6747a3456064cea4e4f99b2fa5fbbe33653c316fe3"
   },
-  "oci://docker.io/rancher/k3s:v1.35.6-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.6-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1"
     ],
-    "sha256": "9d6b9c15e8031c1aea7dd7f0cdc019f5e74a23c53b9eada564b7a8dc94efc14c"
+    "sha256": "3caf36e77d308c63a276ea5b5009d3b6ad73fca265d710459c79a5bdbc003f31"
   },
-  "oci://docker.io/rancher/k3s:v1.35.7-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.7-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.10-k3s1"
     ],
-    "sha256": "eb7156a0bf9867ffac1afc6d55f453175b2f6c785627b786540df863014a56e7"
+    "sha256": "ad369efc4eb55a0f9c743e01a80a66927ea34d4dead3a53ee354fc69710bc07a"
   },
-  "oci://docker.io/rancher/k3s:v1.35.8-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.8-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1"
     ],
-    "sha256": "59fe491fd3b73204e499e40b325240d85c42c7189c3ae50150d37b78243f3b32"
+    "sha256": "07084912d47626c99c2718af558739af2000f4474160e5c3aef3692a16965440"
   },
-  "oci://docker.io/rancher/k3s:v1.35.9-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.35.9-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1"
     ],
-    "sha256": "ec9868c6a38d4e8c1869832fb5fd1eb8473c39794a0b44d2b952e7ba911951bc"
+    "sha256": "b09b7011fb4fbb0b2632fffcaff0672311a130c3903d412c77d73ecccc441f9d"
   },
-  "oci://docker.io/rancher/k3s:v1.36.0-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.0-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.11-k3s1"
     ],
-    "sha256": "38069dc4a22a056f427f4f37c887303697cc817f7735e57dd142e169af7f398f"
+    "sha256": "0dcc155e0ab51972d18025d932e14ac46505d804d2e87a9c5c4af57c36dd89c8"
   },
-  "oci://docker.io/rancher/k3s:v1.36.1-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.1-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1"
     ],
-    "sha256": "08fdebd14db9ab7d5ea821d5bfa95d02341a6ef886842fcc8d9dfd0e9fa9e0cd"
+    "sha256": "42be17c518bfd1a0f9565e1bb3e4d310c4f146fb184b3ac945a0e7e59b360ac4"
   },
-  "oci://docker.io/rancher/k3s:v1.36.2-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.2-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1"
     ],
-    "sha256": "6a47cea22c4b834d4ba72c89d291696b79ebe406251f90b446e4dff03513dd87"
+    "sha256": "62d64bceb545914b27e1268967bd3cbef6a8b13a2c082aad299f2a568fc89dde"
   },
-  "oci://docker.io/rancher/k3s:v1.36.3-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.3-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.12-k3s1"
     ],
-    "sha256": "d0f79175794edd9694b4a12bafc5c52ae1977369a2f7cf256264e7bd2dae0be9"
+    "sha256": "da66321afed51be39fc8740805731d55484e834d1c8855a0bf8f7ef2c3641bb6"
   },
-  "oci://docker.io/rancher/k3s:v1.36.4-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.4-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1"
     ],
-    "sha256": "edad48e12bf81c3a09ac1c05c0c0ffaaa22145980b989d6fae84543a76b83657"
+    "sha256": "ed1b539a6840468e9d386fbcc7830fa3ca9603de4c69c2b7c5b16f719bd1d41c"
   },
-  "oci://docker.io/rancher/k3s:v1.36.5-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.5-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1"
     ],
-    "sha256": "057cfd5a9d51b89f1f0ee139c28d5d5fdd5aa7ddeac2742a0ba90c6dbc0329bb"
+    "sha256": "29caced23a297d0f346c088a34d277c6a878d922de2de725995ad87532b4d62e"
   },
-  "oci://docker.io/rancher/k3s:v1.36.6-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.6-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.2-k3s1"
     ],
-    "sha256": "88d3fac10eb4a429d3c5275f4868fe4b13620f6bbca5bdb5dca0627ac76ae2a0"
+    "sha256": "2596115ef5c113447a9ab1b2e9a792f09500fcb864c417cffd8d620c2c211201"
   },
-  "oci://docker.io/rancher/k3s:v1.36.7-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.7-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1"
     ],
-    "sha256": "554a006738a9a290295ac4bcd3c14ec850e75da3bec7b112da4131d5f9ab202f"
+    "sha256": "f57caed5a5f93b0145cedfbb0b6cf5c6ad11980293dfb9ed2ce23095397a7a61"
   },
-  "oci://docker.io/rancher/k3s:v1.36.8-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.36.8-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1"
     ],
-    "sha256": "be6b5f16c4979560eb7a6450470bff646e84e7c1f00d6cfc473c6c0894b2a834"
+    "sha256": "3b9deeda1fae363e0a613f4cd851fd0ec45a2cf44bb2da93c1cb5f2a556b761b"
   },
-  "oci://docker.io/rancher/k3s:v1.37.0-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.37.0-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.3-k3s1"
     ],
-    "sha256": "d33b1973401a60410681d66c007f5c3a51d565a7c03608904764aef3321fee4d"
+    "sha256": "1100cee55e916186bf2c045f2e0e1664c61f3af259e50180f23743fb02ddcc6d"
   },
-  "oci://docker.io/rancher/k3s:v1.37.1-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.37.1-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1"
     ],
-    "sha256": "ca7f37d993d82ef0dcdcfecb2e0e2618ea541dbaffc620c8cedebe01a82acd0d"
+    "sha256": "b5196d2799af4baa8aefb1653f2828b9145b53eb21d8508cec04f307eab3e11f"
   },
-  "oci://docker.io/rancher/k3s:v1.37.2-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1/amd64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.37.2-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1"
     ],
-    "sha256": "21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
+    "sha256": "2046f90aca3e7a5e77b655d7c6ce0ed9a2845c51122814f68b462a7550017e77"
   },
-  "oci://docker.io/rancher/k3s:v1.37.3-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1/arm64": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.37.3-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.4-k3s1"
     ],
-    "sha256": "80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"
+    "sha256": "29e0d9dab7ba0759667e6d874f8b017b1b194c570f725df628a32ad4e2442cfb"
   },
-  "oci://docker.io/rancher/k3s:v1.37.4-k3s1": {
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1": {
     "urls": [
-      "oci://docker.io/rancher/k3s:v1.37.4-k3s1"
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1"
     ],
-    "sha256": "df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a"
+    "sha256": "c59b14d034eaa18a71684ece53b797cae0325a6b99d8563c5bcab6699184f6d8"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1"
+    ],
+    "sha256": "cbe8e6381c40c2eab0a6adc0c75588a01c1a0dbb27745965b990d62fdb832159"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.5-k3s1"
+    ],
+    "sha256": "6d9032b339714feae2402d9efad34cb77a9fa42874d5c61e92400db52312af47"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1"
+    ],
+    "sha256": "ee89420a1a545cbd2b8334161dd4b11ba4836a330f67e71ad1ae5ce005ee3bc6"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1"
+    ],
+    "sha256": "3bc6a26589602ee865d670479b811093858b3de2067d58c0282b058a217963aa"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.6-k3s1"
+    ],
+    "sha256": "aff7533ef1a3ace676d80612061bcf55f4d27f5f60e33070fd978bacdf150dfe"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1"
+    ],
+    "sha256": "c520b67dae8ab73660f30c162eef311701134b92e63835dc2deaecb6e129a88a"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1"
+    ],
+    "sha256": "0e7135a64422b7ed8614e1b89dc91ab8c23467a44c3534e2d7be0c755e9fc696"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.7-k3s1"
+    ],
+    "sha256": "68580181e724640be6542edaa89060459789769d389f5372b8d0f100147b6108"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1"
+    ],
+    "sha256": "0ae0eac97dbd76e7d62ad79f824aed05405a74800305a186722fe6e82e1552d3"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1"
+    ],
+    "sha256": "71a76f355b87d71e8e27f44fe761e274ef761ef620b51554d4b3e891bfd4ea6f"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.8-k3s1"
+    ],
+    "sha256": "724ca9c635daaac4598f92243dd222b20b938fe67c302d9651f1c5a1cfa6421c"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1"
+    ],
+    "sha256": "22c0e9e1e44d4e606995f2931cda658d17a889cb8841657dac6a7062b48b469e"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1"
+    ],
+    "sha256": "12f0916e9cd524bee7e1c7b7dd9824ca7aa67b895aba366f2947cd6ba62292c5"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.35.9-k3s1"
+    ],
+    "sha256": "1fd81bd4bb3ecabbaf0175aa9c6af565e5d65c6f5e1527b961f390670090403b"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1"
+    ],
+    "sha256": "86bd241a0ad0960fcc95190f8edf0de5e8e346d8c2e2df4c268cc7681ab9a22a"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1"
+    ],
+    "sha256": "ca537fb89e554c5321af6e60f4a01e68b141a405b486aaf303052d2be9eb6aa7"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.0-k3s1"
+    ],
+    "sha256": "5382e70281a3f2d2ac4497d4a29f2cdd12968ebc6e5e1948a11fb37156b791de"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1"
+    ],
+    "sha256": "204ceadf970c96dc8f04ae1c17240c1fbb8fbbba891f5a9f4246c8163473e4dc"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1"
+    ],
+    "sha256": "3716357e26d55a56167b9880e154d82a68b54700f831c4b7f8ca778f92e82e33"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.1-k3s1"
+    ],
+    "sha256": "027f9e28bd3fdc7a56050091ff64a985d316dd3e9caf42735e08b149a79b7577"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1"
+    ],
+    "sha256": "471084010ecf1bc6e4b9544529400bf47c8da3d268e2f67fa239dacd735c0083"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1"
+    ],
+    "sha256": "74d09e3d57a9655544ae2b7a87ae47ea422b47a53cf4685ae742799bb791201a"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.2-k3s1"
+    ],
+    "sha256": "c2fbb596684bbb31d7660f233ce5384129091569454a8b6e54cb72f88c2c71ec"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1"
+    ],
+    "sha256": "50f09bc05b24c1911cd5cc6c9d8080c57123cfabcf5f48c1f1ed0e4e022efe25"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1"
+    ],
+    "sha256": "3b9157d1ca8bb01dc383b6dda8cccb7ec2a1602a77b76d4a14f48c041e9a9063"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.3-k3s1"
+    ],
+    "sha256": "68434f7fa2430cd9f1dac6269a2e90a5745f13a852d5380692982355a2ac1043"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1"
+    ],
+    "sha256": "7c07938593a64f13002b8c7c5148d2ebcfb5a4a1d520c21516e1d3cab76a2ef9"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1"
+    ],
+    "sha256": "24f9140df33cafc1f7b9448e5ac713adcee57fc87725f357a79bd01229cd1e8a"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1"
+    ],
+    "sha256": "751d0b2dd25cb890e265440fbec04032ebd0d7176a96f4c0da1561c03889f16a"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1"
+    ],
+    "sha256": "95f3adc47b8355bc77b0cad60e2cb7f243e6f90480b96cd502081b37b19e0357"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1"
+    ],
+    "sha256": "d02b1ede328ccf9b45dbda70c6de47a6a2d2b28a042fdd3fc7bfe4f94f93c568"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.5-k3s1"
+    ],
+    "sha256": "110912182da9276eaf9287a5dff45704f8f410abb25f1d4bf089c1c3eaf65642"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1"
+    ],
+    "sha256": "b6d95da5331cb7f34750cc17d56d1e16cfcf2baeecd634a56719de5fdb61c87c"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1"
+    ],
+    "sha256": "78b61878f2624e1d39cd3fb06ac61071460b83b40d3c0c877c37beea09b8a584"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.6-k3s1"
+    ],
+    "sha256": "24a1f17e50ded93635501de1beaa5d388bb0bb2a660c5fcbaa8cfcafdb6ed114"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1"
+    ],
+    "sha256": "b43ee99269cd0e9531f3b167973c869871736b21c94e3968bd1f62ccddc4f704"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1"
+    ],
+    "sha256": "7770f45a76480ef10f84e5b8af4a7f2614b92072420b6e89f4b7c55452339fbd"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.7-k3s1"
+    ],
+    "sha256": "738ef579164941017780462f01474d09aa82641093a04744b2e8f985dd264022"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1"
+    ],
+    "sha256": "429d926fe5b674375adf07f106a0792c086be84c92d78968b2423f832e008dca"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1"
+    ],
+    "sha256": "342d6fc4fcd482d9abfc72beeb6a4f888b688d711a659b8f288c6dd05ecc7a72"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.36.8-k3s1"
+    ],
+    "sha256": "979c60785581462ec2e30fbf6f9bb6537f7cdaf59101d49ec754f2daab363757"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1"
+    ],
+    "sha256": "7a83f0637c81168a7560000f2bdc972c88f621d7a9872e6afe3bba2d40964d74"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1"
+    ],
+    "sha256": "29d81bb9cff31a909e4f682bde2042861a7e337fa4aecc3f64279ff1d3f67ca6"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.0-k3s1"
+    ],
+    "sha256": "a6de5e505a88f2686d13a7dba69f5d88fa345908bf07ce7625c6450c7f4c2b4f"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1"
+    ],
+    "sha256": "7f2bb245bf1fcbadb2c35fe0206f383a0a71461944841ffebc6f368a4f8e46fb"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1"
+    ],
+    "sha256": "f3d4a6ca69e90c90e72561d9849b7d298434be9ded780a4c4ef9c44ab8202e2f"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.1-k3s1"
+    ],
+    "sha256": "d537fe1e9272b64a4b1424d50132a076b7cb01b89946b9781df95e532d4acc20"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1"
+    ],
+    "sha256": "69b48cf32cf51ed23ed86348fc913db1e00d1ddc00369ded18953dcad859a6e1"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1"
+    ],
+    "sha256": "e5a5b6c70f185da31ad3c9664facadbf80530a31dcaf492617c3c2f3dc8574d6"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1"
+    ],
+    "sha256": "d6149ddcf7f54a1de519aff0776da434253322d8b42e63d2c64ec8be0da8e909"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1"
+    ],
+    "sha256": "bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1"
+    ],
+    "sha256": "c4266758c63e93e0e70c1860129313760c990de53708b49699e2c62dd9bfa76d"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.3-k3s1"
+    ],
+    "sha256": "0b7ec18d6715572f4fe80ec0c07a1eceb51543cf9e9173bde3b5becf9a1ba4a3"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1"
+    ],
+    "sha256": "a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1/amd64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1"
+    ],
+    "sha256": "0f0fee2f11b1a976c98f68c4882a3c89e869f60186f639cd1db6d0b8fd7c2c7b"
+  },
+  "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1/arm64": {
+    "urls": [
+      "oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1"
+    ],
+    "sha256": "9c389df19473ea2a534134372a656a6dff6cc24dc99f254103954d87a1d71983"
   },
   "oci://ghcr.io/prometheus-community/charts/prometheus-node-exporter:4.13.1": {
     "urls": [
