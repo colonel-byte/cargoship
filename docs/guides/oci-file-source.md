@@ -94,11 +94,11 @@ The `shasum` is the **extracted member's**, not the layer's - the same rule any 
 **A container image built `FROM scratch`.** An image's layers carry no titles - nothing names the files inside a root filesystem - but a single-layer image is still one archive, and its media type says what the bytes are. So an entry needs no `layer`, and `extractPath` names a path inside the rootfs:
 
 ```yaml
-- source: oci://docker.io/rancher/k3s:v1.37.2-k3s1
-  extractPath: bin/k3s
-  target: /usr/local/bin/k3s
+- source: oci://registry.example.com/vendor/tool:v2.4.0
+  extractPath: usr/bin/tool
+  target: /usr/local/bin/tool
   executable: true
-  shasum: 83aaf1cd78a0dd78ed398dc7007c73a7e6eabb5184af90224a8cf8c34dbc9a81
+  shasum: <sha256 of the extracted member>
   selector:
     package: binary
     arch:
@@ -108,6 +108,23 @@ The `shasum` is the **extracted member's**, not the layer's - the same rule any 
 This works because that image has exactly one layer. With several, cargoship **refuses to guess**: layers of a multi-layer image are overlay diffs, so taking a file out of one of them is not the same as taking it out of the filesystem the image describes - whiteouts and later layers can replace or delete what an earlier one holds.
 
 **A container image with several layers.** Name the one that holds the file by its digest, since an image's layers have no titles. The digest differs per architecture, and a wrong one fails with the list of digests the image has. Read the image's history to see which layer adds the file and that no later one changes it, and give the entry a `shasum` from the vendor's release, which proves the file is the one you meant.
+
+```yaml
+- source: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
+  layer: sha256:0f0fee2f11b1a976c98f68c4882a3c89e869f60186f639cd1db6d0b8fd7c2c7b
+  extractPath: opt/k3s
+  target: /usr/local/bin/k3s
+  executable: true
+  shasum: ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
+  selector:
+    package: binary
+    arch:
+      - amd64
+```
+
+`example/k3s-oci` is a whole package built this way.
+
+> **A file with the right name can still be the wrong file.** An image is built to run as a whole, so a program in it may need the files beside it, and taking it out alone gives a package that builds, installs and then does not start. K3s is the case to know: `bin/k3s` in `rancher/k3s` is only the program that the release's `k3s` unpacks, and on a node it stops with `failed to find host-local: exec: "host-local": executable file not found in $PATH`. A digest does not catch this, because it proves the bytes are the ones the image holds and not that they are the ones you need. A `shasum` copied from the vendor's own release does, since `create` then refuses the wrong file.
 
 An entry naming a layer the artifact does not carry fails and lists the titles it does, so a typo costs one build rather than an afternoon:
 
@@ -185,7 +202,7 @@ Either way, the redirect is recorded in the package's `.build.fileSources` besid
 
 ## What the Package Records, and Why It Pins
 
-A tag is mutable. An air-gapped package may be rebuilt a long way from when it was first cut, by which time `:v1.37.2-k3s1` need not point where it did - so a build resolves the tag once, fetches by the digest it got, and writes both facts down.
+A tag is mutable. An air-gapped package may be rebuilt a long way from when it was first cut, by which time `:v1.37.4-k3s1` need not point where it did - so a build resolves the tag once, fetches by the digest it got, and writes both facts down.
 
 **Every `oci://` entry gets a `.build.fileSources` record**, redirected or not:
 
@@ -193,10 +210,11 @@ A tag is mutable. An air-gapped package may be rebuilt a long way from when it w
 build:
   fileSources:
     - path: os/0/k3s
-      declared: oci://docker.io/rancher/k3s:v1.37.2-k3s1
-      resolved: oci://docker.io/rancher/k3s@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332
-      manifestDigest: sha256:bc340b84540f351ae23a1cef63b93d05bab20e12318d8186d60ce127c10d2124
-      layerDigest: sha256:e5c2411b57696ea0a9e7348ff26bdfa2d19c1ac98d60170d3a442e5ba27b6007
+      declared: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
+      resolved: oci://docker.io/rancher/k3s-upgrade@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+      shasum: ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
+      manifestDigest: sha256:873e10cc4df3496f11b9dfae6d2c77013352e7d3ae5854987a496adc73055672
+      layerDigest: sha256:0f0fee2f11b1a976c98f68c4882a3c89e869f60186f639cd1db6d0b8fd7c2c7b
 ```
 
 `manifestDigest` is the platform manifest the entry's architecture selected, so two entries sharing a reference record different ones - that is the per-architecture statement. `layerDigest` is the blob the bytes came out of, which the registry verified them against on fetch.
@@ -205,10 +223,10 @@ build:
 
 ```yaml
 # ./distro.yaml, which you maintain
-- source: oci://docker.io/rancher/k3s:v1.37.2-k3s1
+- source: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
 
 # distro.yaml inside the built package
-- source: oci://docker.io/rancher/k3s@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332
+- source: oci://docker.io/rancher/k3s-upgrade@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
 ```
 
 It pins to the digest the **reference** resolved to - the index's own, where the artifact is an index - so `selector.arch` goes on doing exactly the job it did for the tag. Rebuilding from the packaged definition therefore resolves what this build resolved, for every architecture, rather than whatever the tag has become.

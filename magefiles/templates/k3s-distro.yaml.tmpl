@@ -244,17 +244,19 @@ spec:
         # which one a host receives; an entry without an arch selector goes to every host.
 {{- end }}
 {{- if .BinaryOCI }}
-        # The binary comes out of the published k3s image, which is built FROM scratch -- so
-        # its one layer is the root filesystem, and extractPath names a path inside it. The
-        # reference is pinned to the digest its tag resolved to when this was rendered, which
-        # is what verifies the bytes; a shasum of the extracted file would add nothing.
+        # The binary comes out of the k3s-upgrade image, which carries the same file the release
+        # publishes. The bin/k3s in the rancher/k3s image is not that file: it is only the program
+        # the release binary unpacks, and does not start without the files beside it. The image has
+        # several layers, so each entry names the one holding the binary by its digest.
 {{- end }}
 {{- range $arch := .Arches }}
 {{- if $.BinaryOCI }}
         - source: {{ $.BinaryOCIRef }}
-          extractPath: bin/k3s
+          layer: {{ $arch.BinaryLayer }}
+          extractPath: opt/k3s
           target: /usr/local/bin/k3s
           executable: true
+          shasum: {{ $arch.BinarySHA }}
           selector:
             package: binary
 {{- if $.MultiArch }}

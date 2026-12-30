@@ -117,6 +117,8 @@ type exampleArch struct {
 	// k3s installs a single binary, whose digest the release publishes for us.
 	BinaryURL string
 	BinarySHA string
+	// BinaryLayer is the image layer the binary is in, for a flavor that takes it from one.
+	BinaryLayer string
 }
 
 // newExampleVersion derives every version-varying field of an example from one tag and the

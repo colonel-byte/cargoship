@@ -422,6 +422,8 @@ func FileArches(ctx context.Context, ref string, opts FileOptions) ([]ArtifactPl
 type LayerListing struct {
 	// Titles is every titled layer of the manifest read, sorted.
 	Titles []string
+	// Layers is every layer of that manifest, titled or not, in the manifest's order.
+	Layers []ocispec.Descriptor
 	// Arch is the architecture whose manifest was read. It is empty for an artifact published
 	// as a single manifest, which has no architecture to report.
 	Arch string
@@ -475,6 +477,7 @@ func FileLayers(ctx context.Context, ref string, arch string, opts FileOptions) 
 	if err != nil {
 		return LayerListing{}, fmt.Errorf("unable to read the manifest of %s: %w", ref, err)
 	}
+	listing.Layers = manifest.Layers
 	for _, layer := range manifest.Layers {
 		if title := layer.Annotations[ocispec.AnnotationTitle]; title != "" {
 			listing.Titles = append(listing.Titles, title)
