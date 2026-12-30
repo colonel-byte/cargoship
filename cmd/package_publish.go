@@ -47,6 +47,7 @@ type packagePublishOptions struct {
 	confirm            bool
 	tag                string
 	record             bool
+	archTags           bool
 	packageVerifyFlags
 }
 
@@ -72,6 +73,7 @@ func newPackagePublishCommand() *cobra.Command {
 	cmd.Flags().StringVar(&o.signingKeyPassword, "signing-key-pass", resolvedConfig.DistroOpts.PublishOpts.SigningKeyPassword, lang.CmdPackagePublishFlagSigningKeyPassword)
 	cmd.Flags().StringVar(&o.tag, PackageTag, "", zlang.CmdPackagePublishFlagTag)
 	cmd.Flags().BoolVar(&o.record, "record", false, lang.CmdPackagePublishFlagRecord)
+	cmd.Flags().BoolVar(&o.archTags, "arch-tags", resolvedConfig.DistroOpts.PublishOpts.ArchTags, lang.CmdPackagePublishFlagArchTags)
 	addVerifyFlags(cmd, &o.packageVerifyFlags)
 
 	if err := registerFlagOCIConcurrency(cmd, &o.ociConcurrency); err != nil {
@@ -138,6 +140,7 @@ func (o *packagePublishOptions) run(ctx context.Context, _ *cobra.Command, args 
 		SignBlobOptions: signOpts,
 		Tag:             o.tag,
 		Record:          o.record,
+		SkipArchTags:    !o.archTags,
 	}
 
 	disPath, err := distro.Publish(ctx, distroLayout, dstRef, opt)

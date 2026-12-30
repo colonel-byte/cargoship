@@ -90,10 +90,11 @@ holds the values for the `.distro.publish` section of the config file
 
 <div class="schema-table">
 
-| Property               | Type     | Required | Default | Description                                                                                                                                                                                                                                      |
-| ---------------------- | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `signing_key`          | `string` | no       |         | is the private key used to sign, or re-sign, the package: a local file path, or env://ENV_VAR to read the key from an environment variable. Cloud KMS references are not supported -- they cannot be reached from an air-gapped management node. |
-| `signing_key_password` | `string` | no       |         | the password for the private key used for signing **Sensitive.** Treat this value as a secret: it is a credential rather than a path to one.                                                                                                     |
+| Property               | Type      | Required | Default | Description                                                                                                                                                                                                                                      |
+| ---------------------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `arch_tags`            | `boolean` | no       | `true`  | also tags a published package once per architecture, as TAG-ARCH, for a client such as Zarf that cannot read the index the tag names. Honoured by publish, by mirror --publish, and by sign when it publishes.                                   |
+| `signing_key`          | `string`  | no       |         | is the private key used to sign, or re-sign, the package: a local file path, or env://ENV_VAR to read the key from an environment variable. Cloud KMS references are not supported -- they cannot be reached from an air-gapped management node. |
+| `signing_key_password` | `string`  | no       |         | the password for the private key used for signing **Sensitive.** Treat this value as a secret: it is a credential rather than a path to one.                                                                                                     |
 
 </div>
 

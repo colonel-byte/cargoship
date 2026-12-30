@@ -91,6 +91,9 @@ distro:
   #   The password for that key. Prefer COSIGN_PASSWORD in the environment: a password
   #   written here is a credential sitting in a file somebody will commit.
   #   signing_key_password: ""
+  #   Also tag a published package once per architecture, as TAG-ARCH, for a client
+  #   such as Zarf that cannot read the index. On by default; false leaves them out.
+  #   arch_tags: false
 # The age keys that encrypt and decrypt the registry credentials held in a cluster
 # configuration, the alternative to an Ansible Vault password file. Both halves of the
 # workflow read this section, so a recipient set committed here is one no `cargoship

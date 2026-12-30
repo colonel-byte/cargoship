@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api"
@@ -128,6 +129,13 @@ func TestTagArches(t *testing.T) {
 
 		require.Equal(t, second.Digest, resolve(t, remote, "0.0.1-amd64").Digest)
 	})
+}
+
+// TestCheckArchTags covers the tag that fits by itself and not with its architecture suffix.
+func TestCheckArchTags(t *testing.T) {
+	arches := api.Arches{"amd64", "arm64"}
+	require.NoError(t, checkArchTags(strings.Repeat("a", maxTagLength-len("-amd64")), arches))
+	require.ErrorContains(t, checkArchTags(strings.Repeat("a", maxTagLength-len("-amd64")+1), arches), "over the 128")
 }
 
 // TestFetchIndexUntaggedVersion covers the first publish of a version, where there is no index to

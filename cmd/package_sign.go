@@ -178,6 +178,7 @@ func (o *packageSignOptions) run(ctx context.Context, _ *cobra.Command, args []s
 			CachePath:       cachePath,
 			RemoteOptions:   defaultRemoteOptions(),
 			Registry:        &dstRef,
+			SkipArchTags:    !resolvedConfig.DistroOpts.PublishOpts.ArchTags,
 		})
 		return err
 	}

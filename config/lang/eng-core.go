@@ -33,7 +33,7 @@ const (
 	CmdDistroPublishShort = "Publish the Cargoship Package to an OCI registry"
 	// CmdDistroPublishLong publish long
 	CmdDistroPublishLong = "Pushes a built package to an OCI registry, where 'cargoship apply' and 'cargoship pull' can read it by reference instead of by path. The package is uploaded as OCI artifacts, so any registry that stores them will hold it, and --oci-concurrency sets how many layers move at once.\n\n" +
-		"The reference names an index, and the package is also tagged once per architecture as TAG-ARCH for a client that cannot read one.\n\n" +
+		"The reference names an index, and the package is also tagged once per architecture as TAG-ARCH for a client that cannot read one; --arch-tags=false leaves those out.\n\n" +
 		"The signature a package already carries is published with it. Passing --signing-key re-signs the package under a different key on the way out, which is how one built and signed in a development environment is re-signed for a production registry."
 	// CmdPackageMirrorShort mirror short
 	CmdPackageMirrorShort = "Publish a built package's images and files to an OCI registry"
@@ -89,6 +89,8 @@ const (
 	CmdPackageMirrorFlagPublish = "Also publish the package itself to the same registry, so a consumer can pull it. See docs/guides/mirror-registry.md."
 	// CmdPackagePublishFlagRecord publish flag record
 	CmdPackagePublishFlagRecord = "Record the published package so `cargoship ls` can find it and resolve the newest version. Off by default."
+	// CmdPackagePublishFlagArchTags publish flag arch tags
+	CmdPackagePublishFlagArchTags = "Also tag once per architecture. See https://colonel-byte.github.io/cargoship/guides/multi-architecture.html"
 	// CmdPackageLsFlagName ls flag name
 	CmdPackageLsFlagName = "`NAME` of one package to list the recorded versions of, instead of every package in the registry."
 	// CmdPackagePullShort pull short

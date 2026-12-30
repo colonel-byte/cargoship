@@ -74,6 +74,12 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 		return ocispec.Descriptor{}, fmt.Errorf("package records no architecture, cannot publish")
 	}
 
+	if !opts.SkipArchTags {
+		if err := checkArchTags(r.Reference().GetReference(), arches); err != nil {
+			return ocispec.Descriptor{}, err
+		}
+	}
+
 	copyOpts := r.GetDefaultCopyOpts()
 	copyOpts.Concurrency = opts.OCIConcurrency
 
@@ -116,11 +122,15 @@ func (r *Remote) PushPackage(ctx context.Context, disLayout *layout.DistroLayout
 				return copyErr
 			}
 
+			// The index goes last: it is the tag a package is read from, so it moves only once
+			// every other write has been accepted.
 			tag := r.Reference().GetReference()
-			if err := r.updateIndexForArches(ctx, tag, publishedDesc, arches); err != nil {
-				return err
+			if !opts.SkipArchTags {
+				if err := r.tagArches(ctx, tag, publishedDesc, arches); err != nil {
+					return err
+				}
 			}
-			return r.tagArches(ctx, tag, publishedDesc, arches)
+			return r.updateIndexForArches(ctx, tag, publishedDesc, arches)
 		},
 	)
 	if err != nil {
@@ -177,6 +187,19 @@ func (r *Remote) tagArches(ctx context.Context, tag string, publishedDesc ocispe
 		archTag := fmt.Sprintf("%s-%s", tag, arch)
 		if err := r.Repo().Tag(ctx, publishedDesc, archTag); err != nil {
 			return fmt.Errorf("tagging the package manifest as %s: %w", archTag, err)
+		}
+	}
+	return nil
+}
+
+// maxTagLength is the longest tag the registry specification allows.
+const maxTagLength = 128
+
+// checkArchTags refuses a tag too long to carry its -<arch> suffix, before anything is uploaded.
+func checkArchTags(tag string, arches api.Arches) error {
+	for _, arch := range arches {
+		if archTag := fmt.Sprintf("%s-%s", tag, arch); len(archTag) > maxTagLength {
+			return fmt.Errorf("the tag %s is %d characters, over the %d a registry allows: shorten the tag to leave room for the architecture", archTag, len(archTag), maxTagLength)
 		}
 	}
 	return nil

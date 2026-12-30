@@ -294,6 +294,9 @@ A package can live in an OCI registry rather than on a disk, and every command t
 # Push a built package to a registry
 cargoship publish ./build/cargoship-distro-amd64.tar.zst oci://ghcr.io/my-org
 
+# Push without the extra TAG-ARCH tags (or set distro.publish.arch_tags: false in the config file)
+cargoship publish ./build/cargoship-distro-amd64.tar.zst oci://ghcr.io/my-org --arch-tags=false
+
 # Pull one back down to a local directory
 cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 -o ./build/
 
