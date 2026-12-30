@@ -42,9 +42,9 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
 ### Options
 
 ```
-      --age-identity-file stringArray        age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray            age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray      File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+      --age-identity-file stringArray        age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipient stringArray            age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipients-file stringArray      File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --allow-downgrade[=true|false]         Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back.
       --allow-unmanaged-nodes[=true|false]   Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node.
   -a, --architecture string                  Architecture for OCI images and cargoship packages
@@ -67,10 +67,10 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
       --tmpdir string                        Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]       Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
       --upload-limit SIZE                    Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
-      --values stringArray                   YAML values file overriding what the package ships, repeatable, later winning. See docs/guides/package-values.md.
+      --values stringArray                   YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --vault-password-file string           File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
       --verify verifyMode                    Verify the Cargoship package signature. (default if-possible)
-  -w, --work-concurrency string              Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
+  -w, --work-concurrency string              Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html (default "0")
 ```
 
 ### Options inherited from parent commands

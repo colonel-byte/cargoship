@@ -34,11 +34,11 @@ $ cargoship dev sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst
 ### Options
 
 ```
-      --arch string                             For an oci:// index, the architecture whose manifest to read. Never defaulted. See docs/guides/oci-file-source.md.
-  -e, --extract-path string                     Path inside an archive, or inside the layer --layer names, to checksum. See docs/guides/oci-file-source.md.
+      --arch string                             For an oci:// index, the architecture. No default. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html
+  -e, --extract-path string                     Path inside an archive or the --layer to checksum. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html
   -h, --help[=true|false]                       help for sha256sum
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
-      --layer string                            For an oci:// reference, the layer to take by its title annotation or digest. See docs/guides/oci-file-source.md.
+      --layer string                            For oci://, the layer to take, by title or digest. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
 ```

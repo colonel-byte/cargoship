@@ -37,9 +37,9 @@ $ cargoship ls oci://harbor.internal -o json
 ### Options
 
 ```
-  -f, --config PATH                                           PATH of a cluster configuration to read the registry from. See docs/guides/mirror-registry.md.
+  -f, --config PATH                                           PATH of a cluster config naming the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
       --context NAME                                          NAME of the kubeconfig context holding the zarf deployment to read. Requires --from-zarf-state; defaults to the current one.
-      --from-zarf-state[=true|false]                          Take the registry and its credentials from a zarf deployment. See docs/guides/mirror-registry.md.
+      --from-zarf-state[=true|false]                          Use the registry and credentials zarf deployed. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
   -h, --help[=true|false]                                     help for ls
       --insecure-skip-tls-verify[=true|false]                 Skip validating the registry's TLS certificate. Reduces security; use only with reason.
       --name NAME                                             NAME of one package to list the recorded versions of, instead of every package in the registry.

@@ -43,7 +43,7 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
       --kind string                             Name the schema instead of reading the document's 'kind'. Required for a config file, which declares none.
-      --package string                          Check spec.config.values against a package's values schema; 'inventory' only. See docs/guides/package-values.md.
+      --package string                          Check values against a package; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)

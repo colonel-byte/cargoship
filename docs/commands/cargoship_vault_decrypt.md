@@ -38,9 +38,9 @@ $ cargoship vault decrypt --age-identity-file ./key.txt -- "$(cat ./encrypted-to
 ### Options
 
 ```
-      --age-identity-file stringArray     age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
   -h, --help[=true|false]                 help for decrypt
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 ```

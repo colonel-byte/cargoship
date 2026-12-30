@@ -45,7 +45,7 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
   -h, --help[=true|false]         help for reset
       --receipt-path string       Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --target-hosts strings      Hosts to delete and uninstall, by hostname or address. Repeatable. Defaults to every host in the configuration.
-  -w, --work-concurrency string   Workers to update in parallel, a count or a percentage. See docs/guides/profile-concurrency.md. (default "0")
+  -w, --work-concurrency string   Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html (default "0")
 ```
 
 ### Options inherited from parent commands
