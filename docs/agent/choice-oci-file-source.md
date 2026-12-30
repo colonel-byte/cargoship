@@ -28,6 +28,8 @@ It was rejected because the field would then mean different things depending on 
 
 `layer` and `extractPath` are therefore separate, each means one thing, and they compose: name a layer, and extract a member out of it, for an artifact that publishes several tarballs as titled layers.
 
+A layer of a container image has no title, so `layer` also accepts a layer's digest. That keeps the rule: the entry still names one exact layer, and nothing is inferred. A digest belongs to one platform, so a multi-architecture package gives a different one in each architecture's entry. Extracting by name from the merged filesystem instead was not done, because it would mean fetching every layer and applying whiteouts to read one file.
+
 | Entry declares | What happens                                                                            |
 | -------------- | --------------------------------------------------------------------------------------- |
 | neither        | The artifact's one layer is the file. More than one layer is an error naming the titles |

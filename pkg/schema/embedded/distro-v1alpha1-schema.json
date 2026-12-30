@@ -353,7 +353,7 @@
           "type": "boolean"
         },
         "layer": {
-          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.",
+          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.",
           "type": "string"
         },
         "name": {
@@ -733,7 +733,7 @@
           "type": "string"
         },
         "layer": {
-          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package's architectures the source offers.",
+          "description": "names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package's architectures the source offers.",
           "type": "string"
         },
         "name": {
