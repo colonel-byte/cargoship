@@ -183,10 +183,11 @@ const (
 // we look at `.spec.config.engine.config`, to determine the the globally shared config across all nodes
 // audit-config.yaml:
 // we look at `.spec.config.engine.audit`, to determine the kubelet audit settings. There is no validation done at this time, please reference: https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/#audit-k8s-io-v1-Policy
-// if `.spec.config.engine.audit` is present we will add/overwrite "audit-policy-file" with the value of "/etc/rancher/(rke2|k3s)/audit-config.yaml"
+// if `.spec.config.engine.audit` is present we will add/overwrite "audit-policy-file" with the value of "/etc/rancher/rke2/audit.yaml"
 // pss.yaml:
 // we look at `.spec.config.engine.podSecurity`, to determine the "pod security admission" that will be enforced by the kubelet. There is no validation done at this time, please reference: https://kubernetes.io/docs/concepts/security/pod-security-admission/
-// if `.spec.config.engine.podSecurity` is present we will add/overwrite "pod-security-admission-config-file" with the value of "/etc/rancher/(rke2|k3s)/pss.yaml"
+// if `.spec.config.engine.podSecurity` is present we will add/overwrite "pod-security-admission-config-file" with the value of "/etc/rancher/rke2/pss.yaml"
+// k3s has no such keys, so there both become API server flags in "/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml"
 // if `.spec.config.engine.manifest` is present we will create files under
 // registries.yaml:
 // we look at the cluster document's `.spec.config.registries`, to determine registry mirrors and their credentials.
@@ -257,10 +258,11 @@ func (d *RancherCommon) ConfigureEngine(ctx context.Context, host *cluster.Host,
 		}
 	}
 
-	if len(nodeConfig.DigMapping(config.EngineAudit)) > 0 {
+	// k3s has neither key; apiPolicyDropIn sets its API server flags instead.
+	if d.ID != DistroK3S && len(nodeConfig.DigMapping(config.EngineAudit)) > 0 {
 		nodeConfig.DigMapping(config.EngineConfig)[keyAudit] = filepath.Join(filepath.Dir(d.Config), "audit.yaml")
 	}
-	if len(nodeConfig.DigMapping(config.EnginePSS)) > 0 {
+	if d.ID != DistroK3S && len(nodeConfig.DigMapping(config.EnginePSS)) > 0 {
 		nodeConfig.DigMapping(config.EngineConfig)[keyPodSec] = filepath.Join(filepath.Dir(d.Config), "pss.yaml")
 	}
 
@@ -415,6 +417,16 @@ func (d *RancherCommon) DesiredFiles(_ context.Context, host *cluster.Host, run 
 		files[filepath.Join(filepath.Dir(d.Config), "pss.yaml")] = DesiredFile{Content: b, Mode: modeConfigFile}
 	}
 
+	if host.IsController() && d.ID == DistroK3S {
+		b, err := d.apiPolicyDropIn(nodeConfig)
+		if err != nil {
+			return nil, err
+		}
+		if b != nil {
+			files[filepath.Join(d.Config+".d", "cargoship-api-policy.yaml")] = DesiredFile{Content: b, Mode: modeConfigFile}
+		}
+	}
+
 	if host.IsController() {
 		manifests, err := d.helmChartConfigs(nodeConfig)
 		if err != nil {
@@ -439,6 +451,48 @@ func (d *RancherCommon) DesiredFiles(_ context.Context, host *cluster.Host, run 
 	}
 
 	return files, nil
+}
+
+// apiPolicyDropIn renders the k3s config drop-in that points the API server at audit.yaml and pss.yaml, or nil
+// when the package sets neither. k3s has no config key of its own for them, unlike RKE2.
+//
+// It is a drop-in and not part of config.yaml so that it is synced and removed together with the files it
+// names: engine-config-sync never writes config.yaml, and k3s does not start when a named file is gone.
+func (d *RancherCommon) apiPolicyDropIn(nodeConfig dig.Mapping) ([]byte, error) {
+	dir := filepath.Dir(d.Config)
+	var flags [][2]string
+	if len(nodeConfig.DigMapping(config.EngineAudit)) > 0 {
+		// Without a log path nothing is recorded. These are RKE2's defaults, so the log also rotates.
+		flags = append(flags,
+			[2]string{"audit-policy-file", filepath.Join(dir, "audit.yaml")},
+			[2]string{"audit-log-path", filepath.Join(d.Data, "server", "logs", "audit.log")},
+			[2]string{"audit-log-maxage", "30"},
+			[2]string{"audit-log-maxbackup", "10"},
+			[2]string{"audit-log-maxsize", "100"},
+		)
+	}
+	if len(nodeConfig.DigMapping(config.EnginePSS)) > 0 {
+		flags = append(flags, [2]string{"admission-control-config-file", filepath.Join(dir, "pss.yaml")})
+	}
+
+	set := map[string]bool{}
+	for _, arg := range stringValues(nodeConfig.Dig(config.EngineConfig, keyKubeAPI)) {
+		name, _, _ := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
+		set[strings.TrimRight(name, "+-")] = true
+	}
+
+	// A flag the package already passes wins.
+	var args []string
+	for _, flag := range flags {
+		if !set[flag[0]] {
+			args = append(args, flag[0]+"="+flag[1])
+		}
+	}
+	if len(args) == 0 {
+		return nil, nil
+	}
+	// The trailing + adds to the list in config.yaml, which the drop-in would otherwise replace.
+	return marshalYAML(dig.Mapping{keyKubeAPI + "+": args})
 }
 
 // manifestDir is where the engine reads the manifests it applies on startup and watches for
@@ -581,27 +635,31 @@ func (d *RancherCommon) helmCharts(cfg distro.Config) (map[string]DesiredFile, e
 // Both are read here so a package that spells it either way behaves the same.
 func disabledCharts(nodeConfig dig.Mapping) map[string]bool {
 	disabled := map[string]bool{}
-	add := func(name string) {
+	for _, name := range stringValues(nodeConfig.DigMapping(config.EngineConfig)[keyDisable]) {
 		if name = strings.TrimSpace(name); name != "" {
 			disabled[name] = true
 		}
 	}
+	return disabled
+}
 
-	switch v := nodeConfig.DigMapping(config.EngineConfig)[keyDisable].(type) {
+// stringValues returns the strings in an engine setting, which may be written as one value or as a list.
+func stringValues(value any) []string {
+	switch v := value.(type) {
 	case string:
-		add(v)
+		return []string{v}
 	case []string:
-		for _, name := range v {
-			add(name)
-		}
+		return v
 	case []any:
-		for _, name := range v {
-			if s, ok := name.(string); ok {
-				add(s)
+		var values []string
+		for _, el := range v {
+			if s, ok := el.(string); ok {
+				values = append(values, s)
 			}
 		}
+		return values
 	}
-	return disabled
+	return nil
 }
 
 // EmbeddedRegistryEnabled reports whether the package's engine config turns on the engine's
