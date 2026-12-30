@@ -291,6 +291,8 @@ spec:
 
 The three are separate on purpose. `enforce` is the only one that rejects a pod; `audit` and `warn` record it and tell the client about it. Lowering `enforce` to `baseline` while leaving `audit` and `warn` at `restricted` runs the workload and still reports every pod that would not have passed, which is the shape to reach for while a workload is being brought up to the profile rather than exempted from it.
 
+On K3s, cargoship passes this configuration and `spec.config.engine.audit` to the API server through `/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml`, and audit events go to `server/logs/audit.log` in the K3s data directory. A flag the package sets under `kube-apiserver-arg` itself wins. Releases before 0.50 wrote both files on K3s and enforced neither, so the first `apply` or `engine-config-sync` after an upgrade restarts each controller and starts enforcing them: pods that do not meet the level are refused from then on, while running pods are left alone until they are recreated.
+
 Only the levels are values. The `-version` keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs -- `kube-system`, `rook-ceph`, and `zarf` are exempted because the charts in the package need it -- and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.
 
 ## What renders

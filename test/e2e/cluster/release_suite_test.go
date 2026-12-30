@@ -18,11 +18,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/colonel-byte/cargoship/pkg/packager/load"
 	"github.com/colonel-byte/cargoship/test"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 // fromReleaseEnvVar names a published release, or "latest", whose binary installs the cluster in
@@ -101,4 +103,23 @@ func (s *ReleaseSuite) Test_1_AddRegistry() {
 	}, 10*time.Minute, 10*time.Second, "the nodes the release installed never became Ready")
 
 	s.requireRegistry()
+}
+
+// Test_2_SyncIsIdempotent takes over from the release first. On k3s, releases up to v0.49.4 never write the
+// drop-in that enforces the audit and pod security settings, so a controller may gain that and nothing else.
+func (s *ReleaseSuite) Test_2_SyncIsIdempotent() {
+	if distroID() == distrocfg.DistroK3S {
+		dropIn := "/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml"
+		result := s.sync(s.registry())
+		for _, p := range slices.Concat(result.Ran, result.Skipped) {
+			for _, host := range p.Hosts {
+				for _, detail := range host.Details {
+					s.Require().Containsf([]string{dropIn, distrocfg.DistroReleaseFile}, detail.Path,
+						"%s: taking over the release's cluster changed more than the k3s policy", host.Host)
+				}
+			}
+		}
+	}
+	s.ConfigSyncSuite.Test_2_SyncIsIdempotent()
+	s.requireNodesReady()
 }

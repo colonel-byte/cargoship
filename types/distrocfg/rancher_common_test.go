@@ -1097,6 +1097,113 @@ func TestDesiredFilesEmbeddedRegistryMirrors(t *testing.T) {
 	require.ElementsMatch(t, []string{"docker.io", "quay.io"}, slices.Collect(maps.Keys(parsed[keyMirrors])))
 }
 
+func TestDesiredFilesK3sAPIPolicyDropIn(t *testing.T) {
+	const dropIn = "/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml"
+	audit := dig.Mapping{"rules": []any{dig.Mapping{"level": "Metadata"}}}
+	pss := dig.Mapping{"plugins": []any{}}
+	auditArgs := []any{
+		"audit-policy-file=/etc/rancher/k3s/audit.yaml",
+		"audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log",
+		"audit-log-maxage=30",
+		"audit-log-maxbackup=10",
+		"audit-log-maxsize=100",
+	}
+	pssArg := "admission-control-config-file=/etc/rancher/k3s/pss.yaml"
+
+	tests := []struct {
+		name   string
+		distro string
+		role   string
+		engine dig.Mapping
+		want   []any
+	}{
+		{
+			name:   "both policies on a controller",
+			distro: DistroK3S,
+			role:   cluster.RoleController,
+			engine: dig.Mapping{
+				config.EngineAudit: audit,
+				config.EnginePSS:   pss,
+			},
+			want: append(slices.Clone(auditArgs), pssArg),
+		},
+		{
+			name:   "only the audit policy",
+			distro: DistroK3S,
+			role:   cluster.RoleController,
+			engine: dig.Mapping{
+				config.EngineAudit: audit,
+			},
+			want: auditArgs,
+		},
+		{
+			name:   "flags the package passes itself are kept",
+			distro: DistroK3S,
+			role:   cluster.RoleController,
+			engine: dig.Mapping{
+				config.EngineConfig: dig.Mapping{
+					keyKubeAPI: []any{
+						"--audit-log-path=-",
+						"audit-log-maxage=7",
+						"admission-control-config-file=/etc/mine.yaml",
+					},
+				},
+				config.EngineAudit: audit,
+				config.EnginePSS:   pss,
+			},
+			want: []any{
+				"audit-policy-file=/etc/rancher/k3s/audit.yaml",
+				"audit-log-maxbackup=10",
+				"audit-log-maxsize=100",
+			},
+		},
+		{
+			name:   "neither policy",
+			distro: DistroK3S,
+			role:   cluster.RoleController,
+			engine: dig.Mapping{},
+		},
+		{
+			name:   "an agent has no API server",
+			distro: DistroK3S,
+			role:   cluster.RoleWorker,
+			engine: dig.Mapping{
+				config.EngineAudit: audit,
+				config.EnginePSS:   pss,
+			},
+		},
+		{
+			name:   "rke2 has config keys for both",
+			distro: DistroRKE2,
+			role:   cluster.RoleController,
+			engine: dig.Mapping{
+				config.EngineAudit: audit,
+				config.EnginePSS:   pss,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newTestRancher()
+			d.ID = tt.distro
+			dis := distro.Distro{}
+			dis.Spec.Config.Engine = tt.engine
+
+			files, err := d.DesiredFiles(context.Background(), &cluster.Host{Role: tt.role}, cluster.RuntimeMeta{}, dis)
+			require.NoError(t, err)
+			file, ok := files[dropIn]
+			require.Equal(t, tt.want != nil, ok)
+			if tt.want == nil {
+				return
+			}
+			var got map[string]any
+			require.NoError(t, yaml.Unmarshal(file.Content, &got))
+			require.Equal(t, map[string]any{"kube-apiserver-arg+": tt.want}, got)
+			require.Equal(t, "0600", file.Mode)
+		})
+	}
+}
+
 func TestDesiredFilesRegistriesAuditPSS(t *testing.T) {
 	d := newTestRancher()
 	dis := distro.Distro{}
