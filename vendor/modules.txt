@@ -460,7 +460,7 @@ github.com/go-openapi/runtime/server-middleware/negotiate/header
 # github.com/go-openapi/spec v1.0.5
 ## explicit; go 1.26.0
 github.com/go-openapi/spec
-# github.com/go-openapi/strfmt v0.29.0
+# github.com/go-openapi/strfmt v0.30.0
 ## explicit; go 1.26.0
 github.com/go-openapi/strfmt
 github.com/go-openapi/strfmt/internal/bsonlite
@@ -496,7 +496,7 @@ github.com/go-openapi/swag/typeutils
 ## explicit; go 1.26.0
 github.com/go-openapi/swag/yamlutils
 github.com/go-openapi/swag/yamlutils/internal/legacy
-# github.com/go-openapi/validate v1.2.2
+# github.com/go-openapi/validate v1.2.3
 ## explicit; go 1.26.0
 github.com/go-openapi/validate
 # github.com/go-sprout/sprout v1.1.2
