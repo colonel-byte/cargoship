@@ -67,6 +67,27 @@ func TestCargoshipPublishPullRoundTrip(t *testing.T) {
 	require.Equal(t, wantBytes, gotBytes, "pulled package must be byte-identical to the published one")
 }
 
+// TestCargoshipDevZarfYAML covers the zarf.yaml written for a published package: by digest for
+// one published without per-architecture tags, and by those tags once it has them.
+func TestCargoshipDevZarfYAML(t *testing.T) {
+	pkgPath := minimalPackage(t)
+	addr := test.SetupInMemoryRegistry(t)
+	dst, src := ociRefs(addr, "e2e-test")
+
+	_, _, err := e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm", "--arch-tags=false")
+	require.NoError(t, err)
+	stdout, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+	require.NoError(t, err)
+	require.Contains(t, stdout, fmt.Sprintf("- %s/e2e-test/%s@sha256:", addr, minimalPackageName))
+
+	_, _, err = e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm")
+	require.NoError(t, err)
+	stdout, _, err = e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+	require.NoError(t, err)
+	require.Contains(t, stdout, "kind: ZarfPackageConfig")
+	require.Contains(t, stdout, fmt.Sprintf("- %s/e2e-test/%s:%s-", addr, minimalPackageName, minimalPackageVersion))
+}
+
 func TestCargoshipPublishPullTagOverride(t *testing.T) {
 	pkgPath := minimalPackage(t)
 

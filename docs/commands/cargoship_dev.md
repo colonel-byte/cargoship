@@ -33,4 +33,5 @@ They are grouped rather than sitting at the root because the root is the operato
 * [cargoship dev redact-receipt](./cargoship_dev_redact-receipt.md)	 - Rewrites a run receipt so it can be attached to an issue
 * [cargoship dev render](./cargoship_dev_render.md)	 - Renders package definition templates into a distro.yaml and the files beside it
 * [cargoship dev sha256sum](./cargoship_dev_sha256sum.md)	 - Generates a SHA256SUM for the given file
+* [cargoship dev zarf-yaml](./cargoship_dev_zarf-yaml.md)	 - Writes a zarf.yaml that keeps a published package through a Zarf registry prune
 

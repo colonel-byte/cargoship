@@ -192,6 +192,43 @@ func (r *Remote) tagArches(ctx context.Context, tag string, publishedDesc ocispe
 	return nil
 }
 
+// ManifestRefs returns a reference to the manifest of every architecture in the package index r
+// names: its <tag>-<arch> tag where the publish wrote one, and its digest otherwise, which is what a
+// package from a cargoship older than those tags has. byDigest reports whether any digest was used.
+func (r *Remote) ManifestRefs(ctx context.Context) (refs []string, byDigest bool, err error) {
+	tag := r.Reference().GetReference()
+	index, err := r.fetchIndex(ctx, tag)
+	if err != nil {
+		return nil, false, err
+	}
+
+	repository := r.Reference().Registry() + "/" + r.Reference().Repository()
+	seen := map[string]bool{}
+	for _, manifest := range index.Manifests {
+		if manifest.Platform == nil {
+			continue
+		}
+		archTag := fmt.Sprintf("%s-%s", tag, manifest.Platform.Architecture)
+		ref := repository + ":" + archTag
+		if _, err := r.Repo().Resolve(ctx, archTag); err != nil {
+			if !errors.Is(err, errdef.ErrNotFound) {
+				return nil, false, err
+			}
+			ref = repository + "@" + manifest.Digest.String()
+			byDigest = true
+		}
+		// One manifest covers every architecture of a multi-arch package, so its digest repeats.
+		if !seen[ref] {
+			seen[ref] = true
+			refs = append(refs, ref)
+		}
+	}
+	if len(refs) == 0 {
+		return nil, false, fmt.Errorf("%s does not name a package index", r.Reference().String())
+	}
+	return refs, byDigest, nil
+}
+
 // maxTagLength is the longest tag the registry specification allows.
 const maxTagLength = 128
 
