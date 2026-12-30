@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
+            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8902222b.js"></script>
+        <script src="../toc-183da5aa.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -252,6 +252,25 @@ metadata:
 <pre><code>cargoship publish cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst oci://registry.example.com/distros
 </code></pre>
 <p>Ordinary platform resolution therefore works from either architecture, and every consumer lands on the same blobs. Publishing to a tag that already holds an index leaves the entries for architectures the package does not cover alone, so publishing an <code>amd64</code> package and then an <code>arm64</code> one of the same version leaves both resolvable under the one tag.</p>
+<p>Each publish also tags the manifest itself once per architecture, as <code>&lt;tag&gt;-&lt;arch&gt;</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tag</th><th>What it names</th></tr>
+</thead>
+<tbody>
+<tr><td><code>1.36.4-k3s1</code></td><td>The index, which cargoship resolves a package from</td></tr>
+<tr><td><code>1.36.4-k3s1-amd64</code></td><td>The manifest</td></tr>
+<tr><td><code>1.36.4-k3s1-arm64</code></td><td>The manifest</td></tr>
+</tbody>
+</table>
+</div>
+<p>These add tags and no content. They are for a client that cannot read the index, which records the platform OS as <code>multi</code> rather than <code>linux</code>; <a href="mirror-registry.html#keeping-a-package-through-a-zarf-prune">keeping a package through a Zarf registry prune</a> is the case they exist for. Publishing under <code>--tag</code> writes them for that tag instead. A tag of that name which already exists in the repository is moved, so do not publish a separate package under <code>&lt;tag&gt;-&lt;arch&gt;</code>, and leave room for the suffix in a registry’s 128-character tag limit: a tag too long to carry it is refused before anything is uploaded.</p>
+<p><code>cargoship dev zarf-yaml</code> writes the Zarf package that lists them, and falls back to the manifest’s digest for a package that has none. <code>--arch-tags=false</code> leaves them out of one publish. To leave them out of every publish, including the one <code>cargoship mirror --publish</code> and <code>cargoship sign</code> make, set it in the config file:</p>
+<pre><code class="language-yaml">distro:
+  publish:
+    arch_tags: false
+</code></pre>
 <p>Because example packages and templates evolve as new features and settings are introduced, packages published under a general release tag may be updated across Cargoship releases. If an environment requires an immutable, consistent image, either build the definition locally using <code>cargoship create</code> or pull the package using its precise tag containing the short commit SHA (e.g. <code>&lt;version&gt;-&lt;job&gt;-&lt;short git commit&gt;</code>).</p>
 <h2 id="pulling"><a class="header" href="#pulling">Pulling</a></h2>
 <p><code>cargoship pull</code> resolves the architecture of the machine it runs on, or the one given with <code>-a</code>, against the index:</p>

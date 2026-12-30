@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
+            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8902222b.js"></script>
+        <script src="../toc-183da5aa.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -218,16 +218,16 @@ $ cargoship create ./distro-defs --reproducible
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Build the package without asking for confirmation first.
-      --content-store PATH                      PATH of a content store to resolve images and files from instead of the network. See docs/guides/content-store.md.
-      --file-override strings                   Redirect file downloads, as SOURCE=TARGET URL prefixes or a local directory. See docs/guides/file-override.md.
+      --content-store PATH                      PATH of a content store to use, not the network. See https://colonel-byte.github.io/cargoship/guides/content-store.html
+      --file-override strings                   Redirect downloads, SOURCE=TARGET prefix or directory. See https://colonel-byte.github.io/cargoship/guides/file-override.html
   -h, --help[=true|false]                       help for create
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
       --oci-concurrency int                     Number of concurrent layer operations when pulling or pushing images or packages to/from OCI registries. (default 6)
   -o, --output string                           Where to write the package: a local directory, or an oci:// registry URL. (default ".")
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
-      --registry-override strings               Redirect registry pulls, as SOURCE=TARGET registry prefixes. Repeatable. See docs/guides/registry-override.md.
+      --registry-override strings               Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html
       --reproducible[=true|false]               Pin the recorded build time to a fixed value, so identical inputs produce a byte-identical package.
-      --signing-key string                      Private key for signing: a file path or env://ENV_VAR, no cloud KMS. See docs/guides/signing-packages.md.
+      --signing-key string                      Signing key: a path or env://ENV_VAR, no cloud KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")

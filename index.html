@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-54f9a2c5.js";
+            window.path_to_searchindex_js = "searchindex-19e0a839.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-8902222b.js"></script>
+        <script src="toc-183da5aa.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -383,6 +383,9 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <pre><code class="language-bash"># Push a built package to a registry
 cargoship publish ./build/cargoship-distro-amd64.tar.zst oci://ghcr.io/my-org
 
+# Push without the extra TAG-ARCH tags (or set distro.publish.arch_tags: false in the config file)
+cargoship publish ./build/cargoship-distro-amd64.tar.zst oci://ghcr.io/my-org --arch-tags=false
+
 # Pull one back down to a local directory
 cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 -o ./build/
 
@@ -466,6 +469,9 @@ cargoship schema inventory -o ./inventory.schema.json
 
 # Checksum a file, or one file inside an archive
 cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst
+
+# Write a zarf.yaml that keeps a published package through a Zarf registry prune
+cargoship dev zarf-yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
 </code></pre>
 <h3 id="11-record-a-run-for-audit"><a class="header" href="#11-record-a-run-for-audit">11. Record a Run for Audit</a></h3>
 <pre><code class="language-bash"># Write a structured record of the run: what ran, against which package, against which fleet,

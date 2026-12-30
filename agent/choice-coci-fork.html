@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
+            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8902222b.js"></script>
+        <script src="../toc-183da5aa.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -222,6 +222,7 @@
 <li><strong><code>fetchIndex</code>’s tolerance of a non-index tag (<code>pkg/coci/push.go</code>)</strong> returns an empty index for a tag that resolves to a plain manifest, which is what a cargoship old enough to have tagged one directly left behind. Upstream errors instead, so publishing over such a tag would fail rather than migrate it. Same request as above.</li>
 <li><strong><code>SoleManifestDigest</code> (<code>pkg/coci/fetch.go</code>)</strong> falls back to the one manifest in an index when the host’s architecture matches none of them.</li>
 <li><strong><code>layersFromIndexChildren</code> and <code>layersFromManifestChildren</code> (<code>pkg/coci/pull.go</code>)</strong> walk a multi-arch index when collecting image layers to publish. See <a href="choice-image-index.html"><code>choice-image-index.md</code></a> for why a package stores several architectures under one index.</li>
+<li><strong><code>tagArches</code> (<code>pkg/coci/push.go</code>)</strong> tags the published manifest as <code>&lt;tag&gt;-&lt;arch&gt;</code>, beside the index. The index records the platform OS as <code>multi</code>, which <code>acceptedPlatformOS</code> reads as a package rather than a container image, and zarf looks for <code>linux</code> and so finds nothing in it. The extra tags give such a client a manifest to name without changing what the index says.</li>
 <li><strong><code>removeDuplicateLayers</code> and <code>copyDuplicateLayers</code> (<code>pkg/coci/pull.go</code>)</strong> keep two files that hold the same bytes. They are two layers with one digest and different titles, and a distro package has them routinely: an RPM listed once per install method, a script listed once per architecture. Upstream’s <code>spec.RemoveDuplicateDescriptors</code> compares digests alone, and <code>CopyLayers</code> copies each digest once, so the first function replaces the former and the second writes the files the latter leaves out.</li>
 </ol>
 <p>The cargoship-specific names are deliberate too: <code>CargoshipConfigMediaType</code>, <code>CargoshipLayerMediaTypeBlob</code>, <code>config.DistroYAML</code> in <code>PackageAlwaysPull</code>, and the <code>layers.LayerType</code> set, which describes cargoship’s layout rather than zarf’s components-and-sboms one.</p>

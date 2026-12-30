@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
+            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8902222b.js"></script>
+        <script src="../toc-183da5aa.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -209,9 +209,9 @@ $ cargoship vault encrypt my-registry-password --age-recipient age1ql3z7hjy54pw3
 $ cargoship vault encrypt my-registry-password --age-recipients-file ./recipients.txt
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>
-<pre><code>      --age-identity-file stringArray     age identity file, or SSH private key, that decrypts credentials. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipient stringArray         age recipient or SSH public key to encrypt credentials to. Repeatable. See docs/guides/age-encryption.md.
-      --age-recipients-file stringArray   File of public keys, one per line; an authorized_keys file works. See docs/guides/age-encryption.md.
+<pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
+      --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
   -h, --help[=true|false]                 help for encrypt
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
