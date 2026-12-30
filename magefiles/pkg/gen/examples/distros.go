@@ -19,14 +19,17 @@
 package examples
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/colonel-byte/cargoship/pkg/coci"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
 const (
@@ -393,9 +396,8 @@ var exampleDistros = []exampleDistroSpec{
 				values: exampleK3sValues,
 			},
 			{
-				// The same flavor, taking the binary out of the published k3s image
-				// instead of the release download. The image is built FROM scratch, so
-				// its one layer is the root filesystem the binary sits in.
+				// The same flavor, taking the release binary out of the k3s-upgrade
+				// image instead of the release download.
 				cni:       "flannel",
 				name:      "oci",
 				dir:       "example/k3s-oci",
@@ -411,8 +413,8 @@ var exampleDistros = []exampleDistroSpec{
 				// One reference for every architecture; the arch selector picks the
 				// platform manifest out of it.
 				v.BinaryOCIRef = exampleK3sImageRef(v.Version)
-				return
 			}
+			// The image holds the release's own file, so its checksum is needed either way.
 			for i := range v.Arches {
 				a := &v.Arches[i]
 				a.BinaryURL = fmt.Sprintf("https://github.com/k3s-io/k3s/releases/download/%s/%s",
@@ -567,7 +569,9 @@ func exampleK3sBinary(arch string) string {
 // image manifests in example/assets.json.
 func fetchK3sBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums) error {
 	if v.BinaryOCI {
-		return resolveK3sImage(v, sums)
+		if err := resolveK3sImage(v, sums); err != nil {
+			return err
+		}
 	}
 	return fetchBinarySHA(v, repoURL, sums, func(arch string) (string, string) {
 		return fmt.Sprintf("sha256sum-%s.txt", arch), exampleK3sBinary(arch)
@@ -612,8 +616,9 @@ func fetchBinarySHA(v *exampleVersion, repoURL string, sums *exampleShasums, nam
 	return nil
 }
 
-// exampleK3sImage is the repository the k3s image is published to.
-const exampleK3sImage = "oci://docker.io/rancher/k3s"
+// exampleK3sImage is the image that carries the k3s release binary. It is not rancher/k3s: the bin/k3s
+// in that one is only the program the release binary unpacks, and needs the files beside it to run.
+const exampleK3sImage = "oci://docker.io/rancher/k3s-upgrade"
 
 // exampleK3sImageRef is the image tag matching a release version. The release tag spells the
 // build with a plus -- v1.37.2+k3s1 -- which a registry cannot carry, so the image uses a
@@ -622,37 +627,56 @@ func exampleK3sImageRef(version string) string {
 	return fmt.Sprintf("%s:v%s", exampleK3sImage, version)
 }
 
-// resolveK3sImage pins the image reference to the digest its tag resolves to, so the rendered
-// example names bytes rather than a tag that can be re-pushed.
+// resolveK3sImage pins the image reference to the digest its tag resolves to, and finds the layer
+// that holds the binary for each architecture, so the rendered example names bytes rather than a
+// tag that can be re-pushed.
 //
-// Only manifests are read: the index, and the platform manifest the architecture selects.
-// Neither is large and the layer itself is never fetched, so rendering an example line costs
-// no more than reading a release checksum file does.
+// Only manifests are read. The layer is taken to be the largest, since the others hold a minimal
+// Alpine and a script. A wrong guess cannot ship: the example carries the release's own shasum.
 func resolveK3sImage(v *exampleVersion, sums *exampleShasums) error {
 	ref := exampleK3sImageRef(v.Version)
-	if e, ok := sums.lookupKey(ref, ref); ok {
-		v.BinaryOCIRef = exampleK3sPinned(ref, e.SHA256)
-		return nil
-	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), exampleOCITimeout)
 	defer cancel()
 
-	// Any architecture the flavor renders resolves the same index digest; the first is as
-	// good as another, and resolving one also proves the layer selection works.
-	arch := "amd64"
-	if len(v.Arches) > 0 {
-		arch = v.Arches[0].Arch
-	}
-	resolution, err := coci.Resolve(ctx, ref, coci.FileSelector{Arch: arch}, coci.FileOptions{})
-	if err != nil {
-		return fmt.Errorf("resolving %s: %w", ref, err)
-	}
+	for i := range v.Arches {
+		a := &v.Arches[i]
+		key := ref + "/" + a.Arch
+		index, indexCached := sums.lookupKey(ref, ref)
+		layer, layerCached := sums.lookupKey(key, ref)
+		if indexCached && layerCached {
+			v.BinaryOCIRef = exampleK3sPinned(ref, index.SHA256)
+			a.BinaryLayer = "sha256:" + layer.SHA256
+			continue
+		}
 
-	digest := strings.TrimPrefix(resolution.Reference[strings.LastIndex(resolution.Reference, "@")+1:], "sha256:")
-	v.BinaryOCIRef = resolution.Reference
-	sums.storeKey(ref, ref, digest)
+		listing, err := coci.FileLayers(ctx, ref, a.Arch, coci.FileOptions{})
+		if err != nil {
+			return fmt.Errorf("reading the layers of %s: %w", ref, err)
+		}
+		if a.BinaryLayer, err = largestLayer(listing.Layers); err != nil {
+			return fmt.Errorf("%s for %s: %w", ref, a.Arch, err)
+		}
+		resolution, err := coci.Resolve(ctx, ref, coci.FileSelector{Arch: a.Arch, Layer: a.BinaryLayer}, coci.FileOptions{})
+		if err != nil {
+			return fmt.Errorf("resolving %s: %w", ref, err)
+		}
+		v.BinaryOCIRef = resolution.Reference
+
+		digest := strings.TrimPrefix(resolution.Reference[strings.LastIndex(resolution.Reference, "@")+1:], "sha256:")
+		sums.storeKey(ref, ref, digest)
+		sums.storeKey(key, ref, strings.TrimPrefix(a.BinaryLayer, "sha256:"))
+	}
 	return nil
+}
+
+// largestLayer returns the digest of the largest of an image's layers.
+func largestLayer(layers []ocispec.Descriptor) (string, error) {
+	if len(layers) == 0 {
+		return "", errors.New("the image has no layers")
+	}
+	return slices.MaxFunc(layers, func(a, b ocispec.Descriptor) int {
+		return cmp.Compare(a.Size, b.Size)
+	}).Digest.String(), nil
 }
 
 // exampleK3sPinned rebuilds a pinned reference from a cached digest.

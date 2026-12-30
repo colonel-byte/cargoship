@@ -14,7 +14,11 @@
 
 package examples
 
-import "testing"
+import (
+	"testing"
+
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+)
 
 // The k3s image tag spells a build with a hyphen where the release tag uses a plus, because a
 // registry reference cannot carry one.
@@ -25,11 +29,11 @@ func TestExampleK3sImageRef(t *testing.T) {
 	}{
 		{
 			version: "1.37.2-k3s1",
-			want:    "oci://docker.io/rancher/k3s:v1.37.2-k3s1",
+			want:    "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1",
 		},
 		{
 			version: "1.36.4-k3s1",
-			want:    "oci://docker.io/rancher/k3s:v1.36.4-k3s1",
+			want:    "oci://docker.io/rancher/k3s-upgrade:v1.36.4-k3s1",
 		},
 	} {
 		t.Run(tc.version, func(t *testing.T) {
@@ -43,16 +47,16 @@ func TestExampleK3sImageRef(t *testing.T) {
 // A cached digest rebuilds the same pinned reference the resolve produced, so a second render
 // reads no manifests at all.
 func TestExampleK3sPinned(t *testing.T) {
-	const ref = "oci://docker.io/rancher/k3s:v1.37.2-k3s1"
+	const ref = "oci://docker.io/rancher/k3s-upgrade:v1.37.2-k3s1"
 	const digest = "21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332"
-	want := "oci://docker.io/rancher/k3s@sha256:" + digest
+	want := "oci://docker.io/rancher/k3s-upgrade@sha256:" + digest
 	if got := exampleK3sPinned(ref, digest); got != want {
 		t.Errorf("exampleK3sPinned = %q, want %q", got, want)
 	}
 }
 
-// A flavor that takes its binary from an image renders no release URL, and one that does not
-// renders no reference - the two paths are exclusive.
+// Both flavors carry the release URL, which is where the binary's checksum comes from, and only
+// the one that takes its binary from an image carries a reference.
 func TestNewExampleVersionBinarySource(t *testing.T) {
 	var spec exampleDistroSpec
 	for _, d := range exampleDistros {
@@ -88,21 +92,38 @@ func TestNewExampleVersionBinarySource(t *testing.T) {
 			if v.BinaryOCI != tc.oci {
 				t.Fatalf("BinaryOCI = %v, want %v", v.BinaryOCI, tc.oci)
 			}
-			if tc.oci {
-				if v.BinaryOCIRef == "" {
-					t.Error("no image reference derived")
+			for _, a := range v.Arches {
+				if a.BinaryURL == "" {
+					t.Errorf("%s carries no release URL", a.Arch)
 				}
-				for _, a := range v.Arches {
-					if a.BinaryURL != "" {
-						t.Errorf("%s still carries a release URL %q", a.Arch, a.BinaryURL)
-					}
-				}
-				return
 			}
-			if v.BinaryOCIRef != "" {
-				t.Errorf("a release flavor derived the image reference %q", v.BinaryOCIRef)
+			if got := v.BinaryOCIRef != ""; got != tc.oci {
+				t.Errorf("BinaryOCIRef = %q, want one: %v", v.BinaryOCIRef, tc.oci)
 			}
 		})
+	}
+}
+
+func TestLargestLayer(t *testing.T) {
+	got, err := largestLayer([]ocispec.Descriptor{
+		{
+			Digest: "sha256:base",
+			Size:   3,
+		},
+		{
+			Digest: "sha256:binary",
+			Size:   76,
+		},
+		{
+			Digest: "sha256:script",
+			Size:   1,
+		},
+	})
+	if err != nil || got != "sha256:binary" {
+		t.Errorf("largestLayer = %q, %v, want sha256:binary", got, err)
+	}
+	if _, err := largestLayer(nil); err == nil {
+		t.Error("an image without layers returned no error")
 	}
 }
 
