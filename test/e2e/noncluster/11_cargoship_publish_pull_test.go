@@ -28,8 +28,10 @@ import (
 	"testing"
 
 	"github.com/colonel-byte/cargoship/test"
+	goyaml "github.com/goccy/go-yaml"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/api/v1beta1"
 )
 
 // Publish always tags the package as "<repository>/<metadata.name>:<metadata.version>"
@@ -67,25 +69,101 @@ func TestCargoshipPublishPullRoundTrip(t *testing.T) {
 	require.Equal(t, wantBytes, gotBytes, "pulled package must be byte-identical to the published one")
 }
 
-// TestCargoshipDevZarfYAML covers the zarf.yaml written for a published package: by digest for
-// one published without per-architecture tags, and by those tags once it has them.
+// TestCargoshipDevZarfYAML covers the zarf.yaml written for a published package: which images it
+// lists for each way a package can have been published, and the references it refuses.
 func TestCargoshipDevZarfYAML(t *testing.T) {
-	pkgPath := minimalPackage(t)
-	addr := test.SetupInMemoryRegistry(t)
-	dst, src := ociRefs(addr, "e2e-test")
+	// zarfImages runs the command and returns the images of the one component it writes.
+	zarfImages := func(t *testing.T, src string) []string {
+		t.Helper()
 
-	_, _, err := e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm", "--arch-tags=false")
-	require.NoError(t, err)
-	stdout, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
-	require.NoError(t, err)
-	require.Contains(t, stdout, fmt.Sprintf("- %s/e2e-test/%s@sha256:", addr, minimalPackageName))
+		stdout, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		require.NoError(t, err)
 
-	_, _, err = e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm")
-	require.NoError(t, err)
-	stdout, _, err = e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
-	require.NoError(t, err)
-	require.Contains(t, stdout, "kind: ZarfPackageConfig")
-	require.Contains(t, stdout, fmt.Sprintf("- %s/e2e-test/%s:%s-", addr, minimalPackageName, minimalPackageVersion))
+		var pkg v1beta1.Package
+		require.NoError(t, goyaml.Unmarshal([]byte(stdout), &pkg))
+		require.Equal(t, v1beta1.APIVersion, pkg.APIVersion)
+		require.Equal(t, v1beta1.ZarfPackageConfig, pkg.Kind)
+		require.Len(t, pkg.Components, 1)
+
+		images := make([]string, 0, len(pkg.Components[0].Images))
+		for _, image := range pkg.Components[0].Images {
+			images = append(images, image.Name)
+		}
+		return images
+	}
+
+	t.Run("lists the per-architecture tag", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, src := ociRefs(addr, "e2e-test")
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		repo := addr + "/e2e-test/" + minimalPackageName
+		require.Equal(t, []string{repo + ":" + minimalPackageVersion + "-amd64"}, zarfImages(t, src))
+	})
+
+	t.Run("lists a tag per architecture of a multi-architecture package", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst := "oci://" + addr + "/e2e-test"
+		_, _, err := e2e.Cargoship(t, "publish", multiArchPackage(t), dst, "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		repo := addr + "/e2e-test/" + multiArchPackageName
+		require.Equal(t, []string{
+			repo + ":" + minimalPackageVersion + "-amd64",
+			repo + ":" + minimalPackageVersion + "-arm64",
+		}, zarfImages(t, dst+"/"+multiArchPackageName+":"+minimalPackageVersion))
+	})
+
+	t.Run("lists the manifest digest of a package published without the tags", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, src := ociRefs(addr, "e2e-test")
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm", "--arch-tags=false")
+		require.NoError(t, err)
+
+		repo := "e2e-test/" + minimalPackageName
+		index := fetchIndex(t, addr, repo, minimalPackageVersion)
+		require.Equal(t, []string{addr + "/" + repo + "@" + index.Manifests[0].Digest.String()}, zarfImages(t, src))
+	})
+
+	t.Run("lists the one digest of a multi-architecture package once", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst := "oci://" + addr + "/e2e-test"
+		_, _, err := e2e.Cargoship(t, "publish", multiArchPackage(t), dst, "--plain-http", "--confirm", "--arch-tags=false")
+		require.NoError(t, err)
+
+		repo := "e2e-test/" + multiArchPackageName
+		index := fetchIndex(t, addr, repo, minimalPackageVersion)
+		require.Equal(t, []string{addr + "/" + repo + "@" + index.Manifests[0].Digest.String()},
+			zarfImages(t, dst+"/"+multiArchPackageName+":"+minimalPackageVersion))
+	})
+
+	t.Run("warns on standard error when it lists a digest", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, src := ociRefs(addr, "e2e-test")
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm", "--arch-tags=false")
+		require.NoError(t, err)
+
+		stdout, stderr, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		require.NoError(t, err)
+		require.Contains(t, stderr, "listed by digest")
+		require.NotContains(t, stdout, "listed by digest", "the warning must not land in the redirected file")
+	})
+
+	t.Run("a reference without an oci:// prefix errors", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+
+		_, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", addr+"/e2e-test/"+minimalPackageName+":"+minimalPackageVersion, "--plain-http")
+		require.Error(t, err)
+	})
+
+	t.Run("a tag nothing was published under errors", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		_, src := ociRefs(addr, "e2e-test")
+
+		_, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		require.Error(t, err)
+	})
 }
 
 func TestCargoshipPublishPullTagOverride(t *testing.T) {

@@ -26,6 +26,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/spf13/cobra"
+	"github.com/zarf-dev/zarf/src/api/v1beta1"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 )
@@ -71,40 +72,20 @@ func runDevZarfYAML(cmd *cobra.Command, args []string) error {
 	return err
 }
 
-// zarfPackage is the little of a v1alpha1 zarf.yaml this command writes. Zarf's own Go types for
-// that version are deprecated, and the file format is what was tested against Zarf.
-type zarfPackage struct {
-	Kind       string          `yaml:"kind"`
-	Metadata   zarfMetadata    `yaml:"metadata"`
-	Components []zarfComponent `yaml:"components"`
-}
-
-type zarfMetadata struct {
-	Name    string `yaml:"name"`
-	Version string `yaml:"version"`
-}
-
-type zarfComponent struct {
-	Name     string   `yaml:"name"`
-	Required bool     `yaml:"required"`
-	Images   []string `yaml:"images"`
-}
-
 // zarfPackageFor returns a Zarf package that lists a published distro package's manifests as
 // images, which is what keeps the package through a `zarf tools registry prune`.
-func zarfPackageFor(repository, tag string, images []string) zarfPackage {
-	return zarfPackage{
-		Kind: "ZarfPackageConfig",
-		Metadata: zarfMetadata{
+func zarfPackageFor(repository, tag string, images []string) v1beta1.Package {
+	component := v1beta1.Component{Name: "distro"}
+	for _, image := range images {
+		component.Images = append(component.Images, v1beta1.Image{Name: image})
+	}
+	return v1beta1.Package{
+		APIVersion: v1beta1.APIVersion,
+		Kind:       v1beta1.ZarfPackageConfig,
+		Metadata: v1beta1.PackageMetadata{
 			Name:    "distro-" + path.Base(repository),
 			Version: tag,
 		},
-		Components: []zarfComponent{
-			{
-				Name:     "distro",
-				Required: true,
-				Images:   images,
-			},
-		},
+		Components: []v1beta1.Component{component},
 	}
 }

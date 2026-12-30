@@ -1,0 +1,15 @@
+---
+# What `cargoship dev zarf-yaml` writes for a package published for two architectures: a
+# zarf.dev/v1beta1 package whose one component lists each per-architecture tag as an image.
+#
+# Nothing here is contacted. The test only compares this file to what the command renders.
+apiVersion: zarf.dev/v1beta1
+kind: ZarfPackageConfig
+metadata:
+  name: distro-rancher-k3s-multi
+  version: 1.36.4-k3s1
+components:
+  - name: distro
+    images:
+      - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
+      - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-arm64

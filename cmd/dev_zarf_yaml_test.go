@@ -15,6 +15,7 @@
 package cmd
 
 import (
+	"os"
 	"testing"
 
 	goyaml "github.com/goccy/go-yaml"
@@ -23,23 +24,15 @@ import (
 
 // TestZarfPackageFor holds the rendered zarf.yaml to the form the mirror guide documents.
 func TestZarfPackageFor(t *testing.T) {
+	want, err := os.ReadFile("testdata/zarf-yaml.yaml")
+	require.NoError(t, err)
+
 	pkg := zarfPackageFor("distros/rancher-k3s-multi", "1.36.4-k3s1", []string{
 		"registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64",
 		"registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-arm64",
 	})
 
-	b, err := goyaml.Marshal(pkg)
+	got, err := goyaml.Marshal(pkg)
 	require.NoError(t, err)
-	require.YAMLEq(t, `
-kind: ZarfPackageConfig
-metadata:
-  name: distro-rancher-k3s-multi
-  version: 1.36.4-k3s1
-components:
-  - name: distro
-    required: true
-    images:
-      - registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
-      - registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-arm64
-`, string(b))
+	require.YAMLEq(t, string(want), string(got))
 }
