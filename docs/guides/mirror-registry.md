@@ -146,6 +146,28 @@ One sharp edge, which applies to every destination and not just this one: if the
 
 `--context` picks the kubeconfig context the state is read from, defaulting to the current one, and completes from your kubeconfig on tab. The file itself is the `kubeconfig` setting (`KUBECONFIG`, else the standard location). `--context` without `--from-zarf-state` is an error rather than being ignored, since nothing else here reads a cluster. Under `--config` the context still chooses which cluster's credentials and API port are used, and the tunnel supplies the route to it.
 
+### Keeping a package through a Zarf prune
+
+`zarf tools registry prune` deletes every tagged manifest that no deployed Zarf package lists, and it has no exclusion flag. A distro package published into a Zarf registry is one of those. To have Zarf account for it, list the package's per-architecture tag in a small Zarf package and deploy that:
+
+```yaml
+kind: ZarfPackageConfig
+metadata:
+  name: distro-k3s
+  version: 1.36.4-k3s1
+components:
+  - name: distro
+    required: true
+    images:
+      - registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
+```
+
+- **Use the `-<arch>` tag, not the version tag.** The version tag names an index whose entries have the platform OS `multi`, and Zarf fails on it with `no matching manifest was found in the manifest list`. See [Publishing](multi-architecture.md#publishing) for the tags a publish writes.
+- **Use a tag, not a digest.** Prune can abort on an image that was pushed only by digest; see [zarf-dev/zarf#5814](https://github.com/zarf-dev/zarf/issues/5814).
+- **Try it with a prune you can afford first.** Zarf accepting the tag in `zarf package create` has been tested; a deploy followed by a prune has not, and that the package is then kept comes from reading Zarf's prune code.
+
+This covers the package alone. The images `cargoship mirror` pushes, and the records in the `cargoship` repository that `cargoship ls` reads, are pruned by the same rule and need listing too.
+
 ### The registry pod's memory limit counts what you push
 
 Mirroring several gigabytes into Zarf's in-cluster registry can kill its pod, and the reason is not the registry's own memory. Zarf's init chart gives the deployment a **2Gi memory limit**, and cgroup v2 charges a pod's limit for the **page cache** of every file it writes -- so the blobs a mirror lands become memory charged to the registry, whether or not the registry is still reading them. Where the node is short of free memory the kernel OOM-kills the container rather than reclaiming, and because each restart touches the files again it comes back as a crash loop.
@@ -277,7 +299,7 @@ This is why kind is in the tag rather than the two kinds sharing one, and why a 
 
 Both commands now **warn** rather than fail when the record cannot be written: the content is in the registry either way, and the record is advisory. What is lost is that `cargoship ls` cannot see that mirror, so the warning says exactly that rather than only naming the error.
 
-The images and files themselves are a separate matter, and worth knowing precisely. ORAS does not re-upload content that is already there -- it checks the destination and skips a sub-graph that exists, so re-mirroring a package whose `rancher/pause:3.10` is already present sends none of its bytes again. It does, however, **always write the tag**, even for content it skipped. So a re-mirror issues a tag request per image regardless. Whether a tag-locking registry refuses that depends on the implementation: a re-tag to the *same* digest is often permitted, since it changes nothing, and a re-mirror of an unchanged package produces exactly the same digests. A re-tag to a *different* digest is what immutability exists to prevent, and that is the case to expect a refusal on -- re-mirroring a package rebuilt with different content under a version it already used. An image push that is refused fails the mirror, which is the right answer: an image a node will ask for and not find is a broken mirror, not a cosmetic problem.
+The images and files themselves are a separate matter, and worth knowing precisely. ORAS does not re-upload content that is already there -- it checks the destination and skips a sub-graph that exists, so re-mirroring a package whose `rancher/pause:3.10` is already present sends none of its bytes again. It does, however, **always write the tag**, even for content it skipped. So a re-mirror issues a tag request per image regardless. Whether a tag-locking registry refuses that depends on the implementation: a re-tag to the *same* digest is often permitted, since it changes nothing, and a re-mirror of an unchanged package produces exactly the same digests. A re-tag to a *different* digest is what immutability exists to prevent, and that is the case to expect a refusal on -- re-mirroring a package rebuilt with different content under a version it already used. An image push that is refused fails the mirror, which is the right answer: an image a node will ask for and not find is a broken mirror, not a cosmetic problem. A publish fails the same way: it writes the [per-architecture tags](multi-architecture.md#publishing) and then the version tag, and needs the registry to accept both. The version tag goes last, so a publish that is refused part way leaves it where it was.
 
 Two versions of one package sit side by side, because the record's tag is the version. That is a property of a registry rather than of a cluster -- Zarf's deployed-package state is keyed on the package name alone, so it records one version per name and a redeploy overwrites it.
 

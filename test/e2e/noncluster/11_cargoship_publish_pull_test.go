@@ -318,6 +318,97 @@ func TestCargoshipPublishMultiArch(t *testing.T) {
 	}
 }
 
+// TestCargoshipPublishArchTags covers the tags publish writes beside the index, one per
+// architecture and each naming the package's manifest, and the ways of leaving them out.
+func TestCargoshipPublishArchTags(t *testing.T) {
+	const repo = "e2e-test/" + minimalPackageName
+	archTag := minimalPackageVersion + "-amd64"
+
+	t.Run("the tag names the manifest and pulls the package", func(t *testing.T) {
+		pkgPath := minimalPackage(t)
+		addr := test.SetupInMemoryRegistry(t)
+		dst, src := ociRefs(addr, "e2e-test")
+
+		_, _, err := e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		index := fetchIndex(t, addr, repo, minimalPackageVersion)
+		require.Len(t, index.Manifests, 1)
+		require.Equal(t, index.Manifests[0].Digest.Encoded(), manifestDigest(t, addr, repo, archTag))
+
+		pullDir := t.TempDir()
+		_, _, err = e2e.Cargoship(t, "pull", src+"-amd64", "--plain-http", "-o", pullDir)
+		require.NoError(t, err)
+
+		wantBytes, err := os.ReadFile(pkgPath)
+		require.NoError(t, err)
+		gotBytes, err := os.ReadFile(requireSinglePackage(t, pullDir))
+		require.NoError(t, err)
+		require.Equal(t, wantBytes, gotBytes)
+	})
+
+	t.Run("a multi-architecture package is tagged once per architecture", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		multiRepo := "e2e-test/" + multiArchPackageName
+
+		_, _, err := e2e.Cargoship(t, "publish", multiArchPackage(t), "oci://"+addr+"/e2e-test", "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		index := fetchIndex(t, addr, multiRepo, minimalPackageVersion)
+		for _, arch := range []string{"amd64", "arm64"} {
+			require.Equal(t, index.Manifests[0].Digest.Encoded(), manifestDigest(t, addr, multiRepo, minimalPackageVersion+"-"+arch))
+		}
+	})
+
+	t.Run("--tag moves the tags with it", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, _ := ociRefs(addr, "e2e-test")
+
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--tag", "custom", "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		require.True(t, tagExists(t, addr, repo, "custom-amd64"))
+		require.False(t, tagExists(t, addr, repo, archTag))
+	})
+
+	t.Run("--arch-tags=false leaves them out", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, _ := ociRefs(addr, "e2e-test")
+
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm", "--arch-tags=false")
+		require.NoError(t, err)
+
+		require.True(t, tagExists(t, addr, repo, minimalPackageVersion))
+		require.False(t, tagExists(t, addr, repo, archTag))
+	})
+
+	t.Run("the config setting leaves them out", func(t *testing.T) {
+		t.Setenv("DISTRO_DISTRO_PUBLISH_ARCH_TAGS", "false")
+		addr := test.SetupInMemoryRegistry(t)
+		dst, _ := ociRefs(addr, "e2e-test")
+
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm")
+		require.NoError(t, err)
+
+		require.True(t, tagExists(t, addr, repo, minimalPackageVersion))
+		require.False(t, tagExists(t, addr, repo, archTag))
+	})
+
+	t.Run("a tag too long for its suffix is refused before anything is pushed", func(t *testing.T) {
+		addr := test.SetupInMemoryRegistry(t)
+		dst, _ := ociRefs(addr, "e2e-test")
+		// 125 characters is a legal tag and leaves no room for "-amd64" inside the 128 allowed.
+		longTag := strings.Repeat("a", 125)
+
+		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--tag", longTag, "--plain-http", "--confirm")
+		require.Error(t, err)
+		require.False(t, tagExists(t, addr, repo, longTag))
+
+		_, _, err = e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--tag", longTag, "--plain-http", "--confirm", "--arch-tags=false")
+		require.NoError(t, err, "the same tag fits once there is no suffix to carry")
+	})
+}
+
 // TestCargoshipPullForeignArchitecture covers pulling a package built for one architecture onto a
 // host of another. There is only one manifest to choose from, so failing the platform match is no
 // reason to refuse: pulling a package is not running it, and a foreign package is still worth
@@ -386,6 +477,25 @@ func indexArchitectures(index ocispec.Index) []string {
 	}
 
 	return arches
+}
+
+// tagExists reports whether the registry holds anything at repo:tag.
+func tagExists(t *testing.T, addr string, repo string, tag string) bool {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodHead,
+		fmt.Sprintf("http://%s/v2/%s/manifests/%s", addr, repo, tag), nil)
+	require.NoError(t, err)
+	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	if resp.StatusCode == http.StatusNotFound {
+		return false
+	}
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	return true
 }
 
 // manifestDigest asks the registry for the manifest digest behind repo:tag and returns it

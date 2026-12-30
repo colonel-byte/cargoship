@@ -155,6 +155,7 @@ func (o *packageMirrorOptions) publishPackage(
 		CachePath:       cachePath,
 		Registry:        &dstRef,
 		SignBlobOptions: signing.DefaultSignBlobOptions(),
+		SkipArchTags:    !resolvedConfig.DistroOpts.PublishOpts.ArchTags,
 		Username:        dst.username,
 		Password:        dst.password,
 		DialContext:     dst.dial,

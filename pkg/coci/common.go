@@ -66,6 +66,8 @@ type PublishOptions struct {
 	OCIConcurrency int
 	// Tag allows for overriding the destination reference
 	Tag string
+	// SkipArchTags leaves out the <tag>-<arch> tags. Negative so the zero value keeps them.
+	SkipArchTags bool
 }
 
 // Remote is a wrapper around the Oras remote repository with cargoship specific functions

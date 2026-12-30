@@ -350,6 +350,7 @@ func setDefaults() {
 	v.SetDefault(configPath("DistroOpts", "Retry"), 0)
 	v.SetDefault(configPath("DistroOpts", "PublishOpts", "SigningKey"), "")
 	v.SetDefault(configPath("DistroOpts", "PublishOpts", "SigningKeyPassword"), "")
+	v.SetDefault(configPath("DistroOpts", "PublishOpts", "ArchTags"), true)
 	v.SetDefault(configPath("DistroOpts", "PublicKey"), "")
 
 	// Registered for the same reason as the keys above: without a default, Unmarshal never learns

@@ -54,6 +54,8 @@ type PublishOptions struct {
 	types.RemoteOptions
 	// Tag is an optional tag for the OCI reference separate from the package metadata.version
 	Tag string
+	// SkipArchTags leaves out the <tag>-<arch> tags. Negative so the zero value keeps them.
+	SkipArchTags bool
 	// Username and Password authenticate the push. Empty, which is the usual case for the
 	// command line, reads the Docker configuration file instead.
 	Username string
@@ -233,6 +235,7 @@ func pushToRemote(ctx context.Context, layout *layout.DistroLayout, ref properti
 	publishOptions := coci.PublishOptions{
 		OCIConcurrency: opts.OCIConcurrency,
 		Retries:        opts.Retries,
+		SkipArchTags:   opts.SkipArchTags,
 	}
 
 	_, err = remote.PushPackage(ctx, layout, publishOptions)

@@ -94,6 +94,47 @@ func TestPullKeepsFilesWithTheSameContent(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, pulled.Cleanup()) })
 	requireBothDuplicates(t, pulled)
+
+	// The tag that names the manifest directly is as good a source as the index.
+	byArch, err := Load(ctx, "oci://"+ref.String()+"-amd64", LoadOptions{
+		Architecture:         "amd64",
+		CachePath:            t.TempDir(),
+		RemoteOptions:        remote,
+		VerificationStrategy: layout.VerifyNever,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, byArch.Cleanup()) })
+	require.Equal(t, pulled.Digest(), byArch.Digest())
+}
+
+// TestPublishSkipArchTags covers the opt-out: the index is published and no per-architecture tag is.
+func TestPublishSkipArchTags(t *testing.T) {
+	ctx := context.Background()
+	registry := properties.Reference{Registry: test.SetupInMemoryRegistry(t)}
+	remote := types.RemoteOptions{PlainHTTP: true}
+
+	ref, err := Publish(ctx, duplicateContentPackage(t), registry, PublishOptions{
+		Registry:      &registry,
+		CachePath:     t.TempDir(),
+		RemoteOptions: remote,
+		SkipArchTags:  true,
+	})
+	require.NoError(t, err)
+
+	load := func(reference string) error {
+		loaded, err := Load(ctx, "oci://"+reference, LoadOptions{
+			Architecture:         "amd64",
+			CachePath:            t.TempDir(),
+			RemoteOptions:        remote,
+			VerificationStrategy: layout.VerifyNever,
+		})
+		if err == nil {
+			require.NoError(t, loaded.Cleanup())
+		}
+		return err
+	}
+	require.NoError(t, load(ref.String()))
+	require.Error(t, load(ref.String()+"-amd64"))
 }
 
 func TestImportKeepsFilesWithTheSameContent(t *testing.T) {

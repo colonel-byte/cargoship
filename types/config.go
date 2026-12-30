@@ -198,6 +198,8 @@ type DistroPublishOptions struct {
 	SigningKey string `json:"signing_key,omitempty" mapstructure:"signing_key" jsonschema:"example=/home/runner/.cosign/sign.key,example=env://COSIGN_PRIVATE_KEY"`
 	// SigningKeyPassword the password for the private key used for signing
 	SigningKeyPassword string `json:"signing_key_password,omitempty" mapstructure:"signing_key_password" jsonschema_extras:"x-sensitive=true"`
+	// ArchTags also tags a published package once per architecture, as TAG-ARCH, for a client such as Zarf that cannot read the index the tag names. Honoured by publish, by mirror --publish, and by sign when it publishes.
+	ArchTags bool `json:"arch_tags,omitempty" mapstructure:"arch_tags" jsonschema:"default=true"`
 }
 
 // RegistryOverrideMap maps a source registry to the registry cargoship uses instead.
