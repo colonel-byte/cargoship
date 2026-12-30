@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e6746831.js";
+            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -206,6 +206,7 @@
 <p>The tempting rule is to try <code>extractPath</code> as a layer title first and fall back to treating a sole layer as an archive. It works for both artifacts above, needs no new field, and is about fifteen lines.</p>
 <p>It was rejected because the field would then mean different things depending on what the registry served, and the two meanings are not distinguishable by reading the definition. A reviewer looking at <code>extractPath: bin/engine</code> cannot tell whether that is a path inside a tarball or a layer title without fetching the artifact, and an operator debugging a failure has to work out which branch they are on before the error makes sense. A vendor who retitles their layers between releases would silently move an entry from one branch to the other.</p>
 <p><code>layer</code> and <code>extractPath</code> are therefore separate, each means one thing, and they compose: name a layer, and extract a member out of it, for an artifact that publishes several tarballs as titled layers.</p>
+<p>A layer of a container image has no title, so <code>layer</code> also accepts a layer’s digest. That keeps the rule: the entry still names one exact layer, and nothing is inferred. A digest belongs to one platform, so a multi-architecture package gives a different one in each architecture’s entry. Extracting by name from the merged filesystem instead was not done, because it would mean fetching every layer and applying whiteouts to read one file.</p>
 <div class="table-wrapper">
 <table>
 <thead>

@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e6746831.js";
+            window.path_to_searchindex_js = "searchindex-54f9a2c5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8902222b.js"></script>
@@ -2887,7 +2887,7 @@ metadata:
 </thead>
 <tbody>
 <tr><td>neither <code>layer</code> nor <code>extractPath</code></td><td>The artifact’s single layer is the file. More than one layer fails, naming the titles</td></tr>
-<tr><td><code>layer</code></td><td>The layer with that <code>org.opencontainers.image.title</code> annotation is the file</td></tr>
+<tr><td><code>layer</code></td><td>The layer with that <code>org.opencontainers.image.title</code> or digest is the file</td></tr>
 <tr><td><code>extractPath</code></td><td>The artifact’s single layer is an archive, and that member is extracted out of it</td></tr>
 <tr><td>both</td><td>The named layer is an archive, and that member is extracted out of it</td></tr>
 </tbody>
@@ -2937,21 +2937,37 @@ metadata:
 </code></pre>
 <p>The <code>shasum</code> is the <strong>extracted member’s</strong>, not the layer’s - the same rule any <code>extractPath</code> entry follows.</p>
 <p><strong>A container image built <code>FROM scratch</code>.</strong> An image’s layers carry no titles - nothing names the files inside a root filesystem - but a single-layer image is still one archive, and its media type says what the bytes are. So an entry needs no <code>layer</code>, and <code>extractPath</code> names a path inside the rootfs:</p>
-<pre><code class="language-yaml">- source: oci://docker.io/rancher/k3s:v1.37.2-k3s1
-  extractPath: bin/k3s
-  target: /usr/local/bin/k3s
+<pre><code class="language-yaml">- source: oci://registry.example.com/vendor/tool:v2.4.0
+  extractPath: usr/bin/tool
+  target: /usr/local/bin/tool
   executable: true
-  shasum: 83aaf1cd78a0dd78ed398dc7007c73a7e6eabb5184af90224a8cf8c34dbc9a81
+  shasum: &lt;sha256 of the extracted member&gt;
   selector:
     package: binary
     arch:
       - amd64
 </code></pre>
-<p>This works because that image has exactly one layer. An image with several is <strong>refused</strong>, and deliberately: layers of a multi-layer image are overlay diffs, so taking a file out of one of them is not the same as taking it out of the filesystem the image describes - whiteouts and later layers can replace or delete what an earlier one holds. Reading one layer of such an image would be wrong more often than it was right, so cargoship will not guess which.</p>
+<p>This works because that image has exactly one layer. With several, cargoship <strong>refuses to guess</strong>: layers of a multi-layer image are overlay diffs, so taking a file out of one of them is not the same as taking it out of the filesystem the image describes - whiteouts and later layers can replace or delete what an earlier one holds.</p>
+<p><strong>A container image with several layers.</strong> Name the one that holds the file by its digest, since an image’s layers have no titles. The digest differs per architecture, and a wrong one fails with the list of digests the image has. Read the image’s history to see which layer adds the file and that no later one changes it, and give the entry a <code>shasum</code> from the vendor’s release, which proves the file is the one you meant.</p>
+<pre><code class="language-yaml">- source: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
+  layer: sha256:0f0fee2f11b1a976c98f68c4882a3c89e869f60186f639cd1db6d0b8fd7c2c7b
+  extractPath: opt/k3s
+  target: /usr/local/bin/k3s
+  executable: true
+  shasum: ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
+  selector:
+    package: binary
+    arch:
+      - amd64
+</code></pre>
+<p><code>example/k3s-oci</code> is a whole package built this way.</p>
+<blockquote>
+<p><strong>A file with the right name can still be the wrong file.</strong> An image is built to run as a whole, so a program in it may need the files beside it, and taking it out alone gives a package that builds, installs and then does not start. K3s is the case to know: <code>bin/k3s</code> in <code>rancher/k3s</code> is only the program that the release’s <code>k3s</code> unpacks, and on a node it stops with <code>failed to find host-local: exec: "host-local": executable file not found in $PATH</code>. A digest does not catch this, because it proves the bytes are the ones the image holds and not that they are the ones you need. A <code>shasum</code> copied from the vendor’s own release does, since <code>create</code> then refuses the wrong file.</p>
+</blockquote>
 <p>An entry naming a layer the artifact does not carry fails and lists the titles it does, so a typo costs one build rather than an afternoon:</p>
 <pre><code class="language-text">ERR failed to create distro package: unable to stage file 0 (crio):
-    oci://ghcr.io/cri-o/bundle:d816c7e carries no layer titled "cri-o/bin/conmonrs-typo";
-    it carries cri-o/LICENSE, cri-o/Makefile, cri-o/README.md, cri-o/bin/conmon,
+    oci://ghcr.io/cri-o/bundle:d816c7e carries no layer titled "cri-o/bin/conmonrs-typo",
+    or with that digest; it carries cri-o/LICENSE, cri-o/Makefile, cri-o/README.md, cri-o/bin/conmon,
     cri-o/bin/conmonrs, cri-o/bin/crictl, cri-o/bin/crio,
     cri-o/bin/crio-credential-provider and 38 more
 </code></pre>
@@ -2994,23 +3010,24 @@ metadata:
 </code></pre>
 <p>Either way, the redirect is recorded in the package’s <code>.build.fileSources</code> beside the declared source, so the package says where each file actually came from.</p>
 <h2 id="what-the-package-records-and-why-it-pins"><a class="header" href="#what-the-package-records-and-why-it-pins">What the Package Records, and Why It Pins</a></h2>
-<p>A tag is mutable. An air-gapped package may be rebuilt a long way from when it was first cut, by which time <code>:v1.37.2-k3s1</code> need not point where it did - so a build resolves the tag once, fetches by the digest it got, and writes both facts down.</p>
+<p>A tag is mutable. An air-gapped package may be rebuilt a long way from when it was first cut, by which time <code>:v1.37.4-k3s1</code> need not point where it did - so a build resolves the tag once, fetches by the digest it got, and writes both facts down.</p>
 <p><strong>Every <code>oci://</code> entry gets a <code>.build.fileSources</code> record</strong>, redirected or not:</p>
 <pre><code class="language-yaml">build:
   fileSources:
     - path: os/0/k3s
-      declared: oci://docker.io/rancher/k3s:v1.37.2-k3s1
-      resolved: oci://docker.io/rancher/k3s@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332
-      manifestDigest: sha256:bc340b84540f351ae23a1cef63b93d05bab20e12318d8186d60ce127c10d2124
-      layerDigest: sha256:e5c2411b57696ea0a9e7348ff26bdfa2d19c1ac98d60170d3a442e5ba27b6007
+      declared: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
+      resolved: oci://docker.io/rancher/k3s-upgrade@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+      shasum: ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
+      manifestDigest: sha256:873e10cc4df3496f11b9dfae6d2c77013352e7d3ae5854987a496adc73055672
+      layerDigest: sha256:0f0fee2f11b1a976c98f68c4882a3c89e869f60186f639cd1db6d0b8fd7c2c7b
 </code></pre>
 <p><code>manifestDigest</code> is the platform manifest the entry’s architecture selected, so two entries sharing a reference record different ones - that is the per-architecture statement. <code>layerDigest</code> is the blob the bytes came out of, which the registry verified them against on fetch.</p>
 <p><strong>The definition inside the package names the digest</strong>, where the one on disk names the tag:</p>
 <pre><code class="language-yaml"># ./distro.yaml, which you maintain
-- source: oci://docker.io/rancher/k3s:v1.37.2-k3s1
+- source: oci://docker.io/rancher/k3s-upgrade:v1.37.4-k3s1
 
 # distro.yaml inside the built package
-- source: oci://docker.io/rancher/k3s@sha256:21ea6e0fac4e3930c2ce8aa40ddd41a8b18cb3e9a0222c030dc005e7e88c4332
+- source: oci://docker.io/rancher/k3s-upgrade@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
 </code></pre>
 <p>It pins to the digest the <strong>reference</strong> resolved to - the index’s own, where the artifact is an index - so <code>selector.arch</code> goes on doing exactly the job it did for the tag. Rebuilding from the packaged definition therefore resolves what this build resolved, for every architecture, rather than whatever the tag has become.</p>
 <p>A <strong>redirected</strong> entry is left naming its tag. The digest would be just as valid, since a digest is content and a mirror serving the same bytes has the same one, but the reference would then name an internal registry inside an artifact that travels. The override, the mirror and both digests are all in <code>.build.fileSources</code> for anyone auditing what was read.</p>
@@ -5068,7 +5085,7 @@ $ cargoship dev sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst
   -e, --extract-path string                     Path inside an archive, or inside the layer --layer names, to checksum. See docs/guides/oci-file-source.md.
   -h, --help[=true|false]                       help for sha256sum
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
-      --layer string                            For an oci:// reference, the layer to take by its image title annotation. See docs/guides/oci-file-source.md.
+      --layer string                            For an oci:// reference, the layer to take by its title annotation or digest. See docs/guides/oci-file-source.md.
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
 </code></pre>
@@ -7183,7 +7200,7 @@ $ cargoship version -o json
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
 <tr><td><code>group</code></td><td><code>string</code></td><td>no</td><td></td><td>is the group that owns the file.</td></tr>
 <tr><td><code>isDirectory</code></td><td><code>boolean</code></td><td>no</td><td></td><td>indicates that Target is a directory. Cargoship uses this mainly for image uploads.</td></tr>
-<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>no</td><td></td><td>identifies the file entry. It is not the file name on disk.</td></tr>
 <tr><td><code>perm</code></td><td>any</td><td>no</td><td></td><td>sets the permissions cargoship applies to the file. It accepts an octal string or an integer, for example “0644” or 644.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#binaryselector">BinarySelector</a></td><td>no</td><td></td><td>controls whether cargoship uploads this file to a given node.</td></tr>
@@ -7333,7 +7350,7 @@ $ cargoship version -o json
 <tbody>
 <tr><td><code>cil</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.</td></tr>
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
-<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
 <tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>
@@ -11653,6 +11670,7 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <p>The tempting rule is to try <code>extractPath</code> as a layer title first and fall back to treating a sole layer as an archive. It works for both artifacts above, needs no new field, and is about fifteen lines.</p>
 <p>It was rejected because the field would then mean different things depending on what the registry served, and the two meanings are not distinguishable by reading the definition. A reviewer looking at <code>extractPath: bin/engine</code> cannot tell whether that is a path inside a tarball or a layer title without fetching the artifact, and an operator debugging a failure has to work out which branch they are on before the error makes sense. A vendor who retitles their layers between releases would silently move an entry from one branch to the other.</p>
 <p><code>layer</code> and <code>extractPath</code> are therefore separate, each means one thing, and they compose: name a layer, and extract a member out of it, for an artifact that publishes several tarballs as titled layers.</p>
+<p>A layer of a container image has no title, so <code>layer</code> also accepts a layer’s digest. That keeps the rule: the entry still names one exact layer, and nothing is inferred. A digest belongs to one platform, so a multi-architecture package gives a different one in each architecture’s entry. Extracting by name from the merged filesystem instead was not done, because it would mean fetching every layer and applying whiteouts to read one file.</p>
 <div class="table-wrapper">
 <table>
 <thead>

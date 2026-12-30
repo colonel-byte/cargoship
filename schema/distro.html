@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e6746831.js";
+            window.path_to_searchindex_js = "../searchindex-54f9a2c5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8902222b.js"></script>
@@ -321,7 +321,7 @@
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
 <tr><td><code>group</code></td><td><code>string</code></td><td>no</td><td></td><td>is the group that owns the file.</td></tr>
 <tr><td><code>isDirectory</code></td><td><code>boolean</code></td><td>no</td><td></td><td>indicates that Target is a directory. Cargoship uses this mainly for image uploads.</td></tr>
-<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. It is required when the artifact carries more than one layer, and is ignored for every other kind of source. Combine it with extractPath when the layer it names is itself an archive.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>no</td><td></td><td>identifies the file entry. It is not the file name on disk.</td></tr>
 <tr><td><code>perm</code></td><td>any</td><td>no</td><td></td><td>sets the permissions cargoship applies to the file. It accepts an octal string or an integer, for example “0644” or 644.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#binaryselector">BinarySelector</a></td><td>no</td><td></td><td>controls whether cargoship uploads this file to a given node.</td></tr>
@@ -471,7 +471,7 @@
 <tbody>
 <tr><td><code>cil</code></td><td><code>string</code></td><td>no</td><td></td><td>holds the Common Intermediate Language policy source semodule installs. Set exactly one of cil and source.</td></tr>
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
-<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
+<tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
 <tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>
