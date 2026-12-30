@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-de63a400.js";
+            window.path_to_searchindex_js = "searchindex-e6746831.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8902222b.js"></script>
@@ -3289,6 +3289,7 @@ spec:
           enforce: baseline
 </code></pre>
 <p>The three are separate on purpose. <code>enforce</code> is the only one that rejects a pod; <code>audit</code> and <code>warn</code> record it and tell the client about it. Lowering <code>enforce</code> to <code>baseline</code> while leaving <code>audit</code> and <code>warn</code> at <code>restricted</code> runs the workload and still reports every pod that would not have passed, which is the shape to reach for while a workload is being brought up to the profile rather than exempted from it.</p>
+<p>On K3s, cargoship passes this configuration and <code>spec.config.engine.audit</code> to the API server through <code>/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml</code>, and audit events go to <code>server/logs/audit.log</code> in the K3s data directory. A flag the package sets under <code>kube-apiserver-arg</code> itself wins. Releases before 0.50 wrote both files on K3s and enforced neither, so the first <code>apply</code> or <code>engine-config-sync</code> after an upgrade restarts each controller and starts enforcing them: pods that do not meet the level are refused from then on, while running pods are left alone until they are recreated.</p>
 <p>Only the levels are values. The <code>-version</code> keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs – <code>kube-system</code>, <code>rook-ceph</code>, and <code>zarf</code> are exempted because the charts in the package need it – and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.</p>
 <h2 id="what-renders"><a class="header" href="#what-renders">What renders</a></h2>
 <p>Templating is deliberately not applied everywhere. Three surfaces render:</p>
