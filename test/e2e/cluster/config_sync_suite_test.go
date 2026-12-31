@@ -34,6 +34,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
+	"github.com/k0sproject/dig"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -161,6 +162,109 @@ func (s *ConfigSyncSuite) Test_3_RemoveRegistry() {
 	s.requireNodesReady()
 }
 
+// Test_3a_RemovePolicy drops the audit policy and the pod security level from the package, which has to leave
+// an API server that starts without them, and puts them back. Only k3s can do that with a sync: the others name
+// the files in the engine's own config, so there the sync has to refuse and an apply does it.
+func (s *ConfigSyncSuite) Test_3a_RemovePolicy() {
+	if distroID() == distrocfg.DistroUpstream {
+		s.T().Skip("kubeadm's API server keeps the policy it was installed with")
+	}
+	change := s.syncWith
+	if distroID() != distrocfg.DistroK3S {
+		change = s.applyWith
+	}
+	with := func(m *phase.Manager) {
+		if distroID() != distrocfg.DistroK0s {
+			return
+		}
+		// No k0s example carries a policy.
+		m.Distro.Spec.Config.Engine[config.EngineAudit] = dig.Mapping{
+			"rules": []any{dig.Mapping{"level": "None"}},
+		}
+		m.Distro.Spec.Config.Engine[config.EnginePSS] = dig.Mapping{
+			"plugins": []any{dig.Mapping{
+				"name": "PodSecurity",
+				"configuration": dig.Mapping{
+					"apiVersion": "pod-security.admission.config.k8s.io/v1",
+					"kind":       "PodSecurityConfiguration",
+					"defaults":   dig.Mapping{"enforce": "restricted"},
+					"exemptions": dig.Mapping{"namespaces": []string{"kube-system"}},
+				},
+			}},
+		}
+	}
+	without := func(m *phase.Manager) {
+		delete(m.Distro.Spec.Config.Engine, config.EngineAudit)
+		delete(m.Distro.Spec.Config.Engine, config.EnginePSS)
+	}
+
+	if distroID() == distrocfg.DistroK0s {
+		_, err := change(with)
+		s.Require().NoError(err)
+	}
+	s.Require().Contains(s.privilegedPod(), "violates PodSecurity", "the package's level is not enforced")
+
+	if distroID() != distrocfg.DistroK3S {
+		result, err := s.syncWith(without)
+		s.Require().ErrorIs(err, phase.ErrPolicyRemovalNeedsApply)
+		s.Require().False(result.Changed(), "a refused sync changed a host")
+		s.requireNodesReady()
+		s.Require().Contains(s.privilegedPod(), "violates PodSecurity", "a refused sync dropped the level")
+	}
+
+	result, err := change(without)
+	s.Require().NoError(err)
+	s.Require().True(result.Changed(), "dropping the policy changed nothing")
+	s.requireNodesReady()
+	if distroID() == distrocfg.DistroRKE2 {
+		// The example sets `profile: cis`, and RKE2 then enforces a restricted level of its own.
+		s.Contains(s.privilegedPod(), "violates PodSecurity", "RKE2 did not fall back to its own level")
+	} else {
+		s.NotContains(s.privilegedPod(), "violates PodSecurity", "the level outlived the policy")
+	}
+
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	dir := filepath.Dir(dis.ConfigPath())
+	s.eachHost(func(host *apicluster.Host) {
+		for _, name := range []string{"audit.yaml", "pss.yaml"} {
+			s.Falsef(host.FileExist(filepath.Join(dir, name)), "%s: %s outlived the policy", host, name)
+		}
+		// An engine told to read a file that is gone does not start again.
+		named, err := host.SudoExecOutput("grep -rsE '(audit|pss)[.]yaml' " + dir + " || true")
+		s.Require().NoError(err)
+		s.Emptyf(named, "%s: the engine config still names a removed file", host)
+	})
+	if distroID() == distrocfg.DistroK0s {
+		return
+	}
+
+	result, err = change(with)
+	s.Require().NoError(err)
+	s.Require().True(result.Changed(), "putting the policy back changed nothing")
+	s.requireNodesReady()
+	s.Contains(s.privilegedPod(), "violates PodSecurity", "the level is not enforced again")
+}
+
+// privilegedPod is what the API server answers to a privileged pod in the default namespace. Nothing is created.
+func (s *ConfigSyncSuite) privilegedPod() string {
+	s.T().Helper()
+
+	dis, err := action.DistroModule(distroID())
+	s.Require().NoError(err)
+	var answer string
+	s.eachHost(func(host *apicluster.Host) {
+		if !host.IsController() {
+			return
+		}
+		kubectl := dis.KubectlCmdf(host, dis.DataDirPath(), "run policy-probe --image=example.com/none --privileged --dry-run=server -n default")
+		answer, err = host.SudoExecOutput(kubectl + " 2>&1 || true")
+		s.Require().NoError(err)
+	})
+	s.Require().Regexp("violates PodSecurity|created", answer)
+	return answer
+}
+
 // Test_4_KeepsAnOperatorsFile asserts a registry file cargoship did not write is not its to
 // remove.
 func (s *ConfigSyncSuite) Test_4_KeepsAnOperatorsFile() {
@@ -242,20 +346,50 @@ func (s *ConfigSyncSuite) newCA() string {
 func (s *ConfigSyncSuite) sync(registries []apicluster.Registries) phase.RunResult {
 	s.T().Helper()
 
+	result, err := s.syncWith(func(m *phase.Manager) { m.Config.Spec.Config.Registries = registries })
+	s.Require().NoError(err)
+	return result
+}
+
+// syncWith runs the whole engine-config-sync action after edit has changed what it is given.
+func (s *ConfigSyncSuite) syncWith(edit func(*phase.Manager)) (phase.RunResult, error) {
+	return s.runWith(edit, func(manager *phase.Manager) (runner, error) {
+		return action.NewEngineConfigSync(action.EngineConfigSyncOptions{
+			Manager:          manager,
+			WorkerConcurrent: applyWorkerConcurrent,
+		})
+	})
+}
+
+// applyWith is syncWith for a whole apply.
+func (s *ConfigSyncSuite) applyWith(edit func(*phase.Manager)) (phase.RunResult, error) {
+	return s.runWith(edit, func(manager *phase.Manager) (runner, error) {
+		return action.NewApply(action.ApplyOptions{
+			Manager:          manager,
+			ModifyHosts:      true,
+			ModifyFirewall:   true,
+			WorkerConcurrent: applyWorkerConcurrent,
+		})
+	})
+}
+
+type runner interface {
+	Run(ctx context.Context) error
+}
+
+func (s *ConfigSyncSuite) runWith(edit func(*phase.Manager), build func(*phase.Manager) (runner, error)) (phase.RunResult, error) {
+	s.T().Helper()
+
 	manager, _, err := newManager(s.ctx, s.pkgPath, e2e.ClusterConfigPath, applyConcurrency, applyTimeout)
 	s.Require().NoError(err)
 	defer func() { s.NoError(os.RemoveAll(manager.TempDirectory)) }()
-	manager.Config.Spec.Config.Registries = registries
-
-	sync, err := action.NewEngineConfigSync(action.EngineConfigSyncOptions{
-		Manager:          manager,
-		WorkerConcurrent: applyWorkerConcurrent,
-	})
+	edit(manager)
+	act, err := build(manager)
 	s.Require().NoError(err)
 
 	ctx, sink := phase.WithResultSink(s.ctx)
-	s.Require().NoError(sync.Run(ctx))
-	return sink.Result()
+	err = act.Run(ctx)
+	return sink.Result(), err
 }
 
 // containerdStarts is when each host's containerd last started. It is empty for an engine that runs

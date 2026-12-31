@@ -419,6 +419,65 @@ func TestWriteFilesRemovesWhatTheLastRunWrote(t *testing.T) {
 	require.JSONEq(t, `{"managedFiles":[]}`, fsys.files[distrocfg.DistroReleaseFile])
 }
 
+func TestCheckPolicyRemoval(t *testing.T) {
+	const (
+		configPath = "/etc/rancher/rke2/config.yaml"
+		pssPath    = "/etc/rancher/rke2/pss.yaml"
+	)
+	for _, tc := range []struct {
+		name       string
+		config     string
+		stale      string
+		standalone bool
+		wantErr    error
+	}{
+		{
+			name:       "the engine config still names the file",
+			config:     "pod-security-admission-config-file: " + pssPath,
+			stale:      pssPath,
+			standalone: true,
+			wantErr:    ErrPolicyRemovalNeedsApply,
+		},
+		{
+			name:       "the engine config no longer names the file",
+			config:     "cni: cilium",
+			stale:      pssPath,
+			standalone: true,
+		},
+		{
+			name:   "an apply rewrites the engine config itself",
+			config: "pod-security-admission-config-file: " + pssPath,
+			stale:  pssPath,
+		},
+		{
+			name:       "an engine starts without its registries file",
+			config:     "private-registry: " + registriesPath,
+			stale:      registriesPath,
+			standalone: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, h := newSyncPhase(&fileFS{files: map[string]string{
+				distrocfg.DistroReleaseFile: `{"managedFiles":["` + tc.stale + `"]}`,
+				tc.stale:                    "",
+				configPath:                  tc.config,
+			}}, nil)
+			p.Distro = fakeConfigPathDistro{path: configPath}
+			p.Standalone = tc.standalone
+			require.ErrorIs(t, p.checkPolicyRemoval(h), tc.wantErr)
+		})
+	}
+}
+
+type fakeConfigPathDistro struct {
+	distrocfg.Distro
+	path string
+}
+
+func (f fakeConfigPathDistro) ConfigPath() string {
+	return f.path
+}
+
 type fakeRuntimeRestarterDistro struct {
 	fakeServiceDistro
 	err error

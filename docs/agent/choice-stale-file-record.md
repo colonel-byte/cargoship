@@ -19,4 +19,6 @@ It also never covered `registries.yaml`, which sits in the engine's config direc
 
 - **On `upstream`, `/etc/kubernetes/audit.yaml` and `pss.yaml` are never removed.** kubeadm writes the API server's flags and mounts once, at `kubeadm init`, and cargoship does not change them afterwards. The mounts are `hostPath` with `type: File`, so removing either file leaves an API server that runs until its next restart and then does not start on any controller. Dropping `engine.audit` or `engine.podSecurity` from an `upstream` package therefore leaves the old policy in force.
 
+- **On RKE2 and k0s, `engine-config-sync` refuses to remove `audit.yaml` or `pss.yaml` while the engine's config names it.** `config.yaml` and `k0s.yaml` are written by the configure phase, which only `apply` runs, so the sync would restart the engine onto a config that points at a file it just deleted. RKE2 did not start again after that. `apply` rewrites the config first and is not refused.
+
 `ManagedDirs` stays, for the uninstall: it names the directories that go whole when the engine does.
