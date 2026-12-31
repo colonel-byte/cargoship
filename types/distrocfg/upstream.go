@@ -195,7 +195,7 @@ func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run 
 	if err := host.WriteFile(kubeadmConfigPath, string(content), modeConfigFile); err != nil {
 		return fmt.Errorf("writing %s: %w", kubeadmConfigPath, err)
 	}
-	return nil
+	return d.syncSnapshotTimer(host)
 }
 
 // RestartRuntime enables the container runtime and starts it on the config now on the host.

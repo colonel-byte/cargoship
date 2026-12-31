@@ -13,6 +13,7 @@
 - [ansible-module](guides/ansible-module.md)
 - [charts](guides/charts.md)
 - [content-store](guides/content-store.md)
+- [etcd-snapshots](guides/etcd-snapshots.md)
 - [file-override](guides/file-override.md)
 - [firewall](guides/firewall.md)
 - [generating-definitions](guides/generating-definitions.md)

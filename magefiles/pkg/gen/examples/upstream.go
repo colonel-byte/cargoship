@@ -47,6 +47,12 @@ const (
 
 // upstreamOSPackages is every OS package the example installs, in the order the template
 // renders them. containerd.io comes from download.docker.com; the rest come from pkgs.k8s.io.
+// upstreamValues is the values file an upstream flavor ships and the schema it is checked against.
+var upstreamValues = []string{
+	"magefiles/templates/upstream/values.yaml.tmpl",
+	"magefiles/templates/upstream/values.schema.json.tmpl",
+}
+
 var upstreamOSPackages = []string{"cri-tools", "kubernetes-cni", "kubeadm", "kubelet", "kubectl"}
 
 // upstreamPackageFile is one architecture's copy of one OS package, ready for a ZarfFile entry.
@@ -65,6 +71,7 @@ type upstreamArch struct {
 	RPMArch string // x86_64 -- what pkgs.k8s.io and download.docker.com call the same architecture
 	Deb     []upstreamPackageFile
 	RPM     []upstreamPackageFile
+	EtcdURL string // the etcd release tarball etcdctl and etcdutl are extracted out of
 }
 
 // upstreamVersion is what upstream-distro.yaml.tmpl renders against.
@@ -80,6 +87,7 @@ type upstreamVersion struct {
 	Minor   string // 1.35 -- the pkgs.k8s.io URL segment
 
 	EtcdVersion    string // 3.6.6-0
+	EtcdRelease    string // v3.6.6 -- the etcd-io/etcd release that image is built from
 	CoreDNSVersion string // v1.13.1
 	PauseVersion   string // 3.10.1
 
@@ -220,7 +228,19 @@ func newUpstreamVersion(tag string, cni upstreamCNI, cache *upstreamRepoCache, s
 	if v.EtcdVersion, v.CoreDNSVersion, v.PauseVersion, err = kubeadmConstants(tag); err != nil {
 		return upstreamVersion{}, err
 	}
+	v.EtcdRelease = upstreamEtcdRelease(v.EtcdVersion)
+	for i := range v.Arches {
+		a := &v.Arches[i]
+		a.EtcdURL = fmt.Sprintf("https://github.com/etcd-io/etcd/releases/download/%[1]s/etcd-%[1]s-linux-%[2]s.tar.gz", v.EtcdRelease, a.Arch)
+	}
 	return v, nil
+}
+
+// upstreamEtcdRelease is the etcd release tag behind a registry.k8s.io/etcd image tag: 3.6.6-0 is
+// the first build of v3.6.6. Deriving it keeps etcdctl at the version of the etcd it talks to.
+func upstreamEtcdRelease(imageTag string) string {
+	release, _, _ := strings.Cut(imageTag, "-")
+	return "v" + release
 }
 
 // renderOneUpstreamExample fetches and writes one tag's
@@ -237,7 +257,11 @@ func renderOneUpstreamExample(tag string, f upstreamCNIFlavor, cni upstreamCNI, 
 	}
 	dir := filepath.Join(f.dir, minor, "v"+v.Version)
 
-	rendered, err := distrogen.Render([]distrogen.File{{Template: upstreamTemplate, Name: config.DistroYAML}}, v)
+	files := []distrogen.File{{Template: upstreamTemplate, Name: config.DistroYAML}}
+	for _, path := range upstreamValues {
+		files = append(files, distrogen.File{Template: path})
+	}
+	rendered, err := distrogen.Render(files, v, exampleFuncs(sums))
 	if err != nil {
 		return "", fmt.Errorf("rendering upstream example for %s: %w", tag, err)
 	}

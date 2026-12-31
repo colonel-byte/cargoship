@@ -1,0 +1,9 @@
+# Takes one etcd snapshot on this controller. Started by cargoship-etcd-snapshot.timer, and by
+# hand with `systemctl start cargoship-etcd-snapshot.service`. Hand-written and shared by every
+# version of every upstream flavor.
+[Unit]
+Description=Save an etcd snapshot (cargoship)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cargoship-etcd-snapshot

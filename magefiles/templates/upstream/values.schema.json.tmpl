@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "upstream-{{ .CNI.Name }} values",
+  "description": "Generated in magefiles/templates/upstream/values.schema.json.tmpl.",
+  "type": "object",
+  "properties": {
+    "etcdSnapshot": {
+      "type": "object",
+      "description": "Scheduled etcd snapshots on the controllers, taken by a systemd timer on the host. kubeadm ships no backup of its own, so this is the only one a cluster gets from the package.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether each controller snapshots its etcd member on a schedule. Off in the package. Turning it on installs etcdctl and etcdutl on the controllers and enables the timer on the next apply; turning it off again disables the timer and leaves the snapshots already taken."
+        },
+        "dir": {
+          "type": "string",
+          "description": "The directory on each controller the snapshots are written to, as an absolute path. Created 0700 and owned by root, because a snapshot holds every Secret in the cluster. `cargoship reset` leaves it in place. Keep it off the filesystem that holds /var/lib/etcd: a full disk there stops etcd.",
+          "pattern": "^/[A-Za-z0-9._/-]+$"
+        },
+        "schedule": {
+          "type": "string",
+          "description": "When the timer fires, as a systemd calendar expression such as `*-*-* 00/12:00:00`. Check one with `systemd-analyze calendar` before applying it.",
+          "minLength": 1
+        },
+        "retention": {
+          "type": "integer",
+          "description": "How many snapshots each controller keeps. The oldest are deleted after a new one is written.",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

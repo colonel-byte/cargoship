@@ -59,6 +59,8 @@ func (d *Upstream) PreUninstallReset(ctx context.Context, host *cluster.Host) er
 	} {
 		_ = host.SudoExec(cmd) //nolint:errcheck // best-effort teardown; these fail on a host that never came fully up
 	}
+	// The unit file goes with the package's other files; the snapshots it took are left in place.
+	_ = host.SudoExec("systemctl disable --now " + snapshotTimer) //nolint:errcheck // best-effort; most hosts have no timer
 
 	return d.stopRuntime(ctx, host)
 }

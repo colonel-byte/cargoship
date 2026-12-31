@@ -1,0 +1,21 @@
+# Runs cargoship-etcd-snapshot.service on a schedule, on each controller of an upstream cluster
+# that sets etcdSnapshot.enabled. Hand-written and shared by every version of every upstream
+# flavor, which stage it from here by relative path.
+#
+# Everything below is inside the `enabled` guard on purpose. This file is uploaded whether or not
+# snapshots are on, and cargoship removes it from a controller again when it holds no [Timer]
+# section -- which is how a cluster that turns snapshots off stops the timer it had.
+{{- if .Values.etcdSnapshot.enabled }}
+[Unit]
+Description=Scheduled etcd snapshots (cargoship)
+
+[Timer]
+OnCalendar={{ .Values.etcdSnapshot.schedule }}
+# Controllers on one schedule would otherwise all snapshot in the same second.
+RandomizedDelaySec=5min
+# A controller that was off when the timer was due takes the snapshot once it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+{{- end }}
