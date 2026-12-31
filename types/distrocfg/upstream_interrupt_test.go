@@ -29,7 +29,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
-	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 )
 
 // slowConn is a host whose commands take a while, and end early when their context does.
@@ -124,7 +123,7 @@ func TestJoinSecretsStayOutOfTheLog(t *testing.T) {
 		Role:             cluster.RoleController,
 	})
 
-	require.NoError(t, newTestUpstream().bootstrapJoin(t.Context(), joining, cluster.RuntimeMeta{Leader: leader}, distro.Distro{}))
+	require.NoError(t, newTestUpstream().bootstrapJoin(t.Context(), joining, cluster.RuntimeMeta{Leader: leader}))
 	require.Contains(t, files.files[kubeadmConfigPath], testJoinToken)
 	require.Contains(t, files.files[kubeadmConfigPath], testCertKey)
 	require.Contains(t, log.String(), "token create", "the commands were not logged, so nothing was tested")

@@ -184,9 +184,9 @@ func (d *Upstream) ConfigureEngine(ctx context.Context, host *cluster.Host, run 
 		}
 	}
 
-	docs := []dig.Mapping{buildJoinConfiguration(host, run, dis), buildKubeletConfiguration()}
+	docs := []dig.Mapping{buildJoinConfiguration(host, run), buildKubeletConfiguration()}
 	if host.Metadata.IsLeader {
-		docs = []dig.Mapping{buildClusterConfiguration(ctx, dis, run), buildInitConfiguration(host, dis), buildKubeletConfiguration()}
+		docs = []dig.Mapping{buildClusterConfiguration(ctx, dis, run), buildInitConfiguration(host), buildKubeletConfiguration()}
 	}
 	content, err := marshalYAMLDocs(docs...)
 	if err != nil {

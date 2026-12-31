@@ -73,7 +73,7 @@ func (d *Upstream) Bootstrap(ctx context.Context, host *cluster.Host, run cluste
 	case host.Metadata.IsLeader:
 		return d.bootstrapLeader(ctx, host)
 	default:
-		return d.bootstrapJoin(ctx, host, run, dis)
+		return d.bootstrapJoin(ctx, host, run)
 	}
 }
 
@@ -112,7 +112,7 @@ const joinCommand = "kubeadm token create --ttl 1h --print-join-command"
 //
 // A controller also needs a certificate key. The Secret `--upload-certs` leaves behind expires after 2
 // hours, so the certs are uploaded again for each join rather than racing that.
-func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) error {
+func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cluster.RuntimeMeta) error {
 	if run.Leader == nil {
 		return ErrNoLeader
 	}
@@ -137,7 +137,7 @@ func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cl
 		}
 	}
 
-	b, err := joinConfig(host, run, dis, token, hash, certKey)
+	b, err := joinConfig(host, run, token, hash, certKey)
 	if err != nil {
 		return err
 	}
@@ -152,10 +152,10 @@ func (d *Upstream) bootstrapJoin(ctx context.Context, host *cluster.Host, run cl
 }
 
 // joinConfig renders the kubeadm-config.yaml host joins with. certKey is only set for a controller.
-func joinConfig(host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro, token, hash, certKey string) ([]byte, error) {
+func joinConfig(host *cluster.Host, run cluster.RuntimeMeta, token, hash, certKey string) ([]byte, error) {
 	run.AgentToken, run.ControllerToken = token, token
 
-	jc := buildJoinConfiguration(host, run, dis)
+	jc := buildJoinConfiguration(host, run)
 	jc.DigMapping("discovery", "bootstrapToken")["caCertHashes"] = []string{hash}
 	if certKey != "" {
 		jc.DigMapping("controlPlane")["certificateKey"] = certKey
