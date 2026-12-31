@@ -76,6 +76,7 @@ var (
 	_ PreUninstallResetter = (*Upstream)(nil)
 	_ PostUninstallCleaner = (*Upstream)(nil)
 	_ RuntimeRestarter     = (*Upstream)(nil)
+	_ Snapshotter          = (*Upstream)(nil)
 )
 
 func init() {

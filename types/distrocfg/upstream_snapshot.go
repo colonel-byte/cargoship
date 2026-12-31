@@ -17,6 +17,7 @@ package distrocfg
 import (
 	"context"
 	_ "embed" // the snapshot script and units
+	"errors"
 	"fmt"
 	"strings"
 
@@ -131,4 +132,35 @@ func (d *Upstream) removeSnapshotSchedule(host *cluster.Host) error {
 		return fmt.Errorf("removing %s: %w", snapshotTimer, err)
 	}
 	return nil
+}
+
+// snapshotGuide is where an operator reads how to turn scheduled snapshots on.
+const snapshotGuide = "https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
+
+// ErrNoSnapshotScript is returned for a controller cargoship never installed the snapshot script on.
+var ErrNoSnapshotScript = errors.New("no " + SnapshotScriptPath + " on this host: set etcdSnapshot.enabled in the cluster's values and apply, see " + snapshotGuide)
+
+// runSnapshotScript runs the snapshot script on host with one argument of cargoship's choosing.
+func (d *Upstream) runSnapshotScript(ctx context.Context, host *cluster.Host, arg string) (string, error) {
+	if !host.FileExist(SnapshotScriptPath) {
+		return "", fmt.Errorf("%s: %w", host, ErrNoSnapshotScript)
+	}
+	out, err := host.SudoExecOutputContext(ctx, SnapshotScriptPath+" "+arg)
+	if err != nil {
+		return out, fmt.Errorf("%s %s: %w", SnapshotScriptPath, arg, err)
+	}
+	return out, nil
+}
+
+// SaveSnapshot saves a snapshot of host's etcd member with the script cargoship installed.
+func (d *Upstream) SaveSnapshot(ctx context.Context, host *cluster.Host, name string) (string, error) {
+	if err := ValidateSnapshotName(name); err != nil {
+		return "", err
+	}
+	return d.runSnapshotScript(ctx, host, name)
+}
+
+// ListSnapshots lists host's snapshot directory, which only the script knows the path of.
+func (d *Upstream) ListSnapshots(ctx context.Context, host *cluster.Host) (string, error) {
+	return d.runSnapshotScript(ctx, host, "--list")
 }

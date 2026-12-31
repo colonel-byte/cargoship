@@ -32,7 +32,10 @@ type RKE2 struct {
 	RancherCommon
 }
 
-var _ Distro = (*RKE2)(nil)
+var (
+	_ Distro      = (*RKE2)(nil)
+	_ Snapshotter = (*RKE2)(nil)
+)
 
 func init() {
 	registry.RegisterDistroModule(
