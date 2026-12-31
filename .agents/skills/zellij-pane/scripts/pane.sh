@@ -13,7 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Shows a command in one small zellij pane below the current one, without taking the focus.
+# Shows a command in one small zellij pane in the bottom right corner of the tab, without taking the
+# focus. The pane floats, pinned, over the right half of whatever is tiled there.
 # Usage: pane.sh <name> <rows> <command> [args...]
 # Prints the pane's ID. A pane of this tab with the same name and command is reused while it runs, and
 # replaced once it has finished.
@@ -42,8 +43,14 @@ panes() {
   zellij action list-panes --json --all
 }
 
-rows_of() {
-  panes | jq --arg id "${1#terminal_}" '.[] | select((.is_plugin | not) and (.id | tostring) == $id) | .pane_rows'
+# tab_edge prints how far the tiled panes of this tab reach along one axis: "x columns" for the
+# right edge, "y rows" for the bottom one. Floating panes are left out, since they sit on top.
+tab_edge() {
+  panes | jq --arg self "$ZELLIJ_PANE_ID" --arg origin "pane_$1" --arg size "pane_$2" '
+    map(select(.is_plugin | not))
+    | (map(select((.id | tostring) == $self)) | first | .tab_id) as $tab
+    | map(select(.tab_id == $tab and (.is_floating | not)) | .[$origin] + .[$size])
+    | max'
 }
 
 # The title alone does not say whose a pane is, because the program in it can change it. zellij records
@@ -64,22 +71,18 @@ while read -r id exited; do
   zellij action close-pane --pane-id "$id"
 done <<<"$existing"
 
-id=$(zellij run --no-focus --direction down --name "$name" --cwd "$PWD" -- "$@")
-
-# zellij sets an exact size on floating panes only, so a tiled one is shrunk a step at a time.
-now=$(rows_of "$id")
-while [ "$now" -gt "$rows" ]; do
-  zellij action resize decrease up --pane-id "$id"
-  before=$now
-  now=$(rows_of "$id")
-  if [ "$now" -ge "$before" ]; then
-    break
-  fi
-done
-
-# The last step can go below the size asked for.
-if [ "$now" -lt "$rows" ]; then
-  zellij action resize increase up --pane-id "$id"
+# A floating pane takes an exact place and size, which a tiled one does not. It is half the tab
+# wide, and two rows taller than asked for, which is its frame.
+right=$(tab_edge x columns)
+bottom=$(tab_edge y rows)
+width=$((right / 2))
+height=$((rows + 2))
+if [ "$height" -gt "$bottom" ]; then
+  height=$bottom
 fi
+
+id=$(zellij run --no-focus --floating --pinned true \
+  --x "$((right - width))" --y "$((bottom - height))" --width "$width" --height "$height" \
+  --name "$name" --cwd "$PWD" -- "$@")
 
 echo "$id"

@@ -1,6 +1,6 @@
 ---
 name: zellij-pane
-description: Show a live view, such as the progress of a cluster e2e run, in one small zellij pane below the chat while the conversation goes on. Use when the user asks to watch, follow or see something in a pane and the session is inside zellij. Not for running long commands.
+description: Show a live view, such as the progress of a cluster e2e run, in one small zellij pane in the bottom right corner while the conversation goes on. Use when the user asks to watch, follow or see something in a pane and the session is inside zellij. Not for running long commands.
 ---
 
 # Showing something in a zellij pane
@@ -15,7 +15,7 @@ From the checkout the command should run in:
 .agents/skills/zellij-pane/scripts/pane.sh "<name>" <rows> <command> [args...]
 ```
 
-It prints the pane's ID. The pane opens below the current one, at about `<rows>` rows with its frame, and the focus stays in the chat. It needs `jq`, and stops with an error outside zellij.
+It prints the pane's ID. The pane opens in the bottom right corner of the tab, `<rows>` rows tall inside its frame and half the tab wide, and the focus stays in the chat. It floats and is pinned, so it sits over the right half of whatever is tiled at the bottom, and nothing tiled is resized to make room for it. It needs `jq`, and stops with an error outside zellij.
 
 For the cluster e2e runs:
 
