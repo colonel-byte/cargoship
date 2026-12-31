@@ -29,6 +29,7 @@ spec:
 Cargoship drops keys the k0s version does not know, and adds these from the inventory unless the package sets them:
 
 - `api.address` and `storage.etcd.peerAddress`, from each controller's private address
+- the kubelet's `--node-ip`, from each node's private address, unless `network.dualStack.enabled` is true: a dual-stack kubelet needs an address per family and cargoship knows one, so k0s is left to detect both
 - `api.externalAddress`, from `loadbalancer`, unless `network.nodeLocalLoadBalancing` is enabled, because k0s refuses both together
 - `api.sans`, which is added to rather than replaced
 

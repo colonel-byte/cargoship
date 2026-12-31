@@ -241,7 +241,7 @@ spec:
 
 `privateAddress` is used as written. `privateInterface` names the interface and cargoship reads the address from it. With neither set, cargoship looks for one when it gathers facts:
 
-- the interface is the one on the host's first route that names an address starting `10.`, `172.` or `192.168.`, or the default route's interface when there is no such route
+- the interface is the one on the host's first route that names an address in a private IPv4 range - `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16` - or the default route's interface when there is no such route
 - the address is the first IPv4 address on that interface that is not the address cargoship connects to
 
 A host where that finds nothing has no private address, and the engine picks its own. That includes a host cargoship reaches on the only address its interface holds. The `discovered` lines in the apply log name the interface and address found for each host.
