@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-affbe587.js";
+            window.path_to_searchindex_js = "../searchindex-9057bd12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-183da5aa.js"></script>
+        <script src="../toc-7d8fd415.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,7 +188,7 @@
 <h3 id="synopsis"><a class="header" href="#synopsis">Synopsis</a></h3>
 <p>Builds offline Kubernetes distro packages, and runs the cluster lifecycle – prepare, apply, kube-config, reset – against target hosts over SSH. It runs from a management node and opens the connections itself; nothing is installed on a target host that a phase did not upload.</p>
 <p>Settings come from flags, then the environment, then a config file, in that order of precedence. The config file is ‘cargoship-config.yaml’ – YAML is the only format read, and ‘.yml’ is accepted too – looked for in the current directory and then $HOME/.zarf, or at the exact path in CARGOSHIP_CONFIG. Every key is also settable in the environment under the DISTRO_ prefix with dots as underscores, so ‘.distro.publish.signing_key’ is DISTRO_DISTRO_PUBLISH_SIGNING_KEY.</p>
-<p>Run ‘cargoship validate –kind config <file>’ to check a config file, and ‘cargoship schema config’ to write its JSON Schema for an editor.</file></p>
+<p>Run ‘cargoship validate –kind config FILE’ to check a config file, and ‘cargoship schema config’ to write its JSON Schema for an editor.</p>
 <pre><code>cargoship COMMAND [flags]
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>

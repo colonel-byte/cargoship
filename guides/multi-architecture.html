@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-affbe587.js";
+            window.path_to_searchindex_js = "../searchindex-9057bd12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-183da5aa.js"></script>
+        <script src="../toc-7d8fd415.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -266,7 +266,7 @@ metadata:
 </table>
 </div>
 <p>These add tags and no content. They are for a client that cannot read the index, which records the platform OS as <code>multi</code> rather than <code>linux</code>; <a href="mirror-registry.html#keeping-a-package-through-a-zarf-prune">keeping a package through a Zarf registry prune</a> is the case they exist for. Publishing under <code>--tag</code> writes them for that tag instead. A tag of that name which already exists in the repository is moved, so do not publish a separate package under <code>&lt;tag&gt;-&lt;arch&gt;</code>, and leave room for the suffix in a registry’s 128-character tag limit: a tag too long to carry it is refused before anything is uploaded.</p>
-<p><code>cargoship dev zarf-yaml</code> writes the Zarf package that lists them, and falls back to the manifest’s digest for a package that has none. <code>--arch-tags=false</code> leaves them out of one publish. To leave them out of every publish, including the one <code>cargoship mirror --publish</code> and <code>cargoship sign</code> make, set it in the config file:</p>
+<p><code>cargoship dev zarf yaml</code> writes the Zarf package that lists them, and falls back to the manifest’s digest for a package that has none. <code>--arch-tags=false</code> leaves them out of one publish. To leave them out of every publish, including the one <code>cargoship mirror --publish</code> and <code>cargoship sign</code> make, set it in the config file:</p>
 <pre><code class="language-yaml">distro:
   publish:
     arch_tags: false

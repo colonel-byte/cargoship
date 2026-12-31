@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-affbe587.js";
+            window.path_to_searchindex_js = "../searchindex-9057bd12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-183da5aa.js"></script>
+        <script src="../toc-7d8fd415.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -291,8 +291,8 @@ components:
     images:
       - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
 </code></pre>
-<p><code>cargoship dev zarf-yaml</code> writes that file from the published reference, with one image per architecture in the index:</p>
-<pre><code class="language-bash">cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
+<p><code>cargoship dev zarf yaml</code> writes that file from the published reference, with one image per architecture in the index:</p>
+<pre><code class="language-bash">cargoship dev zarf yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
 </code></pre>
 <p>The file is a <code>zarf.dev/v1beta1</code> package, so it needs a Zarf that reads that version; 1.2.0 does. In that version a component is deployed unless it is marked <code>optional</code>, which is why the file carries no <code>required: true</code>, and each image is an entry with a <code>name</code>.</p>
 <p>The file goes to standard output and anything else to standard error, so the redirect captures the YAML alone. The command reads the registry and changes nothing in it. It takes <code>--plain-http</code> and <code>--insecure-skip-tls-verify</code>, and reads credentials from the Docker configuration file.</p>
@@ -314,11 +314,37 @@ components:
 <li><strong>A multi-architecture package gives one line.</strong> Its architectures share one manifest, so the digest is listed once.</li>
 <li><strong>Publishing the package again is the better fix.</strong> It writes the tags and uploads no content the registry already holds, and a tag is what the second point below asks for.</li>
 </ul>
+<h4 id="a-package-that-was-never-published"><a class="header" href="#a-package-that-was-never-published">A package that was never published</a></h4>
+<p><code>cargoship dev zarf package</code> takes the package archive instead of a reference, and writes the built Zarf package rather than a definition to build one from:</p>
+<pre><code class="language-bash">cargoship dev zarf package ./cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst
+zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst
+</code></pre>
+<p>It uses no registry, no network and no <code>zarf</code> binary, so it runs on a disconnected management node. The deploy pushes the distro package into the Zarf registry and records it there in one step, under the tags a publish writes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tag in the Zarf registry</th><th>What it names</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1</code></td><td>The index, which cargoship resolves a package from</td></tr>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1-amd64</code></td><td>The manifest</td></tr>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1-arm64</code></td><td>The manifest</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>The images are named under <code>cargoship.local</code>.</strong> Zarf replaces the host with its own registry’s, and nothing contacts that name.</li>
+<li><strong>One Zarf package covers every architecture.</strong> <code>--architecture</code> is the Zarf cluster’s, which Zarf checks on deploy. It defaults to the first architecture the distro package covers.</li>
+<li><strong>The Zarf package is not signed</strong>, and it has no SBOM, which Zarf warns about. The distro package inside keeps its own signature. Run <code>zarf package sign</code> on the result where a deploy verifies signatures.</li>
+<li><strong>It has been tried against a prune.</strong> With Zarf 1.2.0, a package deployed this way was kept and could still be pulled, while one published to the same registry and listed nowhere was deleted.</li>
+<li><strong>It needs temporary space</strong> for about twice the size of the unpacked distro package. <code>--tmpdir</code> says where.</li>
+</ul>
+<p><a href="../dev/zarf-package.html">Turning a cargoship package into a Zarf package</a> describes how the conversion works.</p>
 <h4 id="what-to-check-in-the-file"><a class="header" href="#what-to-check-in-the-file">What to check in the file</a></h4>
 <ul>
 <li><strong>Use the <code>-&lt;arch&gt;</code> tag, not the version tag.</strong> The version tag names an index whose entries have the platform OS <code>multi</code>, and Zarf fails on it with <code>no matching manifest was found in the manifest list</code>. See <a href="multi-architecture.html#publishing">Publishing</a> for the tags a publish writes.</li>
 <li><strong>Use a tag, not a digest.</strong> Prune can abort on an image that was pushed only by digest; see <a href="https://github.com/zarf-dev/zarf/issues/5814">zarf-dev/zarf#5814</a>.</li>
-<li><strong>Try it with a prune you can afford first.</strong> Zarf 1.2.0 accepting the tag in <code>zarf package create</code> has been tested with a <code>v1alpha1</code> file, and the <code>v1beta1</code> file this command writes passes <code>zarf dev lint</code>. A deploy followed by a prune has not been run, and that the package is then kept comes from reading Zarf’s prune code.</li>
+<li><strong>Try it with a prune you can afford first.</strong> Zarf 1.2.0 accepting the tag in <code>zarf package create</code> has been tested with a <code>v1alpha1</code> file, and the <code>v1beta1</code> file this command writes passes <code>zarf dev lint</code>. A deploy of a package built from that file, followed by a prune, has not been run; the same steps with a <code>dev zarf package</code> one have, as above.</li>
 </ul>
 <p>This covers the package alone. The images <code>cargoship mirror</code> pushes, and the records in the <code>cargoship</code> repository that <code>cargoship ls</code> reads, are pruned by the same rule and need listing too.</p>
 <h3 id="the-registry-pods-memory-limit-counts-what-you-push"><a class="header" href="#the-registry-pods-memory-limit-counts-what-you-push">The registry pod’s memory limit counts what you push</a></h3>

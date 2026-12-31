@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-affbe587.js";
+            window.path_to_searchindex_js = "searchindex-9057bd12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-183da5aa.js"></script>
+        <script src="toc-7d8fd415.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -468,8 +468,14 @@ cargoship schema inventory -o ./inventory.schema.json
 # Checksum a file, or one file inside an archive
 cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst
 
+# Compare two package archives by content: the archive's own checksum can change between cargoship versions
+cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst --extract-path distro.yaml
+
 # Write a zarf.yaml that keeps a published package through a Zarf registry prune
-cargoship dev zarf-yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
+cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
+
+# Or write a whole Zarf package from an archive that was never published, with no network
+cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
 </code></pre>
 <h3 id="11-record-a-run-for-audit"><a class="header" href="#11-record-a-run-for-audit">11. Record a Run for Audit</a></h3>
 <pre><code class="language-bash"># Write a structured record of the run: what ran, against which package, against which fleet,
@@ -2665,8 +2671,8 @@ components:
     images:
       - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
 </code></pre>
-<p><code>cargoship dev zarf-yaml</code> writes that file from the published reference, with one image per architecture in the index:</p>
-<pre><code class="language-bash">cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
+<p><code>cargoship dev zarf yaml</code> writes that file from the published reference, with one image per architecture in the index:</p>
+<pre><code class="language-bash">cargoship dev zarf yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
 </code></pre>
 <p>The file is a <code>zarf.dev/v1beta1</code> package, so it needs a Zarf that reads that version; 1.2.0 does. In that version a component is deployed unless it is marked <code>optional</code>, which is why the file carries no <code>required: true</code>, and each image is an entry with a <code>name</code>.</p>
 <p>The file goes to standard output and anything else to standard error, so the redirect captures the YAML alone. The command reads the registry and changes nothing in it. It takes <code>--plain-http</code> and <code>--insecure-skip-tls-verify</code>, and reads credentials from the Docker configuration file.</p>
@@ -2688,11 +2694,37 @@ components:
 <li><strong>A multi-architecture package gives one line.</strong> Its architectures share one manifest, so the digest is listed once.</li>
 <li><strong>Publishing the package again is the better fix.</strong> It writes the tags and uploads no content the registry already holds, and a tag is what the second point below asks for.</li>
 </ul>
+<h4 id="a-package-that-was-never-published"><a class="header" href="#a-package-that-was-never-published">A package that was never published</a></h4>
+<p><code>cargoship dev zarf package</code> takes the package archive instead of a reference, and writes the built Zarf package rather than a definition to build one from:</p>
+<pre><code class="language-bash">cargoship dev zarf package ./cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst
+zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst
+</code></pre>
+<p>It uses no registry, no network and no <code>zarf</code> binary, so it runs on a disconnected management node. The deploy pushes the distro package into the Zarf registry and records it there in one step, under the tags a publish writes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tag in the Zarf registry</th><th>What it names</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1</code></td><td>The index, which cargoship resolves a package from</td></tr>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1-amd64</code></td><td>The manifest</td></tr>
+<tr><td><code>rancher-k3s-multi:1.36.4-k3s1-arm64</code></td><td>The manifest</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>The images are named under <code>cargoship.local</code>.</strong> Zarf replaces the host with its own registry’s, and nothing contacts that name.</li>
+<li><strong>One Zarf package covers every architecture.</strong> <code>--architecture</code> is the Zarf cluster’s, which Zarf checks on deploy. It defaults to the first architecture the distro package covers.</li>
+<li><strong>The Zarf package is not signed</strong>, and it has no SBOM, which Zarf warns about. The distro package inside keeps its own signature. Run <code>zarf package sign</code> on the result where a deploy verifies signatures.</li>
+<li><strong>It has been tried against a prune.</strong> With Zarf 1.2.0, a package deployed this way was kept and could still be pulled, while one published to the same registry and listed nowhere was deleted.</li>
+<li><strong>It needs temporary space</strong> for about twice the size of the unpacked distro package. <code>--tmpdir</code> says where.</li>
+</ul>
+<p><a href="#turning-a-cargoship-package-into-a-zarf-package">Turning a cargoship package into a Zarf package</a> describes how the conversion works.</p>
 <h4 id="what-to-check-in-the-file"><a class="header" href="#what-to-check-in-the-file">What to check in the file</a></h4>
 <ul>
 <li><strong>Use the <code>-&lt;arch&gt;</code> tag, not the version tag.</strong> The version tag names an index whose entries have the platform OS <code>multi</code>, and Zarf fails on it with <code>no matching manifest was found in the manifest list</code>. See <a href="#publishing">Publishing</a> for the tags a publish writes.</li>
 <li><strong>Use a tag, not a digest.</strong> Prune can abort on an image that was pushed only by digest; see <a href="https://github.com/zarf-dev/zarf/issues/5814">zarf-dev/zarf#5814</a>.</li>
-<li><strong>Try it with a prune you can afford first.</strong> Zarf 1.2.0 accepting the tag in <code>zarf package create</code> has been tested with a <code>v1alpha1</code> file, and the <code>v1beta1</code> file this command writes passes <code>zarf dev lint</code>. A deploy followed by a prune has not been run, and that the package is then kept comes from reading Zarf’s prune code.</li>
+<li><strong>Try it with a prune you can afford first.</strong> Zarf 1.2.0 accepting the tag in <code>zarf package create</code> has been tested with a <code>v1alpha1</code> file, and the <code>v1beta1</code> file this command writes passes <code>zarf dev lint</code>. A deploy of a package built from that file, followed by a prune, has not been run; the same steps with a <code>dev zarf package</code> one have, as above.</li>
 </ul>
 <p>This covers the package alone. The images <code>cargoship mirror</code> pushes, and the records in the <code>cargoship</code> repository that <code>cargoship ls</code> reads, are pruned by the same rule and need listing too.</p>
 <h3 id="the-registry-pods-memory-limit-counts-what-you-push"><a class="header" href="#the-registry-pods-memory-limit-counts-what-you-push">The registry pod’s memory limit counts what you push</a></h3>
@@ -2912,7 +2944,7 @@ metadata:
 </table>
 </div>
 <p>These add tags and no content. They are for a client that cannot read the index, which records the platform OS as <code>multi</code> rather than <code>linux</code>; <a href="#keeping-a-package-through-a-zarf-prune">keeping a package through a Zarf registry prune</a> is the case they exist for. Publishing under <code>--tag</code> writes them for that tag instead. A tag of that name which already exists in the repository is moved, so do not publish a separate package under <code>&lt;tag&gt;-&lt;arch&gt;</code>, and leave room for the suffix in a registry’s 128-character tag limit: a tag too long to carry it is refused before anything is uploaded.</p>
-<p><code>cargoship dev zarf-yaml</code> writes the Zarf package that lists them, and falls back to the manifest’s digest for a package that has none. <code>--arch-tags=false</code> leaves them out of one publish. To leave them out of every publish, including the one <code>cargoship mirror --publish</code> and <code>cargoship sign</code> make, set it in the config file:</p>
+<p><code>cargoship dev zarf yaml</code> writes the Zarf package that lists them, and falls back to the manifest’s digest for a package that has none. <code>--arch-tags=false</code> leaves them out of one publish. To leave them out of every publish, including the one <code>cargoship mirror --publish</code> and <code>cargoship sign</code> make, set it in the config file:</p>
 <pre><code class="language-yaml">distro:
   publish:
     arch_tags: false
@@ -3163,6 +3195,39 @@ zarf-registry/manifests/kep-1755-registry-annotation-0.yaml  zarf-registry/value
 </code></pre>
 <p>This one reads the <strong>layer itself</strong> rather than a manifest - 43 MiB for that artifact - which is why it waits for both other flags and offers nothing until it has them. Two things make that reasonable: it is the same blob the command you are completing is about to fetch, into the same cache, so following the suggestion through costs nothing extra; and a second tab is served from that cache without touching the network. An abandoned transfer is dropped rather than cached, because the blob is verified against its digest before the cache commits it. On a link slow enough that three seconds is not enough, you get no suggestions rather than a wait.</p>
 <p>That is a good guess rather than an answer. Every artifact this has been tried against titles its layers identically across platforms, so in practice the suggestions are right - but they need not be. The zarf init package is the counter-example: its <code>skeleton</code> child carries <code>components/k3s.tar</code> and <code>components/zarf-registry.tar</code>, which its <code>amd64</code> child does not carry at all. Nothing is decided by the suggestion either way, because the title is resolved for real against the architecture you actually request when the digest is computed, and a title that is not there fails with the full list.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="comparing-package-checksums"><a class="header" href="#comparing-package-checksums">Comparing Package Checksums</a></h1>
+<p>Two archives can hold the same package and still have different checksums. This guide explains why, and how to compare the packages instead of the archives.</p>
+<h2 id="why-the-archive-checksum-changes"><a class="header" href="#why-the-archive-checksum-changes">Why the archive checksum changes</a></h2>
+<p>A package archive is a tar compressed with zstd. Zstd defines how to decompress data, not the exact bytes a compressor has to produce, so a new version of the compression library can write the same tar as different bytes. Cargoship picks up new versions of that library as it is released.</p>
+<p>This is a known limitation: the checksum of a <code>.tar.zst</code> is only comparable between archives written by the same cargoship version. A package built with cargoship v0.43.1 or earlier, then published and pulled back with v0.44.0 or later, is one example. The pulled archive has a different checksum, and the package in it is the same.</p>
+<p>The same limit applies to <code>create --reproducible</code>. Identical inputs give a byte-identical archive when the same cargoship version builds both.</p>
+<h2 id="compare-the-package-instead"><a class="header" href="#compare-the-package-instead">Compare the package instead</a></h2>
+<p>Checksum the <code>distro.yaml</code> inside each archive:</p>
+<pre><code class="language-sh">cargoship dev sha256sum ./my-package.tar.zst --extract-path distro.yaml
+</code></pre>
+<p>The same result for both archives means the same package. <code>distro.yaml</code> records <code>metadata.aggregateChecksum</code>, the checksum of <code>checksums.txt</code>, and <code>checksums.txt</code> lists a checksum for every other file in the package. No compression is involved, so the result does not depend on the cargoship version. Only that one file is written to the temporary directory, and it is removed afterwards.</p>
+<p>A different result does not always mean different contents:</p>
+<ul>
+<li><strong>Signing rewrites <code>distro.yaml</code></strong>, so a package has a different result before and after it is signed.</li>
+<li><strong>Each build records its own time</strong>, so two builds of one definition differ unless both used <code>--reproducible</code>.</li>
+</ul>
+<p>In both cases, compare <code>metadata.aggregateChecksum</code> in the two <code>distro.yaml</code> files. It covers the packaged files and nothing else.</p>
+<h2 id="which-checksum-to-use"><a class="header" href="#which-checksum-to-use">Which checksum to use</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Question</th><th>What to compare</th></tr>
+</thead>
+<tbody>
+<tr><td>Did this file survive a copy or a transfer?</td><td>The checksum of the <code>.tar.zst</code> itself</td></tr>
+<tr><td>Are these two archives the same package?</td><td>The checksum of <code>distro.yaml</code></td></tr>
+<tr><td>Do these two packages carry the same files?</td><td><code>metadata.aggregateChecksum</code> in <code>distro.yaml</code></td></tr>
+<tr><td>Did this package come from who I think it did?</td><td>The signature, see <a href="#signing-packages">Signing Packages</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>The <code>distro.yaml</code> checksum says which package an archive claims to be. It does not read the other files, so it does not notice one that was damaged. Cargoship checks those against <code>checksums.txt</code> whenever it loads a package, and refuses a package that does not match.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="package-values"><a class="header" href="#package-values">Package Values</a></h1>
 <p>A cargoship package ships with a set of values: Helm-style configuration, addressed by dotted paths, that a cluster can override without rebuilding the package. Values reach the engine configuration in two ways – structural <em>mappings</em>, and Go <em>templates</em> that read <code>.Values</code> – and they are also available to the files a package uploads and to the actions that build it.</p>
@@ -4748,7 +4813,7 @@ ansible-vault decrypt --vault-password-file ./vault-pass.txt --output - &lt; ct.
 <h3 id="synopsis"><a class="header" href="#synopsis">Synopsis</a></h3>
 <p>Builds offline Kubernetes distro packages, and runs the cluster lifecycle – prepare, apply, kube-config, reset – against target hosts over SSH. It runs from a management node and opens the connections itself; nothing is installed on a target host that a phase did not upload.</p>
 <p>Settings come from flags, then the environment, then a config file, in that order of precedence. The config file is ‘cargoship-config.yaml’ – YAML is the only format read, and ‘.yml’ is accepted too – looked for in the current directory and then $HOME/.zarf, or at the exact path in CARGOSHIP_CONFIG. Every key is also settable in the environment under the DISTRO_ prefix with dots as underscores, so ‘.distro.publish.signing_key’ is DISTRO_DISTRO_PUBLISH_SIGNING_KEY.</p>
-<p>Run ‘cargoship validate –kind config <file>’ to check a config file, and ‘cargoship schema config’ to write its JSON Schema for an editor.</file></p>
+<p>Run ‘cargoship validate –kind config FILE’ to check a config file, and ‘cargoship schema config’ to write its JSON Schema for an editor.</p>
 <pre><code>cargoship COMMAND [flags]
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>
@@ -4860,7 +4925,7 @@ $ cargoship apply ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-co
 <p>Builds an offline distro package from a definition directory – a distro.yaml and whatever sits beside it – producing one compressed archive that carries everything a cluster needs: the engine’s packages and binaries, the OCI images, the configuration templates, and the checksums over all of them.</p>
 <p>The archive is fat on purpose. One package holds every architecture it targets, and the host’s own architecture selects what gets uploaded at apply time, so a mixed fleet installs from a single file.</p>
 <p>Everything the definition declares is fetched while this runs, which is the one step that needs a network. –registry-override and –file-override redirect those fetches to an internal mirror or to files staged on disk ahead of time, which is how a package is built where there is no route to the upstream hosts. A declared shasum is enforced either way.</p>
-<p>–signing-key signs the package as it is built. –reproducible pins the recorded build time so that identical inputs produce a byte-identical archive.</p>
+<p>–signing-key signs the package as it is built. –reproducible pins the recorded build time so that identical inputs produce a byte-identical archive when the same cargoship version builds both.</p>
 <pre><code>cargoship create [Dir] [flags]
 </code></pre>
 <h3 id="examples-1"><a class="header" href="#examples-1">Examples</a></h3>
@@ -4897,7 +4962,7 @@ $ cargoship create ./distro-defs --reproducible
   -o, --output string                           Where to write the package: a local directory, or an oci:// registry URL. (default ".")
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --registry-override strings               Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html
-      --reproducible[=true|false]               Pin the recorded build time to a fixed value, so identical inputs produce a byte-identical package.
+      --reproducible[=true|false]               Pin the recorded build time, so one cargoship version builds identical inputs into a byte-identical package.
       --signing-key string                      Signing key: a path or env://ENV_VAR, no cloud KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
@@ -4938,7 +5003,7 @@ $ cargoship create ./distro-defs --reproducible
 <li><a href="#redact-receipt">cargoship dev redact-receipt</a>	 - Rewrites a run receipt so it can be attached to an issue</li>
 <li><a href="#render">cargoship dev render</a>	 - Renders package definition templates into a distro.yaml and the files beside it</li>
 <li><a href="#sha256sum">cargoship dev sha256sum</a>	 - Generates a SHA256SUM for the given file</li>
-<li><a href="#zarf-yaml">cargoship dev zarf-yaml</a>	 - Writes a zarf.yaml that keeps a published package through a Zarf registry prune</li>
+<li><a href="#zarf">cargoship dev zarf</a>	 - Puts a distro package in a Zarf registry by way of a Zarf package</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="apply-1"><a href="#apply-1" class="header">apply</a></h1>
@@ -5146,8 +5211,8 @@ $ cargoship dev sha256sum oci://ghcr.io/cri-o/bundle:d816c7e --layer cri-o/bin/c
 $ cargoship dev sha256sum oci://ghcr.io/zarf-dev/packages/init:v0.89.0 \
     --layer components/zarf-injector.tar --extract-path zarf-injector/files/0/zarf-injector
 
-# Same thing, using the shorter alias
-$ cargoship dev sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst
+# Identify a package however its archive was compressed, to compare two archives
+$ cargoship dev sha256sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst --extract-path distro.yaml
 </code></pre>
 <h3 id="options-8"><a class="header" href="#options-8">Options</a></h3>
 <pre><code>      --arch string                             For an oci:// index, the architecture. No default. See https://colonel-byte.github.io/cargoship/guides/oci-file-source.html
@@ -5169,23 +5234,14 @@ $ cargoship dev sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst
 <li><a href="#dev">cargoship dev</a>	 - Commands for working on a definition or on cargoship itself</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="zarf-yaml"><a href="#zarf-yaml" class="header">zarf-yaml</a></h1>
+<h1 id="zarf"><a href="#zarf" class="header">zarf</a></h1>
 <!-- Page generated by Cargoship; DO NOT EDIT -->
-<h2 id="cargoship-dev-zarf-yaml"><a class="header" href="#cargoship-dev-zarf-yaml">cargoship dev zarf-yaml</a></h2>
-<p>Writes a zarf.yaml that keeps a published package through a Zarf registry prune</p>
+<h2 id="cargoship-dev-zarf"><a class="header" href="#cargoship-dev-zarf">cargoship dev zarf</a></h2>
+<p>Puts a distro package in a Zarf registry by way of a Zarf package</p>
 <h3 id="synopsis-8"><a class="header" href="#synopsis-8">Synopsis</a></h3>
-<p>Reads the package index at REFERENCE and writes a Zarf package definition to standard output that lists the package’s per-architecture tags as images. Deploying the Zarf package built from it is what has ‘zarf tools registry prune’ keep the distro package. A package published without those tags, by an older cargoship or with –arch-tags=false, is listed by digest instead, with a warning. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html</p>
-<pre><code>cargoship dev zarf-yaml [REFERENCE] [flags]
-</code></pre>
-<h3 id="examples-7"><a class="header" href="#examples-7">Examples</a></h3>
-<pre><code>
-# Write a zarf.yaml for a published package
-$ cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
-</code></pre>
+<p>Writes a Zarf package, or the definition of one, that lists a distro package as an image. Deploying it is what has ‘zarf tools registry prune’ keep the distro package. Use ‘package’ for a package archive that is not published anywhere, and ‘yaml’ for a package that is already in a registry.</p>
 <h3 id="options-9"><a class="header" href="#options-9">Options</a></h3>
-<pre><code>  -h, --help[=true|false]                       help for zarf-yaml
-      --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
-      --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
+<pre><code>  -h, --help[=true|false]   help for zarf
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-8"><a class="header" href="#options-inherited-from-parent-commands-8">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -5196,20 +5252,86 @@ $ cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1
 <h3 id="see-also-9"><a class="header" href="#see-also-9">SEE ALSO</a></h3>
 <ul>
 <li><a href="#dev">cargoship dev</a>	 - Commands for working on a definition or on cargoship itself</li>
+<li><a href="#package">cargoship dev zarf package</a>	 - Writes a Zarf package that carries a package archive into a Zarf registry</li>
+<li><a href="#yaml">cargoship dev zarf yaml</a>	 - Writes a zarf.yaml that keeps a published package through a Zarf registry prune</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="package"><a href="#package" class="header">package</a></h1>
+<!-- Page generated by Cargoship; DO NOT EDIT -->
+<h2 id="cargoship-dev-zarf-package"><a class="header" href="#cargoship-dev-zarf-package">cargoship dev zarf package</a></h2>
+<p>Writes a Zarf package that carries a package archive into a Zarf registry</p>
+<h3 id="synopsis-9"><a class="header" href="#synopsis-9">Synopsis</a></h3>
+<p>Writes a built Zarf package holding the distro package at ARCHIVE, ready for ‘zarf package deploy’. The distro package does not have to be published anywhere, and this uses no registry, no network and no zarf binary.</p>
+<p>Deploying it leaves the tags ‘cargoship publish’ would in the Zarf registry: NAME:VERSION, and one per architecture. The Zarf package is not signed; the distro package inside it keeps its own signature. –architecture names the Zarf cluster’s architecture, and defaults to the first the distro package covers. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html</p>
+<pre><code>cargoship dev zarf package [ARCHIVE] [flags]
+</code></pre>
+<h3 id="examples-7"><a class="header" href="#examples-7">Examples</a></h3>
+<pre><code>
+# Write a Zarf package holding a distro package, and deploy it
+$ cargoship dev zarf package ./cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst
+$ zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst
+</code></pre>
+<h3 id="options-10"><a class="header" href="#options-10">Options</a></h3>
+<pre><code>  -a, --architecture string   Architecture for OCI images and cargoship packages
+      --cache-dir string      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -h, --help[=true|false]     help for package
+  -k, --key string            Path to public key file for validating signed packages
+  -o, --output string         Directory to write the Zarf package to. (default ".")
+      --tmpdir string         Specify the temporary directory to use for intermediate files (default "/tmp")
+      --verify verifyMode     Verify the Cargoship package signature. (default if-possible)
+</code></pre>
+<h3 id="options-inherited-from-parent-commands-9"><a class="header" href="#options-inherited-from-parent-commands-9">Options inherited from parent commands</a></h3>
+<pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
+  -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
+  -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
+      --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
+</code></pre>
+<h3 id="see-also-10"><a class="header" href="#see-also-10">SEE ALSO</a></h3>
+<ul>
+<li><a href="#zarf">cargoship dev zarf</a>	 - Puts a distro package in a Zarf registry by way of a Zarf package</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="yaml"><a href="#yaml" class="header">yaml</a></h1>
+<!-- Page generated by Cargoship; DO NOT EDIT -->
+<h2 id="cargoship-dev-zarf-yaml"><a class="header" href="#cargoship-dev-zarf-yaml">cargoship dev zarf yaml</a></h2>
+<p>Writes a zarf.yaml that keeps a published package through a Zarf registry prune</p>
+<h3 id="synopsis-10"><a class="header" href="#synopsis-10">Synopsis</a></h3>
+<p>Reads the package index at REFERENCE and writes a Zarf package definition to standard output that lists the package’s per-architecture tags as images. Deploying the Zarf package built from it is what has ‘zarf tools registry prune’ keep the distro package. A package published without those tags, by an older cargoship or with –arch-tags=false, is listed by digest instead, with a warning. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html</p>
+<pre><code>cargoship dev zarf yaml [REFERENCE] [flags]
+</code></pre>
+<h3 id="examples-8"><a class="header" href="#examples-8">Examples</a></h3>
+<pre><code>
+# Write a zarf.yaml for a published package
+$ cargoship dev zarf yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 &gt; zarf.yaml
+</code></pre>
+<h3 id="options-11"><a class="header" href="#options-11">Options</a></h3>
+<pre><code>  -h, --help[=true|false]                       help for yaml
+      --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
+      --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
+</code></pre>
+<h3 id="options-inherited-from-parent-commands-10"><a class="header" href="#options-inherited-from-parent-commands-10">Options inherited from parent commands</a></h3>
+<pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
+  -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
+  -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
+      --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
+</code></pre>
+<h3 id="see-also-11"><a class="header" href="#see-also-11">SEE ALSO</a></h3>
+<ul>
+<li><a href="#zarf">cargoship dev zarf</a>	 - Puts a distro package in a Zarf registry by way of a Zarf package</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="engine-config-sync"><a href="#engine-config-sync" class="header">engine-config-sync</a></h1>
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-engine-config-sync"><a class="header" href="#cargoship-engine-config-sync">cargoship engine-config-sync</a></h2>
 <p>Sync engine config (registries, audit, and pod security) to a cluster, draining and restarting the engine service on any node whose config has drifted</p>
-<h3 id="synopsis-9"><a class="header" href="#synopsis-9">Synopsis</a></h3>
+<h3 id="synopsis-11"><a class="header" href="#synopsis-11">Synopsis</a></h3>
 <p>Writes the engine configuration a package and a cluster configuration describe – registry mirrors and credentials, audit policy, and pod security – to every host the configuration names, and restarts the engine only where what is on disk no longer matches. A node whose configuration already agrees is left running untouched.</p>
 <p>This exists because those three settings are the ones that change without the engine version changing, and a full apply is a heavier way to deliver them. Where a restart is needed the node is drained first, and the nodes are worked through at the rate –work-concurrency allows, so a cluster stays serving while its configuration moves.</p>
 <p>Registry credentials encrypted with Ansible Vault or age are decrypted here, and the keys for every one of them are checked before the first host is connected to.</p>
 <p>This changes every host whose configuration has drifted, so it needs –confirm. Pass –dry-run to report which nodes would be restarted without restarting one.</p>
 <pre><code>cargoship engine-config-sync [Distro Package] [flags]
 </code></pre>
-<h3 id="examples-8"><a class="header" href="#examples-8">Examples</a></h3>
+<h3 id="examples-9"><a class="header" href="#examples-9">Examples</a></h3>
 <pre><code># Sync registry, audit, and pod security config to every node that has drifted
 $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 
@@ -5222,7 +5344,7 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
 # Sync without touching the local kubeconfig
 $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --update-kubeconfig=false
 </code></pre>
-<h3 id="options-10"><a class="header" href="#options-10">Options</a></h3>
+<h3 id="options-12"><a class="header" href="#options-12">Options</a></h3>
 <pre><code>      --age-identity-file stringArray      age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray          age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray    File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -5249,13 +5371,13 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --verify verifyMode                  Verify the Cargoship package signature. (default if-possible)
   -w, --work-concurrency string            Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html (default "0")
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-9"><a class="header" href="#options-inherited-from-parent-commands-9">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-11"><a class="header" href="#options-inherited-from-parent-commands-11">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-10"><a class="header" href="#see-also-10">SEE ALSO</a></h3>
+<h3 id="see-also-12"><a class="header" href="#see-also-12">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5264,11 +5386,11 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-import"><a class="header" href="#cargoship-import">cargoship import</a></h2>
 <p>Converts an OCI Image Layout archive into a native Cargoship package</p>
-<h3 id="synopsis-10"><a class="header" href="#synopsis-10">Synopsis</a></h3>
+<h3 id="synopsis-12"><a class="header" href="#synopsis-12">Synopsis</a></h3>
 <p>Converts an OCI Image Layout archive (such as one written by skopeo copy … oci-archive:) or an OCI layout directory into a native Cargoship package archive, extracting all package layers and verifying package integrity.</p>
 <pre><code>cargoship import [ARCHIVE] [flags]
 </code></pre>
-<h3 id="examples-9"><a class="header" href="#examples-9">Examples</a></h3>
+<h3 id="examples-10"><a class="header" href="#examples-10">Examples</a></h3>
 <pre><code># Import a Skopeo oci-archive into the current directory
 $ cargoship import ./my-package.tar
 
@@ -5279,7 +5401,7 @@ $ cargoship import ./my-package.tar --output ./build/
 $ cargoship import ./oci-layout-dir -o ./build/
 
 </code></pre>
-<h3 id="options-11"><a class="header" href="#options-11">Options</a></h3>
+<h3 id="options-13"><a class="header" href="#options-13">Options</a></h3>
 <pre><code>  -a, --architecture string   Architecture for OCI images and cargoship packages
       --cache-dir string      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]     help for import
@@ -5288,13 +5410,13 @@ $ cargoship import ./oci-layout-dir -o ./build/
       --tmpdir string         Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode     Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-10"><a class="header" href="#options-inherited-from-parent-commands-10">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-12"><a class="header" href="#options-inherited-from-parent-commands-12">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-11"><a class="header" href="#see-also-11">SEE ALSO</a></h3>
+<h3 id="see-also-13"><a class="header" href="#see-also-13">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5303,22 +5425,22 @@ $ cargoship import ./oci-layout-dir -o ./build/
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-inventory"><a class="header" href="#cargoship-inventory">cargoship inventory</a></h2>
 <p>Generates a cluster inventory from another source of truth</p>
-<h3 id="synopsis-11"><a class="header" href="#synopsis-11">Synopsis</a></h3>
+<h3 id="synopsis-13"><a class="header" href="#synopsis-13">Synopsis</a></h3>
 <p>Generates the cluster inventory cargoship installs from, out of a description of the fleet that already exists somewhere else. These commands install nothing and touch no hosts; they write a file for ‘cargoship validate’ to check and ‘cargoship apply’ to read.</p>
-<h3 id="options-12"><a class="header" href="#options-12">Options</a></h3>
+<h3 id="options-14"><a class="header" href="#options-14">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
   -h, --help[=true|false]                 help for inventory
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-11"><a class="header" href="#options-inherited-from-parent-commands-11">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-13"><a class="header" href="#options-inherited-from-parent-commands-13">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-12"><a class="header" href="#see-also-12">SEE ALSO</a></h3>
+<h3 id="see-also-14"><a class="header" href="#see-also-14">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 <li><a href="#from-ansible">cargoship inventory from-ansible</a>	 - Translates an Ansible inventory into a cluster inventory</li>
@@ -5328,7 +5450,7 @@ $ cargoship import ./oci-layout-dir -o ./build/
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-inventory-from-ansible"><a class="header" href="#cargoship-inventory-from-ansible">cargoship inventory from-ansible</a></h2>
 <p>Translates an Ansible inventory into a cluster inventory</p>
-<h3 id="synopsis-12"><a class="header" href="#synopsis-12">Synopsis</a></h3>
+<h3 id="synopsis-14"><a class="header" href="#synopsis-14">Synopsis</a></h3>
 <p>Translates an inventory Ansible has already resolved into a Cluster document, deriving each host’s role from the Ansible groups it belongs to.</p>
 <p>This does not read an Ansible inventory file. Ansible resolves the inventory – group membership, group_vars, host_vars, dynamic inventory plugins, and the precedence rules over all of them – and this reads the resolved result: a JSON document holding ‘groups’, ‘hostvars’, an optional ‘roleGroups’ mapping, and the cluster-wide settings an Ansible inventory has no way to carry. The cargoship Ansible collection produces that document; write it by hand to reproduce a translation outside a playbook run.</p>
 <p>By default the Ansible group named ‘controller’ supplies the control-plane nodes and the group named ‘worker’ supplies the rest. Set ‘roleGroups’ to map cargoship’s roles onto the group names the inventory actually uses. A host in none of the mapped groups is left out, so a play’s inventory may carry hosts that are not part of the cluster; a host in groups mapped to two different roles is an error.</p>
@@ -5337,7 +5459,7 @@ $ cargoship import ./oci-layout-dir -o ./build/
 <p>The generated document is checked against the inventory schema before it is written. The output goes to stdout, or to –output. Ansible does not connect to the fleet: cargoship opens every SSH connection itself, from the node it runs on.</p>
 <pre><code>cargoship inventory from-ansible [FILE] [flags]
 </code></pre>
-<h3 id="examples-10"><a class="header" href="#examples-10">Examples</a></h3>
+<h3 id="examples-11"><a class="header" href="#examples-11">Examples</a></h3>
 <pre><code># Translate a resolved Ansible inventory, and check the result against the schema
 $ cargoship inventory from-ansible ./resolved.json -o ./inventory.yaml
 $ cargoship validate ./inventory.yaml
@@ -5349,20 +5471,20 @@ $ cargoship inventory from-ansible &lt; ./resolved.json | tee ./inventory.yaml
 $ cargoship inventory from-ansible ./resolved.json --name staging --loadbalancer staging-kc.test.com
 
 </code></pre>
-<h3 id="options-13"><a class="header" href="#options-13">Options</a></h3>
+<h3 id="options-15"><a class="header" href="#options-15">Options</a></h3>
 <pre><code>  -h, --help[=true|false]     help for from-ansible
       --loadbalancer string   Control-plane address, overriding the one in the input. Cargoship adds it to the API server's TLS subject alternative names.
       --name string           Cluster name, overriding the one in the input. It becomes metadata.name, and the context name in the kubeconfig.
   -o, --output string         Path to write the generated inventory to. Omit it to write to stdout.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-12"><a class="header" href="#options-inherited-from-parent-commands-12">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-14"><a class="header" href="#options-inherited-from-parent-commands-14">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]        Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string            Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string             Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]        Disable terminal color codes in logging and stdout prints.
       --vault-password-file string   File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="see-also-13"><a class="header" href="#see-also-13">SEE ALSO</a></h3>
+<h3 id="see-also-15"><a class="header" href="#see-also-15">SEE ALSO</a></h3>
 <ul>
 <li><a href="#inventory">cargoship inventory</a>	 - Generates a cluster inventory from another source of truth</li>
 </ul>
@@ -5371,13 +5493,13 @@ $ cargoship inventory from-ansible ./resolved.json --name staging --loadbalancer
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-kube-config"><a class="header" href="#cargoship-kube-config">cargoship kube-config</a></h2>
 <p>Get the admin kube-config for a control-plane node</p>
-<h3 id="synopsis-13"><a class="header" href="#synopsis-13">Synopsis</a></h3>
+<h3 id="synopsis-15"><a class="header" href="#synopsis-15">Synopsis</a></h3>
 <p>Fetches the engine’s admin credentials from the first control-plane node the cluster configuration names and merges them into a kubeconfig file. The file is created when it does not exist, and an existing one keeps every other cluster it already holds.</p>
 <p>The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster’s metadata.name, and becomes the current one unless –set-current-context=false is given.</p>
 <p>This changes no host – it connects, reads, and writes a file locally – so it needs no –confirm. The file written to is –kubeconfig, which defaults to KUBECONFIG when that is set and to the standard location otherwise.</p>
 <pre><code>cargoship kube-config [flags]
 </code></pre>
-<h3 id="examples-11"><a class="header" href="#examples-11">Examples</a></h3>
+<h3 id="examples-12"><a class="header" href="#examples-12">Examples</a></h3>
 <pre><code># Fetch the admin kubeconfig from an RKE2 control-plane node
 $ cargoship kube-config --config ./cargoship-config.yaml --distro rke2
 
@@ -5390,20 +5512,20 @@ $ cargoship kube-config --config ./cargoship-config.yaml
 # Add the cluster without switching the current context to it
 $ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=false
 </code></pre>
-<h3 id="options-14"><a class="header" href="#options-14">Options</a></h3>
+<h3 id="options-16"><a class="header" href="#options-16">Options</a></h3>
 <pre><code>      --config string                      Config file used to bootstrap a cluster.
   -D, --distro string                      What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'.
   -h, --help[=true|false]                  help for kube-config
       --kubeconfig string                  Path of the kubeconfig to merge this cluster's admin creds into. Defaults to KUBECONFIG, else ~/.kube/config.
       --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-13"><a class="header" href="#options-inherited-from-parent-commands-13">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-15"><a class="header" href="#options-inherited-from-parent-commands-15">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-14"><a class="header" href="#see-also-14">SEE ALSO</a></h3>
+<h3 id="see-also-16"><a class="header" href="#see-also-16">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5412,13 +5534,13 @@ $ cargoship kube-config --config ./cargoship-config.yaml --set-current-context=f
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-ls"><a class="header" href="#cargoship-ls">cargoship ls</a></h2>
 <p>List the cargoship packages mirrored into an OCI registry</p>
-<h3 id="synopsis-14"><a class="header" href="#synopsis-14">Synopsis</a></h3>
+<h3 id="synopsis-16"><a class="header" href="#synopsis-16">Synopsis</a></h3>
 <p>Reads the record every ‘cargoship mirror’ leaves behind and reports which packages populated a registry, newest first. This is what a registry holds rather than what a cluster runs: two versions of one package can be mirrored side by side, and both are listed.</p>
 <p>The registry is named the same three ways ‘cargoship mirror’ names it – as an oci:// argument, with –config to read the proxy a cluster configuration declares, or with –from-zarf-state to read a zarf deployment’s own registry, tunnelled over ssh when –config names the fleet.</p>
 <p>Records live in one repository, so a listing is a single tag query and needs no more than a pull – which is what makes this work on ghcr.io and Docker Hub, where a registry catalogue cannot be read at all. –name narrows it to one package. A listing is what was recorded, so content deleted from the registry by hand still appears.</p>
 <pre><code>cargoship ls [REPOSITORY] [flags]
 </code></pre>
-<h3 id="examples-12"><a class="header" href="#examples-12">Examples</a></h3>
+<h3 id="examples-13"><a class="header" href="#examples-13">Examples</a></h3>
 <pre><code>
 # List what has been mirrored into a registry:
 $ cargoship ls oci://harbor.internal
@@ -5433,7 +5555,7 @@ $ cargoship ls --from-zarf-state --config ./cluster.yaml
 $ cargoship ls oci://harbor.internal -o json
 
 </code></pre>
-<h3 id="options-15"><a class="header" href="#options-15">Options</a></h3>
+<h3 id="options-17"><a class="header" href="#options-17">Options</a></h3>
 <pre><code>  -f, --config PATH                                           PATH of a cluster config naming the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
       --context NAME                                          NAME of the kubeconfig context holding the zarf deployment to read. Requires --from-zarf-state; defaults to the current one.
       --from-zarf-state[=true|false]                          Use the registry and credentials zarf deployed. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
@@ -5444,13 +5566,13 @@ $ cargoship ls oci://harbor.internal -o json
       --plain-http[=true|false]                               Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --via-kube SERVICE[="zarf/zarf-docker-registry:5000"]   Tunnel the push through the api server to an in-cluster SERVICE, as namespace/service:port. Implies --from-zarf-state.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-14"><a class="header" href="#options-inherited-from-parent-commands-14">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-16"><a class="header" href="#options-inherited-from-parent-commands-16">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-15"><a class="header" href="#see-also-15">SEE ALSO</a></h3>
+<h3 id="see-also-17"><a class="header" href="#see-also-17">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5459,7 +5581,7 @@ $ cargoship ls oci://harbor.internal -o json
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-mirror"><a class="header" href="#cargoship-mirror">cargoship mirror</a></h2>
 <p>Publish a built package’s images and files to an OCI registry</p>
-<h3 id="synopsis-15"><a class="header" href="#synopsis-15">Synopsis</a></h3>
+<h3 id="synopsis-17"><a class="header" href="#synopsis-17">Synopsis</a></h3>
 <p>Pushes what a package carries – its images, and the files it stages – into a registry as individually pullable content, so the mirror a fleet is already pointed at holds what its nodes will ask for.</p>
 <p>This is not ‘cargoship publish’. That uploads the package as one artifact, to be pulled back as a package. This unpacks it: each image is pushed under the same repository path and tag it had upstream with only the registry host swapped, because that is exactly what a node asks a mirror for once cargoship has written the mirror into its containerd configuration. An image the package carries for several architectures is pushed as an index, so the registry holds every architecture the package did.</p>
 <p>Each file is pushed as a single-layer OCI artifact named after the file and tagged with a digest of the source URL the definition declared, which keeps two releases of the same filename apart.</p>
@@ -5469,7 +5591,7 @@ $ cargoship ls oci://harbor.internal -o json
 <p>–publish adds the package itself, as ‘cargoship publish –record’ would have, once the mirror has landed. The two answer different questions – what a node pulls at runtime, and what a consumer pulls to install with – and a registry holding only the first is one a consumer cannot install from. An air gap generally wants both.</p>
 <pre><code>cargoship mirror [Package] [REPOSITORY] [flags]
 </code></pre>
-<h3 id="examples-13"><a class="header" href="#examples-13">Examples</a></h3>
+<h3 id="examples-14"><a class="header" href="#examples-14">Examples</a></h3>
 <pre><code>
 # Mirror everything the package carries into a registry:
 $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst oci://harbor.internal
@@ -5484,7 +5606,7 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst oci://registry.internal:
 $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --config ./cluster.yaml
 
 </code></pre>
-<h3 id="options-16"><a class="header" href="#options-16">Options</a></h3>
+<h3 id="options-18"><a class="header" href="#options-18">Options</a></h3>
 <pre><code>  -a, --architecture string                                   Architecture for OCI images and cargoship packages
       --cache-dir string                                      Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -f, --config PATH                                           PATH of a cluster config naming the registry. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
@@ -5504,13 +5626,13 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
       --verify verifyMode                                     Verify the Cargoship package signature. (default if-possible)
       --via-kube SERVICE[="zarf/zarf-docker-registry:5000"]   Tunnel the push through the api server to an in-cluster SERVICE, as namespace/service:port. Implies --from-zarf-state.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-15"><a class="header" href="#options-inherited-from-parent-commands-15">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-17"><a class="header" href="#options-inherited-from-parent-commands-17">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-16"><a class="header" href="#see-also-16">SEE ALSO</a></h3>
+<h3 id="see-also-18"><a class="header" href="#see-also-18">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5519,7 +5641,7 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-prepare"><a class="header" href="#cargoship-prepare">cargoship prepare</a></h2>
 <p>Deprecated, use apply. Prepares the nodes, including restarting the node if new kernel modules are enabled</p>
-<h3 id="synopsis-16"><a class="header" href="#synopsis-16">Synopsis</a></h3>
+<h3 id="synopsis-18"><a class="header" href="#synopsis-18">Synopsis</a></h3>
 <p>Deprecated: this command will be removed. Use apply instead, which runs the same preparation itself.</p>
 <p>Brings every host the cluster configuration names up to the prerequisites the package declares, without installing the engine: environment variables and sysctl settings, container-selinux on hosts with SELinux enabled, the SELinux policy and fapolicyd rules the package supplies, and the kernel modules it asks for. A host that gained a module is rebooted, one host at a time and without being drained first.</p>
 <p>Its one use beyond an apply is getting a new host’s reboot done ahead of the install. On a cluster that is already running use apply, which drains a node before rebooting it.</p>
@@ -5527,7 +5649,7 @@ $ cargoship mirror ./cargoship-rke2-amd64-0.1.0.tar.zst --from-zarf-state --conf
 <p>This changes every host it is pointed at, so it needs –confirm. Pass –dry-run to report what it would change instead.</p>
 <pre><code>cargoship prepare [Distro Package] [flags]
 </code></pre>
-<h3 id="examples-14"><a class="header" href="#examples-14">Examples</a></h3>
+<h3 id="examples-15"><a class="header" href="#examples-15">Examples</a></h3>
 <pre><code># Prepare every node in the config for an install
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm
 
@@ -5537,7 +5659,7 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 # Prepare at most five hosts at a time
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5
 </code></pre>
-<h3 id="options-17"><a class="header" href="#options-17">Options</a></h3>
+<h3 id="options-19"><a class="header" href="#options-19">Options</a></h3>
 <pre><code>  -a, --architecture string    Architecture for OCI images and cargoship packages
       --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -c, --concurrency int        Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
@@ -5553,13 +5675,13 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
       --values stringArray     YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-16"><a class="header" href="#options-inherited-from-parent-commands-16">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-18"><a class="header" href="#options-inherited-from-parent-commands-18">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-17"><a class="header" href="#see-also-17">SEE ALSO</a></h3>
+<h3 id="see-also-19"><a class="header" href="#see-also-19">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5568,13 +5690,13 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-publish"><a class="header" href="#cargoship-publish">cargoship publish</a></h2>
 <p>Publish the Cargoship Package to an OCI registry</p>
-<h3 id="synopsis-17"><a class="header" href="#synopsis-17">Synopsis</a></h3>
+<h3 id="synopsis-19"><a class="header" href="#synopsis-19">Synopsis</a></h3>
 <p>Pushes a built package to an OCI registry, where ‘cargoship apply’ and ‘cargoship pull’ can read it by reference instead of by path. The package is uploaded as OCI artifacts, so any registry that stores them will hold it, and –oci-concurrency sets how many layers move at once.</p>
 <p>The reference names an index, and the package is also tagged once per architecture as TAG-ARCH for a client that cannot read one; –arch-tags=false leaves those out.</p>
 <p>The signature a package already carries is published with it. Passing –signing-key re-signs the package under a different key on the way out, which is how one built and signed in a development environment is re-signed for a production registry.</p>
 <pre><code>cargoship publish [Package] [REPOSITORY] [flags]
 </code></pre>
-<h3 id="examples-15"><a class="header" href="#examples-15">Examples</a></h3>
+<h3 id="examples-16"><a class="header" href="#examples-16">Examples</a></h3>
 <pre><code># Publish a package to an OCI registry
 $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghcr.io/my-org
 
@@ -5587,7 +5709,7 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
 # Refuse to publish unless the package carries a signature this key validates
 $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghcr.io/my-org --verify=always --key ./public-key.pem
 </code></pre>
-<h3 id="options-18"><a class="header" href="#options-18">Options</a></h3>
+<h3 id="options-20"><a class="header" href="#options-20">Options</a></h3>
 <pre><code>      --arch-tags[=true|false]                  Also tag once per architecture. See https://colonel-byte.github.io/cargoship/guides/multi-architecture.html (default true)
   -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
@@ -5605,13 +5727,13 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-17"><a class="header" href="#options-inherited-from-parent-commands-17">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-19"><a class="header" href="#options-inherited-from-parent-commands-19">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-18"><a class="header" href="#see-also-18">SEE ALSO</a></h3>
+<h3 id="see-also-20"><a class="header" href="#see-also-20">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5620,12 +5742,12 @@ $ cargoship publish ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst oci://ghc
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-pull"><a class="header" href="#cargoship-pull">cargoship pull</a></h2>
 <p>Pulls a Cargoship package from a remote registry and saves it to the local filesystem</p>
-<h3 id="synopsis-18"><a class="header" href="#synopsis-18">Synopsis</a></h3>
+<h3 id="synopsis-20"><a class="header" href="#synopsis-20">Synopsis</a></h3>
 <p>Downloads a package from an OCI registry or an https:// URL and writes it to the local filesystem as a single archive, so that it can be carried to a machine with no route to the registry it came from. An apply reads the same references directly, so pulling first is for staging rather than something an install needs.</p>
 <p>–shasum checks the downloaded archive against a checksum you already hold, which is the check to use when the package is to be trusted on the strength of something other than its signature.</p>
 <pre><code>cargoship pull [Package] [flags]
 </code></pre>
-<h3 id="examples-16"><a class="header" href="#examples-16">Examples</a></h3>
+<h3 id="examples-17"><a class="header" href="#examples-17">Examples</a></h3>
 <pre><code># Pull a package into the current directory
 $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0
 
@@ -5639,7 +5761,7 @@ $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --shasum 4a4f1f5eb0a1e3f2
 $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --verify=always --key ./public-key.pem
 
 </code></pre>
-<h3 id="options-19"><a class="header" href="#options-19">Options</a></h3>
+<h3 id="options-21"><a class="header" href="#options-21">Options</a></h3>
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for pull
@@ -5652,13 +5774,13 @@ $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --verify=always --key ./p
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-18"><a class="header" href="#options-inherited-from-parent-commands-18">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-20"><a class="header" href="#options-inherited-from-parent-commands-20">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-19"><a class="header" href="#see-also-19">SEE ALSO</a></h3>
+<h3 id="see-also-21"><a class="header" href="#see-also-21">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5667,14 +5789,14 @@ $ cargoship pull oci://ghcr.io/my-org/my-package:1.0.0 --verify=always --key ./p
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-reset"><a class="header" href="#cargoship-reset">cargoship reset</a></h2>
 <p>Reset a cluster, stopping, uninstalling, and removing all data for an engine</p>
-<h3 id="synopsis-19"><a class="header" href="#synopsis-19">Synopsis</a></h3>
+<h3 id="synopsis-21"><a class="header" href="#synopsis-21">Synopsis</a></h3>
 <p>Removes the engine and the data it wrote from every host the cluster configuration names. Each node is deleted from the cluster, drained first where that is enabled, then the engine’s packages or binaries are uninstalled and the service manager is reloaded.</p>
 <p>This is destructive and it backs nothing up. Nothing a workload kept on a host survives it, and no command puts the cluster back: what follows a reset is an apply, which bootstraps a new one.</p>
 <p>–distro names the engine to remove. A reset loads no package, so it has nothing else to read the engine’s identity from.</p>
 <p>This needs –confirm. Pass –dry-run to report every host it would reset, and what it would do to each, without touching one.</p>
 <pre><code>cargoship reset [flags]
 </code></pre>
-<h3 id="examples-17"><a class="header" href="#examples-17">Examples</a></h3>
+<h3 id="examples-18"><a class="header" href="#examples-18">Examples</a></h3>
 <pre><code># Reset an RKE2 cluster, uninstalling the engine and removing its data
 $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm
 
@@ -5687,7 +5809,7 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --con
 # Reset workers 25% at a time
 $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --work-concurrency 25%
 </code></pre>
-<h3 id="options-20"><a class="header" href="#options-20">Options</a></h3>
+<h3 id="options-22"><a class="header" href="#options-22">Options</a></h3>
 <pre><code>  -c, --concurrency int           Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
   -f, --config string             Config file used to bootstrap a cluster.
       --confirm[=true|false]      Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
@@ -5698,13 +5820,13 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
       --target-hosts strings      Hosts to delete and uninstall, by hostname or address. Repeatable. Defaults to every host in the configuration.
   -w, --work-concurrency string   Workers updated at once, N or N%. See https://colonel-byte.github.io/cargoship/guides/profile-concurrency.html (default "0")
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-19"><a class="header" href="#options-inherited-from-parent-commands-19">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-21"><a class="header" href="#options-inherited-from-parent-commands-21">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-20"><a class="header" href="#see-also-20">SEE ALSO</a></h3>
+<h3 id="see-also-22"><a class="header" href="#see-also-22">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5713,11 +5835,11 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --wor
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-schema"><a class="header" href="#cargoship-schema">cargoship schema</a></h2>
 <p>Writes out a JSON Schema for one of cargoship’s own file formats</p>
-<h3 id="synopsis-20"><a class="header" href="#synopsis-20">Synopsis</a></h3>
+<h3 id="synopsis-22"><a class="header" href="#synopsis-22">Synopsis</a></h3>
 <p>Writes out the JSON Schema for KIND – ‘inventory’ for a cluster file, ‘package’ for a distro.yaml, ‘config’ for a cargoship config file – so that an editor can complete and check those files without reaching out to GitHub for a hosted copy. The schema comes out of the binary, so it is the schema this build of cargoship validates against, which a hosted one pinned to the default branch is not, and it is available on a network that has never seen the internet. The output goes to stdout, or to –output. Point an editor at a written file with a ‘# yaml-language-server: $schema=PATH’ comment on the first line. With –package, the package’s own values schema is grafted onto spec.config.values, which is the one block of an inventory whose vocabulary belongs to the package rather than to cargoship – so the addon names, chart settings, and everything else that package accepts complete in the editor too. That composed schema describes the overrides on their own, while cargoship validates them merged with the values the package ships; it catches an unknown key, a wrong type, or a name outside an enum, and does not reproduce install-time validation.</p>
 <pre><code>cargoship schema KIND [flags]
 </code></pre>
-<h3 id="examples-18"><a class="header" href="#examples-18">Examples</a></h3>
+<h3 id="examples-19"><a class="header" href="#examples-19">Examples</a></h3>
 <pre><code># Write the inventory schema next to an inventory file, for an editor to read
 $ cargoship schema inventory -o ./cluster-v1alpha1-schema.json
 
@@ -5735,7 +5857,7 @@ $ cargoship schema inventory --package ./example/rke2-cilium-vsphere/v1_37/v1.37
 $ cargoship schema package -o ./distro.schema.json
 $ cargoship schema config -o ./cargoship.schema.json
 </code></pre>
-<h3 id="options-21"><a class="header" href="#options-21">Options</a></h3>
+<h3 id="options-23"><a class="header" href="#options-23">Options</a></h3>
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for schema
@@ -5747,13 +5869,13 @@ $ cargoship schema config -o ./cargoship.schema.json
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-20"><a class="header" href="#options-inherited-from-parent-commands-20">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-22"><a class="header" href="#options-inherited-from-parent-commands-22">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-21"><a class="header" href="#see-also-21">SEE ALSO</a></h3>
+<h3 id="see-also-23"><a class="header" href="#see-also-23">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5762,11 +5884,11 @@ $ cargoship schema config -o ./cargoship.schema.json
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-sign"><a class="header" href="#cargoship-sign">cargoship sign</a></h2>
 <p>Signs an existing Cargoship distro package</p>
-<h3 id="synopsis-21"><a class="header" href="#synopsis-21">Synopsis</a></h3>
+<h3 id="synopsis-23"><a class="header" href="#synopsis-23">Synopsis</a></h3>
 <p>Signs an existing Cargoship distro package with a private key. The package can be a local tarball or pulled from an OCI registry. The signature is created by signing the distro.yaml file and does not modify the package checksums.</p>
 <pre><code>cargoship sign PACKAGE_SOURCE [flags]
 </code></pre>
-<h3 id="examples-19"><a class="header" href="#examples-19">Examples</a></h3>
+<h3 id="examples-20"><a class="header" href="#examples-20">Examples</a></h3>
 <pre><code># Sign an unsigned package
 $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key ./private-key.pem
 
@@ -5782,7 +5904,7 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key ./priv
 # Sign with a key held in an environment variable rather than on disk
 $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://COSIGN_PRIVATE_KEY
 </code></pre>
-<h3 id="options-22"><a class="header" href="#options-22">Options</a></h3>
+<h3 id="options-24"><a class="header" href="#options-24">Options</a></h3>
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
       --confirm[=true|false]                    Skip the interactive confirmation prompt before uploading to the Rekor transparency log (equivalent to cosign --yes).
@@ -5799,13 +5921,13 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-21"><a class="header" href="#options-inherited-from-parent-commands-21">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-23"><a class="header" href="#options-inherited-from-parent-commands-23">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-22"><a class="header" href="#see-also-22">SEE ALSO</a></h3>
+<h3 id="see-also-24"><a class="header" href="#see-also-24">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5814,13 +5936,13 @@ $ cargoship sign cargoship-rancher-rke2-amd64-1.0.0.tar.zst --signing-key env://
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-validate"><a class="header" href="#cargoship-validate">cargoship validate</a></h2>
 <p>Checks a cluster inventory, package definition, or config file against its schema</p>
-<h3 id="synopsis-22"><a class="header" href="#synopsis-22">Synopsis</a></h3>
+<h3 id="synopsis-24"><a class="header" href="#synopsis-24">Synopsis</a></h3>
 <p>Checks one or more files against the JSON Schema cargoship generates for that file format, reporting every problem rather than the first. Cargoship parses these files without strict key checking, so a misspelled key is dropped rather than reported; this catches that, along with a wrong type and a value outside an enumerated list. The schema is read from the binary, so no network access is needed.</p>
 <p>The schema is chosen from the document’s own ‘kind’ field. A cargoship config file declares no kind and has to be named with –kind.</p>
 <p>spec.config.values is untyped in the inventory schema, because its shape belongs to whichever package is being installed. Pass –package to check it as well.</p>
 <pre><code>cargoship validate FILE... [flags]
 </code></pre>
-<h3 id="examples-20"><a class="header" href="#examples-20">Examples</a></h3>
+<h3 id="examples-21"><a class="header" href="#examples-21">Examples</a></h3>
 <pre><code>
 # Check a cluster inventory against the inventory schema:
 $ cargoship validate ./inventory.yaml
@@ -5835,7 +5957,7 @@ $ cargoship validate --kind config ./cargoship-config.yaml
 $ cargoship validate ./inventory.yaml --package ./package.tar.zst
 
 </code></pre>
-<h3 id="options-23"><a class="header" href="#options-23">Options</a></h3>
+<h3 id="options-25"><a class="header" href="#options-25">Options</a></h3>
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for validate
@@ -5847,13 +5969,13 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --verify verifyMode                       Verify the Cargoship package signature. (default if-possible)
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-22"><a class="header" href="#options-inherited-from-parent-commands-22">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-24"><a class="header" href="#options-inherited-from-parent-commands-24">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-23"><a class="header" href="#see-also-23">SEE ALSO</a></h3>
+<h3 id="see-also-25"><a class="header" href="#see-also-25">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -5862,18 +5984,18 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault"><a class="header" href="#cargoship-vault">cargoship vault</a></h2>
 <p>Encrypts and decrypts cluster configuration values with Ansible Vault or age</p>
-<h3 id="synopsis-23"><a class="header" href="#synopsis-23">Synopsis</a></h3>
+<h3 id="synopsis-25"><a class="header" href="#synopsis-25">Synopsis</a></h3>
 <p>Groups the commands that read and write encrypted values for a cluster configuration, in either of the two formats cargoship supports: Ansible Vault, keyed by a shared password given via –vault-password-file or the CARGOSHIP_VAULT_PASSWORD environment variable, and age, keyed by public keys given via –age-recipient and read back with –age-identity-file. Cargoship decrypts a registry’s user/pass/token and tls.ca fields at apply time. Which format a value is in is read from the value itself, so one configuration can hold both, and moving between them is ‘cargoship vault rekey’. The group is still called vault because renaming it would break every script that calls it.</p>
-<h3 id="options-24"><a class="header" href="#options-24">Options</a></h3>
+<h3 id="options-26"><a class="header" href="#options-26">Options</a></h3>
 <pre><code>  -h, --help[=true|false]   help for vault
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-23"><a class="header" href="#options-inherited-from-parent-commands-23">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-25"><a class="header" href="#options-inherited-from-parent-commands-25">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-24"><a class="header" href="#see-also-24">SEE ALSO</a></h3>
+<h3 id="see-also-26"><a class="header" href="#see-also-26">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 <li><a href="#decrypt">cargoship vault decrypt</a>	 - Decrypts an Ansible Vault or age value, printing the plaintext</li>
@@ -5890,11 +6012,11 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-decrypt-file"><a class="header" href="#cargoship-vault-decrypt-file">cargoship vault decrypt-file</a></h2>
 <p>Decrypts every registry credential in a config file, in place</p>
-<h3 id="synopsis-24"><a class="header" href="#synopsis-24">Synopsis</a></h3>
+<h3 id="synopsis-26"><a class="header" href="#synopsis-26">Synopsis</a></h3>
 <p>Decrypts every encrypted registry credential FILE holds – each registry’s auth.user, auth.pass, auth.token and tls.ca – and writes the plaintext back to FILE, leaving comments, key order, and the rest of the document untouched. A field that is not encrypted is skipped. This is the inverse of ‘cargoship vault encrypt-file’, and leaves the credentials readable to anyone who can read the file.</p>
 <pre><code>cargoship vault decrypt-file FILE [flags]
 </code></pre>
-<h3 id="examples-21"><a class="header" href="#examples-21">Examples</a></h3>
+<h3 id="examples-22"><a class="header" href="#examples-22">Examples</a></h3>
 <pre><code># Decrypt every registry credential in a cluster configuration
 $ cargoship vault decrypt-file ./cluster.yaml --vault-password-file ./vault-pass.txt
 
@@ -5911,7 +6033,7 @@ $ cargoship vault decrypt-file ./cluster.yaml --age-identity-file ~/.ssh/id_ed25
 $ cargoship vault decrypt-file ./cluster.yaml --vault-password-file ./old-pass.txt
 $ cargoship vault encrypt-file ./cluster.yaml --vault-password-file ./new-pass.txt
 </code></pre>
-<h3 id="options-25"><a class="header" href="#options-25">Options</a></h3>
+<h3 id="options-27"><a class="header" href="#options-27">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -5919,13 +6041,13 @@ $ cargoship vault encrypt-file ./cluster.yaml --vault-password-file ./new-pass.t
   -h, --help[=true|false]                 help for decrypt-file
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-24"><a class="header" href="#options-inherited-from-parent-commands-24">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-26"><a class="header" href="#options-inherited-from-parent-commands-26">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-25"><a class="header" href="#see-also-25">SEE ALSO</a></h3>
+<h3 id="see-also-27"><a class="header" href="#see-also-27">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -5934,11 +6056,11 @@ $ cargoship vault encrypt-file ./cluster.yaml --vault-password-file ./new-pass.t
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-decrypt-path"><a class="header" href="#cargoship-vault-decrypt-path">cargoship vault decrypt-path</a></h2>
 <p>Decrypts the values a config file holds at one or more YAML paths, in place</p>
-<h3 id="synopsis-25"><a class="header" href="#synopsis-25">Synopsis</a></h3>
+<h3 id="synopsis-27"><a class="header" href="#synopsis-27">Synopsis</a></h3>
 <p>Decrypts the encrypted values FILE holds at each YAML_PATH and writes the plaintext back to FILE, leaving comments, key order, and the rest of the document untouched. Each YAML_PATH names a value inside FILE rather than a file on disk: it is a YAML path such as ‘.spec.config.registries[0].auth.pass’, and the leading ‘$’ go-yaml uses is optional. Quote it, since it usually contains characters a shell would otherwise expand. Give as many as you like – FILE is written once, after every one of them has decrypted, so a path that is missing or plaintext already leaves FILE as it was. This is the inverse of ‘cargoship vault encrypt-path’, and leaves the values readable to anyone who can read the file.</p>
 <pre><code>cargoship vault decrypt-path FILE YAML_PATH [YAML_PATH...] [flags]
 </code></pre>
-<h3 id="examples-22"><a class="header" href="#examples-22">Examples</a></h3>
+<h3 id="examples-23"><a class="header" href="#examples-23">Examples</a></h3>
 <pre><code># Put the plaintext password back into a config, in place of the ciphertext
 $ cargoship vault decrypt-path ./cluster.yaml '.spec.config.registries[0].auth.pass' --vault-password-file ./vault-pass.txt
 
@@ -5952,7 +6074,7 @@ $ cargoship vault decrypt-path ./cluster.yaml '.spec.config.registries[0].auth.p
 $ cargoship vault decrypt-path ./cluster.yaml '.spec.config.registries[0].auth.pass' --vault-password-file ./old-pass.txt
 $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.pass' --vault-password-file ./new-pass.txt
 </code></pre>
-<h3 id="options-26"><a class="header" href="#options-26">Options</a></h3>
+<h3 id="options-28"><a class="header" href="#options-28">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -5960,13 +6082,13 @@ $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.p
   -h, --help[=true|false]                 help for decrypt-path
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-25"><a class="header" href="#options-inherited-from-parent-commands-25">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-27"><a class="header" href="#options-inherited-from-parent-commands-27">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-26"><a class="header" href="#see-also-26">SEE ALSO</a></h3>
+<h3 id="see-also-28"><a class="header" href="#see-also-28">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -5975,11 +6097,11 @@ $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.p
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-decrypt"><a class="header" href="#cargoship-vault-decrypt">cargoship vault decrypt</a></h2>
 <p>Decrypts an Ansible Vault or age value, printing the plaintext</p>
-<h3 id="synopsis-26"><a class="header" href="#synopsis-26">Synopsis</a></h3>
+<h3 id="synopsis-28"><a class="header" href="#synopsis-28">Synopsis</a></h3>
 <p>Decrypts VALUE, a string produced by ‘cargoship vault encrypt’ in either format, and prints the plaintext to stdout. The format is read from the value itself: a $ANSIBLE_VAULT prefix needs the vault password, an —–BEGIN AGE ENCRYPTED FILE—– prefix needs –age-identity-file. If VALUE is omitted, it is read from stdin, which is the easier way to hand over an age value, since one begins with dashes and is read as a flag when given as an argument; after the flags, ‘–’ works too. The plaintext is written as it is, with a trailing newline added only when it does not already end in one, so that a multi-line value can be redirected straight into a file.</p>
 <pre><code>cargoship vault decrypt [VALUE] [flags]
 </code></pre>
-<h3 id="examples-23"><a class="header" href="#examples-23">Examples</a></h3>
+<h3 id="examples-24"><a class="header" href="#examples-24">Examples</a></h3>
 <pre><code># Decrypt a value copied out of a config file
 $ cargoship vault decrypt '$ANSIBLE_VAULT;1.1;AES256
 3862...' --vault-password-file ./vault-pass.txt
@@ -5999,20 +6121,20 @@ $ cargoship vault decrypt --age-identity-file ./key.txt &lt; ./encrypted-token.t
 # The same value as an argument, with "--" after the flags to end flag parsing
 $ cargoship vault decrypt --age-identity-file ./key.txt -- "$(cat ./encrypted-token.txt)"
 </code></pre>
-<h3 id="options-27"><a class="header" href="#options-27">Options</a></h3>
+<h3 id="options-29"><a class="header" href="#options-29">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
   -h, --help[=true|false]                 help for decrypt
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-26"><a class="header" href="#options-inherited-from-parent-commands-26">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-28"><a class="header" href="#options-inherited-from-parent-commands-28">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-27"><a class="header" href="#see-also-27">SEE ALSO</a></h3>
+<h3 id="see-also-29"><a class="header" href="#see-also-29">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6021,11 +6143,11 @@ $ cargoship vault decrypt --age-identity-file ./key.txt -- "$(cat ./encrypted-to
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-encrypt-file"><a class="header" href="#cargoship-vault-encrypt-file">cargoship vault encrypt-file</a></h2>
 <p>Encrypts every registry credential in a config file, in place</p>
-<h3 id="synopsis-27"><a class="header" href="#synopsis-27">Synopsis</a></h3>
+<h3 id="synopsis-29"><a class="header" href="#synopsis-29">Synopsis</a></h3>
 <p>Encrypts every registry credential FILE holds that cargoship decrypts at apply time – each registry’s auth.user, auth.pass, auth.token and tls.ca – and writes them back to FILE as block scalars, leaving comments, key order, and the rest of the document untouched. A field that is absent, empty, or encrypted already is skipped, so running this over a partly encrypted configuration finishes the job and running it twice changes nothing the second time. That skip applies to a value in the other format too: this command never moves a credential between Ansible Vault and age, which is what ‘cargoship vault rekey’ is for. Every credential skipped for a reason worth knowing about is reported, so a run that changes nothing says which values it left alone and why.</p>
 <pre><code>cargoship vault encrypt-file FILE [flags]
 </code></pre>
-<h3 id="examples-24"><a class="header" href="#examples-24">Examples</a></h3>
+<h3 id="examples-25"><a class="header" href="#examples-25">Examples</a></h3>
 <pre><code># Encrypt every registry credential in a cluster configuration
 $ cargoship vault encrypt-file ./cluster.yaml --vault-password-file ./vault-pass.txt
 
@@ -6041,7 +6163,7 @@ $ cargoship vault encrypt-file ./cluster.yaml
 # Encrypt to the SSH keys a team already distributes, using its authorized_keys file as it is
 $ cargoship vault encrypt-file ./cluster.yaml --age-recipients-file ./authorized_keys
 </code></pre>
-<h3 id="options-28"><a class="header" href="#options-28">Options</a></h3>
+<h3 id="options-30"><a class="header" href="#options-30">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -6050,13 +6172,13 @@ $ cargoship vault encrypt-file ./cluster.yaml --age-recipients-file ./authorized
   -h, --help[=true|false]                 help for encrypt-file
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-27"><a class="header" href="#options-inherited-from-parent-commands-27">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-29"><a class="header" href="#options-inherited-from-parent-commands-29">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-28"><a class="header" href="#see-also-28">SEE ALSO</a></h3>
+<h3 id="see-also-30"><a class="header" href="#see-also-30">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6065,11 +6187,11 @@ $ cargoship vault encrypt-file ./cluster.yaml --age-recipients-file ./authorized
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-encrypt-path"><a class="header" href="#cargoship-vault-encrypt-path">cargoship vault encrypt-path</a></h2>
 <p>Encrypts the values a config file already holds at one or more YAML paths, in place</p>
-<h3 id="synopsis-28"><a class="header" href="#synopsis-28">Synopsis</a></h3>
+<h3 id="synopsis-30"><a class="header" href="#synopsis-30">Synopsis</a></h3>
 <p>Encrypts the values FILE holds at each YAML_PATH and writes them back to FILE as block scalars, leaving comments, key order, and the rest of the document untouched. Each YAML_PATH names a value inside FILE rather than a file on disk: it is a YAML path such as ‘.spec.config.registries[0].auth.pass’, and the leading ‘$’ go-yaml uses is optional. Quote it, since it usually contains characters a shell would otherwise expand. Give as many as you like – FILE is written once, after every one of them has encrypted, so a path that is missing or encrypted already leaves FILE as it was rather than partly rewritten. Cargoship decrypts a registry’s user/pass/token and tls.ca fields at apply time, and warns about a path anywhere else, because nothing unwraps a value encrypted elsewhere.</p>
 <pre><code>cargoship vault encrypt-path FILE YAML_PATH [YAML_PATH...] [flags]
 </code></pre>
-<h3 id="examples-25"><a class="header" href="#examples-25">Examples</a></h3>
+<h3 id="examples-26"><a class="header" href="#examples-26">Examples</a></h3>
 <pre><code># Encrypt the password a config already holds for its first registry
 $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.pass' --vault-password-file ./vault-pass.txt
 
@@ -6085,7 +6207,7 @@ $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.t
 # Encrypt to an age recipient instead of a vault password
 $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.pass' --age-recipient age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
 </code></pre>
-<h3 id="options-29"><a class="header" href="#options-29">Options</a></h3>
+<h3 id="options-31"><a class="header" href="#options-31">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -6094,13 +6216,13 @@ $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.p
   -h, --help[=true|false]                 help for encrypt-path
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-28"><a class="header" href="#options-inherited-from-parent-commands-28">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-30"><a class="header" href="#options-inherited-from-parent-commands-30">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-29"><a class="header" href="#see-also-29">SEE ALSO</a></h3>
+<h3 id="see-also-31"><a class="header" href="#see-also-31">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6109,11 +6231,11 @@ $ cargoship vault encrypt-path ./cluster.yaml '.spec.config.registries[0].auth.p
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-encrypt"><a class="header" href="#cargoship-vault-encrypt">cargoship vault encrypt</a></h2>
 <p>Encrypts a value with Ansible Vault or age, for use in a registry’s user/pass/token fields</p>
-<h3 id="synopsis-29"><a class="header" href="#synopsis-29">Synopsis</a></h3>
+<h3 id="synopsis-31"><a class="header" href="#synopsis-31">Synopsis</a></h3>
 <p>Encrypts VALUE, producing a string that cargoship decrypts automatically at apply time when placed in a registry’s user/pass/token field. With –age-recipient or –age-recipients-file the output is armored age ciphertext beginning with —–BEGIN AGE ENCRYPTED FILE—–; otherwise it is Ansible Vault ciphertext beginning with $ANSIBLE_VAULT. If VALUE is omitted, it is read from stdin, or prompted for with hidden input when stdin is a terminal.</p>
 <pre><code>cargoship vault encrypt [VALUE] [flags]
 </code></pre>
-<h3 id="examples-26"><a class="header" href="#examples-26">Examples</a></h3>
+<h3 id="examples-27"><a class="header" href="#examples-27">Examples</a></h3>
 <pre><code># Encrypt a registry password for a config file's user/pass/token field
 $ cargoship vault encrypt my-registry-password --vault-password-file ./vault-pass.txt
 
@@ -6132,20 +6254,20 @@ $ cargoship vault encrypt my-registry-password --age-recipient age1ql3z7hjy54pw3
 # Encrypt to every key a team keeps in one file, each of whom can decrypt on their own
 $ cargoship vault encrypt my-registry-password --age-recipients-file ./recipients.txt
 </code></pre>
-<h3 id="options-30"><a class="header" href="#options-30">Options</a></h3>
+<h3 id="options-32"><a class="header" href="#options-32">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
   -h, --help[=true|false]                 help for encrypt
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-29"><a class="header" href="#options-inherited-from-parent-commands-29">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-31"><a class="header" href="#options-inherited-from-parent-commands-31">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-30"><a class="header" href="#see-also-30">SEE ALSO</a></h3>
+<h3 id="see-also-32"><a class="header" href="#see-also-32">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6154,11 +6276,11 @@ $ cargoship vault encrypt my-registry-password --age-recipients-file ./recipient
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-keygen"><a class="header" href="#cargoship-vault-keygen">cargoship vault keygen</a></h2>
 <p>Generates an age key pair, or prints the public key of one you already hold</p>
-<h3 id="synopsis-30"><a class="header" href="#synopsis-30">Synopsis</a></h3>
+<h3 id="synopsis-32"><a class="header" href="#synopsis-32">Synopsis</a></h3>
 <p>Generates an age key pair in the format age-keygen writes, so that the age distribution is not a prerequisite for encrypting a configuration with age, and the file stays readable by ‘age –decrypt’ and anything else that speaks the format. The identity – the private key, AGE-SECRET-KEY-PQ-1… – goes to –output, or to stdout when that is omitted; the recipient – the public key, age1pq1… – goes to stderr, so that the file holds the private key alone and the public key can be copied straight into a recipients file. With –public-key it generates nothing and instead prints the public keys held in IDENTITY_FILE, or in stdin when no file is given, which is how a recipient is recovered from a private key you still have. A key pair is not registered anywhere: pass the public key to ‘cargoship vault encrypt’ as –age-recipient, and the file back as –age-identity-file to read those values again.</p>
 <pre><code>cargoship vault keygen [IDENTITY_FILE] [flags]
 </code></pre>
-<h3 id="examples-27"><a class="header" href="#examples-27">Examples</a></h3>
+<h3 id="examples-28"><a class="header" href="#examples-28">Examples</a></h3>
 <pre><code># Generate a key pair, writing the private key to a file and printing the public key
 $ cargoship vault keygen --output ~/.age/cargoship.key
 
@@ -6173,18 +6295,18 @@ $ cargoship vault encrypt-file ./cluster.yaml --age-recipient age1ql3z7hjy54pw3h
 $ cargoship vault decrypt-file ./cluster.yaml --age-identity-file ~/.age/cargoship.key
 
 </code></pre>
-<h3 id="options-31"><a class="header" href="#options-31">Options</a></h3>
+<h3 id="options-33"><a class="header" href="#options-33">Options</a></h3>
 <pre><code>  -h, --help[=true|false]         help for keygen
   -o, --output string             Path to write the identity to, mode 0600. An existing file is never overwritten. Omit to write to stdout.
   -y, --public-key[=true|false]   Print the public keys in IDENTITY_FILE instead of generating a pair. Reads stdin when no file is given.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-30"><a class="header" href="#options-inherited-from-parent-commands-30">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-32"><a class="header" href="#options-inherited-from-parent-commands-32">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-31"><a class="header" href="#see-also-31">SEE ALSO</a></h3>
+<h3 id="see-also-33"><a class="header" href="#see-also-33">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6193,11 +6315,11 @@ $ cargoship vault decrypt-file ./cluster.yaml --age-identity-file ~/.age/cargosh
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-vault-rekey"><a class="header" href="#cargoship-vault-rekey">cargoship vault rekey</a></h2>
 <p>Re-wraps every encrypted registry credential in a config file, optionally under a new key</p>
-<h3 id="synopsis-31"><a class="header" href="#synopsis-31">Synopsis</a></h3>
+<h3 id="synopsis-33"><a class="header" href="#synopsis-33">Synopsis</a></h3>
 <p>Re-wraps every encrypted registry credential FILE holds – each registry’s auth.user, auth.pass, auth.token and tls.ca – under the key named by –new-vault-password-file or by –age-recipient, leaving comments, key order, and the rest of the document untouched. Naming age recipients while reading with the vault password is how a configuration moves from Ansible Vault to age; naming neither re-wraps the values under the key they already carry, which gives every one of them fresh ciphertext without changing the key. The plaintext is never written to FILE: each value is decrypted and encrypted again in memory, which is what makes this safer than a decrypt-file followed by an encrypt-file, where the file holds the credentials in the clear in between. Every encrypted value has to be readable with the keys given, and the command stops without touching FILE if one is not, because a configuration encrypted under two keys is one no single key can read back.</p>
 <pre><code>cargoship vault rekey FILE [flags]
 </code></pre>
-<h3 id="examples-28"><a class="header" href="#examples-28">Examples</a></h3>
+<h3 id="examples-29"><a class="header" href="#examples-29">Examples</a></h3>
 <pre><code># Move every encrypted registry credential in a cluster configuration to a new vault password
 $ cargoship vault rekey ./cluster.yaml --vault-password-file ./old-pass.txt --new-vault-password-file ./new-pass.txt
 
@@ -6214,7 +6336,7 @@ $ cargoship vault rekey ./cluster.yaml --vault-password-file ./vault-pass.txt --
 $ cargoship vault rekey ./cluster.yaml --age-identity-file ./key.txt --age-recipients-file ./recipients.txt
 
 </code></pre>
-<h3 id="options-32"><a class="header" href="#options-32">Options</a></h3>
+<h3 id="options-34"><a class="header" href="#options-34">Options</a></h3>
 <pre><code>      --age-identity-file stringArray     age identity or SSH private key file. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipient stringArray         age recipient or SSH public key. Repeatable. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
       --age-recipients-file stringArray   File of public keys; authorized_keys works. See https://colonel-byte.github.io/cargoship/guides/age-encryption.html
@@ -6223,13 +6345,13 @@ $ cargoship vault rekey ./cluster.yaml --age-identity-file ./key.txt --age-recip
       --new-vault-password-file string    File holding the Ansible Vault password to move to. Omit to re-salt under the current key. No environment fallback.
       --vault-password-file string        File holding the Ansible Vault password. Falls back to CARGOSHIP_VAULT_PASSWORD, then ANSIBLE_VAULT_PASSWORD.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-31"><a class="header" href="#options-inherited-from-parent-commands-31">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-33"><a class="header" href="#options-inherited-from-parent-commands-33">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-32"><a class="header" href="#see-also-32">SEE ALSO</a></h3>
+<h3 id="see-also-34"><a class="header" href="#see-also-34">SEE ALSO</a></h3>
 <ul>
 <li><a href="#vault">cargoship vault</a>	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age</li>
 </ul>
@@ -6238,11 +6360,11 @@ $ cargoship vault rekey ./cluster.yaml --age-identity-file ./key.txt --age-recip
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-verify"><a class="header" href="#cargoship-verify">cargoship verify</a></h2>
 <p>Verifies the signature on a Cargoship distro package</p>
-<h3 id="synopsis-32"><a class="header" href="#synopsis-32">Synopsis</a></h3>
+<h3 id="synopsis-34"><a class="header" href="#synopsis-34">Synopsis</a></h3>
 <p>Verifies the signature on an existing Cargoship distro package. The package can be a local tarball or pulled from an OCI registry. Pass –key to verify against a cosign public key, which is the only supported signing method. An unsigned package is reported as a failure. The other commands that load packages verify as part of loading, gated on their –verify flag – this command verifies and nothing else.</p>
 <pre><code>cargoship verify PACKAGE_SOURCE [flags]
 </code></pre>
-<h3 id="examples-29"><a class="header" href="#examples-29">Examples</a></h3>
+<h3 id="examples-30"><a class="header" href="#examples-30">Examples</a></h3>
 <pre><code># Verify a signed package against a public key
 $ cargoship verify cargoship-rancher-rke2-amd64-1.0.0.tar.zst --key ./cosign.pub
 
@@ -6253,7 +6375,7 @@ $ cargoship verify oci://ghcr.io/my-org/my-package:1.0.0 --key ./cosign.pub
 # Match the signer identity by pattern instead
 
 </code></pre>
-<h3 id="options-33"><a class="header" href="#options-33">Options</a></h3>
+<h3 id="options-35"><a class="header" href="#options-35">Options</a></h3>
 <pre><code>  -a, --architecture string                     Architecture for OCI images and cargoship packages
       --cache-dir string                        Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
   -h, --help[=true|false]                       help for verify
@@ -6262,13 +6384,13 @@ $ cargoship verify oci://ghcr.io/my-org/my-package:1.0.0 --key ./cosign.pub
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-32"><a class="header" href="#options-inherited-from-parent-commands-32">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-34"><a class="header" href="#options-inherited-from-parent-commands-34">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-33"><a class="header" href="#see-also-33">SEE ALSO</a></h3>
+<h3 id="see-also-35"><a class="header" href="#see-also-35">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -6277,11 +6399,11 @@ $ cargoship verify oci://ghcr.io/my-org/my-package:1.0.0 --key ./cosign.pub
 <!-- Page generated by Cargoship; DO NOT EDIT -->
 <h2 id="cargoship-version"><a class="header" href="#cargoship-version">cargoship version</a></h2>
 <p>Shows the version of the running binary</p>
-<h3 id="synopsis-33"><a class="header" href="#synopsis-33">Synopsis</a></h3>
+<h3 id="synopsis-35"><a class="header" href="#synopsis-35">Synopsis</a></h3>
 <p>Displays the version of the release that the current binary was built from.</p>
 <pre><code>cargoship version [flags]
 </code></pre>
-<h3 id="examples-30"><a class="header" href="#examples-30">Examples</a></h3>
+<h3 id="examples-31"><a class="header" href="#examples-31">Examples</a></h3>
 <pre><code># Print the version of the running binary
 $ cargoship version
 
@@ -6291,17 +6413,17 @@ $ cargoship version --output yaml
 # Print it as JSON, for piping into jq
 $ cargoship version -o json
 </code></pre>
-<h3 id="options-34"><a class="header" href="#options-34">Options</a></h3>
+<h3 id="options-36"><a class="header" href="#options-36">Options</a></h3>
 <pre><code>  -h, --help[=true|false]     help for version
   -o, --output outputFormat   Output format. Valid options are: yaml, json.
 </code></pre>
-<h3 id="options-inherited-from-parent-commands-33"><a class="header" href="#options-inherited-from-parent-commands-33">Options inherited from parent commands</a></h3>
+<h3 id="options-inherited-from-parent-commands-35"><a class="header" href="#options-inherited-from-parent-commands-35">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
   -L, --log-format string       Select a logging format. Defaults to 'console'. Valid options are: 'console', 'json', 'dev'. (default "console")
   -l, --log-level string        Log level when running cargoship. One of: error, warn, info, debug. (default "info")
       --no-color[=true|false]   Disable terminal color codes in logging and stdout prints.
 </code></pre>
-<h3 id="see-also-34"><a class="header" href="#see-also-34">SEE ALSO</a></h3>
+<h3 id="see-also-36"><a class="header" href="#see-also-36">SEE ALSO</a></h3>
 <ul>
 <li><a href="#cargoship-3">cargoship</a>	 - CLI for cargoship installs</li>
 </ul>
@@ -10637,6 +10759,74 @@ mage generate:updatePins            # refresh every line already pinned
 <p><code>mage generate:engineConfig</code> walks every <code>thirdparty-src/&lt;distro&gt;/&lt;version&gt;/</code> directory and writes generated structs to <code>pkg/engineconfig/gen/&lt;distro&gt;/&lt;version&gt;/</code>, alongside a <code>zz_addons.go</code> holding that version’s <code>Addons</code> (valid <code>disable:</code> values), <code>CNIs</code>, and <code>IngressControllers</code>. <code>zz_addons.go</code> is written for every version even when nothing was extracted - the generated registry references those vars from every package, so one package without them would not compile. An empty <code>Addons</code> means no component source was pulled for that version, and consumers treat it as “no data to check against” rather than “nothing is valid”. For k3s (and any distro that declares its flags outright) it parses whichever of <code>zz_server.go</code>/<code>zz_agent.go</code> it finds directly; for RKE2 it composes as described above. See <code>docs/dev/mage.md</code> for the broader <code>Generate</code> namespace.</p>
 <p>It also (re)writes <code>pkg/engineconfig/gen/zz_registry.go</code>, wiring every distro/version it just generated into <code>gen.Registry</code> so nothing needs hand-maintaining as new versions are pulled. <code>types/distrocfg</code> (<code>RancherCommon.ConfigureEngine</code>) uses <code>gen.Lookup</code> to find the struct matching a node’s distro and minor version, and drops (with a warning) any <code>config.yaml</code> key that isn’t a real flag for it – falling back to the previous unvalidated, pass-everything-through behavior with a warning if that distro/version was never pulled/generated. On controllers it also checks each <code>disable:</code> value against <code>Entry.Addons</code> via <code>gen.UnknownAddons</code>; an unrecognized component is warned about but <strong>kept</strong>, since the addon vocabulary is composed rather than read straight off a declaration and dropping the entry would silently deploy something the user asked to be without. See “Consumption: wired into <code>types/distrocfg</code>” in <code>docs/agent/design-config-codegen.md</code> for the full picture.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="turning-a-cargoship-package-into-a-zarf-package"><a class="header" href="#turning-a-cargoship-package-into-a-zarf-package">Turning a cargoship package into a Zarf package</a></h1>
+<p><code>cargoship dev zarf package ARCHIVE</code> writes a built Zarf package that carries a distro package into a Zarf registry, using no registry, no network and no <code>zarf</code> binary. This page is about how the conversion works and what it depends on in Zarf. For using it, see <a href="#keeping-a-package-through-a-zarf-prune">Keeping a package through a Zarf prune</a>.</p>
+<p>The command is <code>cmd/dev_zarf_package.go</code>, and the conversion is <code>ArchiveZarfPackage</code> in <code>pkg/distro/zarf.go</code>.</p>
+<h2 id="what-is-converted-and-what-is-not"><a class="header" href="#what-is-converted-and-what-is-not">What is converted, and what is not</a></h2>
+<p>The distro package is not taken apart. It goes into the Zarf package whole, as one OCI artifact that Zarf treats as an image, and it comes out of the registry as the same package. Its node images and host files are not listed in the <code>zarf.yaml</code>, so deploying it does not put <code>registry.k8s.io/pause</code> in the Zarf registry - that is what <code>cargoship mirror</code> is for - and does not write any file to the machine running <code>zarf</code>.</p>
+<pre><code class="language-text">zarf-package-distro-NAME-ARCH-VERSION.tar.zst
+├── zarf.yaml                  one component, "distro", listing the names below as images
+├── checksums.txt              a digest for every file under images/
+└── images/                    an OCI image layout
+    ├── oci-layout
+    ├── index.json             NAME:VERSION, and NAME:VERSION-ARCH per architecture
+    └── blobs/sha256/
+        ├── (index)            what NAME:VERSION names
+        ├── (manifest)         what every NAME:VERSION-ARCH names
+        ├── (config)           the distro definition as JSON
+        └── (layers)           one per file in the distro package
+</code></pre>
+<h2 id="the-steps"><a class="header" href="#the-steps">The steps</a></h2>
+<ol>
+<li><strong>Load.</strong> <code>distro.Load</code> unpacks the archive, checks every file against its <code>checksums.txt</code>, and verifies the signature as <code>--verify</code> asks. It also computes the package’s OCI manifest, the one <code>cargoship publish</code> pushes.</li>
+<li><strong>Copy.</strong> A <code>DistroLayout</code> is an <code>oras.ReadOnlyTarget</code>, which is how <code>publish</code> pushes one. <code>oras.Copy</code> writes it to an OCI layout on disk instead of to a registry, so the manifest digest is the one a publish of the same archive gives.</li>
+<li><strong>Index and tag.</strong> <code>writeZarfImages</code> adds the index a publish would build, then names the index and the manifest.</li>
+<li><strong>Checksum.</strong> <code>assemble.Checksums</code>, shared with <code>cargoship create</code>, writes <code>checksums.txt</code>. Its own digest becomes <code>build.aggregateChecksum</code>.</li>
+<li><strong>Describe and compress.</strong> <code>ZarfPackageFor</code>, shared with <code>dev zarf yaml</code>, writes the definition, to which the build data is added.</li>
+</ol>
+<p>The package is unpacked in step 1 and copied in step 2, so <code>--tmpdir</code> needs about twice its unpacked size.</p>
+<h2 id="choices-worth-knowing-before-changing-it"><a class="header" href="#choices-worth-knowing-before-changing-it">Choices worth knowing before changing it</a></h2>
+<ul>
+<li><strong>The index is included, which <code>dev zarf yaml</code> cannot do.</strong> <code>zarf package create</code> refuses the <code>NAME:VERSION</code> tag because the index records the platform OS as <code>multi</code>, not <code>linux</code>. That check is in the pull. The push copies an index as it stands, so writing the layout directly gets the tag through.</li>
+<li><strong>One Zarf package holds every architecture.</strong> All the architectures of a distro package share one manifest, so one Zarf package per architecture would repeat every byte. <code>metadata.architecture</code> is therefore the Zarf cluster’s, which Zarf compares with the cluster’s nodes on deploy.</li>
+<li><strong>The image host is <code>cargoship.local</code>.</strong> Zarf replaces the host with its own registry’s, so the package lands at the root of that registry. There is no option for a repository prefix.</li>
+<li><strong>Each name carries two annotations.</strong> Zarf looks an image up by <code>org.opencontainers.image.ref.name</code> in some places and <code>org.opencontainers.image.base.name</code> in others, so <code>tagZarfImage</code> sets both.</li>
+<li><strong>The layout is written here, not by Zarf’s own packager.</strong> Those packages are not vendored, and they link Zarf’s image, signing and config trees. <code>pkg/zarfpackage</code> avoids them for the same reason.</li>
+<li><strong>The timestamp is the distro package’s</strong>, so converting an archive again does not change the <code>zarf.yaml</code>.</li>
+</ul>
+<h2 id="what-it-relies-on-in-zarf"><a class="header" href="#what-it-relies-on-in-zarf">What it relies on in Zarf</a></h2>
+<p>These were read in, and tested against, Zarf 1.2.0. None is checked by a compiler, so look at them again when Zarf changes its package format.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Relied on</th><th>Where in Zarf</th></tr>
+</thead>
+<tbody>
+<tr><td><code>zarf.dev/v1beta1</code> definitions are read</td><td><code>src/api/v1beta1</code></td></tr>
+<tr><td>Every file is in <code>checksums.txt</code>, and there are no others</td><td><code>validatePackageIntegrity</code>, <code>src/pkg/packager/layout/package.go</code></td></tr>
+<tr><td>An index is accepted as an image to push</td><td><code>copyImage</code>, <code>src/pkg/images/push.go</code></td></tr>
+<tr><td>The host is replaced and the path and tag kept</td><td><code>ImageTransformHostWithoutChecksum</code>, <code>src/pkg/transform</code></td></tr>
+<tr><td>Prune keeps the images that deployed packages list</td><td><code>src/cmd/crane.go</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Zarf also pushes each image under a <code>-zarf-CHECKSUM</code> tag for its agent. Those tags are extra and cargoship does not use them.</p>
+<h2 id="testing"><a class="header" href="#testing">Testing</a></h2>
+<p><code>TestCargoshipDevZarfPackage</code> in <code>test/e2e/noncluster</code> converts a two-architecture package, repeats Zarf’s checksum check, copies each listed image to an in-memory registry, and requires <code>cargoship pull</code> to return the original archive byte for byte from every tag. It does not run <code>zarf</code>, so it does not notice a change on Zarf’s side:</p>
+<pre><code class="language-sh">go run ./magefiles/core build:binary
+go test -count=1 -run TestCargoshipDevZarfPackage ./test/e2e/noncluster/
+</code></pre>
+<p>After a Zarf upgrade, check it against the real thing on a cluster you can throw away:</p>
+<pre><code class="language-sh">cargoship dev zarf package ./cargoship-NAME-ARCH-VERSION.tar.zst
+zarf package inspect definition ./zarf-package-distro-NAME-ARCH-VERSION.tar.zst
+zarf init --confirm
+zarf package deploy ./zarf-package-distro-NAME-ARCH-VERSION.tar.zst --confirm
+zarf tools registry prune --confirm
+zarf tools registry ls 127.0.0.1:31999/NAME
+</code></pre>
+<p>The last command should still list <code>VERSION</code> and <code>VERSION-ARCH</code>. Publish a second package to the same registry before the prune, without listing it in a Zarf package: if that one is not deleted, the prune proved nothing.</p>
+<p>With Zarf 1.2.0 this was done with a single-architecture package on an amd64 cluster. A multi-architecture package was only pushed with <code>zarf package mirror-resources</code>, and a signed package and an arm64 cluster have not been tried.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="what-cargoship-still-uses-from-zarfs-v1alpha1"><a class="header" href="#what-cargoship-still-uses-from-zarfs-v1alpha1">What cargoship still uses from zarf’s v1alpha1</a></h1>
 <p>zarf v1.0.1 deprecated its <code>v1alpha1</code> package model: the <code>src/api/v1alpha1</code> types, the whole of <code>src/pkg/variables</code>, the <code>convert.Package*V1alpha1</code> family, and two methods on <code>template.Objects</code>. Everything still exists and still works - the deprecation is a doc comment, not a removal - so the v0.89.0 to v1.0.1 bump compiled with three small changes, none of which touched the package model. What it did change is <code>golangci-lint</code>, which runs <code>staticcheck</code> with <code>checks: ["all"]</code>, and SA1019 reports every use of a deprecated symbol.</p>
 <p>This document records which of cargoship’s code sits on that surface, why it sits there, and what moving off it costs. It is a map, not a plan: no migration has been started, and the bump deliberately did not start one.</p>
@@ -11524,7 +11714,7 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <p>If some future case genuinely needs an unverifiable overridden download, it needs an explicit opt-out flag with a name that says what it gives up, and a line in the build log every time it fires. It does not need this check quietly deleted.</p>
 <h2 id="what-the-record-is-for"><a class="header" href="#what-the-record-is-for">What the record is for</a></h2>
 <p>Because the checksum is mandatory, <code>.build.fileSources</code> can record it next to the mirror each file came from, and every entry is then a complete claim: these bytes, from this place, matching this digest. That is only worth writing down because the refusal above guarantees the digest exists. Drop the refusal and the provenance record degrades into a list of URLs nobody can check.</p>
-<h2 id="see-also-35"><a class="header" href="#see-also-35">See also</a></h2>
+<h2 id="see-also-37"><a class="header" href="#see-also-37">See also</a></h2>
 <ul>
 <li><code>pkg/fileoverride</code> – the matcher, and why it parses URLs instead of comparing string prefixes.</li>
 <li><a href="#file-override-guide"><code>docs/guides/file-override.md</code></a> – the user-facing guide.</li>

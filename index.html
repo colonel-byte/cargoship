@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-affbe587.js";
+            window.path_to_searchindex_js = "searchindex-9057bd12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-183da5aa.js"></script>
+        <script src="toc-7d8fd415.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -470,8 +470,14 @@ cargoship schema inventory -o ./inventory.schema.json
 # Checksum a file, or one file inside an archive
 cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst
 
+# Compare two package archives by content: the archive's own checksum can change between cargoship versions
+cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst --extract-path distro.yaml
+
 # Write a zarf.yaml that keeps a published package through a Zarf registry prune
-cargoship dev zarf-yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
+cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
+
+# Or write a whole Zarf package from an archive that was never published, with no network
+cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
 </code></pre>
 <h3 id="11-record-a-run-for-audit"><a class="header" href="#11-record-a-run-for-audit">11. Record a Run for Audit</a></h3>
 <pre><code class="language-bash"># Write a structured record of the run: what ran, against which package, against which fleet,
