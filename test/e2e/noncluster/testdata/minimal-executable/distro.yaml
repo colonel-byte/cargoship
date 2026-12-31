@@ -1,0 +1,48 @@
+# Copyright 2026 colonel-byte
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# A definition whose files are an executable and a plain one, in both lists that hold files. A registry
+# layer records no mode, so this is what shows whether a pull puts the executable bit back.
+#
+# Nothing here is contacted: both sources sit beside this file.
+
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/colonel-byte/cargoship/refs/heads/main/schema/distro-v1alpha1-schema.json
+apiVersion: colonel-byte.dev/v1alpha1
+kind: Distro
+metadata:
+  name: e2e-minimal-executable
+  version: 0.0.1
+  architecture: amd64
+spec:
+  type: rke2
+  version: 1.35.0-rke2r1
+  config:
+    files:
+      - source: tool.sh
+        target: /usr/local/bin/files-tool
+        executable: true
+      - source: plain.txt
+        target: /etc/files-plain
+    os:
+      files:
+        - source: tool.sh
+          target: /usr/local/bin/os-tool
+          executable: true
+        - source: plain.txt
+          target: /etc/os-plain
+    engine:
+      config:
+        cluster-cidr: 10.42.0.0/16
+        cluster-domain: cluster.local
