@@ -352,6 +352,20 @@ Before creating or updating a pull request description, read [`.github/pull_requ
 
 Follow that template to the letter - its headings, in its order, with nothing added. Do NOT include the `🤖 Generated with [Claude Code](https://claude.com/claude-code)` footer, or any other generated-by attribution, in a pull request description.
 
+### An agent never merges
+
+Merging is a human's decision, every time. An agent takes a change as far as a pull request and stops there, and says it is ready. That holds when the checks are green, when the change is one line, when it is the agent's own pull request, and when the instruction was to "land" or "finish" something - none of those is a person pressing merge.
+
+So an agent does not run any of these, in this repository or against it:
+
+- `gh pr merge`, or `gh stack merge` on a stack
+- anything that turns on auto-merge, or adds a pull request to a merge queue
+- a push to `main`, or to a release branch, by any route - a direct push, a fast-forward, or the API
+
+Marking a draft ready for review is the same kind of decision and is the operator's too: it notifies reviewers and says the work is finished. Open pull requests as drafts and leave them that way until a person says otherwise.
+
+A later instruction lifts this only if it is about merging, by name. A general go-ahead - "carry on", "do whatever it needs", approval to open pull requests without asking - does not.
+
 ### Generated examples go in a pull request of their own
 
 A change that adds or re-renders anything under [`example/`](example/) does not share a pull request with the code change that prompted it. Where both are needed, they are two layers of a stacked PR: the generator, template, or package-format change first, then the rendered output on top of it.
