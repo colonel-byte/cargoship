@@ -18,6 +18,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1"
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNormalizePermissionsDirectoriesAndFiles(t *testing.T) {
@@ -104,5 +108,49 @@ func TestNormalizePermissionsDirectoriesAndFiles(t *testing.T) {
 	}
 	if got := targetInfo.Mode().Perm(); got != 0o600 {
 		t.Fatalf("symlink target mode changed: got %v, want %v", got, os.FileMode(0o600))
+	}
+}
+
+// A pulled package arrives with no executable bits, so they have to come from the definition.
+func TestNormalizePermissionsRestoresExecutablesFromTheDefinition(t *testing.T) {
+	root := t.TempDir()
+	want := map[string]os.FileMode{
+		"files/0/etcdctl":   0o755,
+		"files/1/motd":      0o644,
+		"os/0/rke2.service": 0o644,
+		"os/1/rke2":         0o755,
+		"selinux/1/rke2.pp": 0o644,
+	}
+	for rel := range want {
+		path := filepath.Join(root, rel)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte("x"), 0o644))
+	}
+
+	var dis distro.Distro
+	dis.Spec.Config.Files = v1alpha1.Files{
+		{
+			Target:     "/usr/local/bin/etcdctl",
+			Executable: true,
+		},
+		{
+			Target: "/etc/motd",
+		},
+	}
+	dis.Spec.Config.OS.Files = v1alpha1.Files{
+		{
+			Target: "/etc/systemd/system/rke2.service",
+		},
+		{
+			Target:     "/usr/local/bin/rke2",
+			Executable: true,
+		},
+	}
+	require.NoError(t, NewDistroLayout(root, dis).normalizePermissions())
+
+	for rel, mode := range want {
+		info, err := os.Stat(filepath.Join(root, rel))
+		require.NoError(t, err)
+		require.Equal(t, mode, info.Mode().Perm(), rel)
 	}
 }

@@ -487,8 +487,21 @@ func (d *DistroLayout) Values(ctx context.Context, overrides ...map[string]any) 
 
 // normalizePermissions canonicalizes file and directory permissions in the
 // package layout so archives produced from different sources (build vs pull)
-// use consistent modes.
+// use consistent modes. A registry layer carries no mode, so what is executable
+// in a pulled package comes from the definition.
 func (d *DistroLayout) normalizePermissions() error {
+	executable := map[string]bool{}
+	for dir, files := range map[string]v1alpha1.Files{
+		config.FilesDir: d.Distro.Spec.Config.Files,
+		config.OSDir:    d.Distro.Spec.Config.OS.Files,
+	} {
+		for i, f := range files {
+			if f != nil && f.Executable {
+				executable[filepath.Join(d.dirPath, dir, strconv.Itoa(i), filepath.Base(f.Target))] = true
+			}
+		}
+	}
+
 	return filepath.WalkDir(d.dirPath, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -509,7 +522,7 @@ func (d *DistroLayout) normalizePermissions() error {
 			if err != nil {
 				return err
 			}
-			if info.Mode().Perm()&0111 != 0 {
+			if executable[path] || info.Mode().Perm()&0111 != 0 {
 				mode = helpers.ReadExecuteAllWriteUser
 			}
 		}

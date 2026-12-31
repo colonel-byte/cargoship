@@ -33,6 +33,9 @@ const minimalDistroDir = "test/e2e/noncluster/testdata/minimal"
 // carrying an images layer. Its registry address is a placeholder: see imagePackage.
 const imageDistroDir = "test/e2e/noncluster/testdata/minimal-image"
 
+// executableDistroDir declares executable and plain files, for what a registry does not record: file modes.
+const executableDistroDir = "test/e2e/noncluster/testdata/minimal-executable"
+
 // multiArchDistroDir is the same definition targeting two architectures, for the tests that need
 // a package no single architecture can claim on its own.
 const multiArchDistroDir = "test/e2e/noncluster/testdata/minimal-multi"

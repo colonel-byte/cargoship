@@ -15,6 +15,7 @@
 package noncluster
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -47,26 +48,37 @@ const (
 // "pull" commands end-to-end against an in-memory OCI registry, avoiding any dependency on
 // a real registry or network access for the OCI transport itself.
 func TestCargoshipPublishPullRoundTrip(t *testing.T) {
-	pkgPath := minimalPackage(t)
-	addr := test.SetupInMemoryRegistry(t)
-	dst, src := ociRefs(addr, "e2e-test")
+	roundTrip := func(t *testing.T, pkgPath string, name string) {
+		t.Helper()
 
-	_, _, err := e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm")
-	require.NoError(t, err)
+		addr := test.SetupInMemoryRegistry(t)
+		dst, _ := ociRefs(addr, "e2e-test")
 
-	pullDir := t.TempDir()
-	_, _, err = e2e.Cargoship(t, "pull", src, "--plain-http", "-o", pullDir)
-	require.NoError(t, err)
+		_, _, err := e2e.Cargoship(t, "publish", pkgPath, dst, "--plain-http", "--confirm")
+		require.NoError(t, err)
 
-	pulled, err := filepath.Glob(filepath.Join(pullDir, "*.tar.zst"))
-	require.NoError(t, err)
-	require.Len(t, pulled, 1, "expected exactly one package pulled back")
+		pullDir := t.TempDir()
+		_, _, err = e2e.Cargoship(t, "pull", dst+"/"+name+":"+minimalPackageVersion, "--plain-http", "-o", pullDir)
+		require.NoError(t, err)
 
-	wantBytes, err := os.ReadFile(pkgPath)
-	require.NoError(t, err)
-	gotBytes, err := os.ReadFile(pulled[0])
-	require.NoError(t, err)
-	require.Equal(t, wantBytes, gotBytes, "pulled package must be byte-identical to the published one")
+		wantBytes, err := os.ReadFile(pkgPath)
+		require.NoError(t, err)
+		gotBytes, err := os.ReadFile(requireSinglePackage(t, pullDir))
+		require.NoError(t, err)
+		// Not require.Equal, which would print both archives.
+		require.True(t, bytes.Equal(wantBytes, gotBytes), "pulled package must be byte-identical to the published one")
+	}
+
+	t.Run("a package with no files", func(t *testing.T) {
+		roundTrip(t, minimalPackage(t), minimalPackageName)
+	})
+
+	t.Run("a package with executable files", func(t *testing.T) {
+		outDir := t.TempDir()
+		_, _, err := e2e.Cargoship(t, "create", executableDistroDir, "-o", outDir)
+		require.NoError(t, err)
+		roundTrip(t, requireSinglePackage(t, outDir), "e2e-minimal-executable")
+	})
 }
 
 // TestCargoshipDevZarfYAML covers the zarf.yaml written for a published package: which images it
