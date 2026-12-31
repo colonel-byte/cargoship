@@ -6,7 +6,7 @@
 
 # yaml-language-server: $schema=values.schema.json
 etcdSnapshot:
-  # Whether each controller snapshots its etcd member on a schedule. Off by default:
+  # Experimental. Whether each controller snapshots its etcd member on a schedule. Off by default:
   # kubeadm ships no backup of its own, so a cluster that leaves this off has none
   # unless its operator arranges one. Turning it on installs etcdctl and etcdutl on
   # the controllers, with a systemd timer that runs from the host and so keeps

@@ -6,11 +6,11 @@
   "properties": {
     "etcdSnapshot": {
       "type": "object",
-      "description": "Scheduled etcd snapshots on the controllers, taken by a systemd timer on the host. kubeadm ships no backup of its own, so this is the only one a cluster gets from the package.",
+      "description": "Experimental. Scheduled etcd snapshots on the controllers, taken by a systemd timer on the host. kubeadm ships no backup of its own, so this is the only one a cluster gets from the package.",
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Whether each controller snapshots its etcd member on a schedule. Off in the package. Turning it on installs etcdctl and etcdutl on the controllers and enables the timer on the next apply; turning it off again disables the timer and leaves the snapshots already taken."
+          "description": "Whether each controller snapshots its etcd member on a schedule. Off in the package. Turning it on installs etcdctl and etcdutl on the controllers and enables the timer on the next apply; turning it off again removes the timer and its script, and leaves the snapshots already taken."
         },
         "dir": {
           "type": "string",
