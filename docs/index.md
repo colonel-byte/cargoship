@@ -84,7 +84,7 @@ Cargoship currently provides native support and integration for the following Ku
 
 *   **K3s**
 *   **RKE2**
-*   **Upstream Kubernetes** (kubeadm) - installs the `pkgs.k8s.io` packages and containerd, and applies a CNI the package declares. kubeadm takes no etcd backup of its own; the example packages carry scheduled snapshots a cluster turns on. See the [etcd snapshots guide](guides/etcd-snapshots.md)
+*   **Upstream Kubernetes** (kubeadm) - installs the `pkgs.k8s.io` packages and containerd, and applies a CNI the package declares. kubeadm takes no etcd backup of its own; the example packages carry scheduled snapshots a cluster turns on, which are experimental. See the [etcd snapshots guide](guides/etcd-snapshots.md)
 *   **k0s** - best effort: runs the single `k0s` binary, and every controller is also a node. See the [k0s guide](guides/k0s.md)
 
 ---

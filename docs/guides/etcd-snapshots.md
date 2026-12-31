@@ -4,6 +4,8 @@ K3s and RKE2 snapshot their embedded etcd on a schedule of their own. Upstream K
 
 It is off by default. A cluster that leaves it off has no etcd backup from cargoship.
 
+**Experimental: do not make this a cluster's only backup yet.** Installing the timer and taking snapshots are covered by the upstream end-to-end walk. Turning snapshots off again on a live cluster is not: the removal has only been run against a stand-in for `systemctl`. Restoring a snapshot is done by hand, and cargoship does not yet document it.
+
 ## Turning it on
 
 Set the value in the cluster's inventory, then run `cargoship apply`:
