@@ -167,6 +167,9 @@ nfpms:
         dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_engine_config_sync
         type: symlink
       - src: /usr/bin/cargoship
+        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_etcd_snapshot
+        type: symlink
+      - src: /usr/bin/cargoship
         dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_kube_config
         type: symlink
       - src: /usr/bin/cargoship

@@ -28,7 +28,7 @@
 
 set -euo pipefail
 
-ACTIONS=(apply engine_config_sync kube_config prepare reset)
+ACTIONS=(apply engine_config_sync etcd_snapshot kube_config prepare reset)
 
 root=${1:-}
 binary=${2:-$(command -v cargoship || true)}

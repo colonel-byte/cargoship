@@ -670,8 +670,112 @@ func TestRunKubeConfigRunsOutsideCheckMode(t *testing.T) {
 	require.NotContains(t, got, "--confirm")
 }
 
+func TestBuildEtcdSnapshotArgs(t *testing.T) {
+	tests := []struct {
+		name   string
+		params etcdSnapshotParams
+		want   []string
+	}{
+		{
+			name: "save with a name",
+			params: etcdSnapshotParams{
+				Command: "save",
+				Distro:  "k3s",
+				Name:    "pre-upgrade",
+			},
+			want: []string{
+				"etcd-snapshot", "save",
+				"--config", "/tmp/inventory.yaml",
+				"--no-color",
+				"--distro", "k3s",
+				"--name", "pre-upgrade",
+			},
+		},
+		{
+			name: "ls with nothing else leaves the distro to the config file",
+			params: etcdSnapshotParams{
+				Command: "ls",
+			},
+			want: []string{
+				"etcd-snapshot", "ls",
+				"--config", "/tmp/inventory.yaml",
+				"--no-color",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, buildEtcdSnapshotArgs(&tt.params, "/tmp/inventory.yaml", Control{}))
+		})
+	}
+}
+
+// TestRunEtcdSnapshot covers what the two subcommands owe check mode, which parameters are
+// refused before anything runs, and that the engine's text reaches the result.
+func TestRunEtcdSnapshot(t *testing.T) {
+	tests := []struct {
+		name        string
+		args        string
+		wantRan     bool
+		wantSkipped bool
+		wantFailed  string
+	}{
+		{
+			name:    "save runs",
+			args:    `"command": "save", "name": "pre-upgrade"`,
+			wantRan: true,
+		},
+		{
+			name:        "save is skipped under check mode",
+			args:        `"command": "save", "_ansible_check_mode": true`,
+			wantSkipped: true,
+		},
+		{
+			name:    "ls runs under check mode, because it changes nothing",
+			args:    `"command": "ls", "_ansible_check_mode": true`,
+			wantRan: true,
+		},
+		{
+			name:       "no command",
+			args:       `"distro": "rke2"`,
+			wantFailed: `"command" parameter is required`,
+		},
+		{
+			name:       "a command that is not one",
+			args:       `"command": "restore"`,
+			wantFailed: `got "restore"`,
+		},
+		{
+			name:       "a name given to ls",
+			args:       `"command": "ls", "name": "pre-upgrade"`,
+			wantFailed: `"name" parameter names a snapshot to save`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ran := false
+			argv := []string{"cargoship_etcd_snapshot", writeArgs(t, `{`+tt.args+`, "inventory": `+minimalInventory+`}`)}
+			code, out := runModule(t, "etcd_snapshot", argv, func(context.Context, []string) error {
+				ran = true
+				return nil
+			})
+			require.Equal(t, 0, code)
+			require.Equal(t, tt.wantRan, ran)
+
+			resp := decodeOne(t, out)
+			require.Equal(t, tt.wantSkipped, resp.Skipped)
+			if tt.wantFailed != "" {
+				require.True(t, resp.Failed)
+				require.Contains(t, resp.Msg, tt.wantFailed)
+				return
+			}
+			require.False(t, resp.Failed, resp.Msg)
+		})
+	}
+}
+
 func TestModulesAreTheFleetActions(t *testing.T) {
 	require.Equal(t,
-		[]string{"apply", "engine_config_sync", "kube_config", "prepare", "reset"},
+		[]string{"apply", "engine_config_sync", "etcd_snapshot", "kube_config", "prepare", "reset"},
 		Modules())
 }

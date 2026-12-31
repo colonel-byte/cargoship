@@ -100,6 +100,11 @@ func TestActionPluginDocsMatchModuleParams(t *testing.T) {
 			argv:   buildResetArgs(fullResetParams(), inventory, control),
 		},
 		{
+			module: "cargoship_etcd_snapshot",
+			params: &etcdSnapshotParams{},
+			argv:   buildEtcdSnapshotArgs(fullEtcdSnapshotParams(), inventory, control),
+		},
+		{
 			module: "cargoship_kube_config",
 			params: &kubeConfigParams{},
 			argv:   buildKubeConfigArgs(fullKubeConfigParams(), inventory, control),
@@ -299,6 +304,15 @@ func fullResetParams() *resetParams {
 		WorkConcurrency: "50%",
 		TargetHosts:     []string{"kw01"},
 		ReceiptPath:     "/srv/staging/receipt.json",
+	}
+}
+
+func fullEtcdSnapshotParams() *etcdSnapshotParams {
+	return &etcdSnapshotParams{
+		common:  fullCommon(),
+		Command: "save",
+		Distro:  "rke2",
+		Name:    "pre-upgrade",
 	}
 }
 

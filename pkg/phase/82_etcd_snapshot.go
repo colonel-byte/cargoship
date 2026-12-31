@@ -30,9 +30,28 @@ var ErrSnapshotsUnsupported = errors.New("cargoship does not support etcd snapsh
 // SnapshotResult is what one controller's engine printed for a save or a listing.
 type SnapshotResult struct {
 	// Host names the controller the output came from.
-	Host string
+	Host string `json:"host"`
 	// Output is the engine's own text, unparsed.
-	Output string
+	Output string `json:"output"`
+}
+
+type snapshotSinkKey struct{}
+
+// SnapshotSink collects what an EtcdSnapshot phase run on its context was answered. It is how the
+// Ansible module, which can only run the command and read an error back, gets the text. See ResultSink.
+type SnapshotSink struct {
+	results []SnapshotResult
+}
+
+// WithSnapshotSink returns a context carrying a sink, and the sink itself.
+func WithSnapshotSink(ctx context.Context) (context.Context, *SnapshotSink) {
+	s := &SnapshotSink{}
+	return context.WithValue(ctx, snapshotSinkKey{}, s), s
+}
+
+// Results is what each controller answered, in inventory order.
+func (s *SnapshotSink) Results() []SnapshotResult {
+	return s.results
 }
 
 // EtcdSnapshot phase state
@@ -109,7 +128,15 @@ func (p *EtcdSnapshot) Run(ctx context.Context) error {
 		}
 		p.results = append(p.results, SnapshotResult{Host: h.String(), Output: out})
 	}
+	if sink, ok := ctx.Value(snapshotSinkKey{}).(*SnapshotSink); ok {
+		sink.results = p.results
+	}
 	return errors.Join(errs...)
+}
+
+// Changed reports a saved snapshot as a change to the fleet, and a listing as none.
+func (p *EtcdSnapshot) Changed() bool {
+	return !p.List && len(p.results) > 0
 }
 
 // Results is what each controller answered, in inventory order. Empty until the phase has run.

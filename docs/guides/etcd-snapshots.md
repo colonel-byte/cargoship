@@ -152,6 +152,10 @@ Three things to know before relying on it:
 
 On K3s and RKE2 the snapshot lands where the engine keeps its own, `<data-dir>/server/db/snapshots` by default, and the engine's own retention and S3 settings apply to it.
 
+### From a playbook
+
+The `colonel_byte.cargoship.cargoship_etcd_snapshot` module runs the same two commands, and returns what each controller printed as `cargoship.snapshots`. See [its reference page](../ansible/cargoship/module_etcd_snapshot.md).
+
 ## Turning it off again
 
 Set `cargoship.etcd.snapshot.enabled: false` and run `cargoship apply`. The timer is stopped, and the four files cargoship installed are removed from every controller. The snapshots already taken and the two binaries are left in place.

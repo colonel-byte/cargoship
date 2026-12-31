@@ -110,6 +110,15 @@ var moduleArgs = map[string]string{
 		"log_file": true,
 		"_ansible_check_mode": true
 	}`,
+	"etcd_snapshot": `{
+		"inventory": ` + moduleInventory + `,
+		"command": "save",
+		"distro": "rke2",
+		"name": "pre-upgrade",
+		"log_level": "debug",
+		"log_format": "json",
+		"log_file": true
+	}`,
 	"kube_config": `{
 		"inventory": ` + moduleInventory + `,
 		"distro": "rke2",
@@ -169,6 +178,10 @@ func TestModuleArgsParse(t *testing.T) {
 		{
 			module:  "kube_config",
 			command: "kube-config",
+		},
+		{
+			module:  "etcd_snapshot",
+			command: "save",
 		},
 	} {
 		t.Run(tt.module, func(t *testing.T) {

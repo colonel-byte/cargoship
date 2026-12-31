@@ -1,0 +1,44 @@
+---
+# Save an etcd snapshot on a controller, then list what every controller holds.
+#
+#   ansible-playbook -i ../inventories/fleet etcd-snapshot.yml
+#
+# The save has no dry run, so under --check it reports itself skipped and runs nothing. The
+# listing changes no host and runs either way.
+#
+# K3s, RKE2 and upstream clusters only. An upstream cluster has to set etcdSnapshot.enabled in
+# its values first -- see docs/guides/etcd-snapshots.md.
+- name: Snapshot etcd and list the snapshots
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  # Which cluster, and nothing else: a snapshot has no use for the profiles or the mirror.
+  vars_files:
+    - ../cluster/identity.yml
+
+  tasks:
+    - name: Save a snapshot
+      ansible.builtin.include_role:
+        name: colonel_byte.cargoship.cluster
+      vars:
+        cargoship_action: etcd_snapshot
+        cargoship_args:
+          command: save
+          distro: rke2
+          name: pre-upgrade
+
+    - name: List the snapshots
+      ansible.builtin.include_role:
+        name: colonel_byte.cargoship.cluster
+      vars:
+        cargoship_action: etcd_snapshot
+        cargoship_args:
+          command: ls
+          distro: rke2
+
+    # The role registers the module's result as cargoship_result. Each entry is one controller's
+    # own text, which holds file names and sizes and no key material.
+    - name: Report what each controller holds
+      ansible.builtin.debug:
+        msg: "{{ cargoship_result.cargoship.snapshots }}"

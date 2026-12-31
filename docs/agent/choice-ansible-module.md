@@ -99,7 +99,7 @@ Writing the signal turned up one thing worth fixing on its own account: the in-p
 
 ## Five modules, and the parameters they deliberately do not offer
 
-The binary answers as `apply`, `prepare`, `engine_config_sync`, `reset`, and `kube_config`. Those are the actions that converge a fleet, which is what a playbook is for. `package create` stays out for the reason at the end of this document.
+The binary answers as `apply`, `prepare`, `engine_config_sync`, `reset`, and `kube_config`, and since [#912](https://github.com/colonel-byte/cargoship/issues/912) as a sixth, `etcd_snapshot`. Those are the actions that converge a fleet, which is what a playbook is for; a snapshot is the one a playbook takes before it converges anything. `etcd_snapshot` is one module for two subcommands, `save` and `ls`, chosen by a `command` parameter, and what the controllers print comes back as `cargoship.snapshots` over a second context sink, `phase.SnapshotSink`, because the command prints it to a standard output the module has taken over. `package create` stays out for the reason at the end of this document.
 
 Each module's parameters follow its own command's flags, and the surfaces genuinely differ -- `prepare` reads no encrypted value and so takes no `vault_password_file`, `reset` installs nothing and so takes no package and no `values`, `kube_config` touches the management node rather than the fleet. A parameter offered to the wrong module is an error naming it, rather than a flag quietly dropped. What is shared is shared in code: one embedded `common` struct carries `inventory`, `inventory_path`, `log_level`, and `log_format` for every module, so one module cannot spell `inventory_path` differently from its neighbour.
 

@@ -1,9 +1,10 @@
 ---
-# The cargoship action to run: apply, prepare, engine_config_sync, reset, or kube_config.
+# The cargoship action to run: apply, prepare, engine_config_sync, reset, kube_config, or
+# etcd_snapshot.
 cargoship_action: apply
 
 # The distro package to install, stage, or synchronise from. Required by every action except
-# reset and kube_config, which install nothing.
+# reset, kube_config and etcd_snapshot, which install nothing.
 cargoship_package: ""
 
 # The settings that belong to the cluster rather than to any host. name and loadbalancer are

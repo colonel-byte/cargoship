@@ -500,7 +500,7 @@ It grew up here and moved out, so that it could be published under the name the 
 
 ## Ansible Integration
 
-`colonel_byte.cargoship` runs the workflows above as ordinary playbook tasks: `cargoship_apply`, `cargoship_prepare`, `cargoship_reset`, `cargoship_kube_config`, and `cargoship_engine_config_sync`, plus a `cluster` role that wraps them. Ansible supplies the inventory and runs one task for the whole fleet; cargoship still opens every SSH connection itself, from the management node the package was staged onto.
+`colonel_byte.cargoship` runs the workflows above as ordinary playbook tasks: `cargoship_apply`, `cargoship_prepare`, `cargoship_reset`, `cargoship_kube_config`, `cargoship_etcd_snapshot`, and `cargoship_engine_config_sync`, plus a `cluster` role that wraps them. Ansible supplies the inventory and runs one task for the whole fleet; cargoship still opens every SSH connection itself, from the management node the package was staged onto.
 
 For driving zarf itself from a playbook, the `colonel_byte.zarf` collection lives in [colonel-byte/ansible-collection-zarf](https://github.com/colonel-byte/ansible-collection-zarf). It grew up here and moved out; nothing in cargoship depends on it.
 
