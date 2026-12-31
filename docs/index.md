@@ -405,6 +405,9 @@ cargoship schema inventory -o ./inventory.schema.json
 # Checksum a file, or one file inside an archive
 cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst
 
+# Compare two package archives by content: the archive's own checksum can change between cargoship versions
+cargoship dev sha256sum ./build/cargoship-distro-amd64.tar.zst --extract-path distro.yaml
+
 # Write a zarf.yaml that keeps a published package through a Zarf registry prune
 cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 > zarf.yaml
 

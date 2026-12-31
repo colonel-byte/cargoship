@@ -23,6 +23,7 @@
 - [mirror-registry](guides/mirror-registry.md)
 - [multi-architecture](guides/multi-architecture.md)
 - [oci-file-source](guides/oci-file-source.md)
+- [package-checksums](guides/package-checksums.md)
 - [package-values](guides/package-values.md)
 - [profile-concurrency](guides/profile-concurrency.md)
 - [registry-override](guides/registry-override.md)

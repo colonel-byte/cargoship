@@ -27,8 +27,8 @@ $ cargoship dev sha256sum oci://ghcr.io/cri-o/bundle:d816c7e --layer cri-o/bin/c
 $ cargoship dev sha256sum oci://ghcr.io/zarf-dev/packages/init:v0.89.0 \
     --layer components/zarf-injector.tar --extract-path zarf-injector/files/0/zarf-injector
 
-# Same thing, using the shorter alias
-$ cargoship dev sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst
+# Identify a package however its archive was compressed, to compare two archives
+$ cargoship dev sha256sum ./build/cargoship-rancher-rke2-amd64-1.0.0.tar.zst --extract-path distro.yaml
 ```
 
 ### Options
