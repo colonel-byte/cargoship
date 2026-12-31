@@ -294,10 +294,21 @@ const (
 	CmdVaultRekeyLong = "Re-wraps every encrypted registry credential FILE holds -- each registry's auth.user, auth.pass, auth.token and tls.ca -- under the key named by --new-vault-password-file or by --age-recipient, leaving comments, key order, and the rest of the document untouched. Naming age recipients while reading with the vault password is how a configuration moves from Ansible Vault to age; naming neither re-wraps the values under the key they already carry, which gives every one of them fresh ciphertext without changing the key. The plaintext is never written to FILE: each value is decrypted and encrypted again in memory, which is what makes this safer than a decrypt-file followed by an encrypt-file, where the file holds the credentials in the clear in between. Every encrypted value has to be readable with the keys given, and the command stops without touching FILE if one is not, because a configuration encrypted under two keys is one no single key can read back."
 	// CmdInstallFlagReceiptPath flag description
 	CmdInstallFlagReceiptPath = "Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host."
-	// CmdDevZarfYAMLShort zarf-yaml short
+	// CmdDevZarfShort zarf short
+	CmdDevZarfShort = "Puts a distro package in a Zarf registry by way of a Zarf package"
+	// CmdDevZarfLong zarf long
+	CmdDevZarfLong = "Writes a Zarf package, or the definition of one, that lists a distro package as an image. Deploying it is what has 'zarf tools registry prune' keep the distro package. Use 'package' for a package archive that is not published anywhere, and 'yaml' for a package that is already in a registry."
+	// CmdDevZarfYAMLShort zarf yaml short
 	CmdDevZarfYAMLShort = "Writes a zarf.yaml that keeps a published package through a Zarf registry prune"
-	// CmdDevZarfYAMLLong zarf-yaml long
+	// CmdDevZarfYAMLLong zarf yaml long
 	CmdDevZarfYAMLLong = "Reads the package index at REFERENCE and writes a Zarf package definition to standard output that lists the package's per-architecture tags as images. Deploying the Zarf package built from it is what has 'zarf tools registry prune' keep the distro package. A package published without those tags, by an older cargoship or with --arch-tags=false, is listed by digest instead, with a warning. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
+	// CmdDevZarfPackageShort zarf package short
+	CmdDevZarfPackageShort = "Writes a Zarf package that carries a package archive into a Zarf registry"
+	// CmdDevZarfPackageLong zarf package long
+	CmdDevZarfPackageLong = "Writes a built Zarf package holding the distro package at ARCHIVE, ready for 'zarf package deploy'. The distro package does not have to be published anywhere, and this uses no registry, no network and no zarf binary.\n\n" +
+		"Deploying it leaves the tags 'cargoship publish' would in the Zarf registry: NAME:VERSION, and one per architecture. The Zarf package is not signed; the distro package inside it keeps its own signature. --architecture names the Zarf cluster's architecture, and defaults to the first the distro package covers. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
+	// CmdDevZarfPackageFlagOutput flag description
+	CmdDevZarfPackageFlagOutput = "Directory to write the Zarf package to."
 	// CmdRedactReceiptShort redact-receipt short
 	CmdRedactReceiptShort = "Rewrites a run receipt so it can be attached to an issue"
 	// CmdRedactReceiptLong redact-receipt long
@@ -324,7 +335,7 @@ const (
 	// subcommand's help covers.
 	RootCmdLong = "Builds offline Kubernetes distro packages, and runs the cluster lifecycle -- prepare, apply, kube-config, reset -- against target hosts over SSH. It runs from a management node and opens the connections itself; nothing is installed on a target host that a phase did not upload.\n\n" +
 		"Settings come from flags, then the environment, then a config file, in that order of precedence. The config file is 'cargoship-config.yaml' -- YAML is the only format read, and '.yml' is accepted too -- looked for in the current directory and then $HOME/.zarf, or at the exact path in CARGOSHIP_CONFIG. Every key is also settable in the environment under the DISTRO_ prefix with dots as underscores, so '.distro.publish.signing_key' is DISTRO_DISTRO_PUBLISH_SIGNING_KEY.\n\n" +
-		"Run 'cargoship validate --kind config <file>' to check a config file, and 'cargoship schema config' to write its JSON Schema for an editor."
+		"Run 'cargoship validate --kind config FILE' to check a config file, and 'cargoship schema config' to write its JSON Schema for an editor."
 	// RootCmdUse root use
 	RootCmdUse = "cargoship COMMAND"
 	// RootGroupInstallID subcommand for install id

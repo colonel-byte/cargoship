@@ -17,23 +17,22 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"path"
 	"strings"
 
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/config/lang"
 	"github.com/colonel-byte/cargoship/pkg/coci"
+	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/spf13/cobra"
-	"github.com/zarf-dev/zarf/src/api/v1beta1"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 	oci "github.com/zarf-dev/zarf/src/pkg/oci/v2"
 )
 
 func newDevZarfYAMLCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "zarf-yaml [REFERENCE]",
+		Use:     "yaml [REFERENCE]",
 		Args:    cobra.ExactArgs(1),
 		Short:   lang.CmdDevZarfYAMLShort,
 		Long:    lang.CmdDevZarfYAMLLong,
@@ -64,28 +63,10 @@ func runDevZarfYAML(cmd *cobra.Command, args []string) error {
 	}
 
 	ref := remote.Reference()
-	b, err := goyaml.Marshal(zarfPackageFor(ref.Repository(), ref.GetReference(), images))
+	b, err := goyaml.Marshal(distro.ZarfPackageFor(ref.Repository(), ref.GetReference(), images))
 	if err != nil {
 		return fmt.Errorf("could not marshal the zarf package: %w", err)
 	}
 	_, err = cmd.OutOrStdout().Write(b)
 	return err
-}
-
-// zarfPackageFor returns a Zarf package that lists a published distro package's manifests as
-// images, which is what keeps the package through a `zarf tools registry prune`.
-func zarfPackageFor(repository, tag string, images []string) v1beta1.Package {
-	component := v1beta1.Component{Name: "distro"}
-	for _, image := range images {
-		component.Images = append(component.Images, v1beta1.Image{Name: image})
-	}
-	return v1beta1.Package{
-		APIVersion: v1beta1.APIVersion,
-		Kind:       v1beta1.ZarfPackageConfig,
-		Metadata: v1beta1.PackageMetadata{
-			Name:    "distro-" + path.Base(repository),
-			Version: tag,
-		},
-		Components: []v1beta1.Component{component},
-	}
 }

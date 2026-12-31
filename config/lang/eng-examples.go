@@ -380,10 +380,15 @@ $ cargoship version --output yaml
 
 # Print it as JSON, for piping into jq
 $ cargoship version -o json`
-	// CmdDevZarfYAMLExample zarf-yaml example
+	// CmdDevZarfYAMLExample zarf yaml example
 	CmdDevZarfYAMLExample = `
 # Write a zarf.yaml for a published package
-$ cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 > zarf.yaml`
+$ cargoship dev zarf yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 > zarf.yaml`
+	// CmdDevZarfPackageExample zarf package example
+	CmdDevZarfPackageExample = `
+# Write a Zarf package holding a distro package, and deploy it
+$ cargoship dev zarf package ./cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst
+$ zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst`
 	// CmdRedactReceiptExample redact-receipt example
 	CmdRedactReceiptExample = `
 # Print a shareable copy of a run receipt

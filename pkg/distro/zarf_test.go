@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package cmd
+package distro
 
 import (
 	"os"
@@ -27,7 +27,7 @@ func TestZarfPackageFor(t *testing.T) {
 	want, err := os.ReadFile("testdata/zarf-yaml.yaml")
 	require.NoError(t, err)
 
-	pkg := zarfPackageFor("distros/rancher-k3s-multi", "1.36.4-k3s1", []string{
+	pkg := ZarfPackageFor("distros/rancher-k3s-multi", "1.36.4-k3s1", []string{
 		"registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64",
 		"registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-arm64",
 	})

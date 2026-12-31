@@ -1,5 +1,5 @@
 ---
-# What `cargoship dev zarf-yaml` writes for a package published for two architectures: a
+# What `cargoship dev zarf yaml` writes for a package published for two architectures: a
 # zarf.dev/v1beta1 package whose one component lists each per-architecture tag as an image.
 #
 # Nothing here is contacted. The test only compares this file to what the command renders.
