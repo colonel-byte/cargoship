@@ -94,6 +94,12 @@ func (s *ApplyPhaseSuite) Test_ZZ1c_EtcdSnapshotCommand() {
 	if distroID() == distrocfg.DistroK0s {
 		s.T().Skip("cargoship has no etcd snapshot support for k0s yet")
 	}
+	// A save leaves a snapshot behind, and this backend's hosts are somebody's own.
+	name, err := backend()
+	s.Require().NoError(err)
+	if name == backendInventory {
+		s.T().Skipf("the %s backend runs against hosts that already exist, and a save would leave a snapshot on them", backendInventory)
+	}
 	s.requireEngine()
 
 	run := func(list bool) ([]phase.SnapshotResult, error) {
