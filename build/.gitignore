@@ -1,6 +1,8 @@
 cargoship
 cargoship_**
+cargoship-**
 incus/
 microvm/
 tofu-provider/
 zarf_**
+*.log
