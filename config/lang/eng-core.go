@@ -133,6 +133,20 @@ const (
 	CmdDistroKubeConfigLong = "Fetches the engine's admin credentials from the first control-plane node the cluster configuration names and merges them into a kubeconfig file. The file is created when it does not exist, and an existing one keeps every other cluster it already holds.\n\n" +
 		"The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name, and becomes the current one unless --set-current-context=false is given.\n\n" +
 		"This changes no host -- it connects, reads, and writes a file locally -- so it needs no --confirm. The file written to is --kubeconfig, which defaults to KUBECONFIG when that is set and to the standard location otherwise."
+	// CmdDistroEtcdSnapshotShort etcd-snapshot short
+	CmdDistroEtcdSnapshotShort = "Save and list etcd snapshots on the control-plane nodes"
+	// CmdDistroEtcdSnapshotLong etcd-snapshot long
+	CmdDistroEtcdSnapshotLong = "Takes an etcd snapshot on demand, and lists the snapshots the control-plane nodes hold, with the engine's own tooling: 'etcd-snapshot' on K3s and RKE2, and the script an upstream package installs once the cluster sets etcdSnapshot.enabled. k0s is not supported yet.\n\n" +
+		"It loads no package, so --distro names the engine. Snapshots stay on the node that took them, and restoring one is done by hand. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
+	// CmdDistroEtcdSnapshotSaveShort etcd-snapshot save short
+	CmdDistroEtcdSnapshotSaveShort = "Save an etcd snapshot on one control-plane node"
+	// CmdDistroEtcdSnapshotSaveLong etcd-snapshot save long
+	CmdDistroEtcdSnapshotSaveLong = "Saves a snapshot on the first control-plane node whose engine is running, and prints what the engine reported. One member's snapshot holds the whole keyspace, so one node is enough.\n\n" +
+		"The file is written on that node and named after --name, the node and the time. Running the command is the confirmation: there is no --confirm."
+	// CmdDistroEtcdSnapshotLsShort etcd-snapshot ls short
+	CmdDistroEtcdSnapshotLsShort = "List the etcd snapshots on every control-plane node"
+	// CmdDistroEtcdSnapshotLsLong etcd-snapshot ls long
+	CmdDistroEtcdSnapshotLsLong = "Prints each control-plane node's own listing of the snapshots it holds, one block per node. A snapshot is local to the node that took it, so every one is asked. This changes no host."
 	// CmdDistroEngineConfigSyncShort engine-config-sync short
 	CmdDistroEngineConfigSyncShort = "Sync engine config (registries, audit, and pod security) to a cluster, draining and restarting the engine service on any node whose config has drifted"
 	// CmdDistroEngineConfigSyncLong engine-config-sync long
@@ -154,6 +168,10 @@ const (
 	CmdInstallFlagResetTargetHosts = "Hosts to delete and uninstall, by hostname or address. Repeatable. Defaults to every host in the configuration."
 	// CmdInstallFlagKubeConfigDistro kube-config flag config
 	CmdInstallFlagKubeConfigDistro = "What type of distro we will get the admin config from. Valid options are: 'rke2', 'k3s', 'upstream', 'k0s'."
+	// CmdInstallFlagEtcdSnapshotDistro etcd-snapshot flag distro
+	CmdInstallFlagEtcdSnapshotDistro = "The engine the cluster runs. Valid options are: 'rke2', 'k3s', 'upstream'."
+	// CmdInstallFlagEtcdSnapshotName etcd-snapshot save flag name
+	CmdInstallFlagEtcdSnapshotName = "What to call the snapshot: lowercase letters, digits and hyphens, starting with a letter or a digit."
 	// CmdInstallFlagConfirm install flag confirm
 	CmdInstallFlagConfirm = "Proceed with the run. Without it, a command that would change a host reports what it needs and stops."
 	// CmdInstallFlagDryRun install flag dry run

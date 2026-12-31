@@ -60,6 +60,33 @@ $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --con
 # Reset workers 25% at a time
 $ cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm --work-concurrency 25%`
 
+	// CmdDistroEtcdSnapshotExample etcd-snapshot example
+	CmdDistroEtcdSnapshotExample = `# Save a snapshot of an RKE2 cluster before an upgrade
+$ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro rke2 --name pre-upgrade
+
+# List the snapshots every control-plane node holds
+$ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro rke2`
+
+	// CmdDistroEtcdSnapshotSaveExample etcd-snapshot save example
+	CmdDistroEtcdSnapshotSaveExample = `# Save a snapshot of an RKE2 cluster before an upgrade
+$ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro rke2 --name pre-upgrade
+
+# Save one on an upstream cluster that has set etcdSnapshot.enabled
+$ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
+
+# Use the distro set in the resolved cargoship config, and the default name
+$ cargoship etcd-snapshot save --config ./cargoship-config.yaml`
+
+	// CmdDistroEtcdSnapshotLsExample etcd-snapshot ls example
+	CmdDistroEtcdSnapshotLsExample = `# List the snapshots on every control-plane node of a K3s cluster
+$ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro k3s
+
+# List them on an upstream cluster
+$ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
+
+# Use the distro set in the resolved cargoship config
+$ cargoship etcd-snapshot ls --config ./cargoship-config.yaml`
+
 	// CmdDistroKubeConfigExample kube-config example
 	CmdDistroKubeConfigExample = `# Fetch the admin kubeconfig from an RKE2 control-plane node
 $ cargoship kube-config --config ./cargoship-config.yaml --distro rke2

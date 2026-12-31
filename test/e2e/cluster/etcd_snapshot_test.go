@@ -18,6 +18,8 @@ import (
 	"strings"
 
 	apicluster "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/colonel-byte/cargoship/pkg/action"
+	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
@@ -26,6 +28,8 @@ const (
 	etcdSnapshotService = "cargoship-etcd-snapshot.service"
 	// etcdSnapshotDir is the package's default, which the suite leaves alone.
 	etcdSnapshotDir = "/var/lib/etcd-snapshots"
+	// onDemandSnapshotName is what Test_ZZ1c_EtcdSnapshotCommand saves and then looks for.
+	onDemandSnapshotName = "e2e-on-demand"
 )
 
 // enableEtcdSnapshot turns on the upstream package's scheduled etcd snapshots, which are off
@@ -82,4 +86,47 @@ func (s *ApplyPhaseSuite) Test_ZZ1b_EtcdSnapshot() {
 		s.Require().NoError(err)
 		s.Require().Equalf("700", strings.TrimSpace(mode), "%s: %s is readable by others", host, etcdSnapshotDir)
 	}
+}
+
+// Test_ZZ1c_EtcdSnapshotCommand runs what `cargoship etcd-snapshot save` and `ls` run: it saves
+// a named snapshot through the engine, then asserts a controller's listing names it.
+func (s *ApplyPhaseSuite) Test_ZZ1c_EtcdSnapshotCommand() {
+	if distroID() == distrocfg.DistroK0s {
+		s.T().Skip("cargoship has no etcd snapshot support for k0s yet")
+	}
+	s.requireEngine()
+
+	run := func(list bool) ([]phase.SnapshotResult, error) {
+		manager, cleanup := s.newManager(e2e.ClusterConfigPath)
+		defer cleanup()
+		snapshot, err := action.NewEtcdSnapshot(action.EtcdSnapshotOptions{
+			Manager: manager,
+			List:    list,
+			Name:    onDemandSnapshotName,
+		})
+		s.Require().NoError(err)
+		err = snapshot.Run(s.ctx)
+		return snapshot.Results(), err
+	}
+
+	saved, err := run(false)
+	// The k3s example runs on sqlite unless the fleet is all controllers, see definitionFor.
+	if distroID() == distrocfg.DistroK3S && !controllersOnly() {
+		s.Require().ErrorIs(err, distrocfg.ErrNoEmbeddedEtcd, "a k3s server on sqlite was not refused")
+		s.T().Skip("this k3s fleet runs on sqlite, so only the refusal was checked; set " + controllersOnlyEnvVar + "=1 for a save")
+	}
+	s.Require().NoError(err)
+	s.Require().Len(saved, 1, "a save runs on exactly one controller")
+	s.T().Logf("%s: %s", saved[0].Host, strings.TrimSpace(saved[0].Output))
+
+	listed, err := run(true)
+	s.Require().NoError(err)
+	s.Require().NotEmpty(listed, "no controller answered the listing")
+
+	// The snapshot is local to the controller that took it, so only one listing has to name it.
+	var listings []string
+	for _, result := range listed {
+		listings = append(listings, result.Output)
+	}
+	s.Require().Containsf(strings.Join(listings, "\n"), onDemandSnapshotName, "no controller lists the %s snapshot", onDemandSnapshotName)
 }

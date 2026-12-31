@@ -89,7 +89,7 @@ On every controller, and on no worker:
 | ----------------------------------------------------- | --------------- | -------------------------------------------------------------- |
 | `/etc/systemd/system/cargoship-etcd-snapshot.timer`   | cargoship       | The schedule                                                   |
 | `/etc/systemd/system/cargoship-etcd-snapshot.service` | cargoship       | The unit the timer starts                                      |
-| `/usr/local/bin/cargoship-etcd-snapshot`              | cargoship       | The script that takes the snapshot and deletes the oldest ones |
+| `/usr/local/bin/cargoship-etcd-snapshot`              | cargoship       | The script that takes a snapshot, deletes the oldest, lists them |
 | `/etc/cargoship/etcd-snapshot.conf`                   | cargoship       | The directory and the retention count, which the script reads  |
 | `/usr/local/bin/etcdctl`                              | the package     | Takes a snapshot                                               |
 | `/usr/local/bin/etcdutl`                              | the package     | Reads and restores one                                         |
@@ -112,11 +112,45 @@ sudo cargoship-etcd-snapshot pre-upgrade
 
 It writes `<dir>/pre-upgrade-<host>-<unix time>.db`. The retention count applies to the scheduled snapshots only, so a snapshot taken under a name of its own is kept until you delete it.
 
+To see what a controller holds, newest first:
+
+```sh
+sudo cargoship-etcd-snapshot --list
+```
+
 To check a snapshot, on the controller that holds it:
 
 ```sh
 sudo etcdutl snapshot status /var/lib/etcd-snapshots/<file>.db
 ```
+
+## From the management node
+
+`cargoship etcd-snapshot` does the same over SSH, on K3s, RKE2 and upstream clusters. It takes the cluster's inventory and no package, so `--distro` names the engine unless the cargoship config file already does:
+
+```sh
+cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
+cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
+```
+
+`save` runs on the first controller whose engine is running, because one member's snapshot holds the whole keyspace, and prints what the engine reported. `--name` is lowercase letters, digits and hyphens, and defaults to `on-demand`. There is no `--confirm`: running the command is the confirmation.
+
+`ls` asks every controller, because a snapshot stays on the controller that took it, and prints one block per controller. A controller that cannot answer is reported as an error after the others have been printed.
+
+| Engine   | What `save` runs on the controller              | What `ls` runs                   |
+| -------- | ----------------------------------------------- | -------------------------------- |
+| K3s      | `k3s etcd-snapshot save --name <name>`          | `k3s etcd-snapshot ls`           |
+| RKE2     | `rke2 etcd-snapshot save --name <name>`         | `rke2 etcd-snapshot ls`          |
+| upstream | `/usr/local/bin/cargoship-etcd-snapshot <name>` | `cargoship-etcd-snapshot --list` |
+| k0s      | Not supported yet                               | Not supported yet                |
+
+Three things to know before relying on it:
+
+- **An upstream cluster needs the script on its controllers.** It is there once the cluster has set `etcdSnapshot.enabled` and been applied, and the command says so when it is not.
+- **A K3s cluster needs embedded etcd.** A server on the default sqlite datastore, or on an external one, has nothing to snapshot and is refused before anything runs.
+- **k0s is refused by name.** Cargoship has no k0s backup yet.
+
+On K3s and RKE2 the snapshot lands where the engine keeps its own, `<data-dir>/server/db/snapshots` by default, and the engine's own retention and S3 settings apply to it.
 
 ## Turning it off again
 

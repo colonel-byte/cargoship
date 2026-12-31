@@ -104,7 +104,7 @@ The package compilation process loads a local distro definition, gathers all spe
 
 ### 2. Phase-Based Orchestration
 
-Cluster operations are modeled as ordered sequences of reusable, structured "phases." This makes high-level actions (`apply`, `prepare`, `reset`, `kube-config`, `engine-config-sync`) predictable, easier to debug, and simple to extend.
+Cluster operations are modeled as ordered sequences of reusable, structured "phases." This makes high-level actions (`apply`, `prepare`, `reset`, `kube-config`, `etcd-snapshot`, `engine-config-sync`) predictable, easier to debug, and simple to extend.
 
 For example, the **`apply`** workflow runs these phases, in this order:
 
@@ -268,7 +268,18 @@ distro:
   set_current_context: false
 ```
 
-### 5. Uninstall or Reset Target Nodes
+### 5. Take an etcd Snapshot
+
+Save a named snapshot on a control-plane node before a risky change, then list what each control-plane node holds:
+
+```bash
+cargoship etcd-snapshot save --config ./cargoship-config.yaml --name pre-upgrade
+cargoship etcd-snapshot ls --config ./cargoship-config.yaml
+```
+
+This works on K3s, RKE2 and upstream clusters, and not yet on k0s. An upstream cluster has to turn snapshots on first; see the [etcd snapshots guide](docs/guides/etcd-snapshots.md).
+
+### 6. Uninstall or Reset Target Nodes
 
 Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:
 
@@ -276,7 +287,7 @@ Stop, uninstall, and completely purge the Kubernetes distro and its state from t
 cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm
 ```
 
-### 6. Generate an Inventory from Ansible
+### 7. Generate an Inventory from Ansible
 
 Translate an Ansible inventory you already maintain into a cargoship cluster inventory, taking each host's role from its Ansible groups:
 
@@ -284,7 +295,7 @@ Translate an Ansible inventory you already maintain into a cargoship cluster inv
 cargoship inventory from-ansible ./resolved.json -o ./inventory.yaml
 ```
 
-### 7. Publish, Pull, Sign, and Verify a Package
+### 8. Publish, Pull, Sign, and Verify a Package
 
 A package can live in an OCI registry rather than on a disk, and every command that takes a package takes an `oci://` reference wherever it takes a path:
 
@@ -319,7 +330,7 @@ cargoship import ./my-package.tar -o ./build/
 
 A cosign keypair is the only signing method - keyless (Fulcio/OIDC) signing and verification were removed, because they need network the management node does not have; see [#848](https://github.com/colonel-byte/cargoship/issues/848). The commands that load a package - `apply`, `prepare`, `engine-config-sync`, `publish`, `pull`, `import`, `validate`, `schema` - verify as part of loading, gated on `--verify=never|if-possible|always`. `verify` does nothing but check the signature, which is what makes it the one to run before a playbook.
 
-### 8. Mirror a Package's Contents into a Registry
+### 9. Mirror a Package's Contents into a Registry
 
 `publish` uploads a package as one artifact, to be pulled back as a package. `mirror` does the opposite: it unpacks what the package carries into a registry as individually pullable content, so the mirror a fleet already pulls through holds what its nodes will ask for.
 
@@ -366,7 +377,7 @@ A finished mirror records which package filled it, as a few kilobytes at `cargos
 
 See [Mirroring to a Registry](docs/guides/mirror-registry.md) for the naming rules, what a record holds, and how this compares with `--registry-override` and `--content-store`.
 
-### 9. Encrypt Credentials in a Config File
+### 10. Encrypt Credentials in a Config File
 
 Registry credentials in a cluster inventory are encrypted at rest, with Ansible Vault or with age. The `vault` command group covers both:
 
@@ -388,7 +399,7 @@ cargoship vault rekey ./cargoship-config.yaml --new-vault-password-file ./new-pa
 
 `encrypt-path` only encrypts; cargoship decrypts a registry's `auth.user`, `auth.pass`, `auth.token` and `tls.ca` at apply time, and warns when asked to encrypt a path outside that set. `decrypt`, `decrypt-path`, `decrypt-file` and `encrypt-file` complete the set; `cargoship vault --help` lists all eight.
 
-### 10. Validate a File, or Write Its Schema
+### 11. Validate a File, or Write Its Schema
 
 ```bash
 # Check an inventory or package definition against its schema; the kind is read from the document
@@ -413,7 +424,7 @@ cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 > zarf.yaml
 cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
 ```
 
-### 11. Record a Run for Audit
+### 12. Record a Run for Audit
 
 ```bash
 # Write a structured record of the run: what ran, against which package, against which fleet,
@@ -438,7 +449,7 @@ distro:
 
 Those two placeholders are the only ones accepted; anything else is rejected before the run starts, rather than written out literally. `--receipt-path` overrides the configured value and takes the same placeholders.
 
-### 12. Iterate on a Definition While Authoring It
+### 13. Iterate on a Definition While Authoring It
 
 Editing a `distro.yaml` normally costs a build and a separate install, and the artifact between them is most of the wait: a package is compressed on the way out of `create` and decompressed again on the way into `apply`, over bytes that never leave the machine. `dev apply` does both halves in one process and leaves the artifact out:
 
@@ -458,7 +469,7 @@ The build still fetches what the definition declares, and still serves it from t
 
 This is for a definition under active edit, not for shipping. It writes no artifact to carry, keep, or sign, and it does not verify a signature -- there is nothing to verify, because the package was built by the same process a moment earlier. A release still goes through `create`, `sign` and `apply`. See [Authoring a Distro Package](docs/dev/package-authoring.md) for the whole loop and what the build caches between runs.
 
-### 13. Generate Definitions from a Template
+### 14. Generate Definitions from a Template
 
 A fleet's package definitions usually differ in a handful of values -- a version, an architecture, a CNI -- and are otherwise the same file. `dev render` keeps them as one template plus a small values file per package, which is how cargoship's own examples under [`example/`](https://github.com/colonel-byte/cargoship/tree/main/example) are generated:
 
