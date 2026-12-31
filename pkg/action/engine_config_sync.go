@@ -83,14 +83,16 @@ func NewEngineConfigSync(opts EngineConfigSyncOptions) (*EngineConfigSync, error
 			},
 			&phase.EngineConfigSyncController{
 				EngineConfigSyncHosts: phase.EngineConfigSyncHosts{
-					Distro:  d,
-					Keyring: opts.Keyring,
+					Distro:     d,
+					Keyring:    opts.Keyring,
+					Standalone: true,
 				},
 			},
 			&phase.EngineConfigSyncWorker{
 				EngineConfigSyncHosts: phase.EngineConfigSyncHosts{
-					Distro:  d,
-					Keyring: opts.Keyring,
+					Distro:     d,
+					Keyring:    opts.Keyring,
+					Standalone: true,
 				},
 				WorkerConcurrent: opts.WorkerConcurrent,
 			},

@@ -16,6 +16,8 @@ package phase
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"sort"
@@ -34,12 +36,18 @@ import (
 // Root-only is the safe answer: these files can carry registry credentials.
 const defaultFileMode = "0600"
 
+// ErrPolicyRemovalNeedsApply is returned when the package dropped a policy only an apply can take out.
+var ErrPolicyRemovalNeedsApply = errors.New("the package no longer sets a policy the engine's config still uses, run cargoship apply with it instead")
+
 // EngineConfigSyncHosts phase state
 type EngineConfigSyncHosts struct {
 	GenericPhase
 	Distro distrocfg.Distro
 	// Keyring decrypts encrypted registry credentials, in either supported format.
 	Keyring *clustercfg.Keyring
+	// Standalone is set when no ConfigureEngine ran before this phase, so the engine's own config is still
+	// the one the last apply wrote.
+	Standalone bool
 	// desired is what every host carries, and controllerDesired is that plus the files only a
 	// controller gets -- the HelmChartConfig manifests the engine's helm controller reads.
 	// Both are built once, since neither depends on the host beyond its role.
@@ -253,6 +261,31 @@ func (p *EngineConfigSyncHosts) driftedFiles(h *cluster.Host) []driftDetail {
 		drifted = append(drifted, driftDetail{path: path, reason: reasonStale})
 	}
 	return drifted
+}
+
+// checkPolicyRemoval refuses to remove an audit or pod security file that the engine's own config still names,
+// since the engine does not start again without it. Only an apply rewrites that config.
+func (p *EngineConfigSyncHosts) checkPolicyRemoval(h *cluster.Host) error {
+	if !p.Standalone {
+		return nil
+	}
+	for _, path := range distrocfg.StaleFiles(h, p.filesFor(h)) {
+		if name := filepath.Base(path); name != "audit.yaml" && name != "pss.yaml" {
+			continue
+		}
+		engineConfig := p.Distro.ConfigPath()
+		if !h.FileExist(engineConfig) {
+			continue
+		}
+		content, err := h.ReadFile(engineConfig)
+		if err != nil {
+			return fmt.Errorf("reading %s on %s: %w", engineConfig, h, err)
+		}
+		if strings.Contains(content, path) {
+			return fmt.Errorf("%w: %s on %s names %s", ErrPolicyRemovalNeedsApply, engineConfig, h, path)
+		}
+	}
+	return nil
 }
 
 // driftLabels renders a drift list the way the log lines read. No drift renders as no list, the

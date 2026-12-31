@@ -52,6 +52,9 @@ func (p *EngineConfigSyncWorker) Prepare(ctx context.Context, c *cluster.Cluster
 	var mu sync.Mutex
 	var matched cluster.Hosts
 	if err := p.parallelDo(ctx, candidates, func(ctx context.Context, h *cluster.Host) error {
+		if err := p.checkPolicyRemoval(h); err != nil {
+			return err
+		}
 		if p.needsUpdate(ctx, h) {
 			mu.Lock()
 			matched = append(matched, h)

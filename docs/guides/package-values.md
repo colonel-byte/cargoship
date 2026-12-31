@@ -293,6 +293,8 @@ The three are separate on purpose. `enforce` is the only one that rejects a pod;
 
 On K3s, cargoship passes this configuration and `spec.config.engine.audit` to the API server through `/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml`, and audit events go to `server/logs/audit.log` in the K3s data directory. A flag the package sets under `kube-apiserver-arg` itself wins. Releases before 0.50 wrote both files on K3s and enforced neither, so the first `apply` or `engine-config-sync` after an upgrade restarts each controller and starts enforcing them: pods that do not meet the level are refused from then on, while running pods are left alone until they are recreated.
 
+On RKE2 and k0s, the engine's own config names these two files, and only `apply` rewrites that config. Use `apply` to add `podSecurity` or `audit` to a cluster or to take one out. `engine-config-sync` delivers a changed level or rule, and refuses a package that dropped a setting the engine still uses, before it touches a node. On K3s either command does all of it. With `podSecurity` taken out, RKE2 uses [its own default](https://docs.rke2.io/security/pod_security_standards), which is `restricted` when the package sets `profile: cis`.
+
 Only the levels are values. The `-version` keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs -- `kube-system`, `rook-ceph`, and `zarf` are exempted because the charts in the package need it -- and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.
 
 ## What renders
