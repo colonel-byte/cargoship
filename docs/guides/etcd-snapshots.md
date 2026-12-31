@@ -89,7 +89,7 @@ On every controller, and on no worker:
 | ----------------------------------------------------- | --------------- | -------------------------------------------------------------- |
 | `/etc/systemd/system/cargoship-etcd-snapshot.timer`   | cargoship       | The schedule                                                   |
 | `/etc/systemd/system/cargoship-etcd-snapshot.service` | cargoship       | The unit the timer starts                                      |
-| `/usr/local/bin/cargoship-etcd-snapshot`              | cargoship       | The script that takes a snapshot, deletes the oldest, lists them |
+| `/usr/local/bin/cargoship-etcd-snapshot`              | cargoship       | The script that takes the snapshot and deletes the oldest ones |
 | `/etc/cargoship/etcd-snapshot.conf`                   | cargoship       | The directory and the retention count, which the script reads  |
 | `/usr/local/bin/etcdctl`                              | the package     | Takes a snapshot                                               |
 | `/usr/local/bin/etcdutl`                              | the package     | Reads and restores one                                         |
