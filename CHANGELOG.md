@@ -1,5 +1,106 @@
 # Changelog
 
+## [0.50.0](https://github.com/colonel-byte/cargoship/compare/v0.49.4...v0.50.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **distrocfg:** enforce the audit and pod security settings on k3s ([#1533](https://github.com/colonel-byte/cargoship/issues/1533))
+* **distrocfg:** keep the files kubeadm's API server mounts ([#1525](https://github.com/colonel-byte/cargoship/issues/1525))
+* **phase:** interrupt the running command when the timeout passes ([#1497](https://github.com/colonel-byte/cargoship/issues/1497))
+* **phase:** enforce the timeout on the work, not just the ticker ([#1496](https://github.com/colonel-byte/cargoship/issues/1496))
+* **prepare:** deprecate the command in favour of apply ([#1449](https://github.com/colonel-byte/cargoship/issues/1449))
+* **apply:** enable kernel modules, draining a node before its reboot ([#1448](https://github.com/colonel-byte/cargoship/issues/1448))
+* **prepare:** remove the --hosts and --firewall flags it never acted on ([#1447](https://github.com/colonel-byte/cargoship/issues/1447))
+* **phase:** leave a node alone once a step on it has failed ([#1446](https://github.com/colonel-byte/cargoship/issues/1446))
+
+### Features
+
+* add ability to load images on controller only ([#1386](https://github.com/colonel-byte/cargoship/issues/1386)) ([1704524](https://github.com/colonel-byte/cargoship/commit/17045243fbaa63d730aa7d7701b93d5ebc70e9d9))
+* **apply:** enable kernel modules, draining a node before its reboot ([#1448](https://github.com/colonel-byte/cargoship/issues/1448)) ([35f7a23](https://github.com/colonel-byte/cargoship/commit/35f7a23b349d33486eab5960f368af188a46872b))
+* **coci:** select an untitled layer of an OCI file source by digest ([#1535](https://github.com/colonel-byte/cargoship/issues/1535)) ([7edc363](https://github.com/colonel-byte/cargoship/commit/7edc363fc21fed012cf1a2c3a089f19074f599e7))
+* **dev:** write a zarf.yaml that keeps a published package through a prune ([#1542](https://github.com/colonel-byte/cargoship/issues/1542)) ([a74b2c1](https://github.com/colonel-byte/cargoship/commit/a74b2c15461b5b901b8e66aa4b2157fefafc4abd))
+* **distro:** add best-effort support for k0s ([#1483](https://github.com/colonel-byte/cargoship/issues/1483)) ([1bd9df1](https://github.com/colonel-byte/cargoship/commit/1bd9df1a12ef4deddfeca9adb65b0ab4ac1f32c5))
+* **engineconfig:** generate k0s engine config keys ([#1482](https://github.com/colonel-byte/cargoship/issues/1482)) ([49f1631](https://github.com/colonel-byte/cargoship/commit/49f1631026487606679c76725b8f495865b6f671))
+* **example:** add a k0s example generator ([#1484](https://github.com/colonel-byte/cargoship/issues/1484)) ([8d127b6](https://github.com/colonel-byte/cargoship/commit/8d127b6101e9a9bebf8c6548ca443ea7d4f36934))
+* **examples:** add an rke2 testing flavor for lxc containers ([#1457](https://github.com/colonel-byte/cargoship/issues/1457)) ([a2884f9](https://github.com/colonel-byte/cargoship/commit/a2884f92f4515e0916fcfa3f23c78fbc4885d858))
+* **files:** add a noarch selector for multi-platform sources ([#1493](https://github.com/colonel-byte/cargoship/issues/1493)) ([3e8a531](https://github.com/colonel-byte/cargoship/commit/3e8a5310978f0f3ba4d2d657dad879c7af5eb115))
+* **kube-config:** add an opt-out for switching the current context ([#1488](https://github.com/colonel-byte/cargoship/issues/1488)) ([39f7caf](https://github.com/colonel-byte/cargoship/commit/39f7caff8704d1f85f48bffb14b7ffce178326ec))
+* **phase:** cap upload rate to the fleet with --upload-limit ([#1516](https://github.com/colonel-byte/cargoship/issues/1516)) ([3e4f490](https://github.com/colonel-byte/cargoship/commit/3e4f49041166ddfc3d8f23ee942b6d1bb6e42218))
+* **phase:** name the hosts a dry run would reboot for a kernel module ([#1523](https://github.com/colonel-byte/cargoship/issues/1523)) ([180c173](https://github.com/colonel-byte/cargoship/commit/180c173f383625ff660cdd1aa6decb87a61338a7))
+* **phase:** wait for a restarted node to stay Ready before moving on ([#1445](https://github.com/colonel-byte/cargoship/issues/1445)) ([a957edd](https://github.com/colonel-byte/cargoship/commit/a957edd94e8316703d8aacbecb6c9a41637b5313))
+* **prepare:** deprecate the command in favour of apply ([#1449](https://github.com/colonel-byte/cargoship/issues/1449)) ([62b04a5](https://github.com/colonel-byte/cargoship/commit/62b04a5c35f6f50c6c7ee01b541d52c2c8ef46d7))
+* **prepare:** remove the --hosts and --firewall flags it never acted on ([#1447](https://github.com/colonel-byte/cargoship/issues/1447)) ([f86b37d](https://github.com/colonel-byte/cargoship/commit/f86b37d359370f56f47cafbf62b4bb98ad3f4a54))
+* **publish:** tag a package manifest once per architecture ([#1541](https://github.com/colonel-byte/cargoship/issues/1541)) ([f9c9e35](https://github.com/colonel-byte/cargoship/commit/f9c9e35337222dffcb60fc1c1479425c1e0ac86d))
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/nao1215/markdown to v1.3.2 ([#1435](https://github.com/colonel-byte/cargoship/issues/1435)) ([fd32532](https://github.com/colonel-byte/cargoship/commit/fd32532406978868729a0644ffd93d4d81794233))
+* **distrocfg:** carry upstream through install, upgrade and reset ([#1467](https://github.com/colonel-byte/cargoship/issues/1467)) ([5553749](https://github.com/colonel-byte/cargoship/commit/555374912b53fb7e198cb57945287750f7f14b3d))
+* **distrocfg:** enforce the audit and pod security settings on k3s ([#1533](https://github.com/colonel-byte/cargoship/issues/1533)) ([cd93659](https://github.com/colonel-byte/cargoship/commit/cd9365902e84abdf907c392e95f910aad562ebae))
+* **distrocfg:** keep the files kubeadm's API server mounts ([#1525](https://github.com/colonel-byte/cargoship/issues/1525)) ([39cd1bc](https://github.com/colonel-byte/cargoship/commit/39cd1bc896471693fa2dd930776bf36853dbb144))
+* **distrocfg:** quiet kubeadm's output during init and join ([#1526](https://github.com/colonel-byte/cargoship/issues/1526)) ([f591488](https://github.com/colonel-byte/cargoship/commit/f591488f8b535fd426d7f9d91b7f2cf37cd47612))
+* **distrocfg:** remove config files cargoship wrote once nothing asks for them ([#1441](https://github.com/colonel-byte/cargoship/issues/1441)) ([30f71ba](https://github.com/colonel-byte/cargoship/commit/30f71ba7894f8160e42707d5705f3e52ad8fb3f2))
+* **distrocfg:** restart containerd, mint join tokens and clean up reset on upstream ([#1472](https://github.com/colonel-byte/cargoship/issues/1472)) ([1299c5d](https://github.com/colonel-byte/cargoship/commit/1299c5d44c7fd31284cdcc59a10ce88ce19008ef))
+* **engineconfig:** add missing rke2 apiserver-lb-policy key ([#1481](https://github.com/colonel-byte/cargoship/issues/1481)) ([d082c7e](https://github.com/colonel-byte/cargoship/commit/d082c7ee113b3abde4b4f496ab07f49fbd8ac358))
+* **examples:** take the k3s release binary from the k3s-upgrade image ([#1536](https://github.com/colonel-byte/cargoship/issues/1536)) ([ed357d5](https://github.com/colonel-byte/cargoship/commit/ed357d5e2091c92700fb37d63124fe7283208d70))
+* **firewall:** close firewalld ports that left the inventory ([#1450](https://github.com/colonel-byte/cargoship/issues/1450)) ([cdfaa82](https://github.com/colonel-byte/cargoship/commit/cdfaa82bd2ee50a05d28bd73781feaaa1b3c712d))
+* **firewall:** remove the nftables include on reset ([#1473](https://github.com/colonel-byte/cargoship/issues/1473)) ([6764299](https://github.com/colonel-byte/cargoship/commit/6764299222fd2a683370a62542877ab5275d41ef))
+* **os:** wait for a package manager that is still running ([#1504](https://github.com/colonel-byte/cargoship/issues/1504)) ([e72a70e](https://github.com/colonel-byte/cargoship/commit/e72a70ef7af1b585534d2ccc706a6a44dfb5a7e8))
+* **phase:** check the boot id when a reboot drops the connection ([#1506](https://github.com/colonel-byte/cargoship/issues/1506)) ([8f7aec5](https://github.com/colonel-byte/cargoship/commit/8f7aec57710611e04b4d5d5ff778ffdf74d36932))
+* **phase:** drop /etc/hosts entries for hosts no longer in the config ([#1439](https://github.com/colonel-byte/cargoship/issues/1439)) ([e5602cc](https://github.com/colonel-byte/cargoship/commit/e5602cc10a730fe3488339c76f1325cc9f219d53))
+* **phase:** enforce the timeout on the work, not just the ticker ([#1496](https://github.com/colonel-byte/cargoship/issues/1496)) ([8d899c3](https://github.com/colonel-byte/cargoship/commit/8d899c3471342f4f8496f8aeac37a6f153d78eb3))
+* **phase:** interrupt the running command when the timeout passes ([#1497](https://github.com/colonel-byte/cargoship/issues/1497)) ([4bf3b2a](https://github.com/colonel-byte/cargoship/commit/4bf3b2a709fa80eef1a36fa167a987c20ff5c1b0))
+* **phase:** join new controllers through one already in the cluster ([#1491](https://github.com/colonel-byte/cargoship/issues/1491)) ([1257620](https://github.com/colonel-byte/cargoship/commit/1257620df16bb696788df69b63c78b1cb962d95a))
+* **phase:** label nodes with kubectl on a controller, so it works through a jump host ([#1452](https://github.com/colonel-byte/cargoship/issues/1452)) ([40d52ac](https://github.com/colonel-byte/cargoship/commit/40d52ac671d2e4709637c5d814b95d2f0b15f67b))
+* **phase:** leave a node alone once a step on it has failed ([#1446](https://github.com/colonel-byte/cargoship/issues/1446)) ([284e8a5](https://github.com/colonel-byte/cargoship/commit/284e8a511952232677a2253900f8d168a4dc4f53))
+* **phase:** refuse a config sync that removes a policy the engine still names ([#1546](https://github.com/colonel-byte/cargoship/issues/1546)) ([f56e6a1](https://github.com/colonel-byte/cargoship/commit/f56e6a123bd8d47372ec57c6ad4dce3640db532f))
+* **phase:** release the host lock when a run fails ([#1520](https://github.com/colonel-byte/cargoship/issues/1520)) ([3be94f8](https://github.com/colonel-byte/cargoship/commit/3be94f864474bf11fad8406d789e29b165089674))
+* **phase:** resume nodes an interrupted run left stopped or cordoned ([#1492](https://github.com/colonel-byte/cargoship/issues/1492)) ([1a1fe66](https://github.com/colonel-byte/cargoship/commit/1a1fe6646f8976d234457795512d369cee1e170a))
+* **phase:** retry failed kernel module reboots and keep the other controllers up ([#1515](https://github.com/colonel-byte/cargoship/issues/1515)) ([ba7caab](https://github.com/colonel-byte/cargoship/commit/ba7caabe211a7f8fc1440072e581739847edcb07))
+* **phase:** stop waiting an hour for a stopped engine that cannot start ([#1521](https://github.com/colonel-byte/cargoship/issues/1521)) ([947acee](https://github.com/colonel-byte/cargoship/commit/947acee29164136af5efbc4a616c81d7268accdb))
+* **phase:** wait for each host to come back after a kernel module reboot ([#1442](https://github.com/colonel-byte/cargoship/issues/1442)) ([83c1b05](https://github.com/colonel-byte/cargoship/commit/83c1b057985de248507e9658ff94b28304e4ff95))
+* **phase:** wait for the API and recheck before a kernel module reboot ([#1522](https://github.com/colonel-byte/cargoship/issues/1522)) ([6e13ba2](https://github.com/colonel-byte/cargoship/commit/6e13ba24dc4e527682df9624485ddef108b0d13d))
+* **phase:** warn when apply cannot check for removed hosts ([#1456](https://github.com/colonel-byte/cargoship/issues/1456)) ([c1eaba5](https://github.com/colonel-byte/cargoship/commit/c1eaba507bf3932f69f7fd852bf5ba7c7abb639b))
+* **phase:** write new engine files before an upgraded engine starts ([#1528](https://github.com/colonel-byte/cargoship/issues/1528)) ([3198b3d](https://github.com/colonel-byte/cargoship/commit/3198b3ddceb5521bfda72f22e04d52eb69d218d2))
+
+
+### Documentation
+
+* **agents:** add a skill for showing a view in a zellij pane ([#1509](https://github.com/colonel-byte/cargoship/issues/1509)) ([dca3311](https://github.com/colonel-byte/cargoship/commit/dca3311cdfe6494c0775cf7b6e633eac6133da5e))
+* **agents:** ask for readable host scripts ([#1505](https://github.com/colonel-byte/cargoship/issues/1505)) ([3285fe8](https://github.com/colonel-byte/cargoship/commit/3285fe81288c80ce71ab49fa66c48b315c2c6d30))
+* **agents:** avoid cross-referencing issues outside the org ([#1471](https://github.com/colonel-byte/cargoship/issues/1471)) ([ea73428](https://github.com/colonel-byte/cargoship/commit/ea734289eb61bbaf51ee5565cec4bb9fc766f5d4))
+* correct the reset distros and what prepare uploads ([#1529](https://github.com/colonel-byte/cargoship/issues/1529)) ([2ff98cf](https://github.com/colonel-byte/cargoship/commit/2ff98cf7d9f665047750d927a4ac9a809e380072))
+* **lang:** point flag help at the published guide pages ([#1543](https://github.com/colonel-byte/cargoship/issues/1543)) ([b9327ce](https://github.com/colonel-byte/cargoship/commit/b9327ceb54e437d5433ff5f13f9e2eb7a2624a6c))
+
+
+### Miscellaneous
+
+* **agents:** add an /e2e-watch pane for Claude Code ([#1510](https://github.com/colonel-byte/cargoship/issues/1510)) ([08e9c8e](https://github.com/colonel-byte/cargoship/commit/08e9c8e194f26311411dae8ff7a8da41a8344550))
+* **deps:** update module dario.cat/mergo to v1.1.0 ([#1461](https://github.com/colonel-byte/cargoship/issues/1461)) ([702974b](https://github.com/colonel-byte/cargoship/commit/702974b272022d1da21d34e8d27b492eb5c4d031))
+* **deps:** update module github.com/bodgit/sevenzip to v1.6.7 ([#1460](https://github.com/colonel-byte/cargoship/issues/1460)) ([8015324](https://github.com/colonel-byte/cargoship/commit/80153249b2b3db3ca63d44886e90ab71d2ed3ddf))
+* **deps:** update module github.com/bodgit/sevenzip to v1.6.8 ([#1545](https://github.com/colonel-byte/cargoship/issues/1545)) ([37cabcd](https://github.com/colonel-byte/cargoship/commit/37cabcd0d73ddb91fdf1f522ff1172956022c5f4))
+* **deps:** update module github.com/buger/jsonparser to v1.8.0 ([#1466](https://github.com/colonel-byte/cargoship/issues/1466)) ([4bd26c7](https://github.com/colonel-byte/cargoship/commit/4bd26c76f6174dfd9737d34be533f55692de7812))
+* **deps:** update module github.com/go-openapi/analysis to v1.1.0 ([#1465](https://github.com/colonel-byte/cargoship/issues/1465)) ([5c93c43](https://github.com/colonel-byte/cargoship/commit/5c93c4356bcd9aa8d99b71f320529edfe97d63ee))
+* **deps:** update module github.com/go-openapi/errors to v0.23.0 ([#1437](https://github.com/colonel-byte/cargoship/issues/1437)) ([91733d0](https://github.com/colonel-byte/cargoship/commit/91733d0c7ef755db69929153587de0ec67894ffa))
+* **deps:** update module github.com/go-openapi/jsonpointer to v1.0.5 ([#1470](https://github.com/colonel-byte/cargoship/issues/1470)) ([ca03a98](https://github.com/colonel-byte/cargoship/commit/ca03a98ec09db6eaeb2a4211f5f188383f42824f))
+* **deps:** update module github.com/go-openapi/validate to v1.2.1 ([#1512](https://github.com/colonel-byte/cargoship/issues/1512)) ([db88f50](https://github.com/colonel-byte/cargoship/commit/db88f50359560fd3a22c7ced2b3c32a67242fa65))
+* **deps:** update module github.com/huandu/xstrings to v1.7.0 ([#1455](https://github.com/colonel-byte/cargoship/issues/1455)) ([fffa9ba](https://github.com/colonel-byte/cargoship/commit/fffa9baffc9ac05e2ce952103052bc0432aa42c9))
+* **deps:** update module github.com/huandu/xstrings to v1.7.2 ([#1500](https://github.com/colonel-byte/cargoship/issues/1500)) ([1f020f6](https://github.com/colonel-byte/cargoship/commit/1f020f6b9da11aad2be8e9301c7fa4a31a099292))
+* **deps:** update module github.com/huandu/xstrings to v1.8.0 ([#1514](https://github.com/colonel-byte/cargoship/issues/1514)) ([771e044](https://github.com/colonel-byte/cargoship/commit/771e044252091ce190c1dedc05f1214652800ee4))
+* **deps:** update module github.com/huandu/xstrings to v1.8.1 ([#1518](https://github.com/colonel-byte/cargoship/issues/1518)) ([7b1139f](https://github.com/colonel-byte/cargoship/commit/7b1139f78165acf0a64c9925c22693c55ec5606f))
+* **deps:** update module github.com/nwaples/rardecode/v2 to v2.4.7 ([#1513](https://github.com/colonel-byte/cargoship/issues/1513)) ([1b938fe](https://github.com/colonel-byte/cargoship/commit/1b938fe7384d1599b5e0503716b510927183c28f))
+* **deps:** update openapi ([#1474](https://github.com/colonel-byte/cargoship/issues/1474)) ([aa698b9](https://github.com/colonel-byte/cargoship/commit/aa698b926d2d19adef6e2b4b4097a9f0656130c4))
+* **deps:** update openapi ([#1501](https://github.com/colonel-byte/cargoship/issues/1501)) ([97493bb](https://github.com/colonel-byte/cargoship/commit/97493bbc381ad23b516dfa91fb4aab0ec183d0b4))
+* **deps:** update openapi ([#1519](https://github.com/colonel-byte/cargoship/issues/1519)) ([3939910](https://github.com/colonel-byte/cargoship/commit/39399108cda7b5f57b99451fa35e8e56f1483219))
+* **deps:** update openapi ([#1531](https://github.com/colonel-byte/cargoship/issues/1531)) ([812515a](https://github.com/colonel-byte/cargoship/commit/812515aa6b59a03f467fb3f55a312e2d30edb9a0))
+* **example:** re-render upstream packages with ip_forward ([#1468](https://github.com/colonel-byte/cargoship/issues/1468)) ([ef3c289](https://github.com/colonel-byte/cargoship/commit/ef3c2894932f7606f90f19102bca63e1b302a57a))
+* **example:** render k0s examples ([#1485](https://github.com/colonel-byte/cargoship/issues/1485)) ([13ee05c](https://github.com/colonel-byte/cargoship/commit/13ee05cc561ef31bad899460fbecb7898bc4ea93))
+* **examples:** refresh rke2 examples ([#1502](https://github.com/colonel-byte/cargoship/issues/1502)) ([9899e7b](https://github.com/colonel-byte/cargoship/commit/9899e7be57948e6015242572ca4323c481855ca9))
+* **examples:** render the k3s-oci examples with the release binary ([#1537](https://github.com/colonel-byte/cargoship/issues/1537)) ([674e475](https://github.com/colonel-byte/cargoship/commit/674e475b474187c6809f7c838a19317cc45e1da2))
+* **examples:** render the rke2 lxc testing package ([#1458](https://github.com/colonel-byte/cargoship/issues/1458)) ([f980c30](https://github.com/colonel-byte/cargoship/commit/f980c30fdf33ea5e80fa652a92ec4292385dcdca))
+
 ## [0.49.4](https://github.com/colonel-byte/cargoship/compare/v0.49.3...v0.49.4) (2026-12-24)
 
 
