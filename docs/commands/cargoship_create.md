@@ -12,7 +12,7 @@ The archive is fat on purpose. One package holds every architecture it targets, 
 
 Everything the definition declares is fetched while this runs, which is the one step that needs a network. --registry-override and --file-override redirect those fetches to an internal mirror or to files staged on disk ahead of time, which is how a package is built where there is no route to the upstream hosts. A declared shasum is enforced either way.
 
---signing-key signs the package as it is built. --reproducible pins the recorded build time so that identical inputs produce a byte-identical archive.
+--signing-key signs the package as it is built. --reproducible pins the recorded build time so that identical inputs produce a byte-identical archive when the same cargoship version builds both.
 
 ```
 cargoship create [Dir] [flags]
@@ -57,7 +57,7 @@ $ cargoship create ./distro-defs --reproducible
   -o, --output string                           Where to write the package: a local directory, or an oci:// registry URL. (default ".")
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --registry-override strings               Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html
-      --reproducible[=true|false]               Pin the recorded build time to a fixed value, so identical inputs produce a byte-identical package.
+      --reproducible[=true|false]               Pin the recorded build time, so one cargoship version builds identical inputs into a byte-identical package.
       --signing-key string                      Signing key: a path or env://ENV_VAR, no cloud KMS. See https://colonel-byte.github.io/cargoship/guides/signing-packages.html
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.

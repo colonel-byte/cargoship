@@ -28,7 +28,7 @@ const (
 	CmdDistroCreateLong = "Builds an offline distro package from a definition directory -- a distro.yaml and whatever sits beside it -- producing one compressed archive that carries everything a cluster needs: the engine's packages and binaries, the OCI images, the configuration templates, and the checksums over all of them.\n\n" +
 		"The archive is fat on purpose. One package holds every architecture it targets, and the host's own architecture selects what gets uploaded at apply time, so a mixed fleet installs from a single file.\n\n" +
 		"Everything the definition declares is fetched while this runs, which is the one step that needs a network. --registry-override and --file-override redirect those fetches to an internal mirror or to files staged on disk ahead of time, which is how a package is built where there is no route to the upstream hosts. A declared shasum is enforced either way.\n\n" +
-		"--signing-key signs the package as it is built. --reproducible pins the recorded build time so that identical inputs produce a byte-identical archive."
+		"--signing-key signs the package as it is built. --reproducible pins the recorded build time so that identical inputs produce a byte-identical archive when the same cargoship version builds both."
 	// CmdDistroPublishShort publish short
 	CmdDistroPublishShort = "Publish the Cargoship Package to an OCI registry"
 	// CmdDistroPublishLong publish long
@@ -355,7 +355,7 @@ const (
 	// cargoship does not have.
 	CmdPackagePublishFlagConfirm = "Publish the package without asking for confirmation first."
 	// CmdPackageCreateFlagReproducible create flag reproducible
-	CmdPackageCreateFlagReproducible = "Pin the recorded build time to a fixed value, so identical inputs produce a byte-identical package."
+	CmdPackageCreateFlagReproducible = "Pin the recorded build time, so one cargoship version builds identical inputs into a byte-identical package."
 	// CmdSchemaShort schema short
 	CmdSchemaShort = "Writes out a JSON Schema for one of cargoship's own file formats"
 	// CmdSchemaLong schema long
