@@ -19,6 +19,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path"
 	"regexp"
@@ -236,15 +237,20 @@ func (s *RemovalSuite) Test_5_PeersForgetTheHost() {
 	defer disconnectAll(manager.Config.Spec.Hosts)
 	s.Require().NoError(reconnectHosts(s.ctx, manager))
 
+	// The inventory pins no address on the container backend, so it has to be discovered first.
+	manager.SetPhases(phase.Phases{&phase.GatherFacts{}})
+	s.Require().NoError(manager.Run(s.ctx))
+
 	removed := manager.Config.Spec.Hosts.Find(isRemoved)
 	s.Require().NotNil(removed)
-	// Whole address only, so 10.0.0.7 does not match 10.0.0.79.
-	address := regexp.MustCompile(`(^|[^0-9.])` + regexp.QuoteMeta(removed.PrivateAddress) + `($|[^0-9.])`)
+	address, err := wholeAddress(removed.PrivateAddress)
+	s.Require().NoErrorf(err, "%s has no address to look for", removed)
 
 	for _, host := range manager.Config.Spec.Hosts.Filter(isKept) {
 		content, err := host.ReadFile(hostsFilePath)
 		s.Require().NoError(err)
 		s.Falsef(address.MatchString(content), "%s: %s still names %s:\n%s", host, hostsFilePath, removed, content)
+		s.NotContainsf(strings.Fields(content), removed.Hostname, "%s: %s still names %s:\n%s", host, hostsFilePath, removed, content)
 
 		backend := firewall.Select(s.ctx, host).Backend
 		if backend == nil {
@@ -257,10 +263,13 @@ func (s *RemovalSuite) Test_5_PeersForgetTheHost() {
 		s.Falsef(address.MatchString(rules), "%s: %s still trusts %s:\n%s", host, backend.Name(), removed, rules)
 	}
 
-	// The steps after this read the inventory, which has to name the cluster as it now is.
-	s.removed = removed
-	withoutRemovedHost(&manager.Config.Spec)
-	s.Require().NoError(writeInventories(*manager.Config))
+	// The steps after this read the inventory, which has to name the cluster as it now is. It is
+	// written from a fresh load, so it carries nothing the gather above discovered.
+	inventory := s.bareManager().Config
+	s.removed = inventory.Spec.Hosts.Find(isRemoved)
+	s.Require().NotNil(s.removed)
+	withoutRemovedHost(&inventory.Spec)
+	s.Require().NoError(writeInventories(*inventory))
 }
 
 // Test_6_RejoinListedFirst adds the controller back as the first host in the inventory. It is a
@@ -307,6 +316,9 @@ func (s *RemovalSuite) interruptTheJoin() {
 
 	controllers := manager.Config.Spec.Hosts.Controllers()
 	joining, members := controllers[0], controllers[1:]
+	for _, member := range members {
+		s.Require().NoErrorf(validAddress(member.PrivateAddress), "%s cannot be cut off from %s", joining, member)
+	}
 	route := func(verb string) error {
 		var failed error
 		for _, member := range members {
@@ -506,6 +518,23 @@ func withoutRemovedHost(spec *apicluster.Spec) {
 	if removesController() {
 		spec.Config.LoadBalancer = spec.Hosts.Controllers().First().PrivateAddress
 	}
+}
+
+// validAddress refuses an address that is not an IP. The inventory pins none on the container
+// backend, and an empty one makes a pattern that matches everything and a route to nowhere.
+func validAddress(address string) error {
+	if net.ParseIP(address) == nil {
+		return fmt.Errorf("%q is not an IP address, which a host has only once its facts are gathered", address)
+	}
+	return nil
+}
+
+// wholeAddress matches address where it is not part of a longer one, so 10.0.0.7 does not match 10.0.0.79.
+func wholeAddress(address string) (*regexp.Regexp, error) {
+	if err := validAddress(address); err != nil {
+		return nil, err
+	}
+	return regexp.Compile(`(^|[^0-9.])` + regexp.QuoteMeta(address) + `($|[^0-9.])`)
 }
 
 func isRemoved(host *apicluster.Host) bool {
