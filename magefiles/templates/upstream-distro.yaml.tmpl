@@ -45,35 +45,11 @@ spec:
 {{- end }}
         selector:
           profile: controller
-      # Scheduled etcd snapshots, for a cluster that sets etcdSnapshot.enabled. The files are in
-      # example/etcd-snapshot, shared by every version of every upstream flavor.
-      #
-      # The timer is the one entry with no `when` gate, and it is rendered empty for a cluster
-      # that has snapshots off. A gate only stops an upload -- it never removes a file from a
-      # host -- so a cluster that turned snapshots off again would keep the timer it had.
-      # Cargoship starts the timer when the unit has a [Timer] section and stops it when it
-      # does not, on every apply.
-      - source: ../../../etcd-snapshot/cargoship-etcd-snapshot.timer
-        target: /etc/systemd/system/cargoship-etcd-snapshot.timer
-        template: true
-        selector:
-          profile: controller
-      - source: ../../../etcd-snapshot/cargoship-etcd-snapshot.service
-        target: /etc/systemd/system/cargoship-etcd-snapshot.service
-        selector:
-          profile: controller
-          when: .etcdSnapshot.enabled
-      # Rendered with the directory and the retention the cluster's values name.
-      - source: ../../../etcd-snapshot/cargoship-etcd-snapshot.sh
-        target: /usr/local/bin/cargoship-etcd-snapshot
-        template: true
-        executable: true
-        selector:
-          profile: controller
-          when: .etcdSnapshot.enabled
-      # etcdctl takes the snapshot and etcdutl restores one. Both are on the host rather than
-      # run inside the etcd container because a restore happens with etcd stopped, and both come
-      # from the etcd release kubeadm pins for this Kubernetes version.
+      # etcdctl and etcdutl, for a cluster that sets etcdSnapshot.enabled. Cargoship itself
+      # installs the timer and the script that take the snapshots; the package brings the two
+      # binaries because they have to match the etcd it installs, which is the release kubeadm
+      # pins for this Kubernetes version. They are on the host rather than run inside the etcd
+      # container because a restore happens with etcd stopped.
 {{- range $arch := .Arches }}
 {{- range $tool := list "etcdctl" "etcdutl" }}
       - source: {{ $arch.EtcdURL }}

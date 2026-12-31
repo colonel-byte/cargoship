@@ -15,50 +15,115 @@
 package distrocfg
 
 import (
+	"context"
+	_ "embed" // the snapshot script and units
 	"fmt"
+	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
+// What cargoship writes to an upstream controller to snapshot etcd on a schedule. All four are
+// cargoship's own, not a package's: see docs/agent/choice-etcd-snapshot-ownership.md.
 const (
-	// snapshotTimer is the systemd timer a package ships to snapshot etcd on a schedule.
-	snapshotTimer = "cargoship-etcd-snapshot.timer"
-	// snapshotTimerUnit is where a package puts that timer on a controller.
-	snapshotTimerUnit = "/etc/systemd/system/" + snapshotTimer
+	// SnapshotScriptPath is the script that saves a snapshot and prunes the old ones.
+	SnapshotScriptPath = "/usr/local/bin/cargoship-etcd-snapshot"
+	// snapshotConfPath holds the two settings the script reads, so that the script itself is constant.
+	snapshotConfPath = StateDir + "/etcd-snapshot.conf"
+
+	snapshotService     = "cargoship-etcd-snapshot.service"
+	snapshotTimer       = "cargoship-etcd-snapshot.timer"
+	snapshotServiceUnit = "/etc/systemd/system/" + snapshotService
+	snapshotTimerUnit   = "/etc/systemd/system/" + snapshotTimer
+
+	modeSnapshotScript = "0755"
+	modeSnapshotUnit   = "0644"
 )
 
-// syncSnapshotTimer is the shell script that makes systemd agree with the timer unit at the path
-// that replaces the first %s, whose name replaces the second. It changes the host: it reloads
-// systemd, and either starts that one timer or stops it and deletes its unit.
-//
-//  1. A package always uploads the unit, and renders it without a [Timer] section for a cluster
-//     that has snapshots turned off, because a file a package stops uploading is never removed
-//     from a host. So that section is what says the timer is wanted.
-//  2. A wanted timer is restarted rather than only started, so a changed schedule takes effect.
-//  3. An unwanted one is stopped, which fails harmlessly when it was never running, and its unit
-//     goes with the link "systemctl enable" made, so the host is left as if it had never had one.
-const syncSnapshotTimer = `
-timer_unit='%s'
-timer_name='%s'
-enable_link="$(dirname "$timer_unit")/timers.target.wants/$timer_name"
-if grep -q '^\[Timer\]' "$timer_unit"; then
-  systemctl daemon-reload
-  systemctl enable "$timer_name"
-  systemctl restart "$timer_name"
-else
-  systemctl stop "$timer_name" || true
-  rm -f "$timer_unit" "$enable_link"
-  systemctl daemon-reload
-fi`
+// The files under etcd-snapshot/ are what cargoship writes to, or runs on, a controller. They are
+// embedded rather than written as Go strings so that they can be read, linted and audited as the
+// shell and systemd files they are. TestSnapshotFilesNameTheirPaths holds them to the constants above.
+var (
+	//go:embed etcd-snapshot/cargoship-etcd-snapshot.sh
+	snapshotScript string
+	//go:embed etcd-snapshot/cargoship-etcd-snapshot.service
+	snapshotServiceContent string
+	//go:embed etcd-snapshot/cargoship-etcd-snapshot.timer
+	snapshotTimerContent string
+	//go:embed etcd-snapshot/start-timer.sh
+	startSnapshotTimer string
+	//go:embed etcd-snapshot/remove-timer.sh
+	removeSnapshotTimer string
+)
 
-// syncSnapshotTimer starts the etcd snapshot timer a package shipped to a controller, or removes
-// it once the cluster has turned snapshots off. A host the package put no timer on is left alone.
-func (d *Upstream) syncSnapshotTimer(host *cluster.Host) error {
-	if !host.IsController() || !host.FileExist(snapshotTimerUnit) {
+// snapshotSchedulePlaceholder is the one thing the timer unit leaves for cargoship to fill in.
+const snapshotSchedulePlaceholder = "@SCHEDULE@"
+
+// snapshotConf is the settings file the script sources, which is what lets the script itself be
+// the same on every host. Its two values are checked by SnapshotSchedule.Validate first.
+const snapshotConf = `# Written by cargoship from the cluster's etcdSnapshot values. Do not edit: the next apply rewrites it.
+snapshot_dir='%s'
+retention=%d
+`
+
+// SyncSnapshotSchedule makes a controller match schedule: it writes the script, its settings and
+// both units and starts the timer, or removes all of them once snapshots are turned off. A worker
+// is left alone, and so is a controller that never had the timer and is not asked to have one.
+func (d *Upstream) SyncSnapshotSchedule(_ context.Context, host *cluster.Host, schedule SnapshotSchedule) error {
+	if !host.IsController() {
 		return nil
 	}
-	if err := host.SudoExec(fmt.Sprintf(syncSnapshotTimer, snapshotTimerUnit, snapshotTimer)); err != nil {
-		return fmt.Errorf("syncing %s: %w", snapshotTimer, err)
+	if !schedule.Enabled {
+		return d.removeSnapshotSchedule(host)
+	}
+	if err := schedule.Validate(); err != nil {
+		return err
+	}
+
+	files := []struct {
+		path    string
+		content string
+		mode    string
+	}{
+		{
+			path:    snapshotConfPath,
+			content: fmt.Sprintf(snapshotConf, schedule.Dir, schedule.Retention),
+			mode:    modeConfigFile,
+		},
+		{
+			path:    SnapshotScriptPath,
+			content: snapshotScript,
+			mode:    modeSnapshotScript,
+		},
+		{
+			path:    snapshotServiceUnit,
+			content: snapshotServiceContent,
+			mode:    modeSnapshotUnit,
+		},
+		{
+			path:    snapshotTimerUnit,
+			content: strings.Replace(snapshotTimerContent, snapshotSchedulePlaceholder, schedule.Schedule, 1),
+			mode:    modeSnapshotUnit,
+		},
+	}
+	for _, file := range files {
+		if err := host.WriteFile(file.path, file.content, file.mode); err != nil {
+			return fmt.Errorf("writing %s: %w", file.path, err)
+		}
+	}
+	if err := host.SudoExec(startSnapshotTimer); err != nil {
+		return fmt.Errorf("starting %s: %w", snapshotTimer, err)
+	}
+	return nil
+}
+
+// removeSnapshotSchedule takes the timer and what it runs off a controller that has them.
+func (d *Upstream) removeSnapshotSchedule(host *cluster.Host) error {
+	if !host.FileExist(snapshotTimerUnit) && !host.FileExist(SnapshotScriptPath) {
+		return nil
+	}
+	if err := host.SudoExec(removeSnapshotTimer); err != nil {
+		return fmt.Errorf("removing %s: %w", snapshotTimer, err)
 	}
 	return nil
 }

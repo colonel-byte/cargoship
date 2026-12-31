@@ -15,10 +15,12 @@
 package distrocfg
 
 import (
-	"fmt"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -26,93 +28,372 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
-// TestSyncSnapshotTimerLeavesOtherHostsAlone covers the hosts that must see no systemd call at
-// all, and confirms a controller holding the unit is the one that reaches the script.
-func TestSyncSnapshotTimerLeavesOtherHostsAlone(t *testing.T) {
-	d := newTestUpstream()
-
+func TestParseSnapshotSchedule(t *testing.T) {
 	tests := []struct {
-		name    string
-		role    string
-		hasUnit bool
-		wantErr error
+		name         string
+		values       map[string]any
+		want         SnapshotSchedule
+		wantDeclared bool
+		wantErr      bool
 	}{
 		{
-			name:    "worker with the unit",
-			role:    cluster.RoleWorker,
-			hasUnit: true,
+			name:   "a package with no etcdSnapshot values",
+			values: map[string]any{"other": true},
 		},
 		{
-			name: "controller the package put no timer on",
-			role: cluster.RoleController,
+			name: "off, with the rest left out",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{"enabled": false},
+			},
+			want: SnapshotSchedule{
+				Dir:       DefaultSnapshotDir,
+				Schedule:  DefaultSnapshotSchedule,
+				Retention: DefaultSnapshotRetention,
+			},
+			wantDeclared: true,
 		},
 		{
-			name:    "controller with the unit",
-			role:    cluster.RoleController,
-			hasUnit: true,
-			// An unconnected test host cannot run a command, so this is the script being reached.
-			wantErr: cluster.ErrNotConnected,
+			name: "every setting, with the retention as JSON decodes it",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{
+					"enabled":   true,
+					"dir":       "/srv/backup/etcd",
+					"schedule":  "*-*-* 03:00:00",
+					"retention": float64(7),
+				},
+			},
+			want: SnapshotSchedule{
+				Enabled:   true,
+				Dir:       "/srv/backup/etcd",
+				Schedule:  "*-*-* 03:00:00",
+				Retention: 7,
+			},
+			wantDeclared: true,
+		},
+		{
+			name: "off is not validated, so a bad value cannot block turning it off",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{
+					"enabled": false,
+					"dir":     "relative",
+				},
+			},
+			want: SnapshotSchedule{
+				Dir:       "relative",
+				Schedule:  DefaultSnapshotSchedule,
+				Retention: DefaultSnapshotRetention,
+			},
+			wantDeclared: true,
+		},
+		{
+			name: "a directory a shell would expand",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{
+					"enabled": true,
+					"dir":     "/var/lib/$(id)",
+				},
+			},
+			wantDeclared: true,
+			wantErr:      true,
+		},
+		{
+			name: "a schedule that adds a line to the unit",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{
+					"enabled":  true,
+					"schedule": "daily\nUnit=other.service",
+				},
+			},
+			wantDeclared: true,
+			wantErr:      true,
+		},
+		{
+			name: "a retention that keeps nothing",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{
+					"enabled":   true,
+					"retention": 0,
+				},
+			},
+			wantDeclared: true,
+			wantErr:      true,
+		},
+		{
+			name: "a misspelt key",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{"enabeld": true},
+			},
+			wantDeclared: true,
+			wantErr:      true,
+		},
+		{
+			name: "a value of the wrong type",
+			values: map[string]any{
+				"etcdSnapshot": map[string]any{"enabled": "yes"},
+			},
+			wantDeclared: true,
+			wantErr:      true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fake := &fakeHost{fileExist: map[string]bool{snapshotTimerUnit: tt.hasUnit}}
-			err := d.syncSnapshotTimer(fake.attach(&cluster.Host{Role: tt.role}))
-			if tt.wantErr == nil {
-				require.NoError(t, err)
+			got, declared, err := ParseSnapshotSchedule(tt.values)
+			require.Equal(t, tt.wantDeclared, declared)
+			if tt.wantErr {
+				require.ErrorIs(t, err, ErrInvalidSnapshotSchedule)
 				return
 			}
-			require.ErrorIs(t, err, tt.wantErr)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
 		})
 	}
 }
 
-// TestSyncSnapshotTimerScript runs the script itself against a systemctl that records its
-// arguments, since a reversed condition would start a timer the cluster turned off.
-func TestSyncSnapshotTimerScript(t *testing.T) {
+// TestSyncSnapshotSchedule covers which hosts are touched and what is written to them. A test
+// host cannot run a command, so reaching ErrNotConnected is the start or the remove script running.
+func TestSyncSnapshotSchedule(t *testing.T) {
+	d := newTestUpstream()
+	on := SnapshotSchedule{
+		Enabled:   true,
+		Dir:       "/srv/backup/etcd",
+		Schedule:  "*-*-* 03:00:00",
+		Retention: 7,
+	}
+
 	tests := []struct {
-		name     string
-		unit     string
-		want     string
-		wantUnit bool
+		name      string
+		role      string
+		schedule  SnapshotSchedule
+		existing  map[string]bool
+		wantFiles []string
+		wantErr   error
 	}{
 		{
-			name:     "a unit with a timer section is enabled and restarted",
-			unit:     "# header\n[Unit]\nDescription=x\n[Timer]\nOnCalendar=daily\n",
-			want:     "daemon-reload\nenable cargoship-etcd-snapshot.timer\nrestart cargoship-etcd-snapshot.timer\n",
-			wantUnit: true,
+			name:     "a worker is given nothing",
+			role:     cluster.RoleWorker,
+			schedule: on,
 		},
 		{
-			name: "a unit with no timer section is stopped and removed",
-			unit: "# header\n",
-			want: "stop cargoship-etcd-snapshot.timer\ndaemon-reload\n",
+			name: "a controller with snapshots off and nothing installed is left alone",
+			role: cluster.RoleController,
 		},
 		{
-			name: "an empty unit is stopped and removed",
-			unit: "",
-			want: "stop cargoship-etcd-snapshot.timer\ndaemon-reload\n",
+			name:     "a controller with snapshots off and a timer installed has it removed",
+			role:     cluster.RoleController,
+			existing: map[string]bool{snapshotTimerUnit: true},
+			wantErr:  cluster.ErrNotConnected,
+		},
+		{
+			name:      "a controller with snapshots on gets all four files, then the timer is started",
+			role:      cluster.RoleController,
+			schedule:  on,
+			wantFiles: []string{snapshotConfPath, snapshotServiceUnit, snapshotTimerUnit, SnapshotScriptPath},
+			wantErr:   cluster.ErrNotConnected,
+		},
+		{
+			name: "a schedule that fails validation writes nothing",
+			role: cluster.RoleController,
+			schedule: SnapshotSchedule{
+				Enabled:   true,
+				Dir:       "/var/lib/$(id)",
+				Schedule:  DefaultSnapshotSchedule,
+				Retention: 5,
+			},
+			wantErr: ErrInvalidSnapshotSchedule,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			unit := filepath.Join(dir, snapshotTimer)
-			calls := filepath.Join(dir, "calls")
-			require.NoError(t, os.WriteFile(unit, []byte(tt.unit), 0o600))
-			// The stop fails, as it does on a host where no timer was ever running.
-			systemctl := "#!/bin/sh\necho \"$@\" >> " + calls + "\n[ \"$1\" != stop ]\n"
-			require.NoError(t, os.WriteFile(filepath.Join(dir, "systemctl"), []byte(systemctl), 0o700)) //nolint:gosec // a test stub that has to be executable
+			existing := tt.existing
+			if existing == nil {
+				existing = map[string]bool{}
+			}
+			fake := &fakeHost{fileExist: existing}
+			err := d.SyncSnapshotSchedule(context.Background(), fake.attach(&cluster.Host{Role: tt.role}), tt.schedule)
+			if tt.wantErr == nil {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, tt.wantErr)
+			}
 
-			cmd := exec.Command("sh", "-c", fmt.Sprintf(syncSnapshotTimer, unit, snapshotTimer)) //nolint:gosec // the script under test
-			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
-			out, err := cmd.CombinedOutput()
-			require.NoError(t, err, string(out))
-
-			got, err := os.ReadFile(calls)
-			require.NoError(t, err)
-			require.Equal(t, tt.want, string(got))
-			_, err = os.Stat(unit)
-			require.Equal(t, tt.wantUnit, err == nil, "unit file present")
+			var got []string
+			for path := range fake.files {
+				got = append(got, path)
+			}
+			sort.Strings(got)
+			sort.Strings(tt.wantFiles)
+			require.Equal(t, tt.wantFiles, got)
+			if len(tt.wantFiles) == 0 {
+				return
+			}
+			require.Equal(t, "# Written by cargoship from the cluster's etcdSnapshot values. Do not edit: the next apply rewrites it.\nsnapshot_dir='/srv/backup/etcd'\nretention=7\n", fake.files[snapshotConfPath])
+			require.Contains(t, fake.files[snapshotTimerUnit], "\nOnCalendar=*-*-* 03:00:00\n")
+			require.NotContains(t, fake.files[snapshotTimerUnit], "OnCalendar="+snapshotSchedulePlaceholder)
+			require.Equal(t, snapshotScript, fake.files[SnapshotScriptPath], "the script is the same on every host")
 		})
 	}
+}
+
+// TestSnapshotFilesNameTheirPaths holds the embedded files to the Go constants. Each path is
+// written out in a file so the file can be read on its own, which is two places to keep in step.
+func TestSnapshotFilesNameTheirPaths(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    []string
+	}{
+		{
+			name:    "the script reads the settings file and runs the package's etcdctl",
+			content: snapshotScript,
+			want:    []string{"\n. " + snapshotConfPath + "\n", "/usr/local/bin/etcdctl"},
+		},
+		{
+			name:    "the service runs the script",
+			content: snapshotServiceContent,
+			want:    []string{"\nExecStart=" + SnapshotScriptPath + "\n"},
+		},
+		{
+			name:    "the timer leaves the schedule to be filled in, once",
+			content: snapshotTimerContent,
+			want:    []string{"\nOnCalendar=" + snapshotSchedulePlaceholder + "\n"},
+		},
+		{
+			name:    "the start script names the timer",
+			content: startSnapshotTimer,
+			want:    []string{"systemctl enable " + snapshotTimer + "\n", "systemctl restart " + snapshotTimer + "\n"},
+		},
+		{
+			name:    "the remove script deletes every file cargoship wrote",
+			content: removeSnapshotTimer,
+			want: []string{
+				"systemctl disable --now " + snapshotTimer,
+				"rm -f " + snapshotTimerUnit + "\n",
+				"rm -f " + snapshotServiceUnit + "\n",
+				"rm -f " + SnapshotScriptPath + "\n",
+				"rm -f " + snapshotConfPath + "\n",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, want := range tt.want {
+				require.Contains(t, tt.content, want)
+			}
+		})
+	}
+	require.Equal(t, 1, strings.Count(snapshotTimerContent, snapshotSchedulePlaceholder), "a second placeholder would be the one filled in")
+	require.NotContains(t, removeSnapshotTimer, DefaultSnapshotDir, "a reset must keep the snapshots")
+}
+
+// runScript runs an embedded script with bin ahead of PATH, after moving its absolute paths under root.
+func runScript(t *testing.T, script, root, bin string, args ...string) string {
+	t.Helper()
+	script = strings.NewReplacer(
+		"/usr/local/bin/etcdctl", filepath.Join(bin, "etcdctl"),
+		"/etc/kubernetes/manifests", root,
+		"/etc/systemd/system", root,
+		"/usr/local/bin", root,
+		"/etc/cargoship", root,
+	).Replace(script)
+	cmd := exec.Command("sh", append([]string{"-c", script, "script"}, args...)...) //nolint:gosec // the script under test
+	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	return string(out)
+}
+
+// writeStubs puts executable stand-ins for host commands in a new directory and returns it.
+func writeStubs(t *testing.T, root string, stubs map[string]string) string {
+	t.Helper()
+	bin := filepath.Join(root, "bin")
+	require.NoError(t, os.Mkdir(bin, 0o700))
+	for name, body := range stubs {
+		require.NoError(t, os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body), 0o700)) //nolint:gosec // test stubs that have to be executable
+	}
+	return bin
+}
+
+// TestSnapshotScript runs the script against a stub etcdctl, because the retention is the part
+// that deletes files: it must keep the newest scheduled snapshots and every named one.
+func TestSnapshotScript(t *testing.T) {
+	root := t.TempDir()
+	snapshots := filepath.Join(root, "snapshots")
+	// etcdctl creates the file named by its last argument; date counts up, so that runs inside
+	// one second still get names and modification times in the order they ran.
+	bin := writeStubs(t, root, map[string]string{
+		"etcdctl":  "for last; do :; done\nsleep 0.01\n: > \"$last\"\n",
+		"date":     "count=$(cat " + root + "/count 2>/dev/null || echo 0)\necho $((count + 1)) > " + root + "/count\necho $((count + 1))\n",
+		"hostname": "echo kc0\n",
+	})
+	conf := "snapshot_dir='" + snapshots + "'\nretention=2\n"
+	require.NoError(t, os.WriteFile(filepath.Join(root, "etcd-snapshot.conf"), []byte(conf), 0o600))
+
+	// With no etcd static pod there is nothing to save, and that is not a failure.
+	runScript(t, snapshotScript, root, bin)
+	require.NoDirExists(t, snapshots)
+	require.Contains(t, runScript(t, snapshotScript, root, bin, "--list"), "no snapshots")
+
+	require.NoError(t, os.WriteFile(filepath.Join(root, "etcd.yaml"), nil, 0o600))
+	runScript(t, snapshotScript, root, bin)
+	runScript(t, snapshotScript, root, bin, "pre-upgrade")
+	runScript(t, snapshotScript, root, bin)
+	runScript(t, snapshotScript, root, bin)
+	runScript(t, snapshotScript, root, bin)
+
+	entries, err := os.ReadDir(snapshots)
+	require.NoError(t, err)
+	var got []string
+	for _, entry := range entries {
+		got = append(got, entry.Name())
+	}
+	sort.Strings(got)
+	want := []string{
+		"etcd-snapshot-kc0-4.db",
+		"etcd-snapshot-kc0-5.db",
+		"pre-upgrade-kc0-2.db",
+	}
+	require.Equal(t, want, got)
+
+	listing := runScript(t, snapshotScript, root, bin, "--list")
+	for _, name := range want {
+		require.Contains(t, listing, name)
+	}
+
+	info, err := os.Stat(snapshots)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o700), info.Mode().Perm())
+}
+
+// TestSnapshotTimerScripts runs the two scripts cargoship sends over SSH against a systemctl
+// that records its arguments, and checks the remove script takes the files and leaves the snapshots.
+func TestSnapshotTimerScripts(t *testing.T) {
+	root := t.TempDir()
+	calls := filepath.Join(root, "calls")
+	// The disable fails, as it does on a host where the timer was never enabled.
+	bin := writeStubs(t, root, map[string]string{
+		"systemctl": "echo \"$@\" >> " + calls + "\n[ \"$1\" != disable ]\n",
+	})
+	installed := []string{snapshotTimer, snapshotService, "cargoship-etcd-snapshot", "etcd-snapshot.conf"}
+	for _, name := range append(installed, "etcd-snapshot-kc0-1.db") {
+		require.NoError(t, os.WriteFile(filepath.Join(root, name), nil, 0o600))
+	}
+
+	runScript(t, startSnapshotTimer, root, bin)
+	runScript(t, removeSnapshotTimer, root, bin)
+
+	got, err := os.ReadFile(calls)
+	require.NoError(t, err)
+	require.Equal(t, strings.Join([]string{
+		"daemon-reload",
+		"enable " + snapshotTimer,
+		"restart " + snapshotTimer,
+		"disable --now " + snapshotTimer,
+		"daemon-reload",
+		"",
+	}, "\n"), string(got))
+
+	for _, name := range installed {
+		require.NoFileExists(t, filepath.Join(root, name))
+	}
+	require.FileExists(t, filepath.Join(root, "etcd-snapshot-kc0-1.db"))
 }

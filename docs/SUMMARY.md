@@ -187,6 +187,7 @@
 - [choice-dependabot-title-length](agent/choice-dependabot-title-length.md)
 - [choice-dynamic-kube-client](agent/choice-dynamic-kube-client.md)
 - [choice-e2e-stage-split](agent/choice-e2e-stage-split.md)
+- [choice-etcd-snapshot-ownership](agent/choice-etcd-snapshot-ownership.md)
 - [choice-example-release-floor](agent/choice-example-release-floor.md)
 - [choice-file-override-shasum](agent/choice-file-override-shasum.md)
 - [choice-image-index](agent/choice-image-index.md)

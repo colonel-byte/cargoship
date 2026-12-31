@@ -13,25 +13,43 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Installed by cargoship, from types/distrocfg/etcd-snapshot in its source. Do not edit it on a
+# host: the next apply rewrites it. It is the same on every host.
+#
 # Saves a snapshot of this controller's etcd member, then deletes the oldest scheduled snapshots
 # past the retention count. It changes the host: it writes one file under snapshot_dir and may
 # delete older ones there. Nothing else is touched, and etcd keeps serving throughout.
 #
-# Run by cargoship-etcd-snapshot.service. To take one by hand, with a name of your own:
+# Run by cargoship-etcd-snapshot.service. To take one by hand, with a name of your own, which the
+# retention below never deletes:
 #
 #   cargoship-etcd-snapshot pre-upgrade
 #
-# A snapshot taken under a name of its own is never deleted by the retention below.
+# To list the snapshots this controller holds, which changes nothing on the host:
 #
-# Hand-written, and rendered by cargoship against the cluster's values before it is uploaded.
+#   cargoship-etcd-snapshot --list
 set -eu
 
-snapshot_dir="{{ .Values.etcdSnapshot.dir }}"
-retention="{{ .Values.etcdSnapshot.retention }}"
+# snapshot_dir and retention, as the cluster's etcdSnapshot values set them.
+. /etc/cargoship/etcd-snapshot.conf
+
 scheduled_name=etcd-snapshot
 snapshot_name="${1:-$scheduled_name}"
 etcd_manifest=/etc/kubernetes/manifests/etcd.yaml
 etcd_pki=/etc/kubernetes/pki/etcd
+
+# List mode reads the directory and stops, before anything below can write to the host. It comes
+# ahead of the etcd check so the snapshots can still be found on a controller whose etcd is gone.
+# "ls -t" lists newest first, with each file's size and modification time.
+if [ "$snapshot_name" = "--list" ]; then
+  if [ ! -d "$snapshot_dir" ]; then
+    echo "no snapshots: $snapshot_dir does not exist yet"
+    exit 0
+  fi
+  echo "snapshots in $snapshot_dir:"
+  ls -lht "$snapshot_dir"
+  exit 0
+fi
 
 # A controller with no etcd static pod has nothing to save: kubeadm has not initialised it yet,
 # or the cluster runs an external etcd. Not a failure, or the timer would report one every run.
@@ -60,7 +78,7 @@ echo "saved $snapshot_file"
 
 # Delete the scheduled snapshots older than the newest $retention. This runs only after a save
 # succeeded (set -e), so a controller whose etcd is failing keeps the snapshots it has.
-# `ls -t` lists newest first, and `tail` skips the ones to keep.
+# "ls -t" lists newest first, and "tail" skips the ones to keep.
 for old_snapshot in $(ls -1t "$snapshot_dir/$scheduled_name"-*.db 2>/dev/null | tail -n "+$((retention + 1))"); do
   rm -f "$old_snapshot"
   echo "deleted $old_snapshot"

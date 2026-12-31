@@ -135,3 +135,44 @@ func TestPrepareFapolicyExecutableRules(t *testing.T) {
 	rules := p.executableRules()
 	require.Equal(t, "allow perm=any all : path=/usr/local/bin/etcdctl\nallow perm=any all : path=/usr/local/bin/rke2\nallow perm=any all : path=/usr/local/bin/rke2-killall.sh\n", rules)
 }
+
+// TestPrepareFapolicyAllowsTheSnapshotScript covers the one executable no package lists: the
+// etcd snapshot script cargoship writes to an upstream controller itself.
+func TestPrepareFapolicyAllowsTheSnapshotScript(t *testing.T) {
+	rule := "allow perm=any all : path=" + distrocfg.SnapshotScriptPath + "\n"
+
+	tests := []struct {
+		name    string
+		engine  string
+		enabled bool
+		want    string
+	}{
+		{
+			name:    "upstream with snapshots on",
+			engine:  distrocfg.DistroUpstream,
+			enabled: true,
+			want:    rule,
+		},
+		{
+			name:   "upstream with snapshots off",
+			engine: distrocfg.DistroUpstream,
+		},
+		{
+			name:    "an engine that schedules its own snapshots",
+			engine:  distrocfg.DistroRKE2,
+			enabled: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := &distro.Distro{}
+			d.Spec.Type = tt.engine
+			p := &PrepareFapolicy{}
+			p.SetManager(&Manager{
+				Distro: d,
+				Values: map[string]any{"etcdSnapshot": map[string]any{"enabled": tt.enabled}},
+			})
+			require.Equal(t, tt.want, p.executableRules())
+		})
+	}
+}

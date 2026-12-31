@@ -1,6 +1,8 @@
+# Installed by cargoship, from types/distrocfg/etcd-snapshot in its source. Do not edit it on a
+# host: the next apply rewrites it.
+#
 # Takes one etcd snapshot on this controller. Started by cargoship-etcd-snapshot.timer, and by
-# hand with `systemctl start cargoship-etcd-snapshot.service`. Hand-written and shared by every
-# version of every upstream flavor.
+# hand with `systemctl start cargoship-etcd-snapshot.service`.
 [Unit]
 Description=Save an etcd snapshot (cargoship)
 

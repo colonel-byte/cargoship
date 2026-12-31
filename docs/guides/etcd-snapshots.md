@@ -31,17 +31,22 @@ Keep `dir` off the filesystem that holds `/var/lib/etcd`. A full disk there stop
 
 On every controller, and on no worker:
 
-| Path                                                  | What it is                                                     |
-| ----------------------------------------------------- | -------------------------------------------------------------- |
-| `/etc/systemd/system/cargoship-etcd-snapshot.timer`   | The schedule                                                   |
-| `/etc/systemd/system/cargoship-etcd-snapshot.service` | The unit the timer starts                                      |
-| `/usr/local/bin/cargoship-etcd-snapshot`              | The script that takes the snapshot and deletes the oldest ones |
-| `/usr/local/bin/etcdctl`                              | Takes a snapshot                                               |
-| `/usr/local/bin/etcdutl`                              | Reads and restores one                                         |
+| Path                                                  | Who installs it | What it is                                                     |
+| ----------------------------------------------------- | --------------- | -------------------------------------------------------------- |
+| `/etc/systemd/system/cargoship-etcd-snapshot.timer`   | cargoship       | The schedule                                                   |
+| `/etc/systemd/system/cargoship-etcd-snapshot.service` | cargoship       | The unit the timer starts                                      |
+| `/usr/local/bin/cargoship-etcd-snapshot`              | cargoship       | The script that takes the snapshot and deletes the oldest ones |
+| `/etc/cargoship/etcd-snapshot.conf`                   | cargoship       | The directory and the retention count, which the script reads  |
+| `/usr/local/bin/etcdctl`                              | the package     | Takes a snapshot                                               |
+| `/usr/local/bin/etcdutl`                              | the package     | Reads and restores one                                         |
+
+The timer, the service and the script come from the cargoship binary, not from the package, and the script is the same on every host. They are plain files in the source tree, under [`types/distrocfg/etcd-snapshot`](https://github.com/colonel-byte/cargoship/tree/main/types/distrocfg/etcd-snapshot), so what runs as root on a controller can be read without reading any Go. [Why cargoship owns them](../agent/choice-etcd-snapshot-ownership.md) has the reasoning.
 
 `etcdctl` and `etcdutl` come from the etcd release kubeadm pins for the package's Kubernetes version, and add about 33 MB per architecture to the package. They are on the host, not run inside the etcd container, because a restore happens with etcd stopped.
 
 The timer runs from the host, so it keeps taking snapshots while the API server or the scheduler is down. Each controller snapshots its own etcd member into its own directory, at a random offset of up to five minutes from the schedule. A snapshot holds every Secret in the cluster, so the directory is created `0700` and owned by root.
+
+Cargoship checks the values before it writes them to a host: `dir` must be an absolute path made of letters, digits, `.`, `_`, `-` and `/`, `schedule` must be one line, and `retention` must be at least 1. An install with a value outside that stops before the engine is configured.
 
 ## Taking a snapshot now
 
@@ -61,7 +66,7 @@ sudo etcdutl snapshot status /var/lib/etcd-snapshots/<file>.db
 
 ## Turning it off again
 
-Set `etcdSnapshot.enabled: false` and run `cargoship apply`. The timer is stopped and its unit removed from every controller. The snapshots already taken, the script and the two binaries are left in place.
+Set `etcdSnapshot.enabled: false` and run `cargoship apply`. The timer is stopped, and the four files cargoship installed are removed from every controller. The snapshots already taken and the two binaries are left in place.
 
 ## What a reset does
 
@@ -69,7 +74,9 @@ Set `etcdSnapshot.enabled: false` and run `cargoship apply`. The timer is stoppe
 
 ## Using it in a package of your own
 
-The three files are in [`example/etcd-snapshot`](https://github.com/colonel-byte/cargoship/tree/main/example/etcd-snapshot), and the entries that stage them are in any `example/upstream-*` `distro.yaml`. Two things matter when copying them:
+A package of `spec.type: upstream` gets scheduled snapshots by doing two things, both of which any `example/upstream-*` `distro.yaml` shows:
 
-- **Leave the `when` gate off the timer.** A gate stops an upload; it never removes a file from a host. The timer is uploaded either way and is rendered without a `[Timer]` section for a cluster that has snapshots off, which is what tells cargoship to remove it.
-- **Keep the timer's file name.** Cargoship starts and stops `cargoship-etcd-snapshot.timer` by that name, on an upstream controller that has the unit.
+- **Declare the `etcdSnapshot` values**, with the four keys above, in its values file and schema. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed.
+- **Carry `etcdctl` and `etcdutl`**, targeted at `/usr/local/bin`, from the etcd release its Kubernetes version uses. The script runs `/usr/local/bin/etcdctl`.
+
+There is no unit or script to copy, and none to change. An operator who needs a different unit setting adds a systemd drop-in.
