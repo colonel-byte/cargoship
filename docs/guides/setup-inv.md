@@ -226,3 +226,43 @@ spec:
               port: "2049"
               protocol: tcp
 ```
+
+## Hosts with more than one network
+
+A host's private address is the one the cluster uses between nodes. On a host with one network there is nothing to decide. On a host with two - a management network cargoship connects over and a cluster network, say - it decides which network the nodes talk to each other on, so it is worth setting rather than leaving to discovery:
+
+```yaml
+spec:
+  hosts:
+    - hostname: distro-kc01
+      role: controller
+      privateInterface: eth1 # or privateAddress: 10.0.0.5
+```
+
+`privateAddress` is used as written. `privateInterface` names the interface and cargoship reads the address from it. With neither set, cargoship looks for one when it gathers facts:
+
+- the interface is the one on the host's first route that names an address starting `10.`, `172.` or `192.168.`, or the default route's interface when there is no such route
+- the address is the first IPv4 address on that interface that is not the address cargoship connects to
+
+A host where that finds nothing has no private address, and the engine picks its own. That includes a host cargoship reaches on the only address its interface holds. The `discovered` lines in the apply log name the interface and address found for each host.
+
+Every engine gets the address, and the firewall and `/etc/hosts` phases use it for every peer. What the engine is told differs:
+
+| Engine   | What cargoship sets from the private address                                                              | When it is not set                                            |
+| -------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| K3s      | `node-ip` in the engine config, on every node                                                             | The package's engine config already sets `node-ip`            |
+| RKE2     | `node-ip` in the engine config, on every node                                                             | The package's engine config already sets `node-ip`            |
+| k0s      | `api.address` and `storage.etcd.peerAddress` on a controller, and the kubelet's `--node-ip` on every node | The package sets the key; `--node-ip` on a dual-stack cluster |
+| Upstream | `localAPIEndpoint.advertiseAddress` on a controller, and the kubelet's `node-ip` on every node            | Never - a package cannot override it                          |
+
+### An upstream node keeps the address it joined with
+
+Cargoship hands the kubeadm configuration to kubeadm twice: at `kubeadm init` on the first controller, and at `kubeadm join` on every other node. A later apply rewrites `/etc/kubernetes/kubeadm-config.yaml` on a node already in the cluster and runs neither command, so changing `privateAddress` or `privateInterface` does not move that node. To move it, [reset the host](removing-hosts.md) and apply again so it rejoins.
+
+This matters when upgrading cargoship. Releases before this one left the address of an upstream node to kubeadm, which takes the one on the default route. Nodes installed then keep that address, and a node added now registers under its private address - discovered, if the inventory sets none. Where the two differ, the cluster ends up with old nodes on one network and new nodes on another. A new controller advertises its private address to the others, so before adding one, check that every existing controller can reach that address and that it can reach theirs. To keep new nodes on the network the old ones use, set `privateAddress` on them to their address on that network.
+
+### Dual-stack upstream clusters get one family per node
+
+A kubelet given a single `node-ip` registers the node with addresses of that family only. Cargoship knows one private address per host and passes it on an upstream cluster whether or not the cluster is dual-stack, as it does for K3s and RKE2. k0s is the exception: with `network.dualStack.enabled` set, cargoship leaves `--node-ip` out and k0s detects the addresses.
+
+So on a dual-stack upstream cluster, a host with a private address is a single-family node. Discovery only finds IPv4 addresses, so a host whose address was discovered registers as IPv4. A node that needs both families has to be a host with no private address: one where neither key is set and discovery finds nothing, as described above. There is no key that turns discovery off, and none that gives a host a second address.
