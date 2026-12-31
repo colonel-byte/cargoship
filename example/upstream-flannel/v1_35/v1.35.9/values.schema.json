@@ -20,7 +20,7 @@
         "schedule": {
           "type": "string",
           "description": "When the timer fires, as a systemd calendar expression such as `*-*-* 00/12:00:00`. Check one with `systemd-analyze calendar` before applying it.",
-          "minLength": 1
+          "pattern": "^[A-Za-z0-9 *.,:/~-]+$"
         },
         "retention": {
           "type": "integer",
