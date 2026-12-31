@@ -48,7 +48,9 @@
     - [redact-receipt](commands/cargoship_dev_redact-receipt.md)
     - [render](commands/cargoship_dev_render.md)
     - [sha256sum](commands/cargoship_dev_sha256sum.md)
-    - [zarf-yaml](commands/cargoship_dev_zarf-yaml.md)
+    - [zarf](commands/cargoship_dev_zarf.md)
+      - [package](commands/cargoship_dev_zarf_package.md)
+      - [yaml](commands/cargoship_dev_zarf_yaml.md)
   - [engine-config-sync](commands/cargoship_engine-config-sync.md)
   - [import](commands/cargoship_import.md)
   - [inventory](commands/cargoship_inventory.md)
@@ -134,6 +136,7 @@
 - [shell-completion](dev/shell-completion.md)
 - [signing](dev/signing.md)
 - [thirdparty-src](dev/thirdparty-src.md)
+- [zarf-package](dev/zarf-package.md)
 - [zarf-v1alpha1-surface](dev/zarf-v1alpha1-surface.md)
 
 

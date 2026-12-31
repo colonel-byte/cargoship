@@ -51,6 +51,9 @@ enable     = true
 # a bookmark, an older release's galaxy.yml, a Galaxy listing. They cost one file each.
 [output.html.redirect]
 
+# `dev zarf-yaml` became `dev zarf yaml` after v0.50.0.
+"/commands/cargoship_dev_zarf-yaml.html" = "cargoship_dev_zarf_yaml.html"
+
 # The zarf collection moved to colonel-byte/ansible-collection-zarf, and its pages went with it.
 # These were published, so the old URLs keep working by pointing at the new site -- an absolute
 # URL rather than a path, because the target is no longer in this book.

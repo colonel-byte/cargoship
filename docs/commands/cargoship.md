@@ -10,7 +10,7 @@ Builds offline Kubernetes distro packages, and runs the cluster lifecycle -- pre
 
 Settings come from flags, then the environment, then a config file, in that order of precedence. The config file is 'cargoship-config.yaml' -- YAML is the only format read, and '.yml' is accepted too -- looked for in the current directory and then $HOME/.zarf, or at the exact path in CARGOSHIP_CONFIG. Every key is also settable in the environment under the DISTRO_ prefix with dots as underscores, so '.distro.publish.signing_key' is DISTRO_DISTRO_PUBLISH_SIGNING_KEY.
 
-Run 'cargoship validate --kind config <file>' to check a config file, and 'cargoship schema config' to write its JSON Schema for an editor.
+Run 'cargoship validate --kind config FILE' to check a config file, and 'cargoship schema config' to write its JSON Schema for an editor.
 
 ```
 cargoship COMMAND [flags]

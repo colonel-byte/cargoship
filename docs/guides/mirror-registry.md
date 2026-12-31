@@ -162,10 +162,10 @@ components:
       - name: registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1-amd64
 ```
 
-`cargoship dev zarf-yaml` writes that file from the published reference, with one image per architecture in the index:
+`cargoship dev zarf yaml` writes that file from the published reference, with one image per architecture in the index:
 
 ```bash
-cargoship dev zarf-yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 > zarf.yaml
+cargoship dev zarf yaml oci://registry.example.com/distros/rancher-k3s-multi:1.36.4-k3s1 > zarf.yaml
 ```
 
 The file is a `zarf.dev/v1beta1` package, so it needs a Zarf that reads that version; 1.2.0 does. In that version a component is deployed unless it is marked `optional`, which is why the file carries no `required: true`, and each image is an entry with a `name`.
@@ -194,11 +194,36 @@ It says so with a warning, `the package has no per-architecture tags, so it is l
 - **A multi-architecture package gives one line.** Its architectures share one manifest, so the digest is listed once.
 - **Publishing the package again is the better fix.** It writes the tags and uploads no content the registry already holds, and a tag is what the second point below asks for.
 
+#### A package that was never published
+
+`cargoship dev zarf package` takes the package archive instead of a reference, and writes the built Zarf package rather than a definition to build one from:
+
+```bash
+cargoship dev zarf package ./cargoship-rancher-k3s-multi-multi-1.36.4-k3s1.tar.zst
+zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst
+```
+
+It uses no registry, no network and no `zarf` binary, so it runs on a disconnected management node. The deploy pushes the distro package into the Zarf registry and records it there in one step, under the tags a publish writes:
+
+| Tag in the Zarf registry              | What it names                                      |
+| ------------------------------------- | -------------------------------------------------- |
+| `rancher-k3s-multi:1.36.4-k3s1`       | The index, which cargoship resolves a package from |
+| `rancher-k3s-multi:1.36.4-k3s1-amd64` | The manifest                                       |
+| `rancher-k3s-multi:1.36.4-k3s1-arm64` | The manifest                                       |
+
+- **The images are named under `cargoship.local`.** Zarf replaces the host with its own registry's, and nothing contacts that name.
+- **One Zarf package covers every architecture.** `--architecture` is the Zarf cluster's, which Zarf checks on deploy. It defaults to the first architecture the distro package covers.
+- **The Zarf package is not signed**, and it has no SBOM, which Zarf warns about. The distro package inside keeps its own signature. Run `zarf package sign` on the result where a deploy verifies signatures.
+- **It has been tried against a prune.** With Zarf 1.2.0, a package deployed this way was kept and could still be pulled, while one published to the same registry and listed nowhere was deleted.
+- **It needs temporary space** for about twice the size of the unpacked distro package. `--tmpdir` says where.
+
+[Turning a cargoship package into a Zarf package](../dev/zarf-package.md) describes how the conversion works.
+
 #### What to check in the file
 
 - **Use the `-<arch>` tag, not the version tag.** The version tag names an index whose entries have the platform OS `multi`, and Zarf fails on it with `no matching manifest was found in the manifest list`. See [Publishing](multi-architecture.md#publishing) for the tags a publish writes.
 - **Use a tag, not a digest.** Prune can abort on an image that was pushed only by digest; see [zarf-dev/zarf#5814](https://github.com/zarf-dev/zarf/issues/5814).
-- **Try it with a prune you can afford first.** Zarf 1.2.0 accepting the tag in `zarf package create` has been tested with a `v1alpha1` file, and the `v1beta1` file this command writes passes `zarf dev lint`. A deploy followed by a prune has not been run, and that the package is then kept comes from reading Zarf's prune code.
+- **Try it with a prune you can afford first.** Zarf 1.2.0 accepting the tag in `zarf package create` has been tested with a `v1alpha1` file, and the `v1beta1` file this command writes passes `zarf dev lint`. A deploy of a package built from that file, followed by a prune, has not been run; the same steps with a `dev zarf package` one have, as above.
 
 This covers the package alone. The images `cargoship mirror` pushes, and the records in the `cargoship` repository that `cargoship ls` reads, are pruned by the same rule and need listing too.
 

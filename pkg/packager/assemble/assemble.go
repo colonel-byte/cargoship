@@ -331,7 +331,7 @@ func AssembleDistro(ctx context.Context, d distro.Distro, distroPath string, opt
 		return nil, err
 	}
 
-	checksumContent, checksumSha, err := getChecksum(buildPath)
+	checksumContent, checksumSha, err := Checksums(buildPath)
 	if err != nil {
 		return nil, err
 	}
@@ -755,7 +755,8 @@ func recordDistroMetadata(d distro.Distro, opts AssembleOptions, fileSources []d
 	return d
 }
 
-func getChecksum(dirPath string) (string, string, error) {
+// Checksums returns the checksums.txt content for every file under dirPath, and the digest of that content.
+func Checksums(dirPath string) (string, string, error) {
 	checksumData := []string{}
 	err := filepath.Walk(dirPath, func(path string, info fs.FileInfo, err error) error {
 		if err != nil {

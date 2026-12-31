@@ -19,6 +19,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,8 +31,12 @@ import (
 	"github.com/colonel-byte/cargoship/test"
 	goyaml "github.com/goccy/go-yaml"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/oras-project/oras-go/v3"
+	orasoci "github.com/oras-project/oras-go/v3/content/oci"
+	"github.com/oras-project/oras-go/v3/registry/remote"
 	"github.com/stretchr/testify/require"
 	"github.com/zarf-dev/zarf/src/api/v1beta1"
+	"github.com/zarf-dev/zarf/src/pkg/archive"
 )
 
 // Publish always tags the package as "<repository>/<metadata.name>:<metadata.version>"
@@ -76,7 +81,7 @@ func TestCargoshipDevZarfYAML(t *testing.T) {
 	zarfImages := func(t *testing.T, src string) []string {
 		t.Helper()
 
-		stdout, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		stdout, _, err := e2e.Cargoship(t, "dev", "zarf", "yaml", src, "--plain-http")
 		require.NoError(t, err)
 
 		var pkg v1beta1.Package
@@ -144,7 +149,7 @@ func TestCargoshipDevZarfYAML(t *testing.T) {
 		_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), dst, "--plain-http", "--confirm", "--arch-tags=false")
 		require.NoError(t, err)
 
-		stdout, stderr, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		stdout, stderr, err := e2e.Cargoship(t, "dev", "zarf", "yaml", src, "--plain-http")
 		require.NoError(t, err)
 		require.Contains(t, stderr, "listed by digest")
 		require.NotContains(t, stdout, "listed by digest", "the warning must not land in the redirected file")
@@ -153,7 +158,7 @@ func TestCargoshipDevZarfYAML(t *testing.T) {
 	t.Run("a reference without an oci:// prefix errors", func(t *testing.T) {
 		addr := test.SetupInMemoryRegistry(t)
 
-		_, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", addr+"/e2e-test/"+minimalPackageName+":"+minimalPackageVersion, "--plain-http")
+		_, _, err := e2e.Cargoship(t, "dev", "zarf", "yaml", addr+"/e2e-test/"+minimalPackageName+":"+minimalPackageVersion, "--plain-http")
 		require.Error(t, err)
 	})
 
@@ -161,7 +166,83 @@ func TestCargoshipDevZarfYAML(t *testing.T) {
 		addr := test.SetupInMemoryRegistry(t)
 		_, src := ociRefs(addr, "e2e-test")
 
-		_, _, err := e2e.Cargoship(t, "dev", "zarf-yaml", src, "--plain-http")
+		_, _, err := e2e.Cargoship(t, "dev", "zarf", "yaml", src, "--plain-http")
+		require.Error(t, err)
+	})
+}
+
+// TestCargoshipDevZarfPackage covers the Zarf package written from an archive: that it is whole by the
+// checks zarf loads one with, and that the images in it are a package cargoship can pull.
+func TestCargoshipDevZarfPackage(t *testing.T) {
+	pkgPath := multiArchPackage(t)
+	outDir := t.TempDir()
+	_, _, err := e2e.Cargoship(t, "dev", "zarf", "package", pkgPath, "-o", outDir)
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	tarball := filepath.Join(outDir, "zarf-package-distro-"+multiArchPackageName+"-amd64-"+minimalPackageVersion+".tar.zst")
+	require.NoError(t, archive.Decompress(t.Context(), tarball, dir, archive.DecompressOpts{}))
+
+	b, err := os.ReadFile(filepath.Join(dir, "zarf.yaml"))
+	require.NoError(t, err)
+	var pkg v1beta1.Package
+	require.NoError(t, goyaml.Unmarshal(b, &pkg))
+	require.Equal(t, "amd64", pkg.Metadata.Architecture)
+
+	sums, err := os.ReadFile(filepath.Join(dir, "checksums.txt"))
+	require.NoError(t, err)
+	require.Equal(t, fmt.Sprintf("%x", sha256.Sum256(sums)), pkg.Build.AggregateChecksum)
+	listed := map[string]string{}
+	for line := range strings.Lines(string(sums)) {
+		sum, name, ok := strings.Cut(strings.TrimSpace(line), " ")
+		require.True(t, ok)
+		listed[name] = sum
+	}
+	require.NoError(t, filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || entry.Name() == "zarf.yaml" || entry.Name() == "checksums.txt" {
+			return err
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		name, err := filepath.Rel(dir, path)
+		require.Equal(t, fmt.Sprintf("%x", sha256.Sum256(content)), listed[name], name)
+		delete(listed, name)
+		return err
+	}))
+	require.Empty(t, listed, "checksums.txt lists files the package does not hold")
+
+	// What zarf does on deploy: push each listed image with its host replaced.
+	addr := test.SetupInMemoryRegistry(t)
+	store, err := orasoci.New(filepath.Join(dir, "images"))
+	require.NoError(t, err)
+	var tags []string
+	for _, image := range pkg.Components[0].Images {
+		name := strings.TrimPrefix(image.Name, "cargoship.local/")
+		repo, err := remote.NewRepository(addr + "/" + strings.Split(name, ":")[0])
+		require.NoError(t, err)
+		repo.Registry.PlainHTTP = true
+		tag := strings.Split(name, ":")[1]
+		_, err = oras.Copy(t.Context(), store, image.Name, repo, tag, oras.DefaultCopyOptions)
+		require.NoError(t, err)
+		tags = append(tags, tag)
+	}
+	require.Equal(t, []string{minimalPackageVersion, minimalPackageVersion + "-amd64", minimalPackageVersion + "-arm64"}, tags)
+
+	want, err := os.ReadFile(pkgPath)
+	require.NoError(t, err)
+	for _, tag := range tags {
+		pullDir := t.TempDir()
+		_, _, err = e2e.Cargoship(t, "pull", "oci://"+addr+"/"+multiArchPackageName+":"+tag, "--plain-http", "-o", pullDir)
+		require.NoError(t, err)
+		got, err := os.ReadFile(requireSinglePackage(t, pullDir))
+		require.NoError(t, err)
+		require.Equal(t, want, got, "the package pulled from %s must be byte-identical to the archive", tag)
+	}
+
+	t.Run("a reference errors", func(t *testing.T) {
+		_, _, err := e2e.Cargoship(t, "dev", "zarf", "package", "oci://"+addr+"/"+multiArchPackageName+":"+minimalPackageVersion)
 		require.Error(t, err)
 	})
 }

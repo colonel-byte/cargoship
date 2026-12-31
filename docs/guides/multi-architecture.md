@@ -118,7 +118,7 @@ Each publish also tags the manifest itself once per architecture, as `<tag>-<arc
 
 These add tags and no content. They are for a client that cannot read the index, which records the platform OS as `multi` rather than `linux`; [keeping a package through a Zarf registry prune](mirror-registry.md#keeping-a-package-through-a-zarf-prune) is the case they exist for. Publishing under `--tag` writes them for that tag instead. A tag of that name which already exists in the repository is moved, so do not publish a separate package under `<tag>-<arch>`, and leave room for the suffix in a registry's 128-character tag limit: a tag too long to carry it is refused before anything is uploaded.
 
-`cargoship dev zarf-yaml` writes the Zarf package that lists them, and falls back to the manifest's digest for a package that has none. `--arch-tags=false` leaves them out of one publish. To leave them out of every publish, including the one `cargoship mirror --publish` and `cargoship sign` make, set it in the config file:
+`cargoship dev zarf yaml` writes the Zarf package that lists them, and falls back to the manifest's digest for a package that has none. `--arch-tags=false` leaves them out of one publish. To leave them out of every publish, including the one `cargoship mirror --publish` and `cargoship sign` make, set it in the config file:
 
 ```yaml
 distro:
