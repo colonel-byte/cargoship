@@ -5,11 +5,18 @@ users:
   - name: root
     ssh_authorized_keys:
       - {{.PublicKey}}
+# networkd gives its address back when it stops, so a reboot could bring the node up on another one.
+write_files:
+  - path: /etc/systemd/network/10-netplan-enp5s0.network.d/keep-address.conf
+    content: |
+      [DHCPv4]
+      SendRelease=no
 packages:
   - openssh-server
   - ufw
   - iptables
 runcmd:
+  - [networkctl, reload]
   - [systemctl, enable, --now, ssh]
   - [ufw, allow, "22/tcp"]
   - [ufw, --force, enable]
