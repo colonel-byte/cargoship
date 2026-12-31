@@ -53,6 +53,17 @@ func (d *RancherCommon) requireEmbeddedEtcd(host *cluster.Host) error {
 	return nil
 }
 
+// engineCommand is the engine binary as host has it, followed by args. The path is looked up
+// rather than taken from BinaryPath, because an RPM install puts rke2 in /usr/bin and a tarball
+// install in /usr/local/bin.
+func (d *RancherCommon) engineCommand(host *cluster.Host, args string) (string, error) {
+	bin, err := host.FS().LookPath(d.Binary)
+	if err != nil {
+		return "", fmt.Errorf("%s: no %s on the host: %w", host, d.Binary, err)
+	}
+	return bin + " " + args, nil
+}
+
 // SaveSnapshot runs the engine's own `etcd-snapshot save` on host.
 func (d *RancherCommon) SaveSnapshot(ctx context.Context, host *cluster.Host, name string) (string, error) {
 	if err := ValidateSnapshotName(name); err != nil {
@@ -61,8 +72,12 @@ func (d *RancherCommon) SaveSnapshot(ctx context.Context, host *cluster.Host, na
 	if err := d.requireEmbeddedEtcd(host); err != nil {
 		return "", err
 	}
+	command, err := d.engineCommand(host, "etcd-snapshot save --name "+name)
+	if err != nil {
+		return "", err
+	}
 	// The engine reports what it saved on stderr, so that is folded into the output.
-	out, err := host.SudoExecOutputContext(ctx, d.DistroCmdf("etcd-snapshot save --name %s", name)+" 2>&1")
+	out, err := host.SudoExecOutputContext(ctx, command+" 2>&1")
 	if err != nil {
 		return out, fmt.Errorf("%s etcd-snapshot save: %w", d.Binary, err)
 	}
@@ -74,7 +89,11 @@ func (d *RancherCommon) ListSnapshots(ctx context.Context, host *cluster.Host) (
 	if err := d.requireEmbeddedEtcd(host); err != nil {
 		return "", err
 	}
-	out, err := host.SudoExecOutputContext(ctx, d.DistroCmdf("etcd-snapshot ls"))
+	command, err := d.engineCommand(host, "etcd-snapshot ls")
+	if err != nil {
+		return "", err
+	}
+	out, err := host.SudoExecOutputContext(ctx, command)
 	if err != nil {
 		return out, fmt.Errorf("%s etcd-snapshot ls: %w", d.Binary, err)
 	}

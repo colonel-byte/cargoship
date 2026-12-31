@@ -110,7 +110,9 @@ func TestRancherSnapshots(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEmbeddedEtcd)
 	require.Empty(t, sqliteShell.ran)
 
+	// The binary is where an RPM install puts it, which is not the path BinaryPath names.
 	etcd := &fakeHost{
+		lookPathResult: "/usr/bin/k3s",
 		files: map[string]string{
 			"/var/lib/rancher/k3s/server/db/etcd/member/snap/db": "",
 		},
@@ -124,12 +126,12 @@ func TestRancherSnapshots(t *testing.T) {
 
 	_, err = d.SaveSnapshot(ctx, host, "pre-upgrade")
 	require.NoError(t, err)
-	require.Contains(t, shell.ran[0], "/usr/local/bin/k3s etcd-snapshot save --name pre-upgrade 2>&1")
+	require.Contains(t, shell.ran[0], "/usr/bin/k3s etcd-snapshot save --name pre-upgrade 2>&1")
 
 	out, err := d.ListSnapshots(ctx, host)
 	require.NoError(t, err)
 	require.Equal(t, "Name Location", out)
-	require.Contains(t, shell.ran[1], "/usr/local/bin/k3s etcd-snapshot ls")
+	require.Contains(t, shell.ran[1], "/usr/bin/k3s etcd-snapshot ls")
 
 	broken := &fakeShell{fail: "etcd-snapshot"}
 	_, err = d.SaveSnapshot(ctx, broken.connect(t, etcd.attach(&cluster.Host{})), "pre-upgrade")
