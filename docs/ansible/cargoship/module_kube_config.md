@@ -34,7 +34,7 @@ It is the one module that changes the node the play runs on rather than the flee
 
 - Set `run_once: true` and `delegate_to` on the task. Cargoship converges the whole fleet in a single run, so a play over the fleet's own inventory would otherwise converge it once per host.
 - Set `no_log: true` on the task. A binary module has no per-parameter `no_log`, so the task-level setting is what suppresses the arguments and the result.
-- A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies. That is why `label_nodes: false` and omitting `label_nodes` differ.
+- A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies.
 
 ### Example
 
