@@ -18,10 +18,11 @@ etcdSnapshot:
   # root. `cargoship reset` leaves it in place. It should not share a filesystem
   # with /var/lib/etcd: a full disk there stops etcd.
   dir: /var/lib/etcd-snapshots
-  # When the timer fires, as a systemd calendar expression. The default is midnight
-  # and noon, which is what k3s and RKE2 do out of the box. Check an expression with
-  # `systemd-analyze calendar`.
-  schedule: "*-*-* 00/12:00:00"
+  # When snapshots are taken, as a cron expression: minute, hour, day of month,
+  # month, day of week. The default is midnight and noon, which is what k3s and
+  # RKE2 do out of the box. @hourly, @daily, @weekly, @monthly and @yearly work
+  # too. The guide above lists what is accepted and what is refused.
+  schedule: "0 */12 * * *"
   # How many snapshots each controller keeps. The oldest are deleted after a new
   # one is written, never before.
   retention: 5
