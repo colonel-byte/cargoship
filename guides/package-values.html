@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
+            window.path_to_searchindex_js = "../searchindex-6fa09b6c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-183da5aa.js"></script>
@@ -392,6 +392,7 @@ spec:
 </code></pre>
 <p>The three are separate on purpose. <code>enforce</code> is the only one that rejects a pod; <code>audit</code> and <code>warn</code> record it and tell the client about it. Lowering <code>enforce</code> to <code>baseline</code> while leaving <code>audit</code> and <code>warn</code> at <code>restricted</code> runs the workload and still reports every pod that would not have passed, which is the shape to reach for while a workload is being brought up to the profile rather than exempted from it.</p>
 <p>On K3s, cargoship passes this configuration and <code>spec.config.engine.audit</code> to the API server through <code>/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml</code>, and audit events go to <code>server/logs/audit.log</code> in the K3s data directory. A flag the package sets under <code>kube-apiserver-arg</code> itself wins. Releases before 0.50 wrote both files on K3s and enforced neither, so the first <code>apply</code> or <code>engine-config-sync</code> after an upgrade restarts each controller and starts enforcing them: pods that do not meet the level are refused from then on, while running pods are left alone until they are recreated.</p>
+<p>On RKE2 and k0s, the engine’s own config names these two files, and only <code>apply</code> rewrites that config. Use <code>apply</code> to add <code>podSecurity</code> or <code>audit</code> to a cluster or to take one out. <code>engine-config-sync</code> delivers a changed level or rule, and refuses a package that dropped a setting the engine still uses, before it touches a node. On K3s either command does all of it. With <code>podSecurity</code> taken out, RKE2 uses <a href="https://docs.rke2.io/security/pod_security_standards">its own default</a>, which is <code>restricted</code> when the package sets <code>profile: cis</code>.</p>
 <p>Only the levels are values. The <code>-version</code> keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs – <code>kube-system</code>, <code>rook-ceph</code>, and <code>zarf</code> are exempted because the charts in the package need it – and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.</p>
 <h2 id="what-renders"><a class="header" href="#what-renders">What renders</a></h2>
 <p>Templating is deliberately not applied everywhere. Three surfaces render:</p>

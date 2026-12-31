@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-19e0a839.js";
+            window.path_to_searchindex_js = "../searchindex-6fa09b6c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-183da5aa.js"></script>
@@ -204,6 +204,9 @@
 </li>
 <li>
 <p><strong>On <code>upstream</code>, <code>/etc/kubernetes/audit.yaml</code> and <code>pss.yaml</code> are never removed.</strong> kubeadm writes the API server’s flags and mounts once, at <code>kubeadm init</code>, and cargoship does not change them afterwards. The mounts are <code>hostPath</code> with <code>type: File</code>, so removing either file leaves an API server that runs until its next restart and then does not start on any controller. Dropping <code>engine.audit</code> or <code>engine.podSecurity</code> from an <code>upstream</code> package therefore leaves the old policy in force.</p>
+</li>
+<li>
+<p><strong>On RKE2 and k0s, <code>engine-config-sync</code> refuses to remove <code>audit.yaml</code> or <code>pss.yaml</code> while the engine’s config names it.</strong> <code>config.yaml</code> and <code>k0s.yaml</code> are written by the configure phase, which only <code>apply</code> runs, so the sync would restart the engine onto a config that points at a file it just deleted. RKE2 did not start again after that. <code>apply</code> rewrites the config first and is not refused.</p>
 </li>
 </ul>
 <p><code>ManagedDirs</code> stays, for the uninstall: it names the directories that go whole when the engine does.</p>
