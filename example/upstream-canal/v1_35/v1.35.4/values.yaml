@@ -1,0 +1,27 @@
+# This file is generated in magefiles/templates/upstream/values.yaml.tmpl.
+
+# The values this package is built with. A cluster overrides any of them in its
+# inventory file under spec.config.values, and cargoship checks the result
+# against values.schema.json before it installs anything.
+
+# yaml-language-server: $schema=values.schema.json
+etcdSnapshot:
+  # Whether each controller snapshots its etcd member on a schedule. Off by default:
+  # kubeadm ships no backup of its own, so a cluster that leaves this off has none
+  # unless its operator arranges one. Turning it on installs etcdctl and etcdutl on
+  # the controllers, with a systemd timer that runs from the host and so keeps
+  # working when the API server does not. See
+  # https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html
+  enabled: false
+  # The directory on each controller the snapshots are written to. A snapshot is
+  # the whole keyspace, Secrets included, so cargoship creates it 0700 and owned by
+  # root. `cargoship reset` leaves it in place. It should not share a filesystem
+  # with /var/lib/etcd: a full disk there stops etcd.
+  dir: /var/lib/etcd-snapshots
+  # When the timer fires, as a systemd calendar expression. The default is midnight
+  # and noon, which is what k3s and RKE2 do out of the box. Check an expression with
+  # `systemd-analyze calendar`.
+  schedule: "*-*-* 00/12:00:00"
+  # How many snapshots each controller keeps. The oldest are deleted after a new
+  # one is written, never before.
+  retention: 5

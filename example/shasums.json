@@ -14281,11 +14281,23 @@
     ],
     "sha256": "a2ba61c41f98defc6cca6ecfdf17bf6595965e799b24be46250f344f40427ae9"
   },
+  "v3.6.6/etcd-v3.6.6-linux-amd64.tar.gz!etcd-v3.6.6-linux-amd64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.6/etcd-v3.6.6-linux-amd64.tar.gz"
+    ],
+    "sha256": "f60e5660a6d973c46a0aa21e7d505038961b12445c2018e98635d6f33c21dae3"
+  },
   "v3.6.6/etcd-v3.6.6-linux-arm64.tar.gz!etcd-v3.6.6-linux-arm64/etcdctl": {
     "urls": [
       "https://github.com/etcd-io/etcd/releases/download/v3.6.6/etcd-v3.6.6-linux-arm64.tar.gz"
     ],
     "sha256": "62220d3272bd40e27a8e4e94e79d99995565710fbee502e25afd1981d7128603"
+  },
+  "v3.6.6/etcd-v3.6.6-linux-arm64.tar.gz!etcd-v3.6.6-linux-arm64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.6/etcd-v3.6.6-linux-arm64.tar.gz"
+    ],
+    "sha256": "787d184b9095f483ac5cf83d29a569737f7482a94b03161b3d1bd111e2c4a023"
   },
   "v3.6.7/etcd-v3.6.7-linux-amd64.tar.gz!etcd-v3.6.7-linux-amd64/etcdctl": {
     "urls": [
@@ -14298,6 +14310,54 @@
       "https://github.com/etcd-io/etcd/releases/download/v3.6.7/etcd-v3.6.7-linux-arm64.tar.gz"
     ],
     "sha256": "538052f45e8efbe06f66ea1f387fcde5a8d6e1a3cedbae7b18574492de44ff38"
+  },
+  "v3.6.8/etcd-v3.6.8-linux-amd64.tar.gz!etcd-v3.6.8-linux-amd64/etcdctl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.8/etcd-v3.6.8-linux-amd64.tar.gz"
+    ],
+    "sha256": "57d03ef113681f2474cc2c9ba14d9b3553275997223380e0ab32cc4db877cf02"
+  },
+  "v3.6.8/etcd-v3.6.8-linux-amd64.tar.gz!etcd-v3.6.8-linux-amd64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.8/etcd-v3.6.8-linux-amd64.tar.gz"
+    ],
+    "sha256": "d22485cae0e4b9cc946442a2b80a86aed898b917c11d0e25586aa0f946f80d87"
+  },
+  "v3.6.8/etcd-v3.6.8-linux-arm64.tar.gz!etcd-v3.6.8-linux-arm64/etcdctl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.8/etcd-v3.6.8-linux-arm64.tar.gz"
+    ],
+    "sha256": "6f00c15c35399cbf0135b55bd68dd57518f1609d4daffe8e6ce2bf74ab237bae"
+  },
+  "v3.6.8/etcd-v3.6.8-linux-arm64.tar.gz!etcd-v3.6.8-linux-arm64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.6.8/etcd-v3.6.8-linux-arm64.tar.gz"
+    ],
+    "sha256": "830d74290b6f4c3a0cb8d1dfa945540d7d8966792b81c7bc8310e5713294c914"
+  },
+  "v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz!etcd-v3.7.0-linux-amd64/etcdctl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz"
+    ],
+    "sha256": "d7e58d1585e10434b1b1bbb47a9beae34e845a0b10dc6e6f65d51d4e2280f885"
+  },
+  "v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz!etcd-v3.7.0-linux-amd64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz"
+    ],
+    "sha256": "07462076a744fa347e2e408c877449f8219add4133446b9a0ee0aff387f29abe"
+  },
+  "v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz!etcd-v3.7.0-linux-arm64/etcdctl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz"
+    ],
+    "sha256": "ffd7253b82241bcd87aa40b0e0e7eacc1bc6f6d5f706ae7fc253ca77ba415c5e"
+  },
+  "v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz!etcd-v3.7.0-linux-arm64/etcdutl": {
+    "urls": [
+      "https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz"
+    ],
+    "sha256": "b1d85e86f1a14a66b94817d91a2480ea914ed3d43fa311726c446798bb6c923a"
   },
   "v3.7.1/etcd-v3.7.1-linux-amd64.tar.gz!etcd-v3.7.1-linux-amd64/etcdctl": {
     "urls": [
