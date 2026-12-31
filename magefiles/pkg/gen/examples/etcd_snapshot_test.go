@@ -48,8 +48,15 @@ func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
 		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"dir": dir}})
 		require.Error(t, err, "the schema accepted %q", dir)
 	}
-	err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"schedule": "daily\nUnit=other.service"}})
-	require.Error(t, err, "the schema accepted a schedule of two lines")
+	// The pattern checks the shape of a cron expression, so an editor flags these while they are typed.
+	for _, schedule := range []string{"0 */12 * * *", "30 3 * * 1-5", "0 8-18/2 * * *", "0 1,13 * * *", "@daily", "@weekly"} {
+		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"schedule": schedule}})
+		require.NoError(t, err, "the schema refused %q", schedule)
+	}
+	for _, schedule := range []string{"@every 5m", "@reboot", "0 0 1 JAN *", "0 0 */12 * * *", "0 0 * *", "daily", "0 0 * * *\nUnit=other.service", "0 0 * * $(id)"} {
+		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"schedule": schedule}})
+		require.Error(t, err, "the schema accepted %q", schedule)
+	}
 }
 
 func TestUpstreamEtcdRelease(t *testing.T) {

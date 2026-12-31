@@ -19,6 +19,7 @@ None of this was an escalation. A package already installs RPMs, whose scriptlet
 ## What it is now
 
 - **The script, the service and the timer are files in the source tree, embedded in the binary** with `go:embed`. They are files and not Go strings so that what runs as root on a controller can be read, linted and diffed on its own; `TestSnapshotFilesNameTheirPaths` holds them to the paths the Go code uses. They are written to a controller by `Upstream.SyncSnapshotSchedule` and removed by it when `etcdSnapshot.enabled` goes false. The script is the same bytes on every host; the directory and the retention count are in `/etc/cargoship/etcd-snapshot.conf`, which the script sources.
+- **The schedule is cron, and cargoship converts it.** `CronToCalendar` turns `etcdSnapshot.schedule` into the systemd calendar expression the timer takes, and refuses what it cannot convert faithfully. Cron was chosen over systemd's own syntax so that the same key can configure K3s and RKE2, which read cron themselves.
 - **The values are validated in Go**, by `SnapshotSchedule.Validate`. A package's schema may be looser than the example's, or missing, and these values end up in a file a root shell sources and in a systemd unit.
 - **`etcdSnapshot` is a name cargoship reads.** `ParseSnapshotSchedule` reads `enabled`, `dir`, `schedule` and `retention` out of the package's resolved values by name. That makes them a contract between a package and the binary, where before they were a convention inside one template. Renaming one breaks every package that set it.
 - **A package that declares no `etcdSnapshot` values is left alone.** Nothing is written and nothing is removed.
@@ -43,6 +44,7 @@ None of this was an escalation. A package already installs RPMs, whose scriptlet
 | 2026-12-31 | Reviewing #1560, the owner asks whether running a package's script as root is a concern. The three points above are the answer                                                               |
 | 2026-12-31 | The owner decides the script, the service and the timer all move into the binary. #1560 is reworked in place, before release, so no package in the field carries the old files               |
 | 2026-12-31 | The owner asks for the script and the units to be files the binary embeds, not Go strings, so they can be read and audited without reading Go                                                |
+| 2026-12-31 | The owner chooses cron for `etcdSnapshot.schedule`, converted to a systemd expression for upstream, so that one key can later serve K3s and RKE2, which read cron themselves                 |
 
 ## If you are thinking of reversing this
 

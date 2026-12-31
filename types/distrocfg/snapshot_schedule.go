@@ -31,7 +31,7 @@ const SnapshotValuesKey = "etcdSnapshot"
 // The schedule a package gets for a setting it leaves out.
 const (
 	DefaultSnapshotDir       = "/var/lib/etcd-snapshots"
-	DefaultSnapshotSchedule  = "*-*-* 00/12:00:00"
+	DefaultSnapshotSchedule  = "0 */12 * * *"
 	DefaultSnapshotRetention = 5
 )
 
@@ -41,8 +41,6 @@ var ErrInvalidSnapshotSchedule = errors.New("invalid " + SnapshotValuesKey + " v
 var (
 	// snapshotDirRegex keeps the directory to characters that mean nothing to a shell, since it is sourced by a root script.
 	snapshotDirRegex = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
-	// snapshotScheduleRegex keeps the schedule to one line, so it cannot add a directive to the timer unit.
-	snapshotScheduleRegex = regexp.MustCompile(`^[A-Za-z0-9 *.,:/~-]+$`)
 )
 
 // SnapshotSchedule is what a cluster's etcdSnapshot values ask for.
@@ -51,7 +49,7 @@ type SnapshotSchedule struct {
 	Enabled bool
 	// Dir is the directory on each controller the snapshots are written to.
 	Dir string
-	// Schedule is a systemd calendar expression.
+	// Schedule is a cron expression, which CronToCalendar converts for an engine scheduled by a systemd timer.
 	Schedule string
 	// Retention is how many scheduled snapshots each controller keeps.
 	Retention int
@@ -113,10 +111,12 @@ func (s SnapshotSchedule) Validate() error {
 	switch {
 	case !snapshotDirRegex.MatchString(s.Dir):
 		return fmt.Errorf("%w: dir must be an absolute path of letters, digits, '.', '_', '-' and '/', got %q", ErrInvalidSnapshotSchedule, s.Dir)
-	case !snapshotScheduleRegex.MatchString(s.Schedule):
-		return fmt.Errorf("%w: schedule must be a systemd calendar expression on one line, got %q", ErrInvalidSnapshotSchedule, s.Schedule)
 	case s.Retention < 1:
 		return fmt.Errorf("%w: retention must be at least 1, got %d", ErrInvalidSnapshotSchedule, s.Retention)
+	}
+	// Converting is the check: an expression that converts holds nothing but numbers and cron's own punctuation.
+	if _, err := CronToCalendar(s.Schedule); err != nil {
+		return fmt.Errorf("%w: schedule: %w", ErrInvalidSnapshotSchedule, err)
 	}
 	return nil
 }

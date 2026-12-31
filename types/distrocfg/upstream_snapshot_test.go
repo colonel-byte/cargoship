@@ -58,14 +58,14 @@ func TestParseSnapshotSchedule(t *testing.T) {
 				"etcdSnapshot": map[string]any{
 					"enabled":   true,
 					"dir":       "/srv/backup/etcd",
-					"schedule":  "*-*-* 03:00:00",
+					"schedule":  "0 3 * * *",
 					"retention": float64(7),
 				},
 			},
 			want: SnapshotSchedule{
 				Enabled:   true,
 				Dir:       "/srv/backup/etcd",
-				Schedule:  "*-*-* 03:00:00",
+				Schedule:  "0 3 * * *",
 				Retention: 7,
 			},
 			wantDeclared: true,
@@ -101,7 +101,7 @@ func TestParseSnapshotSchedule(t *testing.T) {
 			values: map[string]any{
 				"etcdSnapshot": map[string]any{
 					"enabled":  true,
-					"schedule": "daily\nUnit=other.service",
+					"schedule": "0 0 * * *\nUnit=other.service",
 				},
 			},
 			wantDeclared: true,
@@ -156,7 +156,7 @@ func TestSyncSnapshotSchedule(t *testing.T) {
 	on := SnapshotSchedule{
 		Enabled:   true,
 		Dir:       "/srv/backup/etcd",
-		Schedule:  "*-*-* 03:00:00",
+		Schedule:  "0 3 * * *",
 		Retention: 7,
 	}
 
@@ -227,7 +227,7 @@ func TestSyncSnapshotSchedule(t *testing.T) {
 				return
 			}
 			require.Equal(t, "# Written by cargoship from the cluster's etcdSnapshot values. Do not edit: the next apply rewrites it.\nsnapshot_dir='/srv/backup/etcd'\nretention=7\n", fake.files[snapshotConfPath])
-			require.Contains(t, fake.files[snapshotTimerUnit], "\nOnCalendar=*-*-* 03:00:00\n")
+			require.Contains(t, fake.files[snapshotTimerUnit], "\nOnCalendar=*-*-* 3:0:00\n", "the cron schedule is written in systemd's form")
 			require.NotContains(t, fake.files[snapshotTimerUnit], "OnCalendar="+snapshotSchedulePlaceholder)
 			require.Equal(t, snapshotScript, fake.files[SnapshotScriptPath], "the script is the same on every host")
 		})

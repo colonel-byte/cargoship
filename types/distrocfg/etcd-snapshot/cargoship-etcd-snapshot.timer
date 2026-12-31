@@ -2,8 +2,8 @@
 # host: the next apply rewrites it. To change the schedule, set etcdSnapshot.schedule.
 #
 # Runs cargoship-etcd-snapshot.service on a schedule. The value of OnCalendar below is the one
-# thing cargoship fills in, with the cluster's etcdSnapshot.schedule, after checking that it is
-# a single line.
+# thing cargoship fills in: the cluster's etcdSnapshot.schedule, which is a cron expression,
+# converted to systemd's calendar form.
 [Unit]
 Description=Scheduled etcd snapshots (cargoship)
 

@@ -18,16 +18,64 @@ spec:
         enabled: true
 ```
 
-| Value                    | Default                   | What it sets                                                                             |
-| ------------------------ | ------------------------- | ---------------------------------------------------------------------------------------- |
-| `etcdSnapshot.enabled`   | `false`                   | Whether each controller snapshots its etcd member on a schedule                          |
-| `etcdSnapshot.dir`       | `/var/lib/etcd-snapshots` | The directory on each controller the snapshots are written to                            |
-| `etcdSnapshot.schedule`  | `*-*-* 00/12:00:00`       | When the timer fires, as a systemd calendar expression. The default is midnight and noon |
-| `etcdSnapshot.retention` | `5`                       | How many scheduled snapshots each controller keeps                                       |
-
-Check a schedule with `systemd-analyze calendar '<expression>'` before applying it. K3s and RKE2 take a cron expression for their own schedule; this one is systemd's syntax, because a systemd timer is what reads it.
+| Value                    | Default                   | What it sets                                                                                                        |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `etcdSnapshot.enabled`   | `false`                   | Whether each controller snapshots its etcd member on a schedule                                                     |
+| `etcdSnapshot.dir`       | `/var/lib/etcd-snapshots` | The directory on each controller the snapshots are written to                                                       |
+| `etcdSnapshot.schedule`  | `0 */12 * * *`            | When snapshots are taken, as a cron expression. The default is midnight and noon; see [The schedule](#the-schedule) |
+| `etcdSnapshot.retention` | `5`                       | How many scheduled snapshots each controller keeps                                                                  |
 
 Keep `dir` off the filesystem that holds `/var/lib/etcd`. A full disk there stops etcd.
+
+## The schedule
+
+`etcdSnapshot.schedule` is a cron expression of five fields, in the server's local time:
+
+```
+minute  hour  day-of-month  month  day-of-week
+```
+
+A systemd timer is what runs the snapshots on an upstream controller, so cargoship converts the expression to a systemd calendar expression when it writes the timer. `0 */12 * * *` becomes `OnCalendar=*-*-* 0/12:0:00`. An expression it cannot convert stops the install before the engine is configured, with a message naming the field.
+
+What is accepted:
+
+| Form                   | Example          | Meaning                               |
+| ---------------------- | ---------------- | ------------------------------------- |
+| A number               | `30 3 * * *`     | 03:30 every day                       |
+| `*`                    | `0 * * * *`      | Every hour, on the hour               |
+| A list                 | `0 1,13 * * *`   | 01:00 and 13:00                       |
+| A range                | `0 2 * * 1-5`    | 02:00, Monday to Friday               |
+| A step                 | `*/15 * * * *`   | Every fifteen minutes                 |
+| A range with a step    | `0 8-18/2 * * *` | Every second hour from 08:00 to 18:00 |
+| `@hourly`              |                  | `0 * * * *`                           |
+| `@daily`, `@midnight`  |                  | `0 0 * * *`                           |
+| `@weekly`              |                  | `0 0 * * 0`, Sunday at midnight       |
+| `@monthly`             |                  | `0 0 1 * *`                           |
+| `@yearly`, `@annually` |                  | `0 0 1 1 *`                           |
+
+The day of the week is a number from 0 to 7, where both 0 and 7 are Sunday.
+
+What is refused, and why:
+
+| Form                                          | Example           | Why                                                                                               |
+| --------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| `@every`                                      | `@every 12h`      | An interval from when the timer started, not a time on a calendar. Use a step: `0 */12 * * *`     |
+| `@reboot`                                     | `@reboot`         | Not a schedule                                                                                    |
+| A seconds field                               | `0 0 */12 * * *`  | Six fields. Drop the first one                                                                    |
+| Month or day names                            | `0 0 1 JAN *`     | Use the number: `0 0 1 1 *`                                                                       |
+| A step in the day of the week                 | `0 0 * * */2`     | systemd has no spelling for it. List the days: `0 0 * * 0,2,4,6`                                  |
+| A range that runs backwards                   | `0 18-8 * * *`    | systemd refuses it. Write two ranges: `0 18-23,0-8 * * *`                                         |
+| Both a day of the month and a day of the week | `0 0 1 * 1`       | cron runs this when either matches and systemd only when both do, so no conversion means the same |
+| `?`, `L`, `W`, `#`                            | `0 0 L * *`       | Extensions some cron implementations add, which systemd has no equivalent for                     |
+| A time zone prefix                            | `CRON_TZ=UTC ...` | The timer uses the controller's local time                                                        |
+
+To see when a schedule will fire, convert it by hand from the first table and ask systemd on any Linux host:
+
+```sh
+systemd-analyze calendar '*-*-* 0/12:0:00'
+```
+
+On a controller that has the timer, `systemctl list-timers cargoship-etcd-snapshot.timer` shows the next run. Each controller adds a random delay of up to five minutes, so that the members do not all snapshot in the same second.
 
 ## What it installs
 
@@ -48,7 +96,7 @@ The timer, the service and the script come from the cargoship binary, not from t
 
 The timer runs from the host, so it keeps taking snapshots while the API server or the scheduler is down. Each controller snapshots its own etcd member into its own directory, at a random offset of up to five minutes from the schedule. A snapshot holds every Secret in the cluster, so the directory is created `0700` and owned by root.
 
-Cargoship checks the values before it writes them to a host: `dir` must be an absolute path made of letters, digits, `.`, `_`, `-` and `/`, `schedule` must be one line, and `retention` must be at least 1. An install with a value outside that stops before the engine is configured.
+Cargoship checks the values before it writes them to a host: `dir` must be an absolute path made of letters, digits, `.`, `_`, `-` and `/`, `schedule` must be a cron expression it can convert, and `retention` must be at least 1. An install with a value outside that stops before the engine is configured.
 
 ## Taking a snapshot now
 

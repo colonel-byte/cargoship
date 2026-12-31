@@ -19,8 +19,8 @@
         },
         "schedule": {
           "type": "string",
-          "description": "When the timer fires, as a systemd calendar expression such as `*-*-* 00/12:00:00`. Check one with `systemd-analyze calendar` before applying it.",
-          "pattern": "^[A-Za-z0-9 *.,:/~-]+$"
+          "description": "When snapshots are taken, as a cron expression of five fields - minute, hour, day of month, month, day of week - such as `0 */12 * * *`, or one of @hourly, @daily, @midnight, @weekly, @monthly, @yearly and @annually. Cargoship converts it for the systemd timer that runs the snapshots. Names, a seconds field and @every are refused. The pattern checks the shape; ranges are checked at install. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html",
+          "pattern": "^(@(hourly|daily|midnight|weekly|monthly|yearly|annually)|(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*( (\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*){4})$"
         },
         "retention": {
           "type": "integer",

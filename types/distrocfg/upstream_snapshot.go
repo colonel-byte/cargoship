@@ -79,6 +79,11 @@ func (d *Upstream) SyncSnapshotSchedule(_ context.Context, host *cluster.Host, s
 	if err := schedule.Validate(); err != nil {
 		return err
 	}
+	// Validate has already converted it once, so this cannot fail.
+	calendar, err := CronToCalendar(schedule.Schedule)
+	if err != nil {
+		return err
+	}
 
 	files := []struct {
 		path    string
@@ -102,7 +107,7 @@ func (d *Upstream) SyncSnapshotSchedule(_ context.Context, host *cluster.Host, s
 		},
 		{
 			path:    snapshotTimerUnit,
-			content: strings.Replace(snapshotTimerContent, snapshotSchedulePlaceholder, schedule.Schedule, 1),
+			content: strings.Replace(snapshotTimerContent, snapshotSchedulePlaceholder, calendar, 1),
 			mode:    modeSnapshotUnit,
 		},
 	}
