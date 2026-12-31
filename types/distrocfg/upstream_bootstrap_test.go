@@ -146,11 +146,11 @@ func TestUpstreamBootstrapJoinMintsATokenFirst(t *testing.T) {
 func TestJoinConfig(t *testing.T) {
 	run := cluster.RuntimeMeta{LoadBalancer: "lb.example.com"}
 
-	worker, err := joinConfig(&cluster.Host{Role: cluster.RoleWorker}, run, "minted.token", "sha256:abc", "")
+	worker, err := joinConfig(&cluster.Host{Role: cluster.RoleWorker}, run, distro.Distro{}, "minted.token", "sha256:abc", "")
 	if err != nil {
 		t.Fatalf("joinConfig() error = %v, want nil", err)
 	}
-	controller, err := joinConfig(&cluster.Host{Role: cluster.RoleController}, run, "minted.token", "sha256:abc", "cert-key")
+	controller, err := joinConfig(&cluster.Host{Role: cluster.RoleController}, run, distro.Distro{}, "minted.token", "sha256:abc", "cert-key")
 	if err != nil {
 		t.Fatalf("joinConfig() error = %v, want nil", err)
 	}

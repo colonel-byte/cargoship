@@ -195,11 +195,12 @@ func imageRepository(nodeConfig dig.Mapping, images []string) string {
 // buildInitConfiguration renders kubeadm's InitConfiguration for the cluster leader. No
 // bootstrapTokens entry is set -- kubeadm mints its own default token when init is given none,
 // and deciding whether to pin one instead is a bootstrap-time concern, not a rendering one.
-func buildInitConfiguration(host *cluster.Host) dig.Mapping {
+func buildInitConfiguration(host *cluster.Host, dis distro.Distro) dig.Mapping {
 	return dig.Mapping{
 		"apiVersion":       kubeadmAPIVersion,
 		"kind":             "InitConfiguration",
-		"nodeRegistration": nodeRegistration(host),
+		"localAPIEndpoint": localAPIEndpoint(host),
+		"nodeRegistration": nodeRegistration(host, dis),
 	}
 }
 
@@ -207,7 +208,7 @@ func buildInitConfiguration(host *cluster.Host) dig.Mapping {
 // cluster leader. discovery.bootstrapToken.caCertHashes is left empty: generating and threading
 // a real hash through RuntimeMeta is the bootstrap phase's job, not DesiredFiles' -- this
 // only has to give that later step a key to fill in, not invent the value itself.
-func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta) dig.Mapping {
+func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta, dis distro.Distro) dig.Mapping {
 	token := run.AgentToken
 	if host.IsController() {
 		token = run.ControllerToken
@@ -222,29 +223,51 @@ func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta) dig.Map
 				"apiServerEndpoint": net.JoinHostPort(run.LoadBalancer, strconv.Itoa(upstreamAPIPort)),
 			},
 		},
-		"nodeRegistration": nodeRegistration(host),
+		"nodeRegistration": nodeRegistration(host, dis),
 	}
 
 	if host.IsController() {
 		jc["controlPlane"] = dig.Mapping{
-			"localAPIEndpoint": dig.Mapping{},
+			"localAPIEndpoint": localAPIEndpoint(host),
 		}
 	}
 
 	return jc
 }
 
+// localAPIEndpoint advertises a controller's private address. Left empty, kubeadm takes the default route's.
+func localAPIEndpoint(host *cluster.Host) dig.Mapping {
+	endpoint := dig.Mapping{}
+	setIfUnset(endpoint, "advertiseAddress", host.PrivateAddress)
+	return endpoint
+}
+
+// isDualStack reports whether the engine config gives the cluster a subnet in each IP family.
+func isDualStack(dis distro.Distro) bool {
+	nodeConfig := dis.Spec.Config.Engine.Dup()
+	return strings.Contains(nodeConfig.DigString(config.EngineConfig, keyNetworking, keyServiceSubnet), ",") ||
+		strings.Contains(nodeConfig.DigString(config.EngineConfig, keyNetworking, keyPodSubnet), ",")
+}
+
 // nodeRegistration renders the nodeRegistration block InitConfiguration and JoinConfiguration
-// both carry: the name kubeadm registers the node under, and the CRI socket it talks to. A host
-// with a provider-id in the inventory passes it to the kubelet here, the kubeadm counterpart of
-// setProviderID's kubelet-arg entry for k3s/rke2.
-func nodeRegistration(host *cluster.Host) dig.Mapping {
+// both carry: the name kubeadm registers the node under, and the CRI socket it talks to. A host's
+// private address and provider-id reach the kubelet here, the kubeadm counterpart of setNodeIP and
+// setProviderID for k3s/rke2.
+func nodeRegistration(host *cluster.Host, dis distro.Distro) dig.Mapping {
 	nr := dig.Mapping{
 		"name":      host.Hostname,
 		"criSocket": containerdSocket,
 	}
+	var kubeletArgs []any
+	// A dual-stack kubelet needs an address per family and only one is known, so none is set.
+	if host.PrivateAddress != "" && !isDualStack(dis) {
+		kubeletArgs = append(kubeletArgs, extraArg(keyNodeIP, host.PrivateAddress))
+	}
 	if host.Engine.ProviderID != "" {
-		nr["kubeletExtraArgs"] = []any{extraArg("provider-id", host.Engine.ProviderID)}
+		kubeletArgs = append(kubeletArgs, extraArg("provider-id", host.Engine.ProviderID))
+	}
+	if len(kubeletArgs) > 0 {
+		nr["kubeletExtraArgs"] = kubeletArgs
 	}
 	return nr
 }

@@ -155,7 +155,7 @@ func TestBuildClusterConfigurationImageRepository(t *testing.T) {
 func TestBuildInitConfiguration(t *testing.T) {
 	host := &cluster.Host{Hostname: "controller-1"}
 
-	ic := buildInitConfiguration(host)
+	ic := buildInitConfiguration(host, distro.Distro{})
 
 	if ic["kind"] != "InitConfiguration" {
 		t.Fatalf("kind = %v, want InitConfiguration", ic["kind"])
@@ -173,7 +173,7 @@ func TestBuildJoinConfigurationWorker(t *testing.T) {
 	host := &cluster.Host{Hostname: "worker-1", Role: cluster.RoleWorker}
 	run := cluster.RuntimeMeta{AgentToken: "agent-token", LoadBalancer: "lb.example.com"}
 
-	jc := buildJoinConfiguration(host, run)
+	jc := buildJoinConfiguration(host, run, distro.Distro{})
 
 	if jc["kind"] != "JoinConfiguration" {
 		t.Fatalf("kind = %v, want JoinConfiguration", jc["kind"])
@@ -195,7 +195,7 @@ func TestBuildJoinConfigurationController(t *testing.T) {
 	host := &cluster.Host{Hostname: "controller-2", Role: cluster.RoleController}
 	run := cluster.RuntimeMeta{ControllerToken: "controller-token"}
 
-	jc := buildJoinConfiguration(host, run)
+	jc := buildJoinConfiguration(host, run, distro.Distro{})
 
 	discovery, ok := jc["discovery"].(dig.Mapping)
 	if !ok {
@@ -214,7 +214,7 @@ func TestBuildJoinConfigurationController(t *testing.T) {
 }
 
 func TestNodeRegistrationProviderID(t *testing.T) {
-	nr := nodeRegistration(&cluster.Host{Hostname: "worker-1"})
+	nr := nodeRegistration(&cluster.Host{Hostname: "worker-1"}, distro.Distro{})
 	if _, ok := nr["kubeletExtraArgs"]; ok {
 		t.Fatalf("kubeletExtraArgs = %v, want absent without a provider id", nr["kubeletExtraArgs"])
 	}
@@ -222,7 +222,7 @@ func TestNodeRegistrationProviderID(t *testing.T) {
 	nr = nodeRegistration(&cluster.Host{
 		Hostname: "worker-1",
 		Engine:   cluster.HostEngine{ProviderID: "lxc:///worker-1"},
-	})
+	}, distro.Distro{})
 	args, ok := nr["kubeletExtraArgs"].([]any)
 	if !ok || len(args) != 1 {
 		t.Fatalf("kubeletExtraArgs = %v, want one entry", nr["kubeletExtraArgs"])
@@ -230,6 +230,69 @@ func TestNodeRegistrationProviderID(t *testing.T) {
 	arg, ok := args[0].(dig.Mapping)
 	if !ok || arg["name"] != "provider-id" || arg["value"] != "lxc:///worker-1" {
 		t.Fatalf("kubeletExtraArgs[0] = %v, want provider-id=lxc:///worker-1", args[0])
+	}
+}
+
+func TestPrivateAddressReachesKubeadm(t *testing.T) {
+	const address = "10.0.0.5"
+	nodeIP := []any{extraArg("node-ip", address)}
+	dualStack := func(key, subnets string) distro.Distro {
+		dis := distro.Distro{}
+		dis.Spec.Config.Engine = dig.Mapping{
+			"config": dig.Mapping{
+				keyNetworking: dig.Mapping{key: subnets},
+			},
+		}
+		return dis
+	}
+
+	tests := []struct {
+		name          string
+		address       string
+		dis           distro.Distro
+		wantAdvertise any
+		wantArgs      any
+	}{
+		{
+			name:          "single stack",
+			address:       address,
+			wantAdvertise: address,
+			wantArgs:      nodeIP,
+		},
+		{
+			name: "no private address leaves the choice to kubeadm",
+		},
+		{
+			name:          "dual-stack pods",
+			address:       address,
+			dis:           dualStack(keyPodSubnet, "10.244.0.0/16,fd00:10:244::/56"),
+			wantAdvertise: address,
+		},
+		{
+			name:          "dual-stack services",
+			address:       address,
+			dis:           dualStack(keyServiceSubnet, "10.96.0.0/16,fd00:10:96::/112"),
+			wantAdvertise: address,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			controller := &cluster.Host{Role: cluster.RoleController, PrivateAddress: tt.address}
+			worker := &cluster.Host{Role: cluster.RoleWorker, PrivateAddress: tt.address}
+
+			initConfig := buildInitConfiguration(controller, tt.dis)
+			require.Equal(t, tt.wantAdvertise, initConfig.Dig("localAPIEndpoint", "advertiseAddress"))
+			require.Equal(t, tt.wantArgs, initConfig.Dig("nodeRegistration", "kubeletExtraArgs"))
+
+			controllerJoin := buildJoinConfiguration(controller, cluster.RuntimeMeta{}, tt.dis)
+			require.Equal(t, tt.wantAdvertise, controllerJoin.Dig("controlPlane", "localAPIEndpoint", "advertiseAddress"))
+			require.Equal(t, tt.wantArgs, controllerJoin.Dig("nodeRegistration", "kubeletExtraArgs"))
+
+			workerJoin := buildJoinConfiguration(worker, cluster.RuntimeMeta{}, tt.dis)
+			require.NotContains(t, workerJoin, "controlPlane")
+			require.Equal(t, tt.wantArgs, workerJoin.Dig("nodeRegistration", "kubeletExtraArgs"))
+		})
 	}
 }
 

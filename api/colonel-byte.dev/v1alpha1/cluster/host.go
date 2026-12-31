@@ -70,7 +70,7 @@ type Host struct {
 	Files []Files `json:"files,omitempty"`
 	// Hostname overrides the discovered name of the node.
 	Hostname string `json:"hostname,omitempty"`
-	// PrivateAddress overrides the discovered private address of the node.
+	// PrivateAddress overrides the discovered private address of the node. An upstream (kubeadm) node keeps the address it was installed with.
 	PrivateAddress string `json:"privateAddress,omitempty"`
 	// PrivateInterface overrides the discovered private interface of the node.
 	PrivateInterface string `json:"privateInterface,omitempty"`

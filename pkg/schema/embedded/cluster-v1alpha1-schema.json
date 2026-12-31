@@ -379,7 +379,7 @@
           "$ref": "#/$defs/OpenSSHConfig"
         },
         "privateAddress": {
-          "description": "overrides the discovered private address of the node.",
+          "description": "overrides the discovered private address of the node. An upstream (kubeadm) node keeps the address it was installed with.",
           "type": "string"
         },
         "privateInterface": {

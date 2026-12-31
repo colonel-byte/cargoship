@@ -166,7 +166,7 @@ is a remote connection to a node
 | `hostname`         | `string`                        | no       |         | overrides the discovered name of the node.                                                                                       |
 | `localhost`        | `boolean`                       | no       |         |                                                                                                                                  |
 | `openSSH`          | [OpenSSHConfig](#opensshconfig) | no       |         |                                                                                                                                  |
-| `privateAddress`   | `string`                        | no       |         | overrides the discovered private address of the node.                                                                            |
+| `privateAddress`   | `string`                        | no       |         | overrides the discovered private address of the node. An upstream (kubeadm) node keeps the address it was installed with.        |
 | `privateInterface` | `string`                        | no       |         | overrides the discovered private interface of the node.                                                                          |
 | `profile`          | `string`                        | no       |         | selects a profile by name from the cluster config's Profiles map.                                                                |
 | `role`             | `string`                        | yes      |         | sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of `controller`, `worker`. |
