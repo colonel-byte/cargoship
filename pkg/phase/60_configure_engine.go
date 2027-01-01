@@ -40,6 +40,9 @@ type ConfigureEngine struct {
 	run     cluster.RuntimeMeta
 	hosts   cluster.Hosts
 	control cluster.Hosts
+	// snapshots is the package's cargoship.etcd.snapshot values, and snapshotsDeclared whether it has any.
+	snapshots         distrocfg.SnapshotSchedule
+	snapshotsDeclared bool
 }
 
 // Prepare the phase
@@ -120,10 +123,27 @@ func (p *ConfigureEngine) Explanation() string {
 
 // Run the phase title
 func (p *ConfigureEngine) Run(ctx context.Context) error {
+	// A package may be newer than this binary, so a key it does not know is warned about and skipped.
+	for _, path := range distrocfg.UnknownCargoshipValues(p.manager.Values) {
+		logger.From(ctx).Warn(path+" is not recognised by this version of cargoship and may need a newer version to work as intended; continuing", "value", path)
+	}
+	// Read once, before any host is touched, so a bad value fails the phase and not the fifth host.
+	schedule, declared, err := distrocfg.ParseSnapshotSchedule(p.manager.Values)
+	if err != nil {
+		return err
+	}
+	p.snapshots, p.snapshotsDeclared = schedule, declared
 	return p.parallelDo(ctx, p.hosts, p.configureEngine)
 }
 
 func (p *ConfigureEngine) configureEngine(ctx context.Context, h *cluster.Host) error {
 	logger.From(ctx).Info("applying config", "host", h)
-	return p.Distro.ConfigureEngine(ctx, h, p.run, *p.GetDistro())
+	if err := p.Distro.ConfigureEngine(ctx, h, p.run, *p.GetDistro()); err != nil {
+		return err
+	}
+	// A package that declares no snapshot values has nothing installed and nothing removed.
+	if scheduler, ok := p.Distro.(distrocfg.SnapshotScheduler); ok && p.snapshotsDeclared {
+		return scheduler.SyncSnapshotSchedule(ctx, h, p.snapshots)
+	}
+	return nil
 }

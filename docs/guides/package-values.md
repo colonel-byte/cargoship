@@ -297,6 +297,37 @@ On RKE2 and k0s, the engine's own config names these two files, and only `apply`
 
 Only the levels are values. The `-version` keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs -- `kube-system`, `rook-ceph`, and `zarf` are exempted because the charts in the package need it -- and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.
 
+## Values cargoship reads
+
+Every other value in a package is the package's own: a template or a mapping in the package spends it, and cargoship only carries it there. The values under the top-level key `cargoship` are different. Cargoship reads them itself, by name, to turn on something it does on a host.
+
+```yaml
+cargoship:
+  etcd:
+    snapshot:
+      enabled: true
+```
+
+`cargoship` is loosely owned. It is where cargoship puts the features it adds, scheduled etcd snapshots being the first, and a package should keep values of its own out from under it so that a later feature cannot collide with them. Nothing stops a package declaring the key, and it has to, in its values file and its schema, for a cluster to be able to set it.
+
+| Path                      | What it turns on                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `cargoship.etcd.snapshot` | Scheduled etcd snapshots on an upstream cluster. See [etcd snapshots](etcd-snapshots.md) |
+
+A package that declares nothing under `cargoship` gets none of these, and nothing is removed from its hosts.
+
+### A key this version does not know
+
+A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under `cargoship` that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:
+
+```
+WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
+```
+
+The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as `cargoship.etcd.snapshot.enabeld` gets the warning and snapshots stay off. The package's schema is what catches that earlier: the example packages close each level with `"additionalProperties": false`, so an editor flags it and the package refuses to build.
+
+A key cargoship does know is held to its type and its rules, and a value that breaks them stops the install before a host is touched.
+
 ## What renders
 
 Templating is deliberately not applied everywhere. Three surfaces render:

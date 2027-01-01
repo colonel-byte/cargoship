@@ -1,0 +1,18 @@
+# Installed by cargoship, from types/distrocfg/etcd-snapshot in its source. Do not edit it on a
+# host: the next apply rewrites it. To change the schedule, set cargoship.etcd.snapshot.schedule.
+#
+# Runs cargoship-etcd-snapshot.service on a schedule. The value of OnCalendar below is the one
+# thing cargoship fills in: the cluster's cargoship.etcd.snapshot.schedule, which is a cron expression,
+# converted to systemd's calendar form.
+[Unit]
+Description=Scheduled etcd snapshots (cargoship)
+
+[Timer]
+OnCalendar=@SCHEDULE@
+# Controllers on one schedule would otherwise all snapshot in the same second.
+RandomizedDelaySec=5min
+# A controller that was off when the timer was due takes the snapshot once it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

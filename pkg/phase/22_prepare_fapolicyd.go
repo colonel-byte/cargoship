@@ -134,6 +134,12 @@ func (p *PrepareFapolicy) executableRules() string {
 		}
 	}
 
+	// The snapshot script is cargoship's own and so is in no package's file list.
+	schedule, _, err := distrocfg.ParseSnapshotSchedule(p.manager.Values)
+	if err == nil && schedule.Enabled && p.manager.Distro.Spec.Type == distrocfg.DistroUpstream {
+		targets[distrocfg.SnapshotScriptPath] = struct{}{}
+	}
+
 	var b strings.Builder
 	for _, target := range slices.Sorted(maps.Keys(targets)) {
 		fmt.Fprintf(&b, "allow perm=any all : path=%s\n", target)
