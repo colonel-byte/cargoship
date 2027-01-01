@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9057bd12.js";
+            window.path_to_searchindex_js = "../searchindex-4f315984.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-7d8fd415.js"></script>
@@ -473,7 +473,7 @@
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
 <tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
-<tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
+<tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400</code></td><td>holds the semodule priority the module installs at.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>
 <tr><td><code>shasum</code></td><td><code>string</code></td><td>no</td><td></td><td>verifies the module when cargoship creates the package.</td></tr>
 <tr><td><code>source</code></td><td><code>string</code></td><td>no</td><td></td><td>is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.</td></tr>

@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9057bd12.js";
+            window.path_to_searchindex_js = "searchindex-4f315984.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-7d8fd415.js"></script>
@@ -6652,7 +6652,7 @@ $ cargoship version -o json
 <tr><td><code>ignoreSSHConfig</code></td><td><code>boolean</code></td><td>no</td><td></td><td>Do not read ~/.ssh/config or the system ssh_config for this host</td></tr>
 <tr><td><code>keyPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to SSH private key</td></tr>
 <tr><td><code>options</code></td><td><a href="#optionarguments">OptionArguments</a></td><td>no</td><td></td><td>Additional SSH options as ssh_config key-value pairs</td></tr>
-<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td><code>22.0</code></td><td>SSH port (default 22)</td></tr>
+<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td><code>22</code></td><td>SSH port (default 22)</td></tr>
 <tr><td><code>user</code></td><td><code>string</code></td><td>no</td><td><code>root</code></td><td>User to log in as</td></tr>
 </tbody>
 </table>
@@ -7073,7 +7073,7 @@ $ cargoship version -o json
 <tr><td><code>ignoreSshConfig</code></td><td><code>boolean</code></td><td>no</td><td></td><td>Do not read ~/.ssh/config or the system ssh_config for this host</td></tr>
 <tr><td><code>keyPath</code></td><td><code>string</code></td><td>no</td><td></td><td>Path to SSH private key</td></tr>
 <tr><td><code>options</code></td><td><a href="#optionarguments-1">OptionArguments</a></td><td>no</td><td></td><td>Additional SSH options as ssh_config key-value pairs</td></tr>
-<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td><code>22.0</code></td><td>SSH port (default 22)</td></tr>
+<tr><td><code>port</code></td><td><code>integer</code></td><td>no</td><td><code>22</code></td><td>SSH port (default 22)</td></tr>
 <tr><td><code>user</code></td><td><code>string</code></td><td>no</td><td><code>root</code></td><td>User to log in as</td></tr>
 </tbody>
 </table>
@@ -7256,7 +7256,7 @@ $ cargoship version -o json
 </thead>
 <tbody>
 <tr><td><code>interval</code></td><td><code>string</code></td><td>no</td><td><code>10s</code></td><td>is the time between two checks, as a Go duration</td></tr>
-<tr><td><code>passes</code></td><td><code>integer</code></td><td>no</td><td><code>3.0</code></td><td>is how many checks in a row have to find the node Ready. One that does not starts the count again</td></tr>
+<tr><td><code>passes</code></td><td><code>integer</code></td><td>no</td><td><code>3</code></td><td>is how many checks in a row have to find the node Ready. One that does not starts the count again</td></tr>
 </tbody>
 </table>
 </div>
@@ -7575,7 +7575,7 @@ $ cargoship version -o json
 <tr><td><code>extractPath</code></td><td><code>string</code></td><td>no</td><td></td><td>is the path cargoship extracts from a source that is an archive or an RPM package.</td></tr>
 <tr><td><code>layer</code></td><td><code>string</code></td><td>no</td><td></td><td>names which layer of an oci:// source to take, by its org.opencontainers.image.title annotation or its digest. A multi-platform artifact needs no architecture named, because policy is the same on every one: cargoship checks that the module is the same on each of the package’s architectures the source offers.</td></tr>
 <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td></td><td>identifies the module to semodule, and names the file cargoship writes to the host. For a .pp source it must be the module’s own name, which semodule reads from the file.</td></tr>
-<tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400.0</code></td><td>holds the semodule priority the module installs at.</td></tr>
+<tr><td><code>priority</code></td><td><code>integer</code></td><td>no</td><td><code>400</code></td><td>holds the semodule priority the module installs at.</td></tr>
 <tr><td><code>selector</code></td><td><a href="#selinuxselector">SELinuxSelector</a></td><td>no</td><td></td><td>narrows the module to the hosts it was built for. Entries may share a name when their selectors cannot both match one host.</td></tr>
 <tr><td><code>shasum</code></td><td><code>string</code></td><td>no</td><td></td><td>verifies the module when cargoship creates the package.</td></tr>
 <tr><td><code>source</code></td><td><code>string</code></td><td>no</td><td></td><td>is where cargoship finds a .cil or .pp module when it creates the package: a path relative to the definition, a URL, or an oci:// reference. Set exactly one of cil and source.</td></tr>
@@ -9397,7 +9397,7 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 <h2 id="artifacts-and-logs"><a class="header" href="#artifacts-and-logs">Artifacts and logs</a></h2>
 <ul>
 <li><strong>In-memory registry log.</strong> The registry used by the publish, pull and sign tests writes one line per HTTP request to a file under the user cache directory, <code>~/.cache/cargoship/e2e-logs/registry-&lt;timestamp&gt;.log</code> (<code>$XDG_CACHE_HOME/cargoship/e2e-logs</code> if that is set), named the way the CLI names its own log files in <code>logs/</code>, rather than to stderr where it would bury the test output. A passing test deletes its log; a failing one keeps it and prints the path in the failure output. Set <code>CARGOSHIP_E2E_KEEP_REGISTRY_LOG=1</code> to keep the logs of passing tests too - the path is then printed by <code>go test -v</code> for every test that started a registry. That log is usually what explains a publish or pull that failed for a non-obvious reason.</li>
-<li><strong>Cluster run log.</strong> Every <code>mage test:endToEndCluster*</code> target saves its output to <code>e2e-logs/run-&lt;backend&gt;.log</code>, or <code>run-&lt;backend&gt;-&lt;id&gt;.log</code> when <code>CARGOSHIP_E2E_ID</code> is set, and the same run as <code>go test -json</code> events to a <code>.jsonl</code> file beside it. <code>mage dev:e2eWatch</code> reads the second. Inside zellij, <code>.agents/skills/zellij-pane/scripts/pane.sh "e2e runs" 10 go run ./magefiles/e2ewatch</code> shows it in a small pane below the current one. The next run of the same name in the same worktree replaces both once this one has ended, so copy a log that is still needed. While this one is going, a second one of that name refuses to start. The text comes from <code>go test -json</code>, so a step’s <code>--- PASS</code> line appears as soon as it ends and is not indented under its parent.</li>
+<li><strong>Cluster run log.</strong> Every <code>mage test:endToEndCluster*</code> target saves its output to <code>e2e-logs/run-&lt;backend&gt;.log</code>, or <code>run-&lt;backend&gt;-&lt;id&gt;.log</code> when <code>CARGOSHIP_E2E_ID</code> is set, and the same run as <code>go test -json</code> events to a <code>.jsonl</code> file beside it. <code>mage dev:e2eWatch</code> reads the second. Inside zellij, <code>.agents/skills/zellij-pane/scripts/pane.sh "e2e runs" 10 go run ./magefiles/e2ewatch</code> shows it in a small pane in the bottom right corner. The next run of the same name in the same worktree replaces both once this one has ended, so copy a log that is still needed. While this one is going, a second one of that name refuses to start. The text comes from <code>go test -json</code>, so a step’s <code>--- PASS</code> line appears as soon as it ends and is not indented under its parent.</li>
 <li><strong>Example packages.</strong> <code>TestCargoshipCreateExample</code> writes where <code>test/e2e/cargoship-config.yaml</code> points it, <code>test/e2e/</code>. Those <code>.tar.zst</code> files are gitignored, and they are large - delete them when done.</li>
 <li><strong>Per-call temp dirs</strong> are removed when each <code>e2e.Cargoship</code> call returns, including on failure, so nothing the binary wrote under <code>DISTRO_TMP_DIR</code> survives for inspection. To keep it, reproduce the command by hand as described below.</li>
 </ul>
