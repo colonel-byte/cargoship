@@ -122,6 +122,8 @@ func cargoshipValuesSchema() (string, error) {
 		return "", fmt.Errorf("the generated values schema has no %s property", distrocfg.CargoshipValuesKey)
 	}
 	closeObjects(own)
+	// The generated description speaks for the open schema, which only warns about an unknown key.
+	own["description"] = "Read by cargoship itself, to turn on things it does on a host. This package closes the block at every level, so a key it does not list here - a misspelt one included - fails the build. The schema cargoship applies itself is open, and only warns about a key it does not know."
 	fragment, err := json.MarshalIndent(own, "    ", "  ")
 	return string(fragment), err
 }
