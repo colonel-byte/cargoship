@@ -203,6 +203,11 @@
       groupName: "golang",
       groupSlug: "golang",
     },
+    // go-openapi does not version together: only `swag/*` and `runtime` with its
+    // `server-middleware` do, and the rest release in a ripple over several days as each
+    // picks up the one below it. All of it is indirect, through cosign. Ungated, that was
+    // 21 pull requests in 26 days, so the branch is only raised on a Monday (UTC), and only
+    // with releases at least three days old - what Dependabot calls a cooldown.
     {
       matchManagers: ["gomod"],
       matchPackageNames: [
@@ -210,6 +215,8 @@
       ],
       groupName: "openapi",
       groupSlug: "openapi",
+      schedule: ["* * * * 1"],
+      minimumReleaseAge: "3 days",
     },
     {
       matchManagers: ["gomod"],
