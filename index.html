@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-2120a803.js"></script>
@@ -361,7 +361,7 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <pre><code class="language-yaml">distro:
   upload_limit: 4MiB
 </code></pre>
-<p>A package’s values can hold keys under <code>cargoship</code>, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have <code>apply</code> refuse such a package before it connects to a host, naming each key, pass <code>--strict-values</code> or set it in the config file. See <a href="guides/package-values.html#values-cargoship-reads">Values cargoship reads</a>:</p>
+<p>A package’s values can hold keys under <code>cargoship</code>, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have <code>apply</code>, <code>prepare</code> and <code>engine-config-sync</code> refuse such a package before they connect to a host, naming each key, pass <code>--strict-values</code> or set it in the config file. See <a href="guides/package-values.html#values-cargoship-reads">Values cargoship reads</a>:</p>
 <pre><code class="language-yaml">distro:
   strict_values: true
 </code></pre>

@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-2120a803.js"></script>
@@ -359,7 +359,7 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <pre><code class="language-yaml">distro:
   upload_limit: 4MiB
 </code></pre>
-<p>A package’s values can hold keys under <code>cargoship</code>, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have <code>apply</code> refuse such a package before it connects to a host, naming each key, pass <code>--strict-values</code> or set it in the config file. See <a href="#values-cargoship-reads">Values cargoship reads</a>:</p>
+<p>A package’s values can hold keys under <code>cargoship</code>, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have <code>apply</code>, <code>prepare</code> and <code>engine-config-sync</code> refuse such a package before they connect to a host, naming each key, pass <code>--strict-values</code> or set it in the config file. See <a href="#values-cargoship-reads">Values cargoship reads</a>:</p>
 <pre><code class="language-yaml">distro:
   strict_values: true
 </code></pre>
@@ -2045,7 +2045,7 @@ zarf package inspect images ./zarf-package-rke2-content-amd64.tar.zst
 <pre><code class="language-sh">sudo etcdutl snapshot status /var/lib/etcd-snapshots/&lt;file&gt;.db
 </code></pre>
 <h2 id="from-the-management-node"><a class="header" href="#from-the-management-node">From the management node</a></h2>
-<p><code>cargoship etcd-snapshot</code> does the same over SSH, on K3s, RKE2 and upstream clusters. It takes the cluster’s inventory and no package, so <code>--distro</code> names the engine unless the cargoship config file already does:</p>
+<p><code>cargoship etcd-snapshot</code> does the same over SSH, on K3s, RKE2 and upstream clusters. <code>cargoship etcd</code> is a shorter name for the same command, so <code>cargoship etcd save</code> and <code>cargoship etcd ls</code> work too. It takes the cluster’s inventory and no package, so <code>--distro</code> names the engine unless the cargoship config file already does:</p>
 <pre><code class="language-sh">cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
 cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
 </code></pre>
@@ -3625,7 +3625,7 @@ spec:
 </div>
 <p>A package that declares nothing under <code>cargoship</code> gets none of these, and nothing is removed from its hosts.</p>
 <h3 id="a-key-this-version-does-not-know"><a class="header" href="#a-key-this-version-does-not-know">A key this version does not know</a></h3>
-<p>A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under <code>cargoship</code> that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:</p>
+<p>A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under <code>cargoship</code> that the installing version does not recognise is not an error. Each one is logged as a warning, with its full path, as soon as the package’s values are resolved and before any host is connected to, and the run carries on. <code>apply</code>, <code>dev apply</code>, <code>prepare</code> and <code>engine-config-sync</code>, the commands that load a package, each log it once a run:</p>
 <pre><code>WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
 </code></pre>
 <p>The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as <code>cargoship.etcd.snapshot.enabeld</code> gets the warning and snapshots stay off. Nothing catches it when the package is built unless the package’s own schema closes the block, which the example packages do not. The strict option below turns the warning into a refusal.</p>
@@ -3644,7 +3644,7 @@ cargoship validate --kind values ./values.yaml
 <p>A package’s own schema may still describe <code>cargoship</code>. The upstream examples do: their <code>values.schema.json</code> holds a copy of the generated block, left open at each level as it is generated, so that a cluster, or a package built for a newer cargoship, can set a key the copy does not list. What that gives up is the build-time check for a typo: a misspelt key under <code>cargoship</code>, such as <code>cargoship.etcd.snapshot.enabeld</code>, builds in the examples, and is caught by the warning at install or refused under strict values. A bad value for a key the block does list still fails the build. A package may close the block with <code>"additionalProperties": false</code> to catch the typo at build, at the cost that a cluster cannot then set a key the package’s author did not list, even one the installing cargoship knows. The generated schema uses no <code>$ref</code>, so it can be pasted into a package’s schema, which may not use one.</p>
 <p>Some rules cannot be written as a pattern, such as the range of each cron field. Cargoship checks those in Go as the engine is configured, whatever either schema says.</p>
 <h3 id="refusing-a-key-this-version-does-not-know"><a class="header" href="#refusing-a-key-this-version-does-not-know">Refusing a key this version does not know</a></h3>
-<p>To stop and not warn, turn on strict values. <code>cargoship apply</code> then refuses a package whose resolved values hold any key under <code>cargoship</code> this version does not know, names every one, and exits with code 3 before it connects to a host:</p>
+<p>To stop and not warn, turn on strict values. <code>cargoship apply</code>, <code>dev apply</code>, <code>prepare</code> and <code>engine-config-sync</code>, the commands that load a package, then refuse one whose resolved values hold any key under <code>cargoship</code> this version does not know, name every one, and exit with code 3 before connecting to a host:</p>
 <pre><code class="language-sh">cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
 </code></pre>
 <pre><code>ERR unrecognised .cargoship values: .cargoship.etcd.snapshot.enabeld, .cargoship.foo: this version of cargoship does not know them, and strict values are on
@@ -3653,7 +3653,7 @@ cargoship validate --kind values ./values.yaml
 <pre><code class="language-yaml">distro:
   strict_values: true
 </code></pre>
-<p>It is off by default, so that a package can be newer than the binary that installs it. <code>apply</code> and <code>dev apply</code> honour it; <code>prepare</code> and <code>engine-config-sync</code> do not read the key. From a playbook it is the <code>strict_values</code> parameter of <code>cargoship_apply</code>.</p>
+<p>It is off by default, so that a package can be newer than the binary that installs it. With it off, each of the four commands logs the warning above. <code>reset</code>, <code>kube-config</code> and <code>etcd-snapshot</code> load no package, so they have no values to check and take no such flag. From a playbook it is the <code>strict_values</code> parameter of <code>cargoship_apply</code>, <code>cargoship_prepare</code> and <code>cargoship_engine_config_sync</code>.</p>
 <h2 id="what-renders"><a class="header" href="#what-renders">What renders</a></h2>
 <p>Templating is deliberately not applied everywhere. Three surfaces render:</p>
 <ul>
@@ -5613,6 +5613,7 @@ $ cargoship engine-config-sync ./build/cargoship-distro-amd64.tar.zst --config .
       --node-ready-passes int              Checks in a row that must find a restarted node Ready before moving on to the next. (default 3)
       --receipt-path string                Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --set-current-context[=true|false]   Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
+      --strict-values[=true|false]         Refuse a package whose values hold a .cargoship key this version does not know. Warned about by default.
       --timeout string                     How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                      Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]     Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
@@ -6010,20 +6011,21 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5
 </code></pre>
 <h3 id="options-22"><a class="header" href="#options-22">Options</a></h3>
-<pre><code>  -a, --architecture string    Architecture for OCI images and cargoship packages
-      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -c, --concurrency int        Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
-  -f, --config string          Config file used to bootstrap a cluster.
-      --confirm[=true|false]   Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --dry-run[=true|false]   Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-  -h, --help[=true|false]      help for prepare
-  -k, --key string             Path to public key file for validating signed packages
-      --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string         How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
-      --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
-      --upload-limit SIZE      Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
-      --values stringArray     YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
-      --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
+<pre><code>  -a, --architecture string          Architecture for OCI images and cargoship packages
+      --cache-dir string             Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -c, --concurrency int              Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
+  -f, --config string                Config file used to bootstrap a cluster.
+      --confirm[=true|false]         Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
+      --dry-run[=true|false]         Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
+  -h, --help[=true|false]            help for prepare
+  -k, --key string                   Path to public key file for validating signed packages
+      --receipt-path string          Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
+      --strict-values[=true|false]   Refuse a package whose values hold a .cargoship key this version does not know. Warned about by default.
+      --timeout string               How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
+      --tmpdir string                Specify the temporary directory to use for intermediate files (default "/tmp")
+      --upload-limit SIZE            Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
+      --values stringArray           YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
+      --verify verifyMode            Verify the Cargoship package signature. (default if-possible)
 </code></pre>
 <h3 id="options-inherited-from-parent-commands-21"><a class="header" href="#options-inherited-from-parent-commands-21">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.
@@ -7550,7 +7552,7 @@ $ cargoship version -o json
 <tr><td><code>receipt_path</code></td><td><code>string</code></td><td>no</td><td></td><td>is where the lifecycle commands – apply, prepare, reset and<br>engine-config-sync – write the structured JSON record of a run, empty for no receipt.<br>Equivalent to –receipt-path, and templated the same way: {command} expands to the<br>command that ran and {timestamp} to when it started, so one configured value gives<br>every run its own file rather than overwriting the last.</td></tr>
 <tr><td><code>retry</code></td><td><code>integer</code></td><td>no</td><td></td><td>how many times an operation is retried before the run fails, including a<br>package push to an OCI registry – it is what –retries defaults to on publish<br>and sign</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether kube-config, apply and engine-config-sync make the cluster the<br>current context of the kubeconfig they update. When false the current context is left as it was</td></tr>
-<tr><td><code>strict_values</code></td><td><code>boolean</code></td><td>no</td><td></td><td>whether apply refuses a package whose values hold a key under cargoship that<br>this version of cargoship does not know, before any host is touched. When false such a key<br>is warned about and skipped, so a package can be newer than the binary that installs it.<br>Honoured by apply and dev apply</td></tr>
+<tr><td><code>strict_values</code></td><td><code>boolean</code></td><td>no</td><td></td><td>whether a package whose values hold a key under cargoship that this version of<br>cargoship does not know is refused, before any host is touched. When false such a key is<br>warned about and skipped, so a package can be newer than the binary that installs it.<br>Honoured by apply, dev apply, prepare and engine-config-sync, the commands that load a package</td></tr>
 <tr><td><code>type</code></td><td><code>string</code></td><td>no</td><td></td><td>of distro we are interacting with One of <code>rke2</code>, <code>k3s</code>, <code>upstream</code>, <code>k0s</code>.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>boolean</code></td><td>no</td><td><code>true</code></td><td>whether we will update a kubeconfig file with the admin creds for the cluster</td></tr>
 <tr><td><code>upload_limit</code></td><td><code>string</code></td><td>no</td><td></td><td>is the most apply and prepare upload per second, across all hosts together, as a size such as 512KiB, 4MiB or 1GiB. Empty or 0 is no limit. Only file uploads count; commands and their output do not</td></tr>
@@ -8394,6 +8396,7 @@ $ cargoship version -o json
 <tr><td><code>node_ready_passes</code></td><td><code>int</code></td><td>no</td><td><code>--node-ready-passes</code></td><td>How many checks in a row must find a restarted node Ready before the run moves on to the next. One that does not starts the count again.</td></tr>
 <tr><td><code>label_nodes</code></td><td><code>bool</code></td><td>no</td><td><code>--label-nodes</code></td><td>Whether to apply cargoship’s role labels to the cluster nodes.</td></tr>
 <tr><td><code>allow_downgrade</code></td><td><code>bool</code></td><td>no</td><td><code>--allow-downgrade</code></td><td>Whether to move a host to an older engine version than the one it runs. Refused unless set, before any phase has written to a host.</td></tr>
+<tr><td><code>strict_values</code></td><td><code>bool</code></td><td>no</td><td><code>--strict-values</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>bool</code></td><td>no</td><td><code>--update-kubeconfig</code></td><td>Whether to merge the cluster into the local kubeconfig after the run.</td></tr>
 <tr><td><code>kubeconfig</code></td><td><code>str</code></td><td>no</td><td><code>--kubeconfig</code></td><td>The kubeconfig to read or write.</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>bool</code></td><td>no</td><td><code>--set-current-context</code></td><td>Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was.</td></tr>
@@ -8573,6 +8576,7 @@ $ cargoship version -o json
 <tr><td><code>package</code></td><td><code>str</code></td><td>yes</td><td>None</td><td>The distro package that says what the hosts need. It is read on the management node and not uploaded. The positional argument of the command, so it renders no flag.</td></tr>
 <tr><td><code>concurrency</code></td><td><code>int</code></td><td>no</td><td><code>--concurrency</code></td><td>How many hosts to work on at once.</td></tr>
 <tr><td><code>upload_limit</code></td><td><code>str</code></td><td>no</td><td><code>--upload-limit</code></td><td>The most to upload per second, across all hosts together, as a size such as <code>512KiB</code> or <code>4MiB</code>. Unset, the <code>distro.upload_limit</code> key of the cargoship configuration file applies, and with neither there is no limit.</td></tr>
+<tr><td><code>strict_values</code></td><td><code>bool</code></td><td>no</td><td><code>--strict-values</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
 <tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>
@@ -8719,6 +8723,7 @@ $ cargoship version -o json
 <tr><td><code>cargoship_age_recipients</code></td><td><code>list</code> of <code>str</code></td><td><code>[]</code></td><td>Age public keys used to encrypt registry credentials written to disk in the generated inventory document.</td></tr>
 <tr><td><code>cargoship_age_identity_files</code></td><td><code>list</code> of <code>str</code></td><td><code>[]</code></td><td>Paths to age identity files, or SSH private keys, used to decrypt registry credentials at apply time. Only <code>apply</code> and <code>engine_config_sync</code> read an encrypted value, so only those two are given the identities. The other three actions accept no such parameter and are not passed one, which makes setting this fleet-wide in <code>group_vars</code> safe whichever action a play runs.</td></tr>
 <tr><td><code>cargoship_log_file</code></td><td><code>bool</code></td><td><code>null</code></td><td>Whether to always write a full-verbosity debug log to a file, regardless of log level. Unset by default. The module then renders no flag and whatever <code>cargoship-config.yaml</code> says still applies; a literal <code>false</code> is a decision that overrules a config file asking for the log.</td></tr>
+<tr><td><code>cargoship_strict_values</code></td><td><code>bool</code></td><td><code>null</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this cargoship does not know, before any host is touched. Unset by default. The module then renders no flag and whatever <code>cargoship-config.yaml</code> says still applies; without either, such a key is warned about and skipped. Only <code>apply</code>, <code>engine_config_sync</code> and <code>prepare</code> load a package, so only those three are passed it, which makes setting this fleet-wide in <code>group_vars</code> safe whichever action a play runs.</td></tr>
 <tr><td><code>cargoship_args</code></td><td><code>dict</code></td><td><code>{}</code></td><td>Everything else the chosen module takes, passed through verbatim. See the generated module pages for the parameters of each module. A parameter the role assembles from a variable of its own – <code>package</code>, <code>inventory_path</code>, <code>log_file</code>, <code>age_recipient</code>, <code>age_identity_file</code> – is refused here rather than silently overriding it. Set the matching role variable instead.</td></tr>
 <tr><td><code>cargoship_delegate_to</code></td><td><code>str</code></td><td><code>localhost</code></td><td>The node cargoship runs on. It is the management node: the one the package and images were staged onto, which reaches the fleet over SSH. Set this to the inventory name of that node when it is not the Ansible controller.</td></tr>
 <tr><td><code>cargoship_no_log</code></td><td><code>bool</code></td><td><code>true</code></td><td>Whether to suppress task parameter and result logging. Defaults to <code>true</code> to avoid exposing decrypted credentials and fleet inventories in logs. Set to <code>false</code> when debugging locally.</td></tr>
@@ -12219,8 +12224,8 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <li><strong>The schedule is cron, and cargoship converts it.</strong> <code>CronToCalendar</code> turns <code>cargoship.etcd.snapshot.schedule</code> into the systemd calendar expression the timer takes, and refuses what it cannot convert faithfully. Cron was chosen over systemd’s own syntax so that the same key can configure K3s and RKE2, which read cron themselves.</li>
 <li><strong>The values are validated in Go</strong>, by <code>SnapshotSchedule.Validate</code>. A package’s schema may be looser than the example’s, or missing, and these values end up in a file a root shell sources and in a systemd unit.</li>
 <li><strong><code>.cargoship</code> is a key cargoship reads.</strong> <code>CargoshipValues</code> in <code>types/distrocfg/snapshot_schedule.go</code> is the list of what it knows under it, and <code>ParseSnapshotSchedule</code> reads <code>enabled</code>, <code>dir</code>, <code>schedule</code> and <code>retention</code> from <code>cargoship.etcd.snapshot</code> through it. That makes them a contract between a package and the binary, where before they were a convention inside one template. Renaming one breaks every package that set it.</li>
-<li><strong>A key under <code>.cargoship</code> this version does not know is warned about, not refused.</strong> <code>UnknownCargoshipValues</code> lists them by full path and the configure phase logs each one and carries on, so a package built for a newer cargoship still installs on an older one. A misspelt key is indistinguishable from a newer one and gets the same warning; a package’s own schema catches the typo only if it closes the block.</li>
-<li><strong>The known keys have a generated schema, merged at build.</strong> <code>schema/package-values-schema.json</code> is reflected from <code>distrocfg.Values</code>, open at every level and without <code>$ref</code>, and <code>layout.LoadValues</code> checks a package’s resolved values against it after the package’s own schema, at build and at install. It refuses a bad value for a known key and passes an unknown key, so the warning stays the default. The patterns for <code>dir</code> and <code>schedule</code> are constants beside <code>SnapshotSchedule</code>, which <code>Validate</code> checks and <code>JSONSchemaExtend</code> writes into the schema, and the upstream example’s <code>cargoship</code> block is rendered from the same document. <code>distro.strict_values</code>, or <code>--strict-values</code> on <code>apply</code>, turns the warning into a refusal in <code>action.NewManager</code>, before any phase runs.</li>
+<li><strong>A key under <code>.cargoship</code> this version does not know is warned about, not refused.</strong> <code>UnknownCargoshipValues</code> lists them by full path, and <code>action.NewManager</code> logs each one and carries on - on every command that loads a package, once a run - so a package built for a newer cargoship still installs on an older one. A misspelt key is indistinguishable from a newer one and gets the same warning; a package’s own schema catches the typo only if it closes the block.</li>
+<li><strong>The known keys have a generated schema, merged at build.</strong> <code>schema/package-values-schema.json</code> is reflected from <code>distrocfg.Values</code>, open at every level and without <code>$ref</code>, and <code>layout.LoadValues</code> checks a package’s resolved values against it after the package’s own schema, at build and at install. It refuses a bad value for a known key and passes an unknown key, so the warning stays the default. The patterns for <code>dir</code> and <code>schedule</code> are constants beside <code>SnapshotSchedule</code>, which <code>Validate</code> checks and <code>JSONSchemaExtend</code> writes into the schema, and the upstream example’s <code>cargoship</code> block is rendered from the same document. <code>distro.strict_values</code>, or <code>--strict-values</code> on <code>apply</code>, <code>dev apply</code>, <code>prepare</code> and <code>engine-config-sync</code>, turns the warning into a refusal in <code>action.NewManager</code>, before any phase runs.</li>
 <li><strong>The example’s <code>cargoship</code> block is open.</strong> The upstream example’s <code>values.schema.json</code> closes its root and leaves the <code>cargoship</code> subtree open at every level, as generated, so that a package built for a newer cargoship installs on an older one, and a cluster can set a key the package’s schema does not list. The cost is that a misspelt key such as <code>cargoship.etcd.snapshot.enabeld</code> no longer fails the example’s build: the warning at install catches it, or strict values refuse it.</li>
 <li><strong>A package that declares no <code>cargoship.etcd.snapshot</code> values is left alone.</strong> Nothing is written and nothing is removed.</li>
 <li><strong><code>cargoship reset</code> removes the four files and keeps the snapshot directory.</strong></li>
@@ -12250,7 +12255,9 @@ p.workers = p.workers.Filter(utils.FilterEngineAlreadyPopulated).Filter(utils.Fi
 <tr><td>2026-12-31</td><td>The owner chooses cron for the snapshot schedule, converted to a systemd expression for upstream, so that one key can later serve K3s and RKE2, which read cron themselves</td></tr>
 <tr><td>2026-12-31</td><td>The owner moves the values from <code>etcdSnapshot</code> to <code>cargoship.etcd.snapshot</code>, makes <code>.cargoship</code> the parent key for what cargoship reads itself, and asks that a key this version does not know be warned about and not refused</td></tr>
 <tr><td>2026-12-31</td><td>The owner asks for the known keys to have a schema generated from the Go structs, merged at build so a package need not copy it, with a strict option under <code>distro.strict_values</code> that refuses an unknown key</td></tr>
+<tr><td>2026-12-31</td><td>The owner asks for <code>prepare</code> and <code>engine-config-sync</code> to honour <code>distro.strict_values</code> too, so every command that loads a package takes <code>--strict-values</code></td></tr>
 <tr><td>2026-12-31</td><td>The owner chooses to leave the example’s <code>cargoship</code> block open, so that a package built for a newer cargoship installs on an older one; a misspelt key is then caught at install, not at build</td></tr>
+<tr><td>2026-12-31</td><td>The owner asks for every command that loads a package to warn about an unknown key, not <code>apply</code> alone, so the warning moves from the configure phase to <code>action.NewManager</code></td></tr>
 </tbody>
 </table>
 </div>

@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "../../searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-2120a803.js"></script>
@@ -202,6 +202,7 @@
 <tr><td><code>package</code></td><td><code>str</code></td><td>yes</td><td>None</td><td>The distro package that says what the hosts need. It is read on the management node and not uploaded. The positional argument of the command, so it renders no flag.</td></tr>
 <tr><td><code>concurrency</code></td><td><code>int</code></td><td>no</td><td><code>--concurrency</code></td><td>How many hosts to work on at once.</td></tr>
 <tr><td><code>upload_limit</code></td><td><code>str</code></td><td>no</td><td><code>--upload-limit</code></td><td>The most to upload per second, across all hosts together, as a size such as <code>512KiB</code> or <code>4MiB</code>. Unset, the <code>distro.upload_limit</code> key of the cargoship configuration file applies, and with neither there is no limit.</td></tr>
+<tr><td><code>strict_values</code></td><td><code>bool</code></td><td>no</td><td><code>--strict-values</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped.</td></tr>
 <tr><td><code>values</code></td><td><code>list</code> of <code>str</code></td><td>no</td><td><code>--values</code></td><td>Package values files to apply, one flag per entry.</td></tr>
 <tr><td><code>timeout</code></td><td><code>str</code></td><td>no</td><td><code>--timeout</code></td><td>How long one batch of hosts may spend on a step before the run fails, as a Go duration such as <code>45m</code>. Uploading files and images to the hosts is not limited by it.</td></tr>
 <tr><td><code>receipt_path</code></td><td><code>str</code></td><td>no</td><td><code>--receipt-path</code></td><td>Where to write a JSON record of the run. Takes the <code>{command}</code> and <code>{timestamp}</code> placeholders. The record names every host.</td></tr>

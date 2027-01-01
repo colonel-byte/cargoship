@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "../searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2120a803.js"></script>
@@ -204,20 +204,21 @@ $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-
 $ cargoship prepare ./build/cargoship-distro-amd64.tar.zst --config ./cargoship-config.yaml --confirm --concurrency 5
 </code></pre>
 <h3 id="options"><a class="header" href="#options">Options</a></h3>
-<pre><code>  -a, --architecture string    Architecture for OCI images and cargoship packages
-      --cache-dir string       Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
-  -c, --concurrency int        Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
-  -f, --config string          Config file used to bootstrap a cluster.
-      --confirm[=true|false]   Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
-      --dry-run[=true|false]   Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
-  -h, --help[=true|false]      help for prepare
-  -k, --key string             Path to public key file for validating signed packages
-      --receipt-path string    Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
-      --timeout string         How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
-      --tmpdir string          Specify the temporary directory to use for intermediate files (default "/tmp")
-      --upload-limit SIZE      Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
-      --values stringArray     YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
-      --verify verifyMode      Verify the Cargoship package signature. (default if-possible)
+<pre><code>  -a, --architecture string          Architecture for OCI images and cargoship packages
+      --cache-dir string             Specify the location of the cargoship cache directory (default "$HOME/.cache/cargoship")
+  -c, --concurrency int              Maximum number of hosts to configure in parallel, set to 0 for unlimited. (default 30)
+  -f, --config string                Config file used to bootstrap a cluster.
+      --confirm[=true|false]         Proceed with the run. Without it, a command that would change a host reports what it needs and stops.
+      --dry-run[=true|false]         Report what would be done without changing any host. Runs the preflight checks for real. Does not need --confirm.
+  -h, --help[=true|false]            help for prepare
+  -k, --key string                   Path to public key file for validating signed packages
+      --receipt-path string          Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
+      --strict-values[=true|false]   Refuse a package whose values hold a .cargoship key this version does not know. Warned about by default.
+      --timeout string               How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
+      --tmpdir string                Specify the temporary directory to use for intermediate files (default "/tmp")
+      --upload-limit SIZE            Most SIZE per second to upload across all hosts, such as 512KiB or 4MiB. Empty for no limit.
+      --values stringArray           YAML values file overriding the package. Repeatable. See https://colonel-byte.github.io/cargoship/guides/package-values.html
+      --verify verifyMode            Verify the Cargoship package signature. (default if-possible)
 </code></pre>
 <h3 id="options-inherited-from-parent-commands"><a class="header" href="#options-inherited-from-parent-commands">Options inherited from parent commands</a></h3>
 <pre><code>      --log-file[=true|false]   Always write a full-verbosity debug log to a file, regardless of --log-level.

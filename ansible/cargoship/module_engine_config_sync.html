@@ -37,7 +37,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "../../searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-2120a803.js"></script>
@@ -205,6 +205,7 @@
 <tr><td><code>node_ready_passes</code></td><td><code>int</code></td><td>no</td><td><code>--node-ready-passes</code></td><td>How many checks in a row must find a restarted node Ready before the run moves on to the next. One that does not starts the count again.</td></tr>
 <tr><td><code>label_nodes</code></td><td><code>bool</code></td><td>no</td><td><code>--label-nodes</code></td><td>Whether to apply cargoship’s role labels to the cluster nodes.</td></tr>
 <tr><td><code>allow_downgrade</code></td><td><code>bool</code></td><td>no</td><td><code>--allow-downgrade</code></td><td>Whether to move a host to an older engine version than the one it runs. Refused unless set, before any phase has written to a host.</td></tr>
+<tr><td><code>strict_values</code></td><td><code>bool</code></td><td>no</td><td><code>--strict-values</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>bool</code></td><td>no</td><td><code>--update-kubeconfig</code></td><td>Whether to merge the cluster into the local kubeconfig after the run.</td></tr>
 <tr><td><code>kubeconfig</code></td><td><code>str</code></td><td>no</td><td><code>--kubeconfig</code></td><td>The kubeconfig to read or write.</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>bool</code></td><td>no</td><td><code>--set-current-context</code></td><td>Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was.</td></tr>

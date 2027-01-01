@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "../searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2120a803.js"></script>
@@ -414,7 +414,7 @@ spec:
 </div>
 <p>A package that declares nothing under <code>cargoship</code> gets none of these, and nothing is removed from its hosts.</p>
 <h3 id="a-key-this-version-does-not-know"><a class="header" href="#a-key-this-version-does-not-know">A key this version does not know</a></h3>
-<p>A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under <code>cargoship</code> that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:</p>
+<p>A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under <code>cargoship</code> that the installing version does not recognise is not an error. Each one is logged as a warning, with its full path, as soon as the package’s values are resolved and before any host is connected to, and the run carries on. <code>apply</code>, <code>dev apply</code>, <code>prepare</code> and <code>engine-config-sync</code>, the commands that load a package, each log it once a run:</p>
 <pre><code>WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
 </code></pre>
 <p>The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as <code>cargoship.etcd.snapshot.enabeld</code> gets the warning and snapshots stay off. Nothing catches it when the package is built unless the package’s own schema closes the block, which the example packages do not. The strict option below turns the warning into a refusal.</p>
@@ -433,7 +433,7 @@ cargoship validate --kind values ./values.yaml
 <p>A package’s own schema may still describe <code>cargoship</code>. The upstream examples do: their <code>values.schema.json</code> holds a copy of the generated block, left open at each level as it is generated, so that a cluster, or a package built for a newer cargoship, can set a key the copy does not list. What that gives up is the build-time check for a typo: a misspelt key under <code>cargoship</code>, such as <code>cargoship.etcd.snapshot.enabeld</code>, builds in the examples, and is caught by the warning at install or refused under strict values. A bad value for a key the block does list still fails the build. A package may close the block with <code>"additionalProperties": false</code> to catch the typo at build, at the cost that a cluster cannot then set a key the package’s author did not list, even one the installing cargoship knows. The generated schema uses no <code>$ref</code>, so it can be pasted into a package’s schema, which may not use one.</p>
 <p>Some rules cannot be written as a pattern, such as the range of each cron field. Cargoship checks those in Go as the engine is configured, whatever either schema says.</p>
 <h3 id="refusing-a-key-this-version-does-not-know"><a class="header" href="#refusing-a-key-this-version-does-not-know">Refusing a key this version does not know</a></h3>
-<p>To stop and not warn, turn on strict values. <code>cargoship apply</code> then refuses a package whose resolved values hold any key under <code>cargoship</code> this version does not know, names every one, and exits with code 3 before it connects to a host:</p>
+<p>To stop and not warn, turn on strict values. <code>cargoship apply</code>, <code>dev apply</code>, <code>prepare</code> and <code>engine-config-sync</code>, the commands that load a package, then refuse one whose resolved values hold any key under <code>cargoship</code> this version does not know, name every one, and exit with code 3 before connecting to a host:</p>
 <pre><code class="language-sh">cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
 </code></pre>
 <pre><code>ERR unrecognised .cargoship values: .cargoship.etcd.snapshot.enabeld, .cargoship.foo: this version of cargoship does not know them, and strict values are on
@@ -442,7 +442,7 @@ cargoship validate --kind values ./values.yaml
 <pre><code class="language-yaml">distro:
   strict_values: true
 </code></pre>
-<p>It is off by default, so that a package can be newer than the binary that installs it. <code>apply</code> and <code>dev apply</code> honour it; <code>prepare</code> and <code>engine-config-sync</code> do not read the key. From a playbook it is the <code>strict_values</code> parameter of <code>cargoship_apply</code>.</p>
+<p>It is off by default, so that a package can be newer than the binary that installs it. With it off, each of the four commands logs the warning above. <code>reset</code>, <code>kube-config</code> and <code>etcd-snapshot</code> load no package, so they have no values to check and take no such flag. From a playbook it is the <code>strict_values</code> parameter of <code>cargoship_apply</code>, <code>cargoship_prepare</code> and <code>cargoship_engine_config_sync</code>.</p>
 <h2 id="what-renders"><a class="header" href="#what-renders">What renders</a></h2>
 <p>Templating is deliberately not applied everywhere. Three surfaces render:</p>
 <ul>

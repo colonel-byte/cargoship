@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
+            window.path_to_searchindex_js = "../searchindex-bc42df22.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-2120a803.js"></script>
@@ -294,7 +294,7 @@
 <pre><code class="language-sh">sudo etcdutl snapshot status /var/lib/etcd-snapshots/&lt;file&gt;.db
 </code></pre>
 <h2 id="from-the-management-node"><a class="header" href="#from-the-management-node">From the management node</a></h2>
-<p><code>cargoship etcd-snapshot</code> does the same over SSH, on K3s, RKE2 and upstream clusters. It takes the cluster’s inventory and no package, so <code>--distro</code> names the engine unless the cargoship config file already does:</p>
+<p><code>cargoship etcd-snapshot</code> does the same over SSH, on K3s, RKE2 and upstream clusters. <code>cargoship etcd</code> is a shorter name for the same command, so <code>cargoship etcd save</code> and <code>cargoship etcd ls</code> work too. It takes the cluster’s inventory and no package, so <code>--distro</code> names the engine unless the cargoship config file already does:</p>
 <pre><code class="language-sh">cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
 cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
 </code></pre>
