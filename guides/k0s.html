@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4f315984.js";
+            window.path_to_searchindex_js = "../searchindex-3fcf4d8f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-7d8fd415.js"></script>
@@ -213,6 +213,7 @@
 <p>Cargoship drops keys the k0s version does not know, and adds these from the inventory unless the package sets them:</p>
 <ul>
 <li><code>api.address</code> and <code>storage.etcd.peerAddress</code>, from each controller’s private address</li>
+<li>the kubelet’s <code>--node-ip</code>, from each node’s private address, unless <code>network.dualStack.enabled</code> is true: a dual-stack kubelet needs an address per family and cargoship knows one, so k0s is left to detect both</li>
 <li><code>api.externalAddress</code>, from <code>loadbalancer</code>, unless <code>network.nodeLocalLoadBalancing</code> is enabled, because k0s refuses both together</li>
 <li><code>api.sans</code>, which is added to rather than replaced</li>
 </ul>

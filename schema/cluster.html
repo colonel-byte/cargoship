@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4f315984.js";
+            window.path_to_searchindex_js = "../searchindex-3fcf4d8f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-7d8fd415.js"></script>
@@ -379,7 +379,7 @@
 <tr><td><code>hostname</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered name of the node.</td></tr>
 <tr><td><code>localhost</code></td><td><code>boolean</code></td><td>no</td><td></td><td></td></tr>
 <tr><td><code>openSSH</code></td><td><a href="#opensshconfig">OpenSSHConfig</a></td><td>no</td><td></td><td></td></tr>
-<tr><td><code>privateAddress</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private address of the node.</td></tr>
+<tr><td><code>privateAddress</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private address of the node. An upstream (kubeadm) node keeps the address it was installed with.</td></tr>
 <tr><td><code>privateInterface</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private interface of the node.</td></tr>
 <tr><td><code>profile</code></td><td><code>string</code></td><td>no</td><td></td><td>selects a profile by name from the cluster config’s Profiles map.</td></tr>
 <tr><td><code>role</code></td><td><code>string</code></td><td>yes</td><td></td><td>sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of <code>controller</code>, <code>worker</code>.</td></tr>

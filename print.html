@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4f315984.js";
+            window.path_to_searchindex_js = "searchindex-3fcf4d8f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-7d8fd415.js"></script>
@@ -2475,6 +2475,7 @@ crane pull --format=oci registry.example.com/cargoship/my-package:1.0.0 ./my-pac
 <p>Cargoship drops keys the k0s version does not know, and adds these from the inventory unless the package sets them:</p>
 <ul>
 <li><code>api.address</code> and <code>storage.etcd.peerAddress</code>, from each controller’s private address</li>
+<li>the kubelet’s <code>--node-ip</code>, from each node’s private address, unless <code>network.dualStack.enabled</code> is true: a dual-stack kubelet needs an address per family and cargoship knows one, so k0s is left to detect both</li>
 <li><code>api.externalAddress</code>, from <code>loadbalancer</code>, unless <code>network.nodeLocalLoadBalancing</code> is enabled, because k0s refuses both together</li>
 <li><code>api.sans</code>, which is added to rather than replaced</li>
 </ul>
@@ -4424,6 +4425,40 @@ cargoship validate --kind config ./cargoship-config.yaml
               port: "2049"
               protocol: tcp
 </code></pre>
+<h2 id="hosts-with-more-than-one-network"><a class="header" href="#hosts-with-more-than-one-network">Hosts with more than one network</a></h2>
+<p>A host’s private address is the one the cluster uses between nodes. On a host with one network there is nothing to decide. On a host with two - a management network cargoship connects over and a cluster network, say - it decides which network the nodes talk to each other on, so it is worth setting rather than leaving to discovery:</p>
+<pre><code class="language-yaml">spec:
+  hosts:
+    - hostname: distro-kc01
+      role: controller
+      privateInterface: eth1 # or privateAddress: 10.0.0.5
+</code></pre>
+<p><code>privateAddress</code> is used as written. <code>privateInterface</code> names the interface and cargoship reads the address from it. With neither set, cargoship looks for one when it gathers facts:</p>
+<ul>
+<li>the interface is the one on the host’s first route that names an address in a private IPv4 range - <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> or <code>192.168.0.0/16</code> - or the default route’s interface when there is no such route</li>
+<li>the address is the first IPv4 address on that interface that is not the address cargoship connects to</li>
+</ul>
+<p>A host where that finds nothing has no private address, and the engine picks its own. That includes a host cargoship reaches on the only address its interface holds. The <code>discovered</code> lines in the apply log name the interface and address found for each host.</p>
+<p>Every engine gets the address, and the firewall and <code>/etc/hosts</code> phases use it for every peer. What the engine is told differs:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Engine</th><th>What cargoship sets from the private address</th><th>When it is not set</th></tr>
+</thead>
+<tbody>
+<tr><td>K3s</td><td><code>node-ip</code> in the engine config, on every node</td><td>The package’s engine config already sets <code>node-ip</code></td></tr>
+<tr><td>RKE2</td><td><code>node-ip</code> in the engine config, on every node</td><td>The package’s engine config already sets <code>node-ip</code></td></tr>
+<tr><td>k0s</td><td><code>api.address</code> and <code>storage.etcd.peerAddress</code> on a controller, and the kubelet’s <code>--node-ip</code> on every node</td><td>The package sets the key; <code>--node-ip</code> on a dual-stack cluster</td></tr>
+<tr><td>Upstream</td><td><code>localAPIEndpoint.advertiseAddress</code> on a controller, and the kubelet’s <code>node-ip</code> on every node</td><td>Never - a package cannot override it</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="an-upstream-node-keeps-the-address-it-joined-with"><a class="header" href="#an-upstream-node-keeps-the-address-it-joined-with">An upstream node keeps the address it joined with</a></h3>
+<p>Cargoship hands the kubeadm configuration to kubeadm twice: at <code>kubeadm init</code> on the first controller, and at <code>kubeadm join</code> on every other node. A later apply rewrites <code>/etc/kubernetes/kubeadm-config.yaml</code> on a node already in the cluster and runs neither command, so changing <code>privateAddress</code> or <code>privateInterface</code> does not move that node. To move it, <a href="#removing-a-host-from-the-cluster">reset the host</a> and apply again so it rejoins.</p>
+<p>This matters when upgrading cargoship. Releases before this one left the address of an upstream node to kubeadm, which takes the one on the default route. Nodes installed then keep that address, and a node added now registers under its private address - discovered, if the inventory sets none. Where the two differ, the cluster ends up with old nodes on one network and new nodes on another. A new controller advertises its private address to the others - its API server’s advertise address and its etcd member’s peer address are both that address - so before adding one, check that every existing controller can reach that address and that it can reach theirs. To keep new nodes on the network the old ones use, set <code>privateAddress</code> on them to their address on that network.</p>
+<h3 id="dual-stack-upstream-clusters-get-one-family-per-node"><a class="header" href="#dual-stack-upstream-clusters-get-one-family-per-node">Dual-stack upstream clusters get one family per node</a></h3>
+<p>A kubelet given a single <code>node-ip</code> registers the node with addresses of that family only. Cargoship knows one private address per host and passes it on an upstream cluster whether or not the cluster is dual-stack, as it does for K3s and RKE2. k0s is the exception: with <code>network.dualStack.enabled</code> set, cargoship leaves <code>--node-ip</code> out and k0s detects the addresses.</p>
+<p>So on a dual-stack upstream cluster, a host with a private address is a single-family node. Discovery only finds IPv4 addresses, so a host whose address was discovered registers as IPv4. A node that needs both families has to be a host with no private address: one where neither key is set and discovery finds nothing, as described above. There is no key that turns discovery off, and none that gives a host a second address.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="signing-packages"><a class="header" href="#signing-packages">Signing Packages</a></h1>
 <p>This guide explains how Cargoship signs and verifies packages. It covers key pair generation, the three points where you can sign, and verification.</p>
@@ -6451,7 +6486,7 @@ $ cargoship version -o json
 <tr><td><code>cargoship_hostname</code></td><td><code>string</code></td><td>no</td><td></td><td>What the node calls itself, when that is not the name the inventory knows it by. Defaults to the inventory hostname.</td></tr>
 <tr><td><code>cargoship_node_labels</code></td><td>map[string]<code>string</code></td><td>no</td><td></td><td>Kubernetes node labels applied to this node. A host setting this replaces its group’s rather than adding to it.</td></tr>
 <tr><td><code>cargoship_node_taints</code></td><td>array of <code>string</code></td><td>no</td><td></td><td>Kubernetes node taints applied to this node. A host setting this replaces its group’s rather than adding to it.</td></tr>
-<tr><td><code>cargoship_private_address</code></td><td><code>string</code></td><td>no</td><td></td><td>Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason.</td></tr>
+<tr><td><code>cargoship_private_address</code></td><td><code>string</code></td><td>no</td><td></td><td>Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason. An upstream (kubeadm) node keeps the address it was installed with.</td></tr>
 <tr><td><code>cargoship_private_interface</code></td><td><code>string</code></td><td>no</td><td></td><td>Interface the cluster uses between nodes, when it is not the one cargoship would discover.</td></tr>
 <tr><td><code>cargoship_profile</code></td><td><code>string</code></td><td>no</td><td></td><td>Name of the profile this host selects. Defaults to the host’s role, which is what makes the node-role.kubernetes.io/&lt;profile&gt; label say something.</td></tr>
 <tr><td><code>cargoship_profile_spec</code></td><td><a href="#profiles">Profiles</a></td><td>no</td><td></td><td>Body of the profile this host selects, declared beside the selection. A profile defined twice with different bodies is an error naming both sources.</td></tr>
@@ -6858,7 +6893,7 @@ $ cargoship version -o json
 <tr><td><code>hostname</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered name of the node.</td></tr>
 <tr><td><code>localhost</code></td><td><code>boolean</code></td><td>no</td><td></td><td></td></tr>
 <tr><td><code>openSSH</code></td><td><a href="#opensshconfig">OpenSSHConfig</a></td><td>no</td><td></td><td></td></tr>
-<tr><td><code>privateAddress</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private address of the node.</td></tr>
+<tr><td><code>privateAddress</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private address of the node. An upstream (kubeadm) node keeps the address it was installed with.</td></tr>
 <tr><td><code>privateInterface</code></td><td><code>string</code></td><td>no</td><td></td><td>overrides the discovered private interface of the node.</td></tr>
 <tr><td><code>profile</code></td><td><code>string</code></td><td>no</td><td></td><td>selects a profile by name from the cluster config’s Profiles map.</td></tr>
 <tr><td><code>role</code></td><td><code>string</code></td><td>yes</td><td></td><td>sets the node role when cargoship adds this host to the cluster. It must be controller or worker. One of <code>controller</code>, <code>worker</code>.</td></tr>
