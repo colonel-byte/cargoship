@@ -481,18 +481,19 @@ const (
 	CmdInventoryFlagLoadBalancer = "Control-plane address, overriding the one in the input. Cargoship adds it to the API server's TLS subject alternative names."
 
 	// CmdValidateShort validate short
-	CmdValidateShort = "Checks a cluster inventory, package definition, or config file against its schema"
+	CmdValidateShort = "Checks an inventory, package definition, config, host variables or values file against its schema"
 	// CmdValidateLong validate long
 	CmdValidateLong = "Checks one or more files against the JSON Schema cargoship generates for that file format, " +
 		"reporting every problem rather than the first. Cargoship parses these files without strict key checking, " +
 		"so a misspelled key is dropped rather than reported; this catches that, along with a wrong type and a value " +
 		"outside an enumerated list. The schema is read from the binary, so no network access is needed.\n\n" +
-		"The schema is chosen from the document's own 'kind' field. A cargoship config file declares no kind and has " +
-		"to be named with --kind.\n\n" +
+		"The schema is chosen from the document's own 'kind' field. A cargoship config file, a file of Ansible host " +
+		"variables and a package's values file declare no kind, and have to be named with --kind, which takes " +
+		"'inventory', 'package', 'config', 'hostvars' or 'values'.\n\n" +
 		"spec.config.values is untyped in the inventory schema, because its shape belongs to whichever package is " +
 		"being installed. Pass --package to check it as well."
 	// CmdValidateFlagKind flag description
-	CmdValidateFlagKind = "Name the schema instead of reading the document's 'kind'. Required for a config file, which declares none."
+	CmdValidateFlagKind = "Name the schema instead of reading the document's 'kind'. Required for a config, hostvars or values file, which declare none."
 	// CmdValidateFlagPackage flag description
 	CmdValidateFlagPackage = "Check values against a package; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html"
 

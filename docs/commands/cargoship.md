@@ -45,7 +45,7 @@ cargoship COMMAND [flags]
 * [cargoship reset](./cargoship_reset.md)	 - Reset a cluster, stopping, uninstalling, and removing all data for an engine
 * [cargoship schema](./cargoship_schema.md)	 - Writes out a JSON Schema for one of cargoship's own file formats
 * [cargoship sign](./cargoship_sign.md)	 - Signs an existing Cargoship distro package
-* [cargoship validate](./cargoship_validate.md)	 - Checks a cluster inventory, package definition, or config file against its schema
+* [cargoship validate](./cargoship_validate.md)	 - Checks an inventory, package definition, config, host variables or values file against its schema
 * [cargoship vault](./cargoship_vault.md)	 - Encrypts and decrypts cluster configuration values with Ansible Vault or age
 * [cargoship verify](./cargoship_verify.md)	 - Verifies the signature on a Cargoship distro package
 * [cargoship version](./cargoship_version.md)	 - Shows the version of the running binary

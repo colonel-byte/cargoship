@@ -43,7 +43,7 @@ func runSchema(t *testing.T, args ...string) (stdout string, stderr string, err 
 }
 
 func TestSchemaWritesEachKindToStdout(t *testing.T) {
-	for _, kind := range []string{"inventory", "package", "config"} {
+	for _, kind := range pkgschema.Kinds() {
 		t.Run(kind, func(t *testing.T) {
 			stdout, _, err := runSchema(t, kind)
 			require.NoError(t, err)
@@ -59,6 +59,13 @@ func TestSchemaWritesEachKindToStdout(t *testing.T) {
 func TestSchemaHelpNamesEveryKind(t *testing.T) {
 	for _, kind := range pkgschema.Kinds() {
 		require.Contains(t, newSchemaCommand().Long, "'"+kind+"'", "the help does not say what %s is", kind)
+	}
+}
+
+// TestValidateHelpNamesEveryKind is the same guard for validate, whose --kind takes the same list.
+func TestValidateHelpNamesEveryKind(t *testing.T) {
+	for _, kind := range pkgschema.Kinds() {
+		require.Contains(t, newValidateCommand().Long, "'"+kind+"'", "the help does not say --kind takes %s", kind)
 	}
 }
 

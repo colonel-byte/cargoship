@@ -2,13 +2,13 @@
 
 ## cargoship validate
 
-Checks a cluster inventory, package definition, or config file against its schema
+Checks an inventory, package definition, config, host variables or values file against its schema
 
 ### Synopsis
 
 Checks one or more files against the JSON Schema cargoship generates for that file format, reporting every problem rather than the first. Cargoship parses these files without strict key checking, so a misspelled key is dropped rather than reported; this catches that, along with a wrong type and a value outside an enumerated list. The schema is read from the binary, so no network access is needed.
 
-The schema is chosen from the document's own 'kind' field. A cargoship config file declares no kind and has to be named with --kind.
+The schema is chosen from the document's own 'kind' field. A cargoship config file, a file of Ansible host variables and a package's values file declare no kind, and have to be named with --kind, which takes 'inventory', 'package', 'config', 'hostvars' or 'values'.
 
 spec.config.values is untyped in the inventory schema, because its shape belongs to whichever package is being installed. Pass --package to check it as well.
 
@@ -42,7 +42,7 @@ $ cargoship validate ./inventory.yaml --package ./package.tar.zst
   -h, --help[=true|false]                       help for validate
       --insecure-skip-tls-verify[=true|false]   Skip validating the registry's TLS certificate. Reduces security; use only with reason.
   -k, --key string                              Path to public key file for validating signed packages
-      --kind string                             Name the schema instead of reading the document's 'kind'. Required for a config file, which declares none.
+      --kind string                             Name the schema instead of reading the document's 'kind'. Required for a config, hostvars or values file, which declare none.
       --package string                          Check values against a package; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html
       --plain-http[=true|false]                 Allow OCI registry connections over HTTP instead of HTTPS. Reduces security; use only with reason.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
