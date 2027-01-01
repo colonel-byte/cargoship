@@ -489,6 +489,10 @@ func (s *ResetSuite) Test_2_ResetRemovesWhatItManages() {
 		}
 		// A package that refuses to go only warns, so a reset passes with the engine still installed.
 		s.requireNoLeftovers(host)
+		// The one thing a reset keeps on purpose: deleting backups with the cluster is the unsafe direction.
+		if distroID() == distrocfg.DistroUpstream && host.IsController() {
+			s.NoErrorf(host.SudoExec("ls "+etcdSnapshotDir+"/*.db"), "%s: the reset deleted the etcd snapshots", host)
+		}
 	}
 }
 
@@ -504,6 +508,8 @@ var resetLeftovers = map[string]map[string]string{ //nolint:gochecknoglobals
 		"iptables-save | grep -E 'KUBE-|CILIUM_'":          "iptables rules",
 		"ip6tables-save | grep -E 'KUBE-|CILIUM_'":         "ip6tables rules",
 		"dnf versionlock list | grep -E 'kube|containerd'": "a dnf version lock",
+		"systemctl is-enabled " + etcdSnapshotTimer:        "the etcd snapshot timer enabled",
+		"test -e /etc/systemd/system/" + etcdSnapshotTimer: "the etcd snapshot timer's unit",
 	},
 	distrocfg.DistroK0s: {
 		"test -e /usr/local/bin/k0s":            "k0s installed",

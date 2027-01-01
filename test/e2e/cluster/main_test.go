@@ -430,6 +430,7 @@ func requireJoinMachine(t *testing.T) {
 func writeInventories(inv apicluster.Cluster) error {
 	invDir := filepath.Join(rootDir, "test/e2e/cluster")
 	enableEtcdctl(&inv)
+	enableEtcdSnapshot(&inv)
 	inv.Spec.Config.Images.ControllersOnly = embeddedRegistry()
 
 	fullPath := filepath.Join(invDir, withRunID("generated-cluster-full")+".yaml")
