@@ -501,7 +501,7 @@
       "type": "array"
     },
     "cargoship_private_address": {
-      "description": "Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason.",
+      "description": "Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason. An upstream (kubeadm) node keeps the address it was installed with.",
       "type": "string"
     },
     "cargoship_private_interface": {

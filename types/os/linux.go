@@ -118,9 +118,21 @@ func (l *Linux) CTLLockFilePath(h Host) string {
 
 const sbinPath = `PATH=/usr/local/sbin:/usr/sbin:/sbin:$PATH`
 
+// privateRoutePattern matches an address in one of the three private IPv4 ranges: 10.0.0.0/8,
+// 172.16.0.0/12 and 192.168.0.0/16. The second is 172.16 to 172.31 only; the rest of 172 is public.
+// The lead-in keeps it to the start of an address, so 198.51.10.5 is not read as a 10. address.
+const privateRoutePattern = `(^|[^0-9.])(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)`
+
+// findPrivateRoute is the shell script that prints the routes PrivateInterface reads a device out
+// of. It only reads. The first line is a global route naming a private address, and the second is
+// the default route, for a host that has none.
+const findPrivateRoute = `
+%s
+ip route list scope global | grep -E '%s' || ip route list | grep -m1 default`
+
 // PrivateInterface tries to find a private network interface
 func (l *Linux) PrivateInterface(h Host) (string, error) {
-	output, err := h.ExecOutput(fmt.Sprintf(`%s; (ip route list scope global | grep -E "\b(172|10|192\.168)\.") || (ip route list | grep -m1 default)`, sbinPath))
+	output, err := h.ExecOutput(fmt.Sprintf(findPrivateRoute, sbinPath, privateRoutePattern))
 	if err == nil {
 		re := regexp.MustCompile(`\bdev (\w+)`)
 		match := re.FindSubmatch([]byte(output))

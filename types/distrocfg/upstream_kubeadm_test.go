@@ -233,6 +233,84 @@ func TestNodeRegistrationProviderID(t *testing.T) {
 	}
 }
 
+func TestPrivateAddressReachesKubeadm(t *testing.T) {
+	const (
+		address    = "10.0.0.5"
+		providerID = "lxc:///node-1"
+	)
+
+	tests := []struct {
+		name          string
+		address       string
+		providerID    string
+		wantAdvertise any
+		wantArgs      any
+	}{
+		{
+			name:          "private address",
+			address:       address,
+			wantAdvertise: address,
+			wantArgs:      []any{extraArg("node-ip", address)},
+		},
+		{
+			name: "no private address leaves the choice to kubeadm",
+		},
+		{
+			name:          "private address and provider id",
+			address:       address,
+			providerID:    providerID,
+			wantAdvertise: address,
+			wantArgs: []any{
+				extraArg("node-ip", address),
+				extraArg("provider-id", providerID),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			engine := cluster.HostEngine{ProviderID: tt.providerID}
+			controller := &cluster.Host{Role: cluster.RoleController, PrivateAddress: tt.address, Engine: engine}
+			worker := &cluster.Host{Role: cluster.RoleWorker, PrivateAddress: tt.address, Engine: engine}
+
+			initConfig := buildInitConfiguration(controller)
+			require.Equal(t, tt.wantAdvertise, initConfig.Dig("localAPIEndpoint", "advertiseAddress"))
+			require.Equal(t, tt.wantArgs, initConfig.Dig("nodeRegistration", "kubeletExtraArgs"))
+
+			controllerJoin := buildJoinConfiguration(controller, cluster.RuntimeMeta{})
+			require.Equal(t, tt.wantAdvertise, controllerJoin.Dig("controlPlane", "localAPIEndpoint", "advertiseAddress"))
+			require.Equal(t, tt.wantArgs, controllerJoin.Dig("nodeRegistration", "kubeletExtraArgs"))
+
+			workerJoin := buildJoinConfiguration(worker, cluster.RuntimeMeta{})
+			require.NotContains(t, workerJoin, "controlPlane")
+			require.Equal(t, tt.wantArgs, workerJoin.Dig("nodeRegistration", "kubeletExtraArgs"))
+		})
+	}
+}
+
+// TestDualStackClusterKeepsNodeIP holds upstream to what k3s and rke2 do, where k0s skips node-ip.
+func TestDualStackClusterKeepsNodeIP(t *testing.T) {
+	dis := distro.Distro{}
+	dis.Spec.Config.Engine = dig.Mapping{
+		"config": dig.Mapping{
+			keyNetworking: dig.Mapping{
+				keyPodSubnet:     "10.244.0.0/16,fd00:10:244::/56",
+				keyServiceSubnet: "10.96.0.0/16,fd00:10:96::/112",
+			},
+		},
+	}
+	files := &fakeHost{fileExist: map[string]bool{}}
+	leader := files.attach(&cluster.Host{Role: cluster.RoleController, PrivateAddress: "10.0.0.5"})
+	leader.Metadata.IsLeader = true
+
+	require.NoError(t, newTestUpstream().ConfigureEngine(t.Context(), leader, cluster.RuntimeMeta{}, dis))
+
+	rendered := files.files[kubeadmConfigPath]
+	require.Contains(t, rendered, "podSubnet: 10.244.0.0/16,fd00:10:244::/56", "the cluster was not rendered dual-stack, so nothing was tested")
+	require.Contains(t, rendered, "advertiseAddress: 10.0.0.5")
+	require.Contains(t, rendered, "- name: node-ip\n      value: 10.0.0.5")
+}
+
 func TestBuildKubeletConfiguration(t *testing.T) {
 	kc := buildKubeletConfiguration()
 

@@ -199,6 +199,7 @@ func buildInitConfiguration(host *cluster.Host) dig.Mapping {
 	return dig.Mapping{
 		"apiVersion":       kubeadmAPIVersion,
 		"kind":             "InitConfiguration",
+		"localAPIEndpoint": localAPIEndpoint(host),
 		"nodeRegistration": nodeRegistration(host),
 	}
 }
@@ -227,24 +228,39 @@ func buildJoinConfiguration(host *cluster.Host, run cluster.RuntimeMeta) dig.Map
 
 	if host.IsController() {
 		jc["controlPlane"] = dig.Mapping{
-			"localAPIEndpoint": dig.Mapping{},
+			"localAPIEndpoint": localAPIEndpoint(host),
 		}
 	}
 
 	return jc
 }
 
+// localAPIEndpoint advertises a controller's private address. Left empty, kubeadm takes the default route's.
+func localAPIEndpoint(host *cluster.Host) dig.Mapping {
+	endpoint := dig.Mapping{}
+	setIfUnset(endpoint, "advertiseAddress", host.PrivateAddress)
+	return endpoint
+}
+
 // nodeRegistration renders the nodeRegistration block InitConfiguration and JoinConfiguration
-// both carry: the name kubeadm registers the node under, and the CRI socket it talks to. A host
-// with a provider-id in the inventory passes it to the kubelet here, the kubeadm counterpart of
-// setProviderID's kubelet-arg entry for k3s/rke2.
+// both carry: the name kubeadm registers the node under, and the CRI socket it talks to. A host's
+// private address and provider-id reach the kubelet here, the kubeadm counterpart of setNodeIP and
+// setProviderID for k3s/rke2.
 func nodeRegistration(host *cluster.Host) dig.Mapping {
 	nr := dig.Mapping{
 		"name":      host.Hostname,
 		"criSocket": containerdSocket,
 	}
+	var kubeletArgs []any
+	// Set on a dual-stack cluster too, as k3s/rke2 do, which holds the node to this address's family.
+	if host.PrivateAddress != "" {
+		kubeletArgs = append(kubeletArgs, extraArg(keyNodeIP, host.PrivateAddress))
+	}
 	if host.Engine.ProviderID != "" {
-		nr["kubeletExtraArgs"] = []any{extraArg("provider-id", host.Engine.ProviderID)}
+		kubeletArgs = append(kubeletArgs, extraArg("provider-id", host.Engine.ProviderID))
+	}
+	if len(kubeletArgs) > 0 {
+		nr["kubeletExtraArgs"] = kubeletArgs
 	}
 	return nr
 }

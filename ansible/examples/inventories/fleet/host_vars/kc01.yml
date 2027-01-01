@@ -6,7 +6,8 @@
 cargoship_hostname: distro-kc01
 
 # The address and interface the cluster uses between nodes, when they are not the ones cargoship
-# would discover. A node with two interfaces is the usual reason.
+# would discover. A node with two interfaces is the usual reason. An upstream (kubeadm) node keeps
+# the address it was installed with, so set these before the node first joins.
 cargoship_private_address: 10.99.0.3
 cargoship_private_interface: ens224
 

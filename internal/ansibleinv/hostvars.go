@@ -72,7 +72,7 @@ type HostVars struct {
 	NodeLabels map[string]string `json:"cargoship_node_labels,omitempty"`
 	// Kubernetes node taints applied to this node. A host setting this replaces its group's rather than adding to it.
 	NodeTaints []string `json:"cargoship_node_taints,omitempty"`
-	// Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason.
+	// Address the cluster uses between nodes, when it is not the one cargoship would discover. A node with two interfaces is the usual reason. An upstream (kubeadm) node keeps the address it was installed with.
 	PrivateAddress string `json:"cargoship_private_address,omitempty"`
 	// Interface the cluster uses between nodes, when it is not the one cargoship would discover.
 	PrivateInterface string `json:"cargoship_private_interface,omitempty"`
