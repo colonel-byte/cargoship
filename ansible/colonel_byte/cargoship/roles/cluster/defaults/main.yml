@@ -55,6 +55,12 @@ cargoship_age_identity_files: []
 # overrules a config file that asked for the log.
 cargoship_log_file: null
 
+# Whether to refuse a package whose values hold a key under `cargoship` that this cargoship does
+# not know, before any host is touched. Left unset, the module renders no flag and whatever
+# cargoship-config.yaml says still applies, and by default such a key is warned about and skipped.
+# Only apply, engine_config_sync and prepare load a package, so only those three are passed it.
+cargoship_strict_values: null
+
 # Everything else the chosen module takes, passed through verbatim. See docs/ansible/cargoship/modules.md for
 # the parameters of each module. A parameter the role assembles from a variable of its own --
 # package, inventory_path, log_file, age_recipient, age_identity_file -- is refused here rather
