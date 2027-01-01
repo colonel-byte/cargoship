@@ -1,19 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "upstream-canal values",
-  "description": "Generated in magefiles/templates/upstream/values.schema.json.tmpl. The cargoship block is cargoship's own schema, schema/package-values-schema.json, which cargoship checks these values against whether or not a package copies it; it is written out and closed here so that a misspelt key fails this package's build.",
+  "description": "Generated in magefiles/templates/upstream/values.schema.json.tmpl. The cargoship block is cargoship's own schema, schema/package-values-schema.json, which cargoship checks these values against whether or not a package copies it; it is written out here so that an editor completes it, and left open so that a package built for a newer cargoship installs on an older one.",
   "type": "object",
   "properties": {
     "cargoship": {
-      "additionalProperties": false,
-      "description": "Read by cargoship itself, to turn on things it does on a host. This package closes the block at every level, so a key it does not list here - a misspelt one included - fails the build. The schema cargoship applies itself is open, and only warns about a key it does not know.",
+      "description": "is read by cargoship itself, to turn on things it does on a host. A key under it that the installing cargoship does not know is warned about and skipped, or refused when distro.strict_values is set.",
       "properties": {
         "etcd": {
-          "additionalProperties": false,
           "description": "is what cargoship does for the cluster's etcd.",
           "properties": {
             "snapshot": {
-              "additionalProperties": false,
               "description": "schedules etcd snapshots on the controllers. Experimental. A package that leaves it out has nothing installed and nothing removed.",
               "properties": {
                 "dir": {
