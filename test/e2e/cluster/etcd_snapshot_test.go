@@ -37,7 +37,11 @@ func enableEtcdSnapshot(inv *apicluster.Cluster) {
 	if inv.Spec.Config.Values == nil {
 		inv.Spec.Config.Values = map[string]any{}
 	}
-	inv.Spec.Config.Values["etcdSnapshot"] = map[string]any{"enabled": true}
+	inv.Spec.Config.Values["cargoship"] = map[string]any{
+		"etcd": map[string]any{
+			"snapshot": map[string]any{"enabled": true},
+		},
+	}
 }
 
 // Test_ZZ1b_EtcdSnapshot asserts every controller has the snapshot timer waiting, that running
