@@ -1,0 +1,393 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>etcd-snapshots</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../docs/css/root-2b369fa7.css">
+        <link rel="stylesheet" href="../docs/css/print-69d0807c.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-2120a803.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title"></h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/colonel-byte/cargoship/tree/main" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/colonel-byte/cargoship/edit/main/docs/guides/etcd-snapshots.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="etcd-snapshots"><a class="header" href="#etcd-snapshots">etcd snapshots</a></h1>
+<p>K3s and RKE2 snapshot their embedded etcd on a schedule of their own. Upstream Kubernetes does not: kubeadm ships no snapshot command, no timer and no default, so a kubeadm cluster has no backup unless somebody adds one. The upstream example packages carry one that a cluster turns on.</p>
+<p>It is off by default. A cluster that leaves it off has no etcd backup from cargoship.</p>
+<p><strong>Experimental: do not make this a cluster’s only backup yet.</strong> Installing the timer and taking snapshots are covered by the upstream end-to-end walk. Turning snapshots off again on a live cluster is not: the removal has only been run against a stand-in for <code>systemctl</code>. Restoring a snapshot is done by hand, and cargoship does not yet document it.</p>
+<h2 id="turning-it-on"><a class="header" href="#turning-it-on">Turning it on</a></h2>
+<p>Set the value in the cluster’s inventory, then run <code>cargoship apply</code>:</p>
+<pre><code class="language-yaml">spec:
+  config:
+    values:
+      cargoship:
+        etcd:
+          snapshot:
+            enabled: true
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Value</th><th>Default</th><th>What it sets</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cargoship.etcd.snapshot.enabled</code></td><td><code>false</code></td><td>Whether each controller snapshots its etcd member on a schedule</td></tr>
+<tr><td><code>cargoship.etcd.snapshot.dir</code></td><td><code>/var/lib/etcd-snapshots</code></td><td>The directory on each controller the snapshots are written to</td></tr>
+<tr><td><code>cargoship.etcd.snapshot.schedule</code></td><td><code>0 */12 * * *</code></td><td>When snapshots are taken, as a cron expression. The default is midnight and noon; see <a href="#the-schedule">The schedule</a></td></tr>
+<tr><td><code>cargoship.etcd.snapshot.retention</code></td><td><code>5</code></td><td>How many scheduled snapshots each controller keeps</td></tr>
+</tbody>
+</table>
+</div>
+<p>Keep <code>dir</code> off the filesystem that holds <code>/var/lib/etcd</code>. A full disk there stops etcd.</p>
+<p>The values sit under <code>cargoship</code>, the key in a package’s values that cargoship itself reads. <a href="package-values.html#values-cargoship-reads">Package values</a> says what that means, including what happens to a key the installing cargoship does not know.</p>
+<h2 id="the-schedule"><a class="header" href="#the-schedule">The schedule</a></h2>
+<p><code>cargoship.etcd.snapshot.schedule</code> is a cron expression of five fields, in the server’s local time:</p>
+<pre><code>minute  hour  day-of-month  month  day-of-week
+</code></pre>
+<p>A systemd timer is what runs the snapshots on an upstream controller, so cargoship converts the expression to a systemd calendar expression when it writes the timer. <code>0 */12 * * *</code> becomes <code>OnCalendar=*-*-* 0/12:0:00</code>. An expression it cannot convert stops the install before the engine is configured, with a message naming the field.</p>
+<p>What is accepted:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Example</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td>A number</td><td><code>30 3 * * *</code></td><td>03:30 every day</td></tr>
+<tr><td><code>*</code></td><td><code>0 * * * *</code></td><td>Every hour, on the hour</td></tr>
+<tr><td>A list</td><td><code>0 1,13 * * *</code></td><td>01:00 and 13:00</td></tr>
+<tr><td>A range</td><td><code>0 2 * * 1-5</code></td><td>02:00, Monday to Friday</td></tr>
+<tr><td>A step</td><td><code>*/15 * * * *</code></td><td>Every fifteen minutes</td></tr>
+<tr><td>A range with a step</td><td><code>0 8-18/2 * * *</code></td><td>Every second hour from 08:00 to 18:00</td></tr>
+<tr><td><code>@hourly</code></td><td></td><td><code>0 * * * *</code></td></tr>
+<tr><td><code>@daily</code>, <code>@midnight</code></td><td></td><td><code>0 0 * * *</code></td></tr>
+<tr><td><code>@weekly</code></td><td></td><td><code>0 0 * * 0</code>, Sunday at midnight</td></tr>
+<tr><td><code>@monthly</code></td><td></td><td><code>0 0 1 * *</code></td></tr>
+<tr><td><code>@yearly</code>, <code>@annually</code></td><td></td><td><code>0 0 1 1 *</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The day of the week is a number from 0 to 7, where both 0 and 7 are Sunday.</p>
+<p>What is refused, and why:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Example</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td><code>@every</code></td><td><code>@every 12h</code></td><td>An interval from when the timer started, not a time on a calendar. Use a step: <code>0 */12 * * *</code></td></tr>
+<tr><td><code>@reboot</code></td><td><code>@reboot</code></td><td>Not a schedule</td></tr>
+<tr><td>A seconds field</td><td><code>0 0 */12 * * *</code></td><td>Six fields. Drop the first one</td></tr>
+<tr><td>Month or day names</td><td><code>0 0 1 JAN *</code></td><td>Use the number: <code>0 0 1 1 *</code></td></tr>
+<tr><td>A step in the day of the week</td><td><code>0 0 * * */2</code></td><td>systemd has no spelling for it. List the days: <code>0 0 * * 0,2,4,6</code></td></tr>
+<tr><td>A range that runs backwards</td><td><code>0 18-8 * * *</code></td><td>systemd refuses it. Write two ranges: <code>0 18-23,0-8 * * *</code></td></tr>
+<tr><td>Both a day of the month and a day of the week</td><td><code>0 0 1 * 1</code></td><td>cron runs this when either matches and systemd only when both do, so no conversion means the same</td></tr>
+<tr><td><code>?</code>, <code>L</code>, <code>W</code>, <code>#</code></td><td><code>0 0 L * *</code></td><td>Extensions some cron implementations add, which systemd has no equivalent for</td></tr>
+<tr><td>A time zone prefix</td><td><code>CRON_TZ=UTC ...</code></td><td>The timer uses the controller’s local time</td></tr>
+</tbody>
+</table>
+</div>
+<p>To see when a schedule will fire, convert it by hand from the first table and ask systemd on any Linux host:</p>
+<pre><code class="language-sh">systemd-analyze calendar '*-*-* 0/12:0:00'
+</code></pre>
+<p>On a controller that has the timer, <code>systemctl list-timers cargoship-etcd-snapshot.timer</code> shows the next run. Each controller adds a random delay of up to five minutes, so that the members do not all snapshot in the same second.</p>
+<h2 id="what-it-installs"><a class="header" href="#what-it-installs">What it installs</a></h2>
+<p>On every controller, and on no worker:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Who installs it</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/etc/systemd/system/cargoship-etcd-snapshot.timer</code></td><td>cargoship</td><td>The schedule</td></tr>
+<tr><td><code>/etc/systemd/system/cargoship-etcd-snapshot.service</code></td><td>cargoship</td><td>The unit the timer starts</td></tr>
+<tr><td><code>/usr/local/bin/cargoship-etcd-snapshot</code></td><td>cargoship</td><td>The script that takes the snapshot and deletes the oldest ones</td></tr>
+<tr><td><code>/etc/cargoship/etcd-snapshot.conf</code></td><td>cargoship</td><td>The directory and the retention count, which the script reads</td></tr>
+<tr><td><code>/usr/local/bin/etcdctl</code></td><td>the package</td><td>Takes a snapshot</td></tr>
+<tr><td><code>/usr/local/bin/etcdutl</code></td><td>the package</td><td>Reads and restores one</td></tr>
+</tbody>
+</table>
+</div>
+<p>The timer, the service and the script come from the cargoship binary, not from the package, and the script is the same on every host. They are plain files in the source tree, under <a href="https://github.com/colonel-byte/cargoship/tree/main/types/distrocfg/etcd-snapshot"><code>types/distrocfg/etcd-snapshot</code></a>, so what runs as root on a controller can be read without reading any Go. <a href="../agent/choice-etcd-snapshot-ownership.html">Why cargoship owns them</a> has the reasoning.</p>
+<p><code>etcdctl</code> and <code>etcdutl</code> come from the etcd release kubeadm pins for the package’s Kubernetes version, and add about 33 MB per architecture to the package. They are on the host, not run inside the etcd container, because a restore happens with etcd stopped.</p>
+<p>The timer runs from the host, so it keeps taking snapshots while the API server or the scheduler is down. Each controller snapshots its own etcd member into its own directory, at a random offset of up to five minutes from the schedule. A snapshot holds every Secret in the cluster, so the directory is created <code>0700</code> and owned by root.</p>
+<p>Cargoship checks the values before it writes them to a host: <code>dir</code> must be an absolute path made of letters, digits, <code>.</code>, <code>_</code>, <code>-</code> and <code>/</code>, <code>schedule</code> must be a cron expression it can convert, and <code>retention</code> must be at least 1. An install with a value outside that stops before the engine is configured.</p>
+<h2 id="taking-a-snapshot-now"><a class="header" href="#taking-a-snapshot-now">Taking a snapshot now</a></h2>
+<p>Run the script on a controller, with a name of your own:</p>
+<pre><code class="language-sh">sudo cargoship-etcd-snapshot pre-upgrade
+</code></pre>
+<p>It writes <code>&lt;dir&gt;/pre-upgrade-&lt;host&gt;-&lt;unix time&gt;.db</code>. The retention count applies to the scheduled snapshots only, so a snapshot taken under a name of its own is kept until you delete it.</p>
+<p>To see what a controller holds, newest first:</p>
+<pre><code class="language-sh">sudo cargoship-etcd-snapshot --list
+</code></pre>
+<p>To check a snapshot, on the controller that holds it:</p>
+<pre><code class="language-sh">sudo etcdutl snapshot status /var/lib/etcd-snapshots/&lt;file&gt;.db
+</code></pre>
+<h2 id="from-the-management-node"><a class="header" href="#from-the-management-node">From the management node</a></h2>
+<p><code>cargoship etcd-snapshot</code> does the same over SSH, on K3s, RKE2 and upstream clusters. It takes the cluster’s inventory and no package, so <code>--distro</code> names the engine unless the cargoship config file already does:</p>
+<pre><code class="language-sh">cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
+cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
+</code></pre>
+<p><code>save</code> runs on the first controller whose engine is running, because one member’s snapshot holds the whole keyspace, and prints what the engine reported. <code>--name</code> is lowercase letters, digits and hyphens, and defaults to <code>on-demand</code>. There is no <code>--confirm</code>: running the command is the confirmation.</p>
+<p><code>ls</code> asks every controller, because a snapshot stays on the controller that took it, and prints one block per controller. A controller that cannot answer is reported as an error after the others have been printed.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Engine</th><th>What <code>save</code> runs on the controller</th><th>What <code>ls</code> runs</th></tr>
+</thead>
+<tbody>
+<tr><td>K3s</td><td><code>k3s etcd-snapshot save --name &lt;name&gt;</code></td><td><code>k3s etcd-snapshot ls</code></td></tr>
+<tr><td>RKE2</td><td><code>rke2 etcd-snapshot save --name &lt;name&gt;</code></td><td><code>rke2 etcd-snapshot ls</code></td></tr>
+<tr><td>upstream</td><td><code>/usr/local/bin/cargoship-etcd-snapshot &lt;name&gt;</code></td><td><code>cargoship-etcd-snapshot --list</code></td></tr>
+<tr><td>k0s</td><td>Not supported yet</td><td>Not supported yet</td></tr>
+</tbody>
+</table>
+</div>
+<p>Three things to know before relying on it:</p>
+<ul>
+<li><strong>An upstream cluster needs the script on its controllers.</strong> It is there once the cluster has set <code>cargoship.etcd.snapshot.enabled</code> and been applied, and the command says so when it is not.</li>
+<li><strong>A K3s cluster needs embedded etcd.</strong> A server on the default sqlite datastore, or on an external one, has nothing to snapshot and is refused before anything runs.</li>
+<li><strong>k0s is refused by name.</strong> Cargoship has no k0s backup yet.</li>
+</ul>
+<p>On K3s and RKE2 the snapshot lands where the engine keeps its own, <code>&lt;data-dir&gt;/server/db/snapshots</code> by default, and the engine’s own retention and S3 settings apply to it.</p>
+<h3 id="from-a-playbook"><a class="header" href="#from-a-playbook">From a playbook</a></h3>
+<p>The <code>colonel_byte.cargoship.cargoship_etcd_snapshot</code> module runs the same two commands, and returns what each controller printed as <code>cargoship.snapshots</code>. See <a href="../ansible/cargoship/module_etcd_snapshot.html">its reference page</a>.</p>
+<h2 id="turning-it-off-again"><a class="header" href="#turning-it-off-again">Turning it off again</a></h2>
+<p>Set <code>cargoship.etcd.snapshot.enabled: false</code> and run <code>cargoship apply</code>. The timer is stopped, and the four files cargoship installed are removed from every controller. The snapshots already taken and the two binaries are left in place.</p>
+<h2 id="what-a-reset-does"><a class="header" href="#what-a-reset-does">What a reset does</a></h2>
+<p><code>cargoship reset</code> disables the timer and removes the files listed above. It leaves the snapshot directory and everything in it, since the snapshots are the one thing worth having after a cluster is gone. Delete the directory by hand once you no longer need them.</p>
+<h2 id="using-it-in-a-package-of-your-own"><a class="header" href="#using-it-in-a-package-of-your-own">Using it in a package of your own</a></h2>
+<p>A package of <code>spec.type: upstream</code> gets scheduled snapshots by doing two things, both of which any <code>example/upstream-*</code> <code>distro.yaml</code> shows:</p>
+<ul>
+<li><strong>Declare the <code>cargoship.etcd.snapshot</code> values</strong>, with the four keys above, in its values file. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed. The package’s schema does not have to describe them: cargoship checks them against <a href="package-values.html#cargoships-own-schema-for-the-key">its own schema for the key</a> when the package is built and again at install. A schema that closes its root still has to list <code>cargoship</code>.</li>
+<li><strong>Carry <code>etcdctl</code> and <code>etcdutl</code></strong>, targeted at <code>/usr/local/bin</code>, from the etcd release its Kubernetes version uses. The script runs <code>/usr/local/bin/etcdctl</code>.</li>
+</ul>
+<p>There is no unit or script to copy, and none to change. An operator who needs a different unit setting adds a systemd drop-in.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../guides/content-store.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../guides/file-override.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../guides/content-store.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../guides/file-override.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

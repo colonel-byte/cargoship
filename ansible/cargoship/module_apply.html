@@ -37,10 +37,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "../../searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-7d8fd415.js"></script>
+        <script src="../../toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -209,6 +209,7 @@
 <tr><td><code>label_nodes</code></td><td><code>bool</code></td><td>no</td><td><code>--label-nodes</code></td><td>Whether to apply cargoship’s role labels to the cluster nodes.</td></tr>
 <tr><td><code>allow_unmanaged_nodes</code></td><td><code>bool</code></td><td>no</td><td><code>--allow-unmanaged-nodes</code></td><td>Whether to tolerate nodes in the cluster that the inventory does not describe.</td></tr>
 <tr><td><code>allow_downgrade</code></td><td><code>bool</code></td><td>no</td><td><code>--allow-downgrade</code></td><td>Whether to move a host to an older engine version than the one it runs. Refused unless set, before any phase has written to a host.</td></tr>
+<tr><td><code>strict_values</code></td><td><code>bool</code></td><td>no</td><td><code>--strict-values</code></td><td>Whether to refuse a package whose values hold a key under <code>cargoship</code> that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped.</td></tr>
 <tr><td><code>update_kubeconfig</code></td><td><code>bool</code></td><td>no</td><td><code>--update-kubeconfig</code></td><td>Whether to merge the cluster into the local kubeconfig after the run.</td></tr>
 <tr><td><code>kubeconfig</code></td><td><code>str</code></td><td>no</td><td><code>--kubeconfig</code></td><td>The kubeconfig to read or write.</td></tr>
 <tr><td><code>set_current_context</code></td><td><code>bool</code></td><td>no</td><td><code>--set-current-context</code></td><td>Whether to make the cluster the current context of that kubeconfig. When false, the current context is left as it was.</td></tr>

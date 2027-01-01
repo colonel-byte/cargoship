@@ -37,10 +37,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "../../searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-7d8fd415.js"></script>
+        <script src="../../toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,7 +183,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
-<p>Five modules ship, one per fleet action. Package creation is not among them – it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.</p>
+<p>Six modules ship, one per fleet action. Package creation is not among them – it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -195,6 +195,7 @@
 <tr><td><a href="module_engine_config_sync.html"><code>cargoship_engine_config_sync</code></a></td><td>Converges engine configuration across the fleet.</td></tr>
 <tr><td><a href="module_reset.html"><code>cargoship_reset</code></a></td><td>Removes the cluster from the fleet.</td></tr>
 <tr><td><a href="module_kube_config.html"><code>cargoship_kube_config</code></a></td><td>Fetches the cluster kubeconfig onto the management node.</td></tr>
+<tr><td><a href="module_etcd_snapshot.html"><code>cargoship_etcd_snapshot</code></a></td><td>Saves an etcd snapshot, or lists the ones the controllers hold.</td></tr>
 </tbody>
 </table>
 </div>

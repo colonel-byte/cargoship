@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-7d8fd415.js"></script>
+        <script src="toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -244,7 +244,7 @@ cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 <ul>
 <li><strong>K3s</strong></li>
 <li><strong>RKE2</strong></li>
-<li><strong>Upstream Kubernetes</strong> (kubeadm) - installs the <code>pkgs.k8s.io</code> packages and containerd, and applies a CNI the package declares</li>
+<li><strong>Upstream Kubernetes</strong> (kubeadm) - installs the <code>pkgs.k8s.io</code> packages and containerd, and applies a CNI the package declares. kubeadm takes no etcd backup of its own; the example packages carry scheduled snapshots a cluster turns on, which are experimental. See the <a href="guides/etcd-snapshots.html">etcd snapshots guide</a></li>
 <li><strong>k0s</strong> - best effort: runs the single <code>k0s</code> binary, and every controller is also a node. See the <a href="guides/k0s.html">k0s guide</a></li>
 </ul>
 <hr>
@@ -260,7 +260,7 @@ cosign verify --key cosign.pub ghcr.io/colonel-byte/cargoship:${VERSION}
 </ul>
 <p>The package compilation process loads a local distro definition, gathers all specified assets, and produces a single, verifiable archive.</p>
 <h3 id="2-phase-based-orchestration"><a class="header" href="#2-phase-based-orchestration">2. Phase-Based Orchestration</a></h3>
-<p>Cluster operations are modeled as ordered sequences of reusable, structured “phases.” This makes high-level actions (<code>apply</code>, <code>prepare</code>, <code>reset</code>, <code>kube-config</code>, <code>engine-config-sync</code>) predictable, easier to debug, and simple to extend.</p>
+<p>Cluster operations are modeled as ordered sequences of reusable, structured “phases.” This makes high-level actions (<code>apply</code>, <code>prepare</code>, <code>reset</code>, <code>kube-config</code>, <code>etcd-snapshot</code>, <code>engine-config-sync</code>) predictable, easier to debug, and simple to extend.</p>
 <p>For example, the <strong><code>apply</code></strong> workflow runs these phases, in this order:</p>
 <ol>
 <li><strong>Connect:</strong> Establish secure SSH connections to all target hosts.</li>
@@ -361,6 +361,10 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <pre><code class="language-yaml">distro:
   upload_limit: 4MiB
 </code></pre>
+<p>A package’s values can hold keys under <code>cargoship</code>, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have <code>apply</code> refuse such a package before it connects to a host, naming each key, pass <code>--strict-values</code> or set it in the config file. See <a href="guides/package-values.html#values-cargoship-reads">Values cargoship reads</a>:</p>
+<pre><code class="language-yaml">distro:
+  strict_values: true
+</code></pre>
 <p>A package that lists kernel modules under <code>spec.config.os.kernel</code> has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down. If a reboot fails, run <code>apply</code> again and it is retried. No controller is rebooted while another one is down, unless the one that is down needs the reboot too, in which case it goes first. <code>--dry-run</code> names the hosts that would reboot.</p>
 <h3 id="4-fetch-the-kubeconfig"><a class="header" href="#4-fetch-the-kubeconfig">4. Fetch the Kubeconfig</a></h3>
 <p>Retrieve the admin <code>kubeconfig</code> securely from the primary controller:</p>
@@ -370,15 +374,21 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 <pre><code class="language-yaml">distro:
   set_current_context: false
 </code></pre>
-<h3 id="5-uninstall-or-reset-target-nodes"><a class="header" href="#5-uninstall-or-reset-target-nodes">5. Uninstall or Reset Target Nodes</a></h3>
+<h3 id="5-take-an-etcd-snapshot"><a class="header" href="#5-take-an-etcd-snapshot">5. Take an etcd Snapshot</a></h3>
+<p>Save a named snapshot on a control-plane node before a risky change, then list what each control-plane node holds:</p>
+<pre><code class="language-bash">cargoship etcd-snapshot save --config ./cargoship-config.yaml --name pre-upgrade
+cargoship etcd-snapshot ls --config ./cargoship-config.yaml
+</code></pre>
+<p>This works on K3s, RKE2 and upstream clusters, and not yet on k0s. An upstream cluster has to turn snapshots on first; see the <a href="guides/etcd-snapshots.html">etcd snapshots guide</a>.</p>
+<h3 id="6-uninstall-or-reset-target-nodes"><a class="header" href="#6-uninstall-or-reset-target-nodes">6. Uninstall or Reset Target Nodes</a></h3>
 <p>Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:</p>
 <pre><code class="language-bash">cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm
 </code></pre>
-<h3 id="6-generate-an-inventory-from-ansible"><a class="header" href="#6-generate-an-inventory-from-ansible">6. Generate an Inventory from Ansible</a></h3>
+<h3 id="7-generate-an-inventory-from-ansible"><a class="header" href="#7-generate-an-inventory-from-ansible">7. Generate an Inventory from Ansible</a></h3>
 <p>Translate an Ansible inventory you already maintain into a cargoship cluster inventory, taking each host’s role from its Ansible groups:</p>
 <pre><code class="language-bash">cargoship inventory from-ansible ./resolved.json -o ./inventory.yaml
 </code></pre>
-<h3 id="7-publish-pull-sign-and-verify-a-package"><a class="header" href="#7-publish-pull-sign-and-verify-a-package">7. Publish, Pull, Sign, and Verify a Package</a></h3>
+<h3 id="8-publish-pull-sign-and-verify-a-package"><a class="header" href="#8-publish-pull-sign-and-verify-a-package">8. Publish, Pull, Sign, and Verify a Package</a></h3>
 <p>A package can live in an OCI registry rather than on a disk, and every command that takes a package takes an <code>oci://</code> reference wherever it takes a path:</p>
 <pre><code class="language-bash"># Push a built package to a registry
 cargoship publish ./build/cargoship-distro-amd64.tar.zst oci://ghcr.io/my-org
@@ -404,7 +414,7 @@ cargoship import ./my-package.tar -o ./build/
 </code></pre>
 <p><code>import</code> reads an OCI Image Layout, as a <code>.tar</code> or as an unpacked directory; see <a href="guides/importing-archives.html">Importing Archives</a> for the other tools that write one, and why a <code>docker-archive</code> cannot carry a package.</p>
 <p>A cosign keypair is the only signing method - keyless (Fulcio/OIDC) signing and verification were removed, because they need network the management node does not have; see <a href="https://github.com/colonel-byte/cargoship/issues/848">#848</a>. The commands that load a package - <code>apply</code>, <code>prepare</code>, <code>engine-config-sync</code>, <code>publish</code>, <code>pull</code>, <code>import</code>, <code>validate</code>, <code>schema</code> - verify as part of loading, gated on <code>--verify=never|if-possible|always</code>. <code>verify</code> does nothing but check the signature, which is what makes it the one to run before a playbook.</p>
-<h3 id="8-mirror-a-packages-contents-into-a-registry"><a class="header" href="#8-mirror-a-packages-contents-into-a-registry">8. Mirror a Package’s Contents into a Registry</a></h3>
+<h3 id="9-mirror-a-packages-contents-into-a-registry"><a class="header" href="#9-mirror-a-packages-contents-into-a-registry">9. Mirror a Package’s Contents into a Registry</a></h3>
 <p><code>publish</code> uploads a package as one artifact, to be pulled back as a package. <code>mirror</code> does the opposite: it unpacks what the package carries into a registry as individually pullable content, so the mirror a fleet already pulls through holds what its nodes will ask for.</p>
 <pre><code class="language-bash"># Push every image and file the package carries into a registry
 cargoship mirror ./build/cargoship-distro-amd64.tar.zst oci://harbor.internal
@@ -440,7 +450,7 @@ cargoship ls oci://ghcr.io/colonel-byte --name rancher-rke2-multi-cni-cilium -o 
 <p>A finished mirror records which package filled it, as a few kilobytes at <code>cargoship:_mirror.NAME.VERSION</code>, and <code>ls</code> reads those records back. Two versions of one package are listed side by side, because the record’s tag carries the version - that is a registry’s property, not a cluster’s. <code>--name</code> lists one package without needing a credential allowed to read the registry’s catalogue.</p>
 <p><code>--publish</code> writes the package itself as well, through the same transport and credentials the mirror used, leaving <code>cargoship:_package.NAME.VERSION</code> beside the mirror’s own record. Reach for it where something downstream has to <em>install</em> from this registry rather than pull images through it: a mirror alone holds everything a node asks for at runtime and no artifact to install from, which is the shape <a href="https://github.com/colonel-byte/cluster-api-provider-cargoship"><code>cluster-api-provider-cargoship</code></a> reports as “recorded as mirrored into this registry but not published into it”.</p>
 <p>See <a href="guides/mirror-registry.html">Mirroring to a Registry</a> for the naming rules, what a record holds, and how this compares with <code>--registry-override</code> and <code>--content-store</code>.</p>
-<h3 id="9-encrypt-credentials-in-a-config-file"><a class="header" href="#9-encrypt-credentials-in-a-config-file">9. Encrypt Credentials in a Config File</a></h3>
+<h3 id="10-encrypt-credentials-in-a-config-file"><a class="header" href="#10-encrypt-credentials-in-a-config-file">10. Encrypt Credentials in a Config File</a></h3>
 <p>Registry credentials in a cluster inventory are encrypted at rest, with Ansible Vault or with age. The <code>vault</code> command group covers both:</p>
 <pre><code class="language-bash"># Encrypt one value for a registry's user/pass/token field
 cargoship vault encrypt my-registry-password --vault-password-file ./vault-pass.txt
@@ -457,14 +467,14 @@ cargoship vault keygen
 cargoship vault rekey ./cargoship-config.yaml --new-vault-password-file ./new-pass.txt
 </code></pre>
 <p><code>encrypt-path</code> only encrypts; cargoship decrypts a registry’s <code>auth.user</code>, <code>auth.pass</code>, <code>auth.token</code> and <code>tls.ca</code> at apply time, and warns when asked to encrypt a path outside that set. <code>decrypt</code>, <code>decrypt-path</code>, <code>decrypt-file</code> and <code>encrypt-file</code> complete the set; <code>cargoship vault --help</code> lists all eight.</p>
-<h3 id="10-validate-a-file-or-write-its-schema"><a class="header" href="#10-validate-a-file-or-write-its-schema">10. Validate a File, or Write Its Schema</a></h3>
+<h3 id="11-validate-a-file-or-write-its-schema"><a class="header" href="#11-validate-a-file-or-write-its-schema">11. Validate a File, or Write Its Schema</a></h3>
 <pre><code class="language-bash"># Check an inventory or package definition against its schema; the kind is read from the document
 cargoship validate ./cluster.yaml
 
 # A config file declares no kind, so name the schema for it
 cargoship validate --kind config ./cargoship-config.yaml
 
-# Write the JSON Schema for one of cargoship's own file formats: inventory, package, or config
+# Write the JSON Schema for one of cargoship's own file formats: inventory, package, config, hostvars, or values
 cargoship schema inventory -o ./inventory.schema.json
 
 # Checksum a file, or one file inside an archive
@@ -479,7 +489,7 @@ cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 &gt; zarf.yaml
 # Or write a whole Zarf package from an archive that was never published, with no network
 cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
 </code></pre>
-<h3 id="11-record-a-run-for-audit"><a class="header" href="#11-record-a-run-for-audit">11. Record a Run for Audit</a></h3>
+<h3 id="12-record-a-run-for-audit"><a class="header" href="#12-record-a-run-for-audit">12. Record a Run for Audit</a></h3>
 <pre><code class="language-bash"># Write a structured record of the run: what ran, against which package, against which fleet,
 # and what changed. Written whether the run succeeds or fails, readable only by its owner.
 cargoship apply ./build/cargoship-distro-amd64.tar.zst \
@@ -496,7 +506,7 @@ cargoship dev redact-receipt ./receipt.json -o ./share.json
   receipt_path: /var/log/cargoship/receipts/{command}-{timestamp}.json
 </code></pre>
 <p>Those two placeholders are the only ones accepted; anything else is rejected before the run starts, rather than written out literally. <code>--receipt-path</code> overrides the configured value and takes the same placeholders.</p>
-<h3 id="12-iterate-on-a-definition-while-authoring-it"><a class="header" href="#12-iterate-on-a-definition-while-authoring-it">12. Iterate on a Definition While Authoring It</a></h3>
+<h3 id="13-iterate-on-a-definition-while-authoring-it"><a class="header" href="#13-iterate-on-a-definition-while-authoring-it">13. Iterate on a Definition While Authoring It</a></h3>
 <p>Editing a <code>distro.yaml</code> normally costs a build and a separate install, and the artifact between them is most of the wait: a package is compressed on the way out of <code>create</code> and decompressed again on the way into <code>apply</code>, over bytes that never leave the machine. <code>dev apply</code> does both halves in one process and leaves the artifact out:</p>
 <pre><code class="language-bash"># build the definition and run the apply phases against it, with no package written
 cargoship dev apply ./distro-defs --config ./cargoship-config.yaml --confirm
@@ -507,7 +517,7 @@ cargoship dev apply ./distro-defs --config ./cargoship-config.yaml --confirm
 </code></pre>
 <p>The build still fetches what the definition declares, and still serves it from the shared cache when it is already there, so a second run after an edit usually reaches the network for nothing new. That cache is what <a href="#1-compile-an-offline-package">Compile an Offline Package</a> describes reclaiming with <code>clean-cache</code>.</p>
 <p>This is for a definition under active edit, not for shipping. It writes no artifact to carry, keep, or sign, and it does not verify a signature – there is nothing to verify, because the package was built by the same process a moment earlier. A release still goes through <code>create</code>, <code>sign</code> and <code>apply</code>. See <a href="dev/package-authoring.html">Authoring a Distro Package</a> for the whole loop and what the build caches between runs.</p>
-<h3 id="13-generate-definitions-from-a-template"><a class="header" href="#13-generate-definitions-from-a-template">13. Generate Definitions from a Template</a></h3>
+<h3 id="14-generate-definitions-from-a-template"><a class="header" href="#14-generate-definitions-from-a-template">14. Generate Definitions from a Template</a></h3>
 <p>A fleet’s package definitions usually differ in a handful of values – a version, an architecture, a CNI – and are otherwise the same file. <code>dev render</code> keeps them as one template plus a small values file per package, which is how cargoship’s own examples under <a href="https://github.com/colonel-byte/cargoship/tree/main/example"><code>example/</code></a> are generated:</p>
 <pre><code class="language-bash"># render a definition from a template and an input file
 cargoship dev render --template ./distro.yaml.tmpl --values ./v1.36.4.yaml --out ./packages/v1.36.4
@@ -525,7 +535,7 @@ cargoship dev render -t ./distro.yaml.tmpl -t ./values.yaml.tmpl \
 <p>It grew up here and moved out, so that it could be published under the name the provider registry requires; nothing in cargoship depends on it. See <a href="agent/choice-tofu-provider-removal.html">choice-tofu-provider-removal</a> for what moved and what stayed.</p>
 <hr>
 <h2 id="ansible-integration"><a class="header" href="#ansible-integration">Ansible Integration</a></h2>
-<p><code>colonel_byte.cargoship</code> runs the workflows above as ordinary playbook tasks: <code>cargoship_apply</code>, <code>cargoship_prepare</code>, <code>cargoship_reset</code>, <code>cargoship_kube_config</code>, and <code>cargoship_engine_config_sync</code>, plus a <code>cluster</code> role that wraps them. Ansible supplies the inventory and runs one task for the whole fleet; cargoship still opens every SSH connection itself, from the management node the package was staged onto.</p>
+<p><code>colonel_byte.cargoship</code> runs the workflows above as ordinary playbook tasks: <code>cargoship_apply</code>, <code>cargoship_prepare</code>, <code>cargoship_reset</code>, <code>cargoship_kube_config</code>, <code>cargoship_etcd_snapshot</code>, and <code>cargoship_engine_config_sync</code>, plus a <code>cluster</code> role that wraps them. Ansible supplies the inventory and runs one task for the whole fleet; cargoship still opens every SSH connection itself, from the management node the package was staged onto.</p>
 <p>For driving zarf itself from a playbook, the <code>colonel_byte.zarf</code> collection lives in <a href="https://github.com/colonel-byte/ansible-collection-zarf">colonel-byte/ansible-collection-zarf</a>. It grew up here and moved out; nothing in cargoship depends on it.</p>
 <ul>
 <li><a href="guides/ansible-module.html">Running Cargoship as an Ansible Module</a> - the modules, their parameters, check mode, and what <code>changed</code> means.</li>
@@ -546,7 +556,7 @@ kind: Cluster      # or Distro, for a package definition
 metadata:
   name: fleet-cluster
 </code></pre>
-<p>The corresponding JSON schemas are automatically generated from Go structs into <code>schema/</code>, and <code>cargoship schema</code> writes any of them on demand. When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; <code>cargoship validate</code> checks a file against the right one without an editor.</p>
+<p>The corresponding JSON schemas are automatically generated from Go structs into <code>schema/</code>, and <code>cargoship schema</code> writes any of them on demand. One of them, <code>values</code>, describes the <code>cargoship</code> key of a package’s values, which cargoship reads itself; a package’s values are checked against it at build and at install without the package copying it. See <a href="guides/package-values.html#values-cargoship-reads">Values cargoship reads</a>. When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; <code>cargoship validate</code> checks a file against the right one without an editor.</p>
 <p>An inventory authoring guide is available in <a href="guides/setup-inv.html">Setting up an inventory</a>, and the full set of guides – image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls, <a href="guides/selinux.html">SELinux policy</a> – is under <a href="guides"><code>docs/guides/</code></a>.</p>
 <p>A package can also carry a Helm chart and have the cluster install it through the Rancher engines’ helm controller, with the chart tarball travelling in the package rather than being pulled from a repository - see <a href="guides/charts.html">Deploying a Helm chart from a package</a>.</p>
 <p>A package’s own settings, and the templates that spend them, are covered in <a href="guides/package-values.html">Package values</a>. A template also reads what the inventory already states, under <code>.Cluster</code>: <code>example/rke2-kube-vip</code> and <code>example/k3s-kube-vip</code> use it to ship a kube-vip static pod that advertises the control-plane VIP the inventory’s <code>loadbalancer</code> names, so the address is written once for the cluster rather than once per package.</p>

@@ -37,10 +37,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "../../searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-7d8fd415.js"></script>
+        <script src="../../toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -223,7 +223,7 @@
 <ul>
 <li>Set <code>run_once: true</code> and <code>delegate_to</code> on the task. Cargoship converges the whole fleet in a single run, so a play over the fleet’s own inventory would otherwise converge it once per host.</li>
 <li>Set <code>no_log: true</code> on the task. A binary module has no per-parameter <code>no_log</code>, so the task-level setting is what suppresses the arguments and the result.</li>
-<li>A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies. That is why <code>label_nodes: false</code> and omitting <code>label_nodes</code> differ.</li>
+<li>A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies.</li>
 </ul>
 <h3 id="example"><a class="header" href="#example">Example</a></h3>
 <pre><code class="language-yaml">- name: Ready the hosts for an install

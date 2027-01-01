@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-7d8fd415.js"></script>
+        <script src="../toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -394,6 +394,55 @@ spec:
 <p>On K3s, cargoship passes this configuration and <code>spec.config.engine.audit</code> to the API server through <code>/etc/rancher/k3s/config.yaml.d/cargoship-api-policy.yaml</code>, and audit events go to <code>server/logs/audit.log</code> in the K3s data directory. A flag the package sets under <code>kube-apiserver-arg</code> itself wins. Releases before 0.50 wrote both files on K3s and enforced neither, so the first <code>apply</code> or <code>engine-config-sync</code> after an upgrade restarts each controller and starts enforcing them: pods that do not meet the level are refused from then on, while running pods are left alone until they are recreated.</p>
 <p>On RKE2 and k0s, the engine’s own config names these two files, and only <code>apply</code> rewrites that config. Use <code>apply</code> to add <code>podSecurity</code> or <code>audit</code> to a cluster or to take one out. <code>engine-config-sync</code> delivers a changed level or rule, and refuses a package that dropped a setting the engine still uses, before it touches a node. On K3s either command does all of it. With <code>podSecurity</code> taken out, RKE2 uses <a href="https://docs.rke2.io/security/pod_security_standards">its own default</a>, which is <code>restricted</code> when the package sets <code>profile: cis</code>.</p>
 <p>Only the levels are values. The <code>-version</code> keys, the exemptions, and the plugin itself stay with the package: an exemption list is a property of what the package installs – <code>kube-system</code>, <code>rook-ceph</code>, and <code>zarf</code> are exempted because the charts in the package need it – and a cluster that edited it would be deciding for components it did not choose. Anything beyond the three levels is a package edit.</p>
+<h2 id="values-cargoship-reads"><a class="header" href="#values-cargoship-reads">Values cargoship reads</a></h2>
+<p>Every other value in a package is the package’s own: a template or a mapping in the package spends it, and cargoship only carries it there. The values under the top-level key <code>cargoship</code> are different. Cargoship reads them itself, by name, to turn on something it does on a host.</p>
+<pre><code class="language-yaml">cargoship:
+  etcd:
+    snapshot:
+      enabled: true
+</code></pre>
+<p><code>cargoship</code> is loosely owned. It is where cargoship puts the features it adds, scheduled etcd snapshots being the first, and a package should keep values of its own out from under it so that a later feature cannot collide with them. A package declares the key in its values file to give it a default. A package with a values schema that closes its root with <code>"additionalProperties": false</code> has to list <code>cargoship</code> there too, or its own schema refuses the key.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>What it turns on</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cargoship.etcd.snapshot</code></td><td>Scheduled etcd snapshots on an upstream cluster. See <a href="etcd-snapshots.html">etcd snapshots</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>A package that declares nothing under <code>cargoship</code> gets none of these, and nothing is removed from its hosts.</p>
+<h3 id="a-key-this-version-does-not-know"><a class="header" href="#a-key-this-version-does-not-know">A key this version does not know</a></h3>
+<p>A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under <code>cargoship</code> that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:</p>
+<pre><code>WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
+</code></pre>
+<p>The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as <code>cargoship.etcd.snapshot.enabeld</code> gets the warning and snapshots stay off. Nothing catches it when the package is built unless the package’s own schema closes the block, which the example packages do not. The strict option below turns the warning into a refusal.</p>
+<h3 id="cargoships-own-schema-for-the-key"><a class="header" href="#cargoships-own-schema-for-the-key">Cargoship’s own schema for the key</a></h3>
+<p>What cargoship knows under <code>cargoship</code> is a set of Go structs, and a JSON schema is generated from them: <a href="https://github.com/colonel-byte/cargoship/blob/main/schema/package-values-schema.json"><code>schema/package-values-schema.json</code></a> in the repository, with a <a href="../schema/package-values.html">reference page</a>. The binary carries the same document, so it is available with no network:</p>
+<pre><code class="language-sh">cargoship schema values -o ./package-values.schema.json
+cargoship validate --kind values ./values.yaml
+</code></pre>
+<p>A package does not have to copy it. Wherever cargoship checks a package’s values against the package’s schema, it checks them against this one as well: when the package is built, when an install merges the cluster’s <code>spec.config.values</code> and any <code>--values</code> files in, and in the schema <code>cargoship schema inventory --package</code> and <code>cargoship validate --package</code> compose. It applies to a package with no values schema too.</p>
+<p>The two schemas are both applied, and values have to pass each of them. Cargoship’s own one:</p>
+<ul>
+<li><strong>refuses a known key with a bad value</strong> - a wrong type, a <code>retention</code> below 1, a <code>dir</code> that is not a plain absolute path, a <code>schedule</code> that is not shaped like a cron expression. The install stops before a host is touched.</li>
+<li><strong>does not refuse a key it does not name.</strong> It is written open at every level, so a key from a newer cargoship passes it and gets the warning above.</li>
+<li><strong>says nothing about keys outside <code>cargoship</code>.</strong> Those are the package’s.</li>
+</ul>
+<p>A package’s own schema may still describe <code>cargoship</code>. The upstream examples do: their <code>values.schema.json</code> holds a copy of the generated block, left open at each level as it is generated, so that a cluster, or a package built for a newer cargoship, can set a key the copy does not list. What that gives up is the build-time check for a typo: a misspelt key under <code>cargoship</code>, such as <code>cargoship.etcd.snapshot.enabeld</code>, builds in the examples, and is caught by the warning at install or refused under strict values. A bad value for a key the block does list still fails the build. A package may close the block with <code>"additionalProperties": false</code> to catch the typo at build, at the cost that a cluster cannot then set a key the package’s author did not list, even one the installing cargoship knows. The generated schema uses no <code>$ref</code>, so it can be pasted into a package’s schema, which may not use one.</p>
+<p>Some rules cannot be written as a pattern, such as the range of each cron field. Cargoship checks those in Go as the engine is configured, whatever either schema says.</p>
+<h3 id="refusing-a-key-this-version-does-not-know"><a class="header" href="#refusing-a-key-this-version-does-not-know">Refusing a key this version does not know</a></h3>
+<p>To stop and not warn, turn on strict values. <code>cargoship apply</code> then refuses a package whose resolved values hold any key under <code>cargoship</code> this version does not know, names every one, and exits with code 3 before it connects to a host:</p>
+<pre><code class="language-sh">cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
+</code></pre>
+<pre><code>ERR unrecognised .cargoship values: .cargoship.etcd.snapshot.enabeld, .cargoship.foo: this version of cargoship does not know them, and strict values are on
+</code></pre>
+<p>To make it the default on a management node, set it in the cargoship config file:</p>
+<pre><code class="language-yaml">distro:
+  strict_values: true
+</code></pre>
+<p>It is off by default, so that a package can be newer than the binary that installs it. <code>apply</code> and <code>dev apply</code> honour it; <code>prepare</code> and <code>engine-config-sync</code> do not read the key. From a playbook it is the <code>strict_values</code> parameter of <code>cargoship_apply</code>.</p>
 <h2 id="what-renders"><a class="header" href="#what-renders">What renders</a></h2>
 <p>Templating is deliberately not applied everywhere. Three surfaces render:</p>
 <ul>

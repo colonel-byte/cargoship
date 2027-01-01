@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-3fcf4d8f.js";
+            window.path_to_searchindex_js = "../searchindex-b9beaaea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-7d8fd415.js"></script>
+        <script src="../toc-2120a803.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -232,6 +232,7 @@ $ cargoship dev apply ./distro-defs --config ./inventory.yaml --content-store ./
       --receipt-path string                     Write a JSON record of the run to PATH. Takes the {command} and {timestamp} placeholders. It names every host.
       --registry-override strings               Redirect image pulls, SOURCE=TARGET. Repeatable. See https://colonel-byte.github.io/cargoship/guides/registry-override.html
       --set-current-context[=true|false]        Make this cluster the kubeconfig's current context. Set false to leave the current context as it was. (default true)
+      --strict-values[=true|false]              Refuse a package whose values hold a .cargoship key this version does not know. Warned about by default.
       --timeout string                          How long one batch of hosts may spend on a step, uploads excepted, before the run fails, such as 45m. (default "60m")
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
       --update-kubeconfig[=true|false]          Whether to write the admin creds for this cluster to a kubeconfig file at all. (default true)
