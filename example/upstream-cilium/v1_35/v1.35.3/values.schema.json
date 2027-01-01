@@ -1,48 +1,48 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "upstream-cilium values",
-  "description": "Generated in magefiles/templates/upstream/values.schema.json.tmpl.",
+  "description": "Generated in magefiles/templates/upstream/values.schema.json.tmpl. The cargoship block is cargoship's own schema, schema/package-values-schema.json, which cargoship checks these values against whether or not a package copies it; it is written out here so that an editor completes it, and left open so that a package built for a newer cargoship installs on an older one.",
   "type": "object",
   "properties": {
     "cargoship": {
-      "type": "object",
-      "description": "What cargoship itself reads, to turn on things it does on a host. The package only gates its own files on them. A key the installing cargoship does not know is warned about and skipped.",
+      "description": "is read by cargoship itself, to turn on things it does on a host. A key under it that the installing cargoship does not know is warned about and skipped, or refused when distro.strict_values is set.",
       "properties": {
         "etcd": {
-          "type": "object",
-          "description": "What cargoship does for the cluster's etcd.",
+          "description": "is what cargoship does for the cluster's etcd.",
           "properties": {
             "snapshot": {
-              "type": "object",
-              "description": "Experimental. Scheduled etcd snapshots on the controllers, taken by a systemd timer on the host. kubeadm ships no backup of its own, so this is the only one a cluster gets from the package.",
+              "description": "schedules etcd snapshots on the controllers. Experimental. A package that leaves it out has nothing installed and nothing removed.",
               "properties": {
-                "enabled": {
-                  "type": "boolean",
-                  "description": "Whether each controller snapshots its etcd member on a schedule. Off in the package. Turning it on installs etcdctl and etcdutl on the controllers and enables the timer on the next apply; turning it off again removes the timer and its script, and leaves the snapshots already taken."
-                },
                 "dir": {
-                  "type": "string",
-                  "description": "The directory on each controller the snapshots are written to, as an absolute path. Created 0700 and owned by root, because a snapshot holds every Secret in the cluster. `cargoship reset` leaves it in place. Keep it off the filesystem that holds /var/lib/etcd: a full disk there stops etcd.",
-                  "pattern": "^/[A-Za-z0-9._/-]+$"
+                  "default": "/var/lib/etcd-snapshots",
+                  "description": "is the directory on each controller the snapshots are written to, as an absolute path of letters, digits, '.', '_', '-' and '/'. Keep it off the filesystem that holds the etcd data: a full disk there stops etcd.",
+                  "pattern": "^/[A-Za-z0-9._/-]+$",
+                  "type": "string"
                 },
-                "schedule": {
-                  "type": "string",
-                  "description": "When snapshots are taken, as a cron expression of five fields - minute, hour, day of month, month, day of week - such as `0 */12 * * *`, or one of @hourly, @daily, @midnight, @weekly, @monthly, @yearly and @annually. Cargoship converts it for the systemd timer that runs the snapshots. Names, a seconds field and @every are refused. The pattern checks the shape; ranges are checked at install. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html",
-                  "pattern": "^(@(hourly|daily|midnight|weekly|monthly|yearly|annually)|(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*( (\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*){4})$"
+                "enabled": {
+                  "description": "is whether each controller snapshots its etcd member on a schedule. Turning it off again removes the schedule and leaves the snapshots already taken.",
+                  "type": "boolean"
                 },
                 "retention": {
-                  "type": "integer",
-                  "description": "How many snapshots each controller keeps. The oldest are deleted after a new one is written.",
-                  "minimum": 1
+                  "default": 5,
+                  "description": "is how many scheduled snapshots each controller keeps. The oldest are deleted after a new one is written.",
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "schedule": {
+                  "default": "0 */12 * * *",
+                  "description": "is when snapshots are taken, as a cron expression of five fields - minute, hour, day of month, month, day of week - or one of @hourly, @daily, @midnight, @weekly, @monthly, @yearly and @annually. Names, a seconds field and @every are refused. The pattern checks the shape; each field's range is checked at install.",
+                  "pattern": "^(@(hourly|daily|midnight|weekly|monthly|yearly|annually)|(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*( (\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?(,(\\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?)*){4})$",
+                  "type": "string"
                 }
               },
-              "additionalProperties": false
+              "type": "object"
             }
           },
-          "additionalProperties": false
+          "type": "object"
         }
       },
-      "additionalProperties": false
+      "type": "object"
     }
   },
   "additionalProperties": false
