@@ -24,6 +24,13 @@ metadata:
 spec:
   version: 1.37.2
   type: upstream
+  # The values a cluster may override in its inventory file, under spec.config.values, or on
+  # the command line with --values. Scheduled etcd snapshots are the one thing here: kubeadm
+  # ships no backup of its own, and whether a cluster wants this one is the cluster's decision.
+  values:
+    files:
+      - values.yaml
+    schema: values.schema.json
   config:
     # Upstream ships no CNI of its own, and a cluster without one comes up with every pod stuck
     # at ContainerCreating. So the package carries one: the manifest below goes to the
@@ -36,6 +43,51 @@ spec:
         shasum: 07cb3eaab0cd11c96e6c223c02fc7651c6fc1283337004973ee763d81c2d14e7
         selector:
           profile: controller
+      # etcdctl and etcdutl, for a cluster that sets cargoship.etcd.snapshot.enabled. Cargoship itself
+      # installs the timer and the script that take the snapshots; the package brings the two
+      # binaries because they have to match the etcd it installs, which is the release kubeadm
+      # pins for this Kubernetes version. They are on the host rather than run inside the etcd
+      # container because a restore happens with etcd stopped.
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz
+        extractPath: etcd-v3.7.0-linux-amd64/etcdctl
+        target: /usr/local/bin/etcdctl
+        executable: true
+        shasum: d7e58d1585e10434b1b1bbb47a9beae34e845a0b10dc6e6f65d51d4e2280f885
+        selector:
+          profile: controller
+          when: .cargoship.etcd.snapshot.enabled
+          arch:
+            - amd64
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz
+        extractPath: etcd-v3.7.0-linux-amd64/etcdutl
+        target: /usr/local/bin/etcdutl
+        executable: true
+        shasum: 07462076a744fa347e2e408c877449f8219add4133446b9a0ee0aff387f29abe
+        selector:
+          profile: controller
+          when: .cargoship.etcd.snapshot.enabled
+          arch:
+            - amd64
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz
+        extractPath: etcd-v3.7.0-linux-arm64/etcdctl
+        target: /usr/local/bin/etcdctl
+        executable: true
+        shasum: ffd7253b82241bcd87aa40b0e0e7eacc1bc6f6d5f706ae7fc253ca77ba415c5e
+        selector:
+          profile: controller
+          when: .cargoship.etcd.snapshot.enabled
+          arch:
+            - arm64
+      - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz
+        extractPath: etcd-v3.7.0-linux-arm64/etcdutl
+        target: /usr/local/bin/etcdutl
+        executable: true
+        shasum: b1d85e86f1a14a66b94817d91a2480ea914ed3d43fa311726c446798bb6c923a
+        selector:
+          profile: controller
+          when: .cargoship.etcd.snapshot.enabled
+          arch:
+            - arm64
     manifests:
       - /etc/kubernetes/manifests-cni/canal.yaml
     engine:
