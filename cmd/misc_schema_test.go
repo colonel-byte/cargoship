@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -51,6 +52,13 @@ func TestSchemaWritesEachKindToStdout(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(stdout), &doc))
 			require.NotEmpty(t, doc["properties"])
 		})
+	}
+}
+
+// TestSchemaHelpNamesEveryKind keeps the help from leaving out a kind the command serves.
+func TestSchemaHelpNamesEveryKind(t *testing.T) {
+	for _, kind := range pkgschema.Kinds() {
+		require.Contains(t, newSchemaCommand().Long, "'"+kind+"'", "the help does not say what %s is", kind)
 	}
 }
 
