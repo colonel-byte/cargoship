@@ -6,7 +6,7 @@
   "properties": {
     "cargoship": {
       "additionalProperties": false,
-      "description": "is read by cargoship itself, to turn on things it does on a host. A key under it that the installing cargoship does not know is warned about and skipped, or refused when distro.strict_values is set.",
+      "description": "Read by cargoship itself, to turn on things it does on a host. This package closes the block at every level, so a key it does not list here - a misspelt one included - fails the build. The schema cargoship applies itself is open, and only warns about a key it does not know.",
       "properties": {
         "etcd": {
           "additionalProperties": false,
