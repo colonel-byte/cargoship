@@ -12,6 +12,9 @@ import (
 	"github.com/go-openapi/core/json/lexers/token"
 )
 
+// maxEmptyReads is the number of reads in a row that may return nothing, as in bufio.
+const maxEmptyReads = 100
+
 // FirstFill performs the initial read for a streaming lexer and SHORT-CIRCUITS to whole-buffer mode when the entire
 // input fits in the buffer (§10.5f).
 //
@@ -52,6 +55,31 @@ func (in *Input) FirstFill() {
 	in.CheckBOM()
 }
 
+// read fills p from the source, and returns either at least one byte or an error.
+//
+// An [io.Reader] may return its last bytes along with an error, io.EOF included: the body of an HTTP response does.
+// read returns these bytes first, and the error on the next call. It may also return nothing and no error:
+// read tries again, and gives up with [io.ErrNoProgress] as bufio does.
+func (in *Input) read(p []byte) (int, error) {
+	if in.ReadErr != nil {
+		return 0, in.ReadErr
+	}
+
+	for range maxEmptyReads {
+		n, err := in.R.Read(p)
+		in.ReadErr = err
+		if n > 0 {
+			return n, nil
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
+	in.ReadErr = io.ErrNoProgress
+
+	return 0, in.ReadErr
+}
+
 // ReadMore provides more input from the internal buffer or consumes from the input stream.
 //
 // This is a private implementation for a simplified buffered reader, allowing us to scan bytes without nested function
@@ -73,7 +101,7 @@ func (in *Input) ReadMore() error {
 	}
 
 	var err error
-	in.Bufferized, err = in.R.Read(in.Buffer)
+	in.Bufferized, err = in.read(in.Buffer)
 	if err != nil {
 		in.Bufferized = 0
 
@@ -128,12 +156,12 @@ func (in *Input) ensureWindow(n int) bool {
 		in.Consumed = 0
 	}
 
-	for in.Bufferized < n {
-		m, err := in.R.Read(in.Buffer[in.Bufferized:])
-		in.Bufferized += m
-		if err != nil || m == 0 {
-			break
+	for in.Bufferized < min(n, len(in.Buffer)) {
+		m, err := in.read(in.Buffer[in.Bufferized:])
+		if err != nil {
+			break // ReadMore returns it again, once the window is consumed
 		}
+		in.Bufferized += m
 	}
 
 	return in.Bufferized >= n
