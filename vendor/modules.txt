@@ -383,7 +383,7 @@ github.com/go-openapi/analysis/internal/flatten/operations
 github.com/go-openapi/analysis/internal/flatten/replace
 github.com/go-openapi/analysis/internal/flatten/schutils
 github.com/go-openapi/analysis/internal/flatten/sortref
-# github.com/go-openapi/core/json v0.0.5
+# github.com/go-openapi/core/json v0.0.6
 ## explicit; go 1.26.0
 github.com/go-openapi/core/json/expressions
 github.com/go-openapi/core/json/internal/utf8x
@@ -457,7 +457,7 @@ github.com/go-openapi/runtime/server-middleware/etag
 github.com/go-openapi/runtime/server-middleware/mediatype
 github.com/go-openapi/runtime/server-middleware/negotiate
 github.com/go-openapi/runtime/server-middleware/negotiate/header
-# github.com/go-openapi/spec v1.0.5
+# github.com/go-openapi/spec v1.0.6
 ## explicit; go 1.26.0
 github.com/go-openapi/spec
 # github.com/go-openapi/strfmt v0.30.0

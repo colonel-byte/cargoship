@@ -53,6 +53,11 @@ type Input struct {
 	// L.reset(); the lexer package aliases this type so it is the single definition.
 	UTF8Policy UTF8Policy
 
+	// ReadErr holds the error that ended R, from a read that returned bytes too, until these bytes are consumed.
+	//
+	// It is cleared in L.reset(), since it belongs to R.
+	ReadErr error
+
 	// sanitized holds the U+FFFD-substituted rewrite of an ill-formed value under UTF8Replace.
 	//
 	// It is a buffer of its own rather than CurrentValue because on the unescaping paths the value to rewrite IS

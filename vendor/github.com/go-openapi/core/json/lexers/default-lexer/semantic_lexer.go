@@ -226,6 +226,7 @@ func (l *L) primeStream() {
 
 func (l *L) reset() {
 	l.in.Err = nil
+	l.in.ReadErr = nil
 	l.in.MaxValueBytes = l.maxValueBytes
 	l.in.KeepPreviousBuffer = l.keepPreviousBuffer
 	l.in.NoAVX2 = l.noAVX2
