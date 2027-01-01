@@ -98,3 +98,87 @@ func (a EtcdSnapshot) Run(ctx context.Context) error {
 	}
 	return nil
 }
+
+// EtcdRestoreOptions struct
+type EtcdRestoreOptions struct {
+	// Manager is the phase manager
+	Manager *phase.Manager
+	// Host names the controller that holds the snapshot, by hostname or by the address the
+	// configuration connects through. It is the one controller restored.
+	Host string
+	// Snapshot is the path of the snapshot file on that controller
+	Snapshot string
+}
+
+// EtcdRestore state logic. Experimental.
+type EtcdRestore struct {
+	EtcdRestoreOptions
+	Phases phase.Phases
+	// restore is the phase that talks to the controllers, retained so its outcome can be read.
+	restore *phase.EtcdRestore
+}
+
+// NewEtcdRestore restores an etcd snapshot on one controller, in place, and leaves every other controller stopped
+func NewEtcdRestore(opts EtcdRestoreOptions) (*EtcdRestore, error) {
+	d, err := DistroModule(opts.Manager.DistroID)
+	if err != nil {
+		return nil, err
+	}
+	// Checked here as well as in the phase, so an unsupported engine or a bad path connects to nothing.
+	if _, ok := d.(distrocfg.Restorer); !ok {
+		return nil, fmt.Errorf("%w: %s", phase.ErrRestoreUnsupported, opts.Manager.DistroID)
+	}
+	if err := distrocfg.ValidateSnapshotPath(opts.Snapshot); err != nil {
+		return nil, err
+	}
+	if opts.Host == "" {
+		return nil, fmt.Errorf("%w: none was named", phase.ErrRestoreHost)
+	}
+
+	restore := &phase.EtcdRestore{
+		Distro:   d,
+		Host:     opts.Host,
+		Snapshot: opts.Snapshot,
+	}
+	lockPhase := &phase.Lock{}
+
+	return &EtcdRestore{
+		EtcdRestoreOptions: opts,
+		restore:            restore,
+		Phases: phase.Phases{
+			&phase.Connect{},
+			&phase.DetectOS{},
+			// Locked, unlike a save: nothing else may change the controllers while etcd is down.
+			lockPhase,
+			&phase.GatherFacts{},
+			restore,
+			lockPhase.UnlockPhase(),
+			&phase.Disconnect{},
+		},
+	}, nil
+}
+
+// Results is what the restored controller's engine printed. Read it after Run, and after a failed one too.
+func (a EtcdRestore) Results() []phase.SnapshotResult {
+	return a.restore.Results()
+}
+
+// Stopped names the controllers left with etcd stopped, which have to be reset and joined again.
+func (a EtcdRestore) Stopped() []string {
+	var names []string
+	for _, h := range a.restore.Stopped() {
+		names = append(names, h.String())
+	}
+	return names
+}
+
+// Run the actions
+func (a EtcdRestore) Run(ctx context.Context) error {
+	a.Manager.SetPhases(a.Phases)
+
+	if result := a.Manager.Run(ctx); result != nil {
+		logger.From(ctx).Info("etcd-snapshot restore failed", "error", result)
+		return result
+	}
+	return nil
+}

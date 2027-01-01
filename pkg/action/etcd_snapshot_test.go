@@ -103,3 +103,93 @@ func TestNewEtcdSnapshot(t *testing.T) {
 		})
 	}
 }
+
+func TestNewEtcdRestore(t *testing.T) {
+	snapshot := "/var/lib/etcd-snapshots/pre-upgrade-kc0-1.db"
+	tests := []struct {
+		name     string
+		distroID string
+		opts     EtcdRestoreOptions
+		wantErr  error
+	}{
+		{
+			name:     "k3s",
+			distroID: "k3s",
+			opts: EtcdRestoreOptions{
+				Host:     "kc0",
+				Snapshot: snapshot,
+			},
+		},
+		{
+			name:     "rke2",
+			distroID: "rke2",
+			opts: EtcdRestoreOptions{
+				Host:     "kc0",
+				Snapshot: snapshot,
+			},
+		},
+		{
+			name:     "upstream",
+			distroID: "upstream",
+			opts: EtcdRestoreOptions{
+				Host:     "kc0",
+				Snapshot: snapshot,
+			},
+		},
+		{
+			name:     "a path that would reach a shell",
+			distroID: "k3s",
+			opts: EtcdRestoreOptions{
+				Host:     "kc0",
+				Snapshot: snapshot + ";reboot",
+			},
+			wantErr: distrocfg.ErrInvalidSnapshotPath,
+		},
+		{
+			name:     "no host named",
+			distroID: "k3s",
+			opts: EtcdRestoreOptions{
+				Snapshot: snapshot,
+			},
+			wantErr: phase.ErrRestoreHost,
+		},
+		{
+			name:     "k0s is not supported",
+			distroID: "k0s",
+			opts: EtcdRestoreOptions{
+				Host:     "kc0",
+				Snapshot: snapshot,
+			},
+			wantErr: phase.ErrRestoreUnsupported,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.opts.Manager = &phase.Manager{
+				DistroID: tt.distroID,
+				Config:   &cluster.Cluster{},
+			}
+			a, err := NewEtcdRestore(tt.opts)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				require.Nil(t, a)
+				return
+			}
+			require.NoError(t, err)
+			require.Empty(t, a.Results())
+			// A restore takes the cluster lock, and gives it back after the restore phase.
+			var order []string
+			for _, p := range a.Phases {
+				switch p.(type) {
+				case *phase.Lock:
+					order = append(order, "lock")
+				case *phase.EtcdRestore:
+					order = append(order, "restore")
+				case *phase.Unlock:
+					order = append(order, "unlock")
+				}
+			}
+			require.Equal(t, []string{"lock", "restore", "unlock"}, order)
+		})
+	}
+}
