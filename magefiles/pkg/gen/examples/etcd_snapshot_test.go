@@ -27,7 +27,9 @@ import (
 // TestUpstreamValuesMatchTheirSchema is TestValuesTemplatesMatchTheirSchemas for the upstream
 // flavors, which are rendered from their own data and so are not in exampleDistros.
 func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
-	data := map[string]any{"CNI": map[string]any{"Name": "canal"}}
+	cargoshipSchema, err := cargoshipValuesSchema()
+	require.NoError(t, err)
+	data := map[string]any{"CNI": map[string]any{"Name": "canal"}, "CargoshipSchema": cargoshipSchema}
 
 	var schema helmvalues.Schema
 	values := map[string]any{}
@@ -42,6 +44,21 @@ func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
 		require.NoError(t, yaml.Unmarshal([]byte(rendered), &values), "values %s do not parse", path)
 	}
 	require.NoError(t, schema.Validate(values), "rendered values do not satisfy the rendered schema")
+
+	// The block is open at every level, so a key from a newer cargoship - or a misspelt one - builds.
+	for _, open := range []map[string]any{
+		{"cargoship": map[string]any{"foo": true}},
+		{"cargoship": map[string]any{"etcd": map[string]any{"defrag": true}}},
+		{"cargoship": map[string]any{"ectd": map[string]any{"snapshot": map[string]any{"enabled": true}}}},
+		{"cargoship": map[string]any{"etcd": map[string]any{"snapshto": map[string]any{"enabled": true}}}},
+		snapshotValues(map[string]any{"compress": true}),
+		snapshotValues(map[string]any{"enabeld": true}),
+	} {
+		require.NoError(t, schema.Validate(open), "the schema refused %v", open)
+	}
+	// Only the cargoship subtree opens: the package's own root stays closed.
+	require.Error(t, schema.Validate(map[string]any{"cargoshp": map[string]any{}}), "the schema accepted an unknown root key")
+	require.Error(t, schema.Validate(snapshotValues(map[string]any{"retention": 0})), "the schema accepted a retention of zero")
 
 	// Cargoship checks these again itself; the schema is what tells an operator before an install.
 	for _, dir := range []string{"relative/path", "/var/lib/$(id)", `/var/lib/a"b`, "/var/lib/a b"} {

@@ -107,8 +107,12 @@ func TestCargoshipSchema(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, stderr, "declares no values schema")
 
+		// The package describes none of its values, so only the key cargoship itself reads is typed.
 		values := schemaValuesNode(t, stdout)
-		require.NotContains(t, values, "properties")
+		properties, ok := values["properties"].(map[string]any)
+		require.True(t, ok, "the cargoship key is described even for a package with no schema")
+		require.Len(t, properties, 1)
+		require.Contains(t, properties, "cargoship")
 	})
 
 	t.Run("rejects --package for the other kinds", func(t *testing.T) {

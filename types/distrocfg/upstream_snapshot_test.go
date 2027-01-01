@@ -446,3 +446,64 @@ func TestSnapshotTimerScripts(t *testing.T) {
 	}
 	require.FileExists(t, filepath.Join(root, "etcd-snapshot-kc0-1.db"))
 }
+
+// TestRefuseUnknownCargoshipValues is the strict reading: the same list, as an error that names
+// every path, and nothing to say about a package this version knows all of.
+func TestRefuseUnknownCargoshipValues(t *testing.T) {
+	require.NoError(t, RefuseUnknownCargoshipValues(snapshotValues(map[string]any{"enabled": true})))
+	require.NoError(t, RefuseUnknownCargoshipValues(nil))
+
+	err := RefuseUnknownCargoshipValues(map[string]any{
+		"cargoship": map[string]any{
+			"foo":  map[string]any{"bar": true},
+			"etcd": map[string]any{"snapshot": map[string]any{"compress": true}},
+		},
+	})
+	require.ErrorIs(t, err, ErrUnknownCargoshipValues)
+	require.ErrorContains(t, err, ".cargoship.etcd.snapshot.compress, .cargoship.foo")
+}
+
+// TestSnapshotScheduleValidateAgreesWithTheSchema keeps Validate no looser than the pattern the
+// generated schema carries, which is the same string: what one refuses for its shape, so does the other.
+func TestSnapshotScheduleValidateAgreesWithTheSchema(t *testing.T) {
+	tests := []struct {
+		name     string
+		schedule string
+		wantErr  bool
+	}{
+		{
+			name:     "five fields",
+			schedule: "0 8-18/2 * * 1,3",
+		},
+		{
+			name:     "a shorthand",
+			schedule: "@weekly",
+		},
+		{
+			name:     "two spaces between fields, which the pattern refuses",
+			schedule: "0  0 * * *",
+			wantErr:  true,
+		},
+		{
+			name:     "three digits, which the pattern refuses",
+			schedule: "000 0 * * *",
+			wantErr:  true,
+		},
+		{
+			name:     "an hour out of range, which only the conversion can refuse",
+			schedule: "0 24 * * *",
+			wantErr:  true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := SnapshotSchedule{Dir: DefaultSnapshotDir, Retention: 1, Schedule: tt.schedule}.Validate()
+			if tt.wantErr {
+				require.ErrorIs(t, err, ErrInvalidSnapshotSchedule)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+	require.NoError(t, SnapshotSchedule{Dir: DefaultSnapshotDir, Retention: 1, Schedule: DefaultSnapshotSchedule}.Validate())
+}

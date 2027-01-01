@@ -24,13 +24,16 @@ import (
 
 func TestKindsAreServable(t *testing.T) {
 	kinds := Kinds()
-	require.Equal(t, []string{"config", "hostvars", "inventory", "package"}, kinds)
+	require.Equal(t, []string{"config", "hostvars", "inventory", "package", "values"}, kinds)
 
 	for _, k := range kinds {
 		t.Run(k, func(t *testing.T) {
 			doc, err := Load(Kind(k))
 			require.NoError(t, err)
-			require.NotEmpty(t, doc["$defs"])
+			// The values schema is written without references, so a package's schema can hold it.
+			if Kind(k) != KindValues {
+				require.NotEmpty(t, doc["$defs"])
+			}
 			require.NotEmpty(t, doc["properties"])
 		})
 	}

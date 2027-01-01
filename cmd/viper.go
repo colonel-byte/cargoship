@@ -326,6 +326,7 @@ func setDefaults() {
 	v.SetDefault(configPath("DistroOpts", "LabelNodes"), false)
 	v.SetDefault(configPath("DistroOpts", "AllowUnmanagedNodes"), false)
 	v.SetDefault(configPath("DistroOpts", "AllowDowngrade"), false)
+	v.SetDefault(configPath("DistroOpts", "StrictValues"), false)
 	v.SetDefault(configPath("DistroOpts", "UpdateKubeConfig"), true)
 	v.SetDefault(configPath("DistroOpts", "SetCurrentContext"), true)
 	v.SetDefault(configPath("DistroOpts", "NodeReady", "Interval"), phase.DefaultNodeReadyInterval.String())

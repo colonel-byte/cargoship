@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -42,7 +43,7 @@ func runSchema(t *testing.T, args ...string) (stdout string, stderr string, err 
 }
 
 func TestSchemaWritesEachKindToStdout(t *testing.T) {
-	for _, kind := range []string{"inventory", "package", "config"} {
+	for _, kind := range pkgschema.Kinds() {
 		t.Run(kind, func(t *testing.T) {
 			stdout, _, err := runSchema(t, kind)
 			require.NoError(t, err)
@@ -51,6 +52,20 @@ func TestSchemaWritesEachKindToStdout(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(stdout), &doc))
 			require.NotEmpty(t, doc["properties"])
 		})
+	}
+}
+
+// TestSchemaHelpNamesEveryKind keeps the help from leaving out a kind the command serves.
+func TestSchemaHelpNamesEveryKind(t *testing.T) {
+	for _, kind := range pkgschema.Kinds() {
+		require.Contains(t, newSchemaCommand().Long, "'"+kind+"'", "the help does not say what %s is", kind)
+	}
+}
+
+// TestValidateHelpNamesEveryKind is the same guard for validate, whose --kind takes the same list.
+func TestValidateHelpNamesEveryKind(t *testing.T) {
+	for _, kind := range pkgschema.Kinds() {
+		require.Contains(t, newValidateCommand().Long, "'"+kind+"'", "the help does not say --kind takes %s", kind)
 	}
 }
 
@@ -120,7 +135,7 @@ func TestSchemaPackageWithoutValuesSchema(t *testing.T) {
 	dir := t.TempDir()
 	writeTestPackage(t, dir)
 	// A package that declares no schema is not an error: it accepts values without describing
-	// them, and the plain inventory schema is the honest answer.
+	// them, so only the key cargoship itself reads gains a description.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "distro.yaml"), []byte(`kind: Distro
 metadata:
   name: test-package
@@ -135,7 +150,9 @@ spec:
 
 	var doc map[string]any
 	require.NoError(t, json.Unmarshal([]byte(stdout), &doc))
-	require.NotContains(t, schemaNode(t, doc, "$defs", "Config", "properties", "values"), "properties")
+	properties := schemaNode(t, doc, "$defs", "Config", "properties", "values", "properties")
+	require.Len(t, properties, 1, "only the key cargoship itself reads is described")
+	require.Contains(t, properties, "cargoship")
 }
 
 func TestSchemaMissingPackage(t *testing.T) {

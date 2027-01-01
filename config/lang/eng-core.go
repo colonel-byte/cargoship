@@ -194,6 +194,8 @@ const (
 	CmdInstallAllowUnmanagedNodes = "Continue when the cluster holds a node no host in the config accounts for. An apply never removes a node."
 	// CmdInstallAllowDowngrade install flag allow downgrade
 	CmdInstallAllowDowngrade = "Continue when a host runs an engine newer than the package carries. Refused by default; engines do not move back."
+	// CmdInstallFlagStrictValues install flag strict values
+	CmdInstallFlagStrictValues = "Refuse a package whose values hold a .cargoship key this version does not know. Warned about by default."
 	// CmdInstallLabelNodes install flag label nodes
 	CmdInstallLabelNodes = "Check and add the node-role.kubernetes.io/PROFILE label on nodes. Runs kubectl on a controller over SSH."
 	// CmdInstallKubeConfigPath install flag kubeconfig path
@@ -388,7 +390,7 @@ const (
 	// CmdSchemaShort schema short
 	CmdSchemaShort = "Writes out a JSON Schema for one of cargoship's own file formats"
 	// CmdSchemaLong schema long
-	CmdSchemaLong = "Writes out the JSON Schema for KIND -- 'inventory' for a cluster file, 'package' for a distro.yaml, 'config' for a cargoship config file -- so that an editor can complete and check those files without reaching out to GitHub for a hosted copy. The schema comes out of the binary, so it is the schema this build of cargoship validates against, which a hosted one pinned to the default branch is not, and it is available on a network that has never seen the internet. The output goes to stdout, or to --output. Point an editor at a written file with a '# yaml-language-server: $schema=PATH' comment on the first line. With --package, the package's own values schema is grafted onto spec.config.values, which is the one block of an inventory whose vocabulary belongs to the package rather than to cargoship -- so the addon names, chart settings, and everything else that package accepts complete in the editor too. That composed schema describes the overrides on their own, while cargoship validates them merged with the values the package ships; it catches an unknown key, a wrong type, or a name outside an enum, and does not reproduce install-time validation."
+	CmdSchemaLong = "Writes out the JSON Schema for KIND -- 'inventory' for a cluster file, 'package' for a distro.yaml, 'config' for a cargoship config file, 'hostvars' for the cargoship_ host variables of an Ansible inventory, 'values' for the cargoship key of a package's values -- so that an editor can complete and check those files without reaching out to GitHub for a hosted copy. The schema comes out of the binary, so it is the schema this build of cargoship validates against, which a hosted one pinned to the default branch is not, and it is available on a network that has never seen the internet. The output goes to stdout, or to --output. Point an editor at a written file with a '# yaml-language-server: $schema=PATH' comment on the first line. With --package, the package's own values schema is grafted onto spec.config.values, which is the one block of an inventory whose vocabulary belongs to the package rather than to cargoship -- so the addon names, chart settings, and everything else that package accepts complete in the editor too. That composed schema describes the overrides on their own, while cargoship validates them merged with the values the package ships; it catches an unknown key, a wrong type, or a name outside an enum, and does not reproduce install-time validation."
 	// CmdSchemaFlagOutput flag description
 	CmdSchemaFlagOutput = "Path to write the schema to. Omit it to write to stdout."
 	// CmdSchemaFlagPackage flag description
@@ -479,18 +481,19 @@ const (
 	CmdInventoryFlagLoadBalancer = "Control-plane address, overriding the one in the input. Cargoship adds it to the API server's TLS subject alternative names."
 
 	// CmdValidateShort validate short
-	CmdValidateShort = "Checks a cluster inventory, package definition, or config file against its schema"
+	CmdValidateShort = "Checks an inventory, package definition, config, host variables or values file against its schema"
 	// CmdValidateLong validate long
 	CmdValidateLong = "Checks one or more files against the JSON Schema cargoship generates for that file format, " +
 		"reporting every problem rather than the first. Cargoship parses these files without strict key checking, " +
 		"so a misspelled key is dropped rather than reported; this catches that, along with a wrong type and a value " +
 		"outside an enumerated list. The schema is read from the binary, so no network access is needed.\n\n" +
-		"The schema is chosen from the document's own 'kind' field. A cargoship config file declares no kind and has " +
-		"to be named with --kind.\n\n" +
+		"The schema is chosen from the document's own 'kind' field. A cargoship config file, a file of Ansible host " +
+		"variables and a package's values file declare no kind, and have to be named with --kind, which takes " +
+		"'inventory', 'package', 'config', 'hostvars' or 'values'.\n\n" +
 		"spec.config.values is untyped in the inventory schema, because its shape belongs to whichever package is " +
 		"being installed. Pass --package to check it as well."
 	// CmdValidateFlagKind flag description
-	CmdValidateFlagKind = "Name the schema instead of reading the document's 'kind'. Required for a config file, which declares none."
+	CmdValidateFlagKind = "Name the schema instead of reading the document's 'kind'. Required for a config, hostvars or values file, which declare none."
 	// CmdValidateFlagPackage flag description
 	CmdValidateFlagPackage = "Check values against a package; 'inventory' only. See https://colonel-byte.github.io/cargoship/guides/package-values.html"
 

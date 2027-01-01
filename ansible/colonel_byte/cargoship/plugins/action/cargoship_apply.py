@@ -126,6 +126,12 @@ options:
     type: bool
     required: false
     cli_flag: "--allow-downgrade"
+  strict_values:
+    description:
+      - "Whether to refuse a package whose values hold a key under C(cargoship) that this version of cargoship does not know. Refused before any phase has written to a host. Unset or false, such a key is warned about and skipped."
+    type: bool
+    required: false
+    cli_flag: "--strict-values"
   update_kubeconfig:
     description:
       - "Whether to merge the cluster into the local kubeconfig after the run."

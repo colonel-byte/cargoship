@@ -159,6 +159,10 @@
           "description": "whether kube-config, apply and engine-config-sync make the cluster the\ncurrent context of the kubeconfig they update. When false the current context is left as it was",
           "type": "boolean"
         },
+        "strict_values": {
+          "description": "whether apply refuses a package whose values hold a key under cargoship that\nthis version of cargoship does not know, before any host is touched. When false such a key\nis warned about and skipped, so a package can be newer than the binary that installs it.\nHonoured by apply and dev apply",
+          "type": "boolean"
+        },
         "type": {
           "description": "of distro we are interacting with",
           "enum": [

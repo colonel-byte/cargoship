@@ -41,8 +41,8 @@ type packageSchemaSource struct {
 // identifying the package for the grafted node's description.
 //
 // A package with no values schema is not an error. It is a package that accepts no values, or one
-// that accepts them without describing them; either way the plain inventory schema is the right
-// answer, and the warning says why spec.config.values did not gain any completions.
+// that accepts them without describing them; either way only the key cargoship itself reads is
+// described, and the warning says why spec.config.values gained no other completions.
 func (o *packageSchemaSource) packageValuesSchema(ctx context.Context, cmd *cobra.Command) (helmvalues.Schema, string, error) {
 	dir, rel, note, cleanup, err := o.resolvePackage(ctx, cmd)
 	if err != nil {
@@ -51,7 +51,7 @@ func (o *packageSchemaSource) packageValuesSchema(ctx context.Context, cmd *cobr
 	defer cleanup()
 
 	if rel == "" {
-		fmt.Fprintf(cmd.ErrOrStderr(), "%s declares no values schema, so spec.config.values is left untyped\n", o.pkg)
+		fmt.Fprintf(cmd.ErrOrStderr(), "%s declares no values schema, so spec.config.values is left untyped outside its cargoship key\n", o.pkg)
 		return nil, "", nil
 	}
 

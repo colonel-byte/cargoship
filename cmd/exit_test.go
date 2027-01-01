@@ -22,6 +22,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/pkg/phase"
 	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/require"
 )
 
@@ -56,6 +57,11 @@ func TestExitCode(t *testing.T) {
 		{
 			name: "controllers-only images without an embedded registry",
 			err:  fmt.Errorf("%w: needs a k3s or rke2 package, got %q", phase.ErrImagesControllersOnly, "upstream"),
+			want: ExitInvalidInput,
+		},
+		{
+			name: "strict values and a cargoship key this version does not know",
+			err:  fmt.Errorf("wrapped: %w", distrocfg.RefuseUnknownCargoshipValues(map[string]any{"cargoship": map[string]any{"foo": true}})),
 			want: ExitInvalidInput,
 		},
 		{

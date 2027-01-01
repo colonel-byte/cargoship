@@ -25,6 +25,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/pkg/phase"
 	"github.com/colonel-byte/cargoship/pkg/throttle"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
@@ -46,6 +47,9 @@ type ManagerOptions struct {
 	// ValueOverrides are merged after Cluster.Spec.Config.Values, in order, last wins. The CLI
 	// passes what --values read, so that the command line beats the inventory.
 	ValueOverrides []map[string]any
+	// StrictValues refuses a package whose resolved values hold a key under cargoship that this
+	// version does not know, here and so before any host is touched. Off, such a key is warned about.
+	StrictValues bool
 	// Concurrency caps how many hosts a phase acts on at once, and is used for uploads too. Zero
 	// means unlimited; a negative value is clamped to zero rather than refused.
 	Concurrency int
@@ -108,6 +112,11 @@ func NewManager(ctx context.Context, opts ManagerOptions) (*phase.Manager, error
 		values, err := opts.Layout.Values(ctx, overrides...)
 		if err != nil {
 			return nil, err
+		}
+		if opts.StrictValues {
+			if err := distrocfg.RefuseUnknownCargoshipValues(values); err != nil {
+				return nil, err
+			}
 		}
 		// The cluster facts a package's templates may read, resolved here for the same
 		// reason the values are: both renders have to see the same inputs, and the

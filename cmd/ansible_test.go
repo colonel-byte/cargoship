@@ -62,6 +62,7 @@ var moduleArgs = map[string]string{
 		"firewall": false,
 		"label_nodes": true,
 		"allow_downgrade": true,
+		"strict_values": true,
 		"allow_unmanaged_nodes": true,
 		"update_kubeconfig": true,
 		"kubeconfig": "/tmp/kubeconfig",

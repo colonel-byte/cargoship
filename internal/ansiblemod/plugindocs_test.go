@@ -237,6 +237,7 @@ func fullApplyParams() *applyParams {
 		verification:        fullVerification(),
 		staging:             fullStaging(),
 		AllowDowngrade:      &yes,
+		StrictValues:        &yes,
 		ReceiptPath:         "/srv/staging/receipt.json",
 		Package:             "/srv/staging/rke2.tar.zst",
 		Concurrency:         &concurrency,

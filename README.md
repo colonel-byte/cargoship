@@ -251,6 +251,13 @@ distro:
   upload_limit: 4MiB
 ```
 
+A package's values can hold keys under `cargoship`, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have `apply` refuse such a package before it connects to a host, naming each key, pass `--strict-values` or set it in the config file. See [Values cargoship reads](./docs/guides/package-values.md#values-cargoship-reads):
+
+```yaml
+distro:
+  strict_values: true
+```
+
 A package that lists kernel modules under `spec.config.os.kernel` has them enabled here too. A host missing one is rebooted, one host at a time, and a host already in the cluster is drained first and has to be Ready again before the next goes down. If a reboot fails, run `apply` again and it is retried. No controller is rebooted while another one is down, unless the one that is down needs the reboot too, in which case it goes first. `--dry-run` names the hosts that would reboot.
 
 ### 4. Fetch the Kubeconfig
@@ -408,7 +415,7 @@ cargoship validate ./cluster.yaml
 # A config file declares no kind, so name the schema for it
 cargoship validate --kind config ./cargoship-config.yaml
 
-# Write the JSON Schema for one of cargoship's own file formats: inventory, package, or config
+# Write the JSON Schema for one of cargoship's own file formats: inventory, package, config, hostvars, or values
 cargoship schema inventory -o ./inventory.schema.json
 
 # Checksum a file, or one file inside an archive
@@ -527,7 +534,7 @@ metadata:
   name: fleet-cluster
 ```
 
-The corresponding JSON schemas are automatically generated from Go structs into `schema/`, and `cargoship schema` writes any of them on demand. When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; `cargoship validate` checks a file against the right one without an editor.
+The corresponding JSON schemas are automatically generated from Go structs into `schema/`, and `cargoship schema` writes any of them on demand. One of them, `values`, describes the `cargoship` key of a package's values, which cargoship reads itself; a package's values are checked against it at build and at install without the package copying it. See [Values cargoship reads](./docs/guides/package-values.md#values-cargoship-reads). When authoring configurations in modern editors, refer to these schemas for real-time validation and autocompletion; `cargoship validate` checks a file against the right one without an editor.
 
 An inventory authoring guide is available in [Setting up an inventory](./docs/guides/setup-inv.md), and the full set of guides -- image tarballs, file and registry overrides, credential encryption, multi-architecture packages, firewalls, [SELinux policy](./docs/guides/selinux.md) -- is under [`docs/guides/`](./docs/guides/).
 

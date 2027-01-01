@@ -123,10 +123,7 @@ func (p *ConfigureEngine) Explanation() string {
 
 // Run the phase title
 func (p *ConfigureEngine) Run(ctx context.Context) error {
-	// A package may be newer than this binary, so a key it does not know is warned about and skipped.
-	for _, path := range distrocfg.UnknownCargoshipValues(p.manager.Values) {
-		logger.From(ctx).Warn(path+" is not recognised by this version of cargoship and may need a newer version to work as intended; continuing", "value", path)
-	}
+	warnUnknownCargoshipValues(ctx, p.manager.Values)
 	// Read once, before any host is touched, so a bad value fails the phase and not the fifth host.
 	schedule, declared, err := distrocfg.ParseSnapshotSchedule(p.manager.Values)
 	if err != nil {
@@ -134,6 +131,14 @@ func (p *ConfigureEngine) Run(ctx context.Context) error {
 	}
 	p.snapshots, p.snapshotsDeclared = schedule, declared
 	return p.parallelDo(ctx, p.hosts, p.configureEngine)
+}
+
+// warnUnknownCargoshipValues names each cargoship key this binary does not know and carries on: a
+// package may be newer than the binary. With strict values on, NewManager has already refused it.
+func warnUnknownCargoshipValues(ctx context.Context, values map[string]any) {
+	for _, path := range distrocfg.UnknownCargoshipValues(values) {
+		logger.From(ctx).Warn(path+" is not recognised by this version of cargoship and may need a newer version to work as intended; continuing", "value", path)
+	}
 }
 
 func (p *ConfigureEngine) configureEngine(ctx context.Context, h *cluster.Host) error {

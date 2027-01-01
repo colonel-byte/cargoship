@@ -16,10 +16,16 @@ package action
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
+	"github.com/colonel-byte/cargoship/pkg/packager/layout"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
+	"github.com/stretchr/testify/require"
 )
 
 // TestNewManagerBare covers the no-package path: the manager reset and kube-config build, and the
@@ -133,4 +139,29 @@ func TestNewManagerConfigIsTheGivenInventory(t *testing.T) {
 	if len(m.Config.Spec.Hosts) != 1 || m.Config.Spec.Hosts[0].Hostname != "cp-0" {
 		t.Errorf("Config.Spec.Hosts = %+v, want the one host given", m.Config.Spec.Hosts)
 	}
+}
+
+// TestNewManagerStrictValues is the strict option end to end: a package whose values hold a
+// cargoship key this binary does not know is refused as the manager is built, which is before any
+// phase exists to touch a host, and is installable when the option is off.
+func TestNewManagerStrictValues(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"),
+		[]byte("cargoship:\n  foo:\n    bar: true\n  etcd:\n    defrag: true\n"), 0o644))
+	pkg := distro.Distro{}
+	pkg.Spec.Type = "k3s"
+	pkg.Spec.Values.Files = []string{"values.yaml"}
+
+	_, err := NewManager(context.Background(), ManagerOptions{
+		Layout:       layout.NewDistroLayout(dir, pkg),
+		StrictValues: true,
+	})
+	require.ErrorIs(t, err, distrocfg.ErrUnknownCargoshipValues)
+	require.ErrorContains(t, err, ".cargoship.etcd.defrag, .cargoship.foo")
+
+	manager, err := NewManager(context.Background(), ManagerOptions{
+		Layout: layout.NewDistroLayout(dir, pkg),
+	})
+	require.NoError(t, err)
+	require.Contains(t, manager.Values, "cargoship")
 }

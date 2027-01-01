@@ -22,6 +22,7 @@
 package examples
 
 import (
+	"encoding/json"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -30,6 +31,8 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/magefiles/pkg/gen/engineconfig"
 	"github.com/colonel-byte/cargoship/pkg/distrogen"
+	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 const (
@@ -98,6 +101,28 @@ type upstreamVersion struct {
 
 	Arches    []upstreamArch
 	MultiArch bool
+}
+
+// CargoshipSchema is what values.schema.json.tmpl writes under the cargoship property.
+func (upstreamVersion) CargoshipSchema() (string, error) {
+	return cargoshipValuesSchema()
+}
+
+// cargoshipValuesSchema returns cargoship's generated schema for the cargoship key, as JSON
+// indented to sit in a package's values schema. It is left open, unlike the rest of the example's
+// vocabulary, so a package built for a newer cargoship still installs on an older one.
+func cargoshipValuesSchema() (string, error) {
+	doc, err := pkgschema.Load(pkgschema.KindValues)
+	if err != nil {
+		return "", err
+	}
+	properties, _ := doc["properties"].(map[string]any) //nolint:errcheck // a missing node is reported below
+	own, ok := properties[distrocfg.CargoshipValuesKey].(map[string]any)
+	if !ok {
+		return "", fmt.Errorf("the generated values schema has no %s property", distrocfg.CargoshipValuesKey)
+	}
+	fragment, err := json.MarshalIndent(own, "    ", "  ")
+	return string(fragment), err
 }
 
 // fetchUpstreamArch builds one architecture's package file list: every pkgs.k8s.io package as
