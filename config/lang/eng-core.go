@@ -136,7 +136,7 @@ const (
 	// CmdDistroEtcdSnapshotShort etcd-snapshot short
 	CmdDistroEtcdSnapshotShort = "Save and list etcd snapshots on the control-plane nodes"
 	// CmdDistroEtcdSnapshotLong etcd-snapshot long
-	CmdDistroEtcdSnapshotLong = "Takes an etcd snapshot on demand, and lists the snapshots the control-plane nodes hold, with the engine's own tooling: 'etcd-snapshot' on K3s and RKE2, and the script cargoship installs on an upstream cluster that sets etcdSnapshot.enabled. k0s is not supported yet.\n\n" +
+	CmdDistroEtcdSnapshotLong = "Takes an etcd snapshot on demand, and lists the snapshots the control-plane nodes hold, with the engine's own tooling: 'etcd-snapshot' on K3s and RKE2, and the script cargoship installs on an upstream cluster that sets cargoship.etcd.snapshot.enabled. k0s is not supported yet.\n\n" +
 		"It loads no package, so --distro names the engine. Snapshots stay on the node that took them, and restoring one is done by hand. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
 	// CmdDistroEtcdSnapshotSaveShort etcd-snapshot save short
 	CmdDistroEtcdSnapshotSaveShort = "Save an etcd snapshot on one control-plane node"

@@ -71,7 +71,7 @@ $ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro rke2`
 	CmdDistroEtcdSnapshotSaveExample = `# Save a snapshot of an RKE2 cluster before an upgrade
 $ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro rke2 --name pre-upgrade
 
-# Save one on an upstream cluster that has set etcdSnapshot.enabled
+# Save one on an upstream cluster that has set cargoship.etcd.snapshot.enabled
 $ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade
 
 # Use the distro set in the resolved cargoship config, and the default name

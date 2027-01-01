@@ -146,7 +146,7 @@ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
 
 Three things to know before relying on it:
 
-- **An upstream cluster needs the script on its controllers.** It is there once the cluster has set `etcdSnapshot.enabled` and been applied, and the command says so when it is not.
+- **An upstream cluster needs the script on its controllers.** It is there once the cluster has set `cargoship.etcd.snapshot.enabled` and been applied, and the command says so when it is not.
 - **A K3s cluster needs embedded etcd.** A server on the default sqlite datastore, or on an external one, has nothing to snapshot and is refused before anything runs.
 - **k0s is refused by name.** Cargoship has no k0s backup yet.
 
