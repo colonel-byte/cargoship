@@ -14,7 +14,7 @@ Runs `cargoship etcd-snapshot save` or `cargoship etcd-snapshot ls` against the 
 
 What each controller's engine printed is returned as `cargoship.snapshots`, a list of `host` and `output`. The text is the engine's own and is not parsed.
 
-K3s, RKE2 and upstream clusters are supported. An upstream cluster needs `etcdSnapshot.enabled` set in its values, and k0s is refused.
+K3s, RKE2 and upstream clusters are supported. An upstream cluster needs `cargoship.etcd.snapshot.enabled` set in its values, and k0s is refused.
 
 `save` has no dry run, so under `--check` the module reports `skipped: true` and runs nothing. `ls` changes no host and runs as usual.
 

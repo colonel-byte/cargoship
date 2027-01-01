@@ -35,7 +35,7 @@ description:
   - "Runs C(cargoship etcd-snapshot save) or C(cargoship etcd-snapshot ls) against the fleet described by an Ansible inventory."
   - "C(save) takes a snapshot on the first controller whose engine is running. C(ls) asks every controller, because a snapshot stays on the controller that took it."
   - "What each controller's engine printed is returned as C(cargoship.snapshots), a list of C(host) and C(output). The text is the engine's own and is not parsed."
-  - "K3s, RKE2 and upstream clusters are supported. An upstream cluster needs C(etcdSnapshot.enabled) set in its values, and k0s is refused."
+  - "K3s, RKE2 and upstream clusters are supported. An upstream cluster needs C(cargoship.etcd.snapshot.enabled) set in its values, and k0s is refused."
   - "C(save) has no dry run, so under C(--check) the module reports C(skipped: true) and runs nothing. C(ls) changes no host and runs as usual."
 version_added: "0.51.0"
 author:
