@@ -72,9 +72,13 @@ func TestEtcdSnapshotSavesOnTheFirstRunningController(t *testing.T) {
 		Name:   "pre-upgrade",
 	}
 	require.NoError(t, p.Prepare(ctx, snapshotCluster(), nil))
+	require.False(t, p.Changed(), "nothing is saved until the phase has run")
+	ctx, sink := WithSnapshotSink(ctx)
 	require.NoError(t, p.Run(ctx))
 	require.Equal(t, []string{"save pre-upgrade on kc1"}, d.calls)
 	require.Equal(t, []string{"saved pre-upgrade"}, snapshotOutputs(p.Results()))
+	require.Equal(t, p.Results(), sink.Results())
+	require.True(t, p.Changed())
 }
 
 func TestEtcdSnapshotSaveNeedsARunningController(t *testing.T) {
@@ -109,6 +113,7 @@ func TestEtcdSnapshotListsEveryController(t *testing.T) {
 	require.ErrorContains(t, p.Run(ctx), "etcd is down")
 	require.Equal(t, []string{"list on kc0", "list on kc1", "list on kc2"}, d.calls)
 	require.Equal(t, []string{"listing of kc0", "listing of kc2"}, snapshotOutputs(p.Results()))
+	require.False(t, p.Changed(), "a listing changes no host")
 }
 
 // An engine with no Snapshotter, which is k0s today, is refused rather than skipped.

@@ -26,6 +26,7 @@ Cargoship is designed to converge an entire fleet concurrently in a single execu
 | `cargoship_engine_config_sync` | `cargoship engine-config-sync` |
 | `cargoship_reset`              | `cargoship reset`              |
 | `cargoship_kube_config`        | `cargoship kube-config`        |
+| `cargoship_etcd_snapshot`      | `cargoship etcd-snapshot`      |
 
 Each module takes an `inventory` argument holding Ansible's resolved `groups` and `hostvars`, plus a `cluster` block for the settings no host carries. The action plugin fills `groups` and `hostvars` in from the play, so a playbook writes only `cluster`.
 

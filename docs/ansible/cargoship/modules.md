@@ -1,6 +1,6 @@
 # Modules
 
-Five modules ship, one per fleet action. Package creation is not among them -- it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.
+Six modules ship, one per fleet action. Package creation is not among them -- it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.
 
 | Module                                                         | What it does                                                         |
 | -------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -9,6 +9,7 @@ Five modules ship, one per fleet action. Package creation is not among them -- i
 | [`cargoship_engine_config_sync`](module_engine_config_sync.md) | Converges engine configuration across the fleet.                     |
 | [`cargoship_reset`](module_reset.md)                           | Removes the cluster from the fleet.                                  |
 | [`cargoship_kube_config`](module_kube_config.md)               | Fetches the cluster kubeconfig onto the management node.             |
+| [`cargoship_etcd_snapshot`](module_etcd_snapshot.md)           | Saves an etcd snapshot, or lists the ones the controllers hold.      |
 
 ## The surfaces differ because the commands do
 

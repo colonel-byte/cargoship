@@ -72,6 +72,7 @@ type action func(ctx context.Context, exec Exec, args *Args, resp *Response) err
 var modules = map[string]action{
 	"apply":              runApply,
 	"engine_config_sync": runEngineConfigSync,
+	"etcd_snapshot":      runEtcdSnapshot,
 	"kube_config":        runKubeConfig,
 	"prepare":            runPrepare,
 	"reset":              runReset,

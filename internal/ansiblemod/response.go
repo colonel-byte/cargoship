@@ -87,6 +87,9 @@ type Detail struct {
 	// ChangedUndeclared names the phases that did not say. It is what makes a partial signal
 	// actionable rather than a warning with nothing behind it.
 	ChangedUndeclared []string `json:"changedUndeclared,omitempty"`
+	// Snapshots is what each controller's engine printed for cargoship_etcd_snapshot, in
+	// inventory order: the listing for ls, the engine's report for save.
+	Snapshots []phase.SnapshotResult `json:"snapshots,omitempty"`
 }
 
 // fail marks the response as a failure carrying err.

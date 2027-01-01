@@ -101,6 +101,7 @@
 - [cargoship modules](ansible/cargoship/modules.md)
   - [apply](ansible/cargoship/module_apply.md)
   - [engine_config_sync](ansible/cargoship/module_engine_config_sync.md)
+  - [etcd_snapshot](ansible/cargoship/module_etcd_snapshot.md)
   - [kube_config](ansible/cargoship/module_kube_config.md)
   - [prepare](ansible/cargoship/module_prepare.md)
   - [reset](ansible/cargoship/module_reset.md)

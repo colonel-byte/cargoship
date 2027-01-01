@@ -14,7 +14,7 @@
 #
 #   - cargoship is on PATH, executable.
 #   - the collection is somewhere on Ansible's collections path.
-#   - plugins/modules/ inside it holds five files named cargoship_<action>, each a symlink to the
+#   - plugins/modules/ inside it holds six files named cargoship_<action>, each a symlink to the
 #     binary. Ansible resolves a task name to a module file before any plugin of ours is consulted,
 #     so without these the collection reaches nothing. The binary dispatches on the name it is
 #     invoked under: a basename of cargoship_ plus an action it answers as enters module mode, and
@@ -42,10 +42,11 @@
     cargoship_collections_dst: /usr/share/ansible/collections
     bootstrap_become: true
 
-    # The five actions the binary answers as. One symlink each.
+    # The six actions the binary answers as. One symlink each.
     cargoship_module_actions:
       - apply
       - engine_config_sync
+      - etcd_snapshot
       - kube_config
       - prepare
       - reset
@@ -141,7 +142,7 @@
       ansible.builtin.debug:
         msg: >-
           cargoship {{ cargoship_version.stdout | trim }} is at {{ cargoship_binary_dst }},
-          the collection is under {{ cargoship_collections_dst }}, and the five module links
+          the collection is under {{ cargoship_collections_dst }}, and the six module links
           ({{ cargoship_module_actions | join(', ') }}) point at the binary.
           {{ 'ansible-doc sees the collection.' if collection_visible.rc == 0
              else 'ansible-doc did not list it, which is expected when ' ~ cargoship_collections_dst ~

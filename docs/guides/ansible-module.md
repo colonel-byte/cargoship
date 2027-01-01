@@ -6,9 +6,9 @@ The inventory a module takes is the one described in [Generating an Inventory fr
 
 Ansible supplies the inventory and nothing else. It does not connect to the fleet, gather facts on it, or run a task per host. Every task runs on one management node outside the cluster -- the node the package and images were staged onto -- and cargoship opens every SSH connection itself from there. See [choice-ansible-module](../agent/choice-ansible-module.md) for why the work is split that way.
 
-Five modules ship, one per fleet action: `cargoship_apply`, `cargoship_prepare`, `cargoship_engine_config_sync`, `cargoship_reset`, and `cargoship_kube_config`. Package creation is not among them -- it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.
+Six modules ship, one per fleet action: `cargoship_apply`, `cargoship_prepare`, `cargoship_engine_config_sync`, `cargoship_reset`, `cargoship_kube_config`, and `cargoship_etcd_snapshot`. Package creation is not among them -- it builds an artifact from a definition in a repository, which belongs in a pipeline rather than in a convergence run.
 
-Working inventories and a playbook for each of the five are in [ansible/examples](https://github.com/colonel-byte/cargoship/tree/main/ansible/examples), along with a script that translates an inventory without running a play.
+Working inventories and a playbook for each of the six are in [ansible/examples](https://github.com/colonel-byte/cargoship/tree/main/ansible/examples), along with a script that translates an inventory without running a play.
 
 ```yaml
 - name: Converge engine configuration
@@ -60,9 +60,9 @@ When defining `profiles` inside `cargoship_cluster` in YAML, note type constrain
 
 `inventory` takes the document described in [Generating an Inventory from Ansible](ansible-inv.md), `groups` and `hostvars` included. Everything else maps onto a flag of the command the module runs.
 
-The parameter reference lives with the modules rather than here, so that it cannot drift from what the binary accepts: [`cargoship_apply`](../ansible/cargoship/module_apply.md), [`cargoship_prepare`](../ansible/cargoship/module_prepare.md), [`cargoship_engine_config_sync`](../ansible/cargoship/module_engine_config_sync.md), [`cargoship_reset`](../ansible/cargoship/module_reset.md), and [`cargoship_kube_config`](../ansible/cargoship/module_kube_config.md). Each page lists every parameter the module takes, its type, and the flag it renders. [Modules](../ansible/cargoship/modules.md) is the index, and covers why the surfaces differ from one another.
+The parameter reference lives with the modules rather than here, so that it cannot drift from what the binary accepts: [`cargoship_apply`](../ansible/cargoship/module_apply.md), [`cargoship_prepare`](../ansible/cargoship/module_prepare.md), [`cargoship_engine_config_sync`](../ansible/cargoship/module_engine_config_sync.md), [`cargoship_reset`](../ansible/cargoship/module_reset.md), [`cargoship_kube_config`](../ansible/cargoship/module_kube_config.md), and [`cargoship_etcd_snapshot`](../ansible/cargoship/module_etcd_snapshot.md). Each page lists every parameter the module takes, its type, and the flag it renders. [Modules](../ansible/cargoship/modules.md) is the index, and covers why the surfaces differ from one another.
 
-Of the five, `cargoship_engine_config_sync` is the most Ansible-shaped thing cargoship does: it converges configuration across a fleet that is already installed.
+Of the six, `cargoship_engine_config_sync` is the most Ansible-shaped thing cargoship does: it converges configuration across a fleet that is already installed.
 
 A parameter the module does not know is an error naming it. A parameter left unset is left unset: the module passes no flag for it, so whatever your cargoship configuration file sets still applies. That is why `label_nodes: false` and omitting `label_nodes` are different.
 
@@ -103,7 +103,7 @@ Every task in the role carries `run_once: true`. Cargoship converges the whole f
 
 Under check mode, `changed` means what Ansible means by it there: a real run would change something. It is true when a phase that knows how to tell had work outstanding -- a fleet whose engine configuration has drifted -- and false when every such phase found nothing to do.
 
-`cargoship_kube_config` is the exception. `cargoship kube-config` has no dry run, so under `--check` the module reports `skipped: true` and runs nothing at all. That is what Ansible does with a module that has declared it does not support check mode; a binary module has nowhere to declare it, so it says so in its result instead.
+`cargoship_kube_config` is the exception. `cargoship kube-config` has no dry run, so under `--check` the module reports `skipped: true` and runs nothing at all. That is what Ansible does with a module that has declared it does not support check mode; a binary module has nowhere to declare it, so it says so in its result instead. `cargoship_etcd_snapshot` with `command: save` is skipped the same way, and with `command: ls` it runs, because a listing changes no host.
 
 ## What `changed` is worth
 
@@ -139,6 +139,8 @@ Today the engine configuration sync phases report and the rest do not, so an ord
 ```
 
 `command` is the command line the module ran, so a failure can be reproduced by hand on the management node. `inventoryPath` is the generated document. A run that fails leaves it on disk whether or not you named the path, because it is the first thing to look at when a failure reads like the wrong cluster; a run that succeeds removes it unless the path was yours.
+
+`cargoship_etcd_snapshot` adds one key, `cargoship.snapshots`: a list with a `host` and an `output` for each controller that answered, where `output` is the text that controller's engine printed. It is there after a failed listing too, holding the controllers that did answer.
 
 Cargoship's own logging goes to stderr, which Ansible captures and shows on failure. Per-host detail lives there, not in the result: Ansible sees one task for the whole fleet, not one result per host.
 

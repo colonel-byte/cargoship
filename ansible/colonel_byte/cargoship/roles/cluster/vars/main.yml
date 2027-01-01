@@ -3,6 +3,7 @@
 _cargoship_actions:
   - apply
   - engine_config_sync
+  - etcd_snapshot
   - kube_config
   - prepare
   - reset
@@ -13,7 +14,7 @@ _cargoship_package_actions:
   - engine_config_sync
   - prepare
 
-# The actions that read an encrypted value and so take an age identity. The other three accept no
+# The actions that read an encrypted value and so take an age identity. The other four accept no
 # age_identity_file parameter at all -- a parameter offered to a module that has no use for it is
 # an error naming it -- so the identity files are passed only to these two.
 _cargoship_identity_actions:
