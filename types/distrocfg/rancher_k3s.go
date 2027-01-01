@@ -15,6 +15,7 @@
 package distrocfg
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 
@@ -86,4 +87,9 @@ func (d *K3S) StopControllerService(h *cluster.Host) error {
 // StopWorkerService stops the controller service on the host
 func (d *K3S) StopWorkerService(h *cluster.Host) error {
 	return d.stopService(h, d.GetWorkerService(), "k3s-killall.sh")
+}
+
+// StopDatastore stops the server and everything it started, which is where etcd and the API server run.
+func (d *K3S) StopDatastore(_ context.Context, h *cluster.Host) error {
+	return d.StopControllerService(h)
 }

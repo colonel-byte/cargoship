@@ -170,3 +170,108 @@ func TestUpstreamSnapshots(t *testing.T) {
 	require.Equal(t, "snapshots in /var/lib/etcd-snapshots:", out)
 	require.Contains(t, shell.ran[1], "/usr/local/bin/cargoship-etcd-snapshot --list")
 }
+
+func TestValidateSnapshotPath(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		wantErr bool
+	}{
+		{
+			name:  "an engine's snapshot",
+			input: "/var/lib/rancher/k3s/server/db/snapshots/pre-upgrade-node1-1767225600",
+		},
+		{
+			name:  "a script's snapshot",
+			input: "/var/lib/etcd-snapshots/etcd-snapshot-node1-1767225600.db",
+		},
+		{
+			name:    "empty",
+			input:   "",
+			wantErr: true,
+		},
+		{
+			name:    "relative",
+			input:   "snapshots/a.db",
+			wantErr: true,
+		},
+		{
+			name:    "shell expansion",
+			input:   "/var/lib/$(reboot).db",
+			wantErr: true,
+		},
+		{
+			name:    "a second command",
+			input:   "/var/lib/a.db;reboot",
+			wantErr: true,
+		},
+		{
+			name:    "a space",
+			input:   "/var/lib/a b.db",
+			wantErr: true,
+		},
+		{
+			name:    "a trailing newline",
+			input:   "/var/lib/a.db\n",
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateSnapshotPath(tt.input)
+			if tt.wantErr {
+				require.ErrorIs(t, err, ErrInvalidSnapshotPath)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+// TestK0sIsNotARestorer holds k0s out of restore, which is what makes the command refuse it.
+func TestK0sIsNotARestorer(t *testing.T) {
+	_, ok := any(newK0s()).(Restorer)
+	require.False(t, ok)
+}
+
+func TestRancherRestore(t *testing.T) {
+	ctx := context.Background()
+	d := newTestRancher()
+	snapshot := "/var/lib/rancher/k3s/server/db/snapshots/pre-upgrade-node1-1767225600"
+
+	// A k3s server on sqlite has no etcd to restore into, and must be refused before anything runs.
+	sqlite, sqliteShell := &fakeHost{}, &fakeShell{}
+	_, err := d.RestoreSnapshot(ctx, sqliteShell.connect(t, sqlite.attach(&cluster.Host{})), snapshot)
+	require.ErrorIs(t, err, ErrNoEmbeddedEtcd)
+	require.ErrorIs(t, d.CheckSnapshot(ctx, sqliteShell.connect(t, sqlite.attach(&cluster.Host{})), snapshot), ErrNoEmbeddedEtcd)
+	require.Empty(t, sqliteShell.ran)
+
+	etcd := &fakeHost{
+		lookPathResult: "/usr/bin/k3s",
+		files: map[string]string{
+			"/var/lib/rancher/k3s/server/db/etcd/member/snap/db": "",
+		},
+	}
+	shell := &fakeShell{replies: map[string]string{"--cluster-reset": "membership has been reset"}}
+	host := shell.connect(t, etcd.attach(&cluster.Host{}))
+
+	_, err = d.RestoreSnapshot(ctx, host, snapshot+";reboot")
+	require.ErrorIs(t, err, ErrInvalidSnapshotPath)
+	require.Empty(t, shell.ran)
+
+	require.ErrorIs(t, d.CheckSnapshot(ctx, host, "a.db"), ErrInvalidSnapshotPath)
+	require.Empty(t, shell.ran)
+	require.NoError(t, d.CheckSnapshot(ctx, host, snapshot))
+	require.Contains(t, shell.ran[0], "test -f "+snapshot)
+	missing := &fakeShell{fail: "test -f"}
+	require.ErrorIs(t, d.CheckSnapshot(ctx, missing.connect(t, etcd.attach(&cluster.Host{})), snapshot), ErrNoSnapshotFile)
+
+	out, err := d.RestoreSnapshot(ctx, host, snapshot)
+	require.NoError(t, err)
+	require.Equal(t, "membership has been reset", out)
+	require.Contains(t, shell.ran[1], "/usr/bin/k3s server --cluster-reset --cluster-reset-restore-path="+snapshot+" 2>&1")
+
+	broken := &fakeShell{fail: "--cluster-reset"}
+	_, err = d.RestoreSnapshot(ctx, broken.connect(t, etcd.attach(&cluster.Host{})), snapshot)
+	require.ErrorContains(t, err, "k3s server --cluster-reset")
+}
