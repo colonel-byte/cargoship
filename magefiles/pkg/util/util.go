@@ -17,8 +17,10 @@ package util
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -74,6 +76,10 @@ func RenderYAMLValue(value any) string {
 			return `""`
 		}
 		return s
+	}
+	// A schema is read back from JSON, where every number is a float64, so a whole one is an integer.
+	if f, ok := value.(float64); ok && f == math.Trunc(f) && math.Abs(f) < 1e15 {
+		return strconv.FormatInt(int64(f), 10)
 	}
 	out, err := goyaml.Marshal(value)
 	if err != nil {

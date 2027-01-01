@@ -189,7 +189,7 @@ holds the host and engine overrides for one profile.
 | `ignoreSSHConfig` | `boolean`                           | no       |         | Do not read ~/.ssh/config or the system ssh_config for this host |
 | `keyPath`         | `string`                            | no       |         | Path to SSH private key                                          |
 | `options`         | [OptionArguments](#optionarguments) | no       |         | Additional SSH options as ssh_config key-value pairs             |
-| `port`            | `integer`                           | no       | `22.0`  | SSH port (default 22)                                            |
+| `port`            | `integer`                           | no       | `22`    | SSH port (default 22)                                            |
 | `user`            | `string`                            | no       | `root`  | User to log in as                                                |
 
 </div>
