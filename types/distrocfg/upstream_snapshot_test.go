@@ -28,6 +28,15 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
+// snapshotValues nests settings where a package's values hold them.
+func snapshotValues(settings map[string]any) map[string]any {
+	return map[string]any{
+		"cargoship": map[string]any{
+			"etcd": map[string]any{"snapshot": settings},
+		},
+	}
+}
+
 func TestParseSnapshotSchedule(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -37,14 +46,12 @@ func TestParseSnapshotSchedule(t *testing.T) {
 		wantErr      bool
 	}{
 		{
-			name:   "a package with no etcdSnapshot values",
+			name:   "a package with no snapshot values",
 			values: map[string]any{"other": true},
 		},
 		{
-			name: "off, with the rest left out",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{"enabled": false},
-			},
+			name:   "off, with the rest left out",
+			values: snapshotValues(map[string]any{"enabled": false}),
 			want: SnapshotSchedule{
 				Dir:       DefaultSnapshotDir,
 				Schedule:  DefaultSnapshotSchedule,
@@ -54,14 +61,12 @@ func TestParseSnapshotSchedule(t *testing.T) {
 		},
 		{
 			name: "every setting, with the retention as JSON decodes it",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{
-					"enabled":   true,
-					"dir":       "/srv/backup/etcd",
-					"schedule":  "0 3 * * *",
-					"retention": float64(7),
-				},
-			},
+			values: snapshotValues(map[string]any{
+				"enabled":   true,
+				"dir":       "/srv/backup/etcd",
+				"schedule":  "0 3 * * *",
+				"retention": float64(7),
+			}),
 			want: SnapshotSchedule{
 				Enabled:   true,
 				Dir:       "/srv/backup/etcd",
@@ -72,12 +77,10 @@ func TestParseSnapshotSchedule(t *testing.T) {
 		},
 		{
 			name: "off is not validated, so a bad value cannot block turning it off",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{
-					"enabled": false,
-					"dir":     "relative",
-				},
-			},
+			values: snapshotValues(map[string]any{
+				"enabled": false,
+				"dir":     "relative",
+			}),
 			want: SnapshotSchedule{
 				Dir:       "relative",
 				Schedule:  DefaultSnapshotSchedule,
@@ -87,50 +90,44 @@ func TestParseSnapshotSchedule(t *testing.T) {
 		},
 		{
 			name: "a directory a shell would expand",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{
-					"enabled": true,
-					"dir":     "/var/lib/$(id)",
-				},
-			},
+			values: snapshotValues(map[string]any{
+				"enabled": true,
+				"dir":     "/var/lib/$(id)",
+			}),
 			wantDeclared: true,
 			wantErr:      true,
 		},
 		{
 			name: "a schedule that adds a line to the unit",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{
-					"enabled":  true,
-					"schedule": "0 0 * * *\nUnit=other.service",
-				},
-			},
+			values: snapshotValues(map[string]any{
+				"enabled":  true,
+				"schedule": "0 0 * * *\nUnit=other.service",
+			}),
 			wantDeclared: true,
 			wantErr:      true,
 		},
 		{
 			name: "a retention that keeps nothing",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{
-					"enabled":   true,
-					"retention": 0,
-				},
-			},
+			values: snapshotValues(map[string]any{
+				"enabled":   true,
+				"retention": 0,
+			}),
 			wantDeclared: true,
 			wantErr:      true,
 		},
 		{
-			name: "a misspelt key",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{"enabeld": true},
+			name:   "a misspelt key is skipped here, and warned about by UnknownCargoshipValues",
+			values: snapshotValues(map[string]any{"enabeld": true}),
+			want: SnapshotSchedule{
+				Dir:       DefaultSnapshotDir,
+				Schedule:  DefaultSnapshotSchedule,
+				Retention: DefaultSnapshotRetention,
 			},
 			wantDeclared: true,
-			wantErr:      true,
 		},
 		{
-			name: "a value of the wrong type",
-			values: map[string]any{
-				"etcdSnapshot": map[string]any{"enabled": "yes"},
-			},
+			name:         "a value of the wrong type",
+			values:       snapshotValues(map[string]any{"enabled": "yes"}),
 			wantDeclared: true,
 			wantErr:      true,
 		},
@@ -145,6 +142,58 @@ func TestParseSnapshotSchedule(t *testing.T) {
 			}
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestUnknownCargoshipValues covers what an older binary says about a package built for a newer
+// one: every level of the tree is named by its full path, and a known key is never listed.
+func TestUnknownCargoshipValues(t *testing.T) {
+	tests := []struct {
+		name   string
+		values map[string]any
+		want   []string
+	}{
+		{
+			name:   "a package with nothing under the key",
+			values: map[string]any{"other": map[string]any{"enabled": true}},
+		},
+		{
+			name: "every key this version knows",
+			values: snapshotValues(map[string]any{
+				"enabled":   true,
+				"dir":       "/srv/backup/etcd",
+				"schedule":  "@daily",
+				"retention": 7,
+			}),
+		},
+		{
+			name: "an unknown feature, named once and not by what it holds",
+			values: map[string]any{
+				"cargoship": map[string]any{
+					"foo": map[string]any{"bar": true, "baz": 1},
+				},
+			},
+			want: []string{".cargoship.foo"},
+		},
+		{
+			name: "an unknown area of a known feature",
+			values: map[string]any{
+				"cargoship": map[string]any{
+					"etcd": map[string]any{"defrag": map[string]any{"enabled": true}},
+				},
+			},
+			want: []string{".cargoship.etcd.defrag"},
+		},
+		{
+			name:   "an unknown setting, or a misspelt one, beside known ones",
+			values: snapshotValues(map[string]any{"enabled": true, "compress": true, "enabeld": true}),
+			want:   []string{".cargoship.etcd.snapshot.compress", ".cargoship.etcd.snapshot.enabeld"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, UnknownCargoshipValues(tt.values))
 		})
 	}
 }
@@ -226,7 +275,7 @@ func TestSyncSnapshotSchedule(t *testing.T) {
 			if len(tt.wantFiles) == 0 {
 				return
 			}
-			require.Equal(t, "# Written by cargoship from the cluster's etcdSnapshot values. Do not edit: the next apply rewrites it.\nsnapshot_dir='/srv/backup/etcd'\nretention=7\n", fake.files[snapshotConfPath])
+			require.Equal(t, "# Written by cargoship from the cluster's cargoship.etcd.snapshot values. Do not edit: the next apply rewrites it.\nsnapshot_dir='/srv/backup/etcd'\nretention=7\n", fake.files[snapshotConfPath])
 			require.Contains(t, fake.files[snapshotTimerUnit], "\nOnCalendar=*-*-* 3:0:00\n", "the cron schedule is written in systemd's form")
 			require.NotContains(t, fake.files[snapshotTimerUnit], "OnCalendar="+snapshotSchedulePlaceholder)
 			require.Equal(t, snapshotScript, fake.files[SnapshotScriptPath], "the script is the same on every host")

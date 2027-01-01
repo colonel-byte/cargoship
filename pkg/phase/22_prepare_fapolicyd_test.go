@@ -170,7 +170,13 @@ func TestPrepareFapolicyAllowsTheSnapshotScript(t *testing.T) {
 			p := &PrepareFapolicy{}
 			p.SetManager(&Manager{
 				Distro: d,
-				Values: map[string]any{"etcdSnapshot": map[string]any{"enabled": tt.enabled}},
+				Values: map[string]any{
+					"cargoship": map[string]any{
+						"etcd": map[string]any{
+							"snapshot": map[string]any{"enabled": tt.enabled},
+						},
+					},
+				},
 			})
 			require.Equal(t, tt.want, p.executableRules())
 		})

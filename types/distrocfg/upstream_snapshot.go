@@ -61,7 +61,7 @@ const snapshotSchedulePlaceholder = "@SCHEDULE@"
 
 // snapshotConf is the settings file the script sources, which is what lets the script itself be
 // the same on every host. Its two values are checked by SnapshotSchedule.Validate first.
-const snapshotConf = `# Written by cargoship from the cluster's etcdSnapshot values. Do not edit: the next apply rewrites it.
+const snapshotConf = `# Written by cargoship from the cluster's cargoship.etcd.snapshot values. Do not edit: the next apply rewrites it.
 snapshot_dir='%s'
 retention=%d
 `

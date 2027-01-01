@@ -30,7 +30,7 @@
 #   cargoship-etcd-snapshot --list
 set -eu
 
-# snapshot_dir and retention, as the cluster's etcdSnapshot values set them.
+# snapshot_dir and retention, as the cluster's cargoship.etcd.snapshot values set them.
 . /etc/cargoship/etcd-snapshot.conf
 
 scheduled_name=etcd-snapshot

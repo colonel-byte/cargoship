@@ -14,22 +14,26 @@ Set the value in the cluster's inventory, then run `cargoship apply`:
 spec:
   config:
     values:
-      etcdSnapshot:
-        enabled: true
+      cargoship:
+        etcd:
+          snapshot:
+            enabled: true
 ```
 
-| Value                    | Default                   | What it sets                                                                                                        |
-| ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `etcdSnapshot.enabled`   | `false`                   | Whether each controller snapshots its etcd member on a schedule                                                     |
-| `etcdSnapshot.dir`       | `/var/lib/etcd-snapshots` | The directory on each controller the snapshots are written to                                                       |
-| `etcdSnapshot.schedule`  | `0 */12 * * *`            | When snapshots are taken, as a cron expression. The default is midnight and noon; see [The schedule](#the-schedule) |
-| `etcdSnapshot.retention` | `5`                       | How many scheduled snapshots each controller keeps                                                                  |
+| Value                               | Default                   | What it sets                                                                                                        |
+| ----------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `cargoship.etcd.snapshot.enabled`   | `false`                   | Whether each controller snapshots its etcd member on a schedule                                                     |
+| `cargoship.etcd.snapshot.dir`       | `/var/lib/etcd-snapshots` | The directory on each controller the snapshots are written to                                                       |
+| `cargoship.etcd.snapshot.schedule`  | `0 */12 * * *`            | When snapshots are taken, as a cron expression. The default is midnight and noon; see [The schedule](#the-schedule) |
+| `cargoship.etcd.snapshot.retention` | `5`                       | How many scheduled snapshots each controller keeps                                                                  |
 
 Keep `dir` off the filesystem that holds `/var/lib/etcd`. A full disk there stops etcd.
 
+The values sit under `cargoship`, the key in a package's values that cargoship itself reads. [Package values](package-values.md#values-cargoship-reads) says what that means, including what happens to a key the installing cargoship does not know.
+
 ## The schedule
 
-`etcdSnapshot.schedule` is a cron expression of five fields, in the server's local time:
+`cargoship.etcd.snapshot.schedule` is a cron expression of five fields, in the server's local time:
 
 ```
 minute  hour  day-of-month  month  day-of-week
@@ -116,7 +120,7 @@ sudo etcdutl snapshot status /var/lib/etcd-snapshots/<file>.db
 
 ## Turning it off again
 
-Set `etcdSnapshot.enabled: false` and run `cargoship apply`. The timer is stopped, and the four files cargoship installed are removed from every controller. The snapshots already taken and the two binaries are left in place.
+Set `cargoship.etcd.snapshot.enabled: false` and run `cargoship apply`. The timer is stopped, and the four files cargoship installed are removed from every controller. The snapshots already taken and the two binaries are left in place.
 
 ## What a reset does
 
@@ -126,7 +130,7 @@ Set `etcdSnapshot.enabled: false` and run `cargoship apply`. The timer is stoppe
 
 A package of `spec.type: upstream` gets scheduled snapshots by doing two things, both of which any `example/upstream-*` `distro.yaml` shows:
 
-- **Declare the `etcdSnapshot` values**, with the four keys above, in its values file and schema. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed.
+- **Declare the `cargoship.etcd.snapshot` values**, with the four keys above, in its values file and schema. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed.
 - **Carry `etcdctl` and `etcdutl`**, targeted at `/usr/local/bin`, from the etcd release its Kubernetes version uses. The script runs `/usr/local/bin/etcdctl`.
 
 There is no unit or script to copy, and none to change. An operator who needs a different unit setting adds a systemd drop-in.

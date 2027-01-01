@@ -16,17 +16,24 @@ package distrocfg
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
-	"strconv"
+	"sort"
+	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 )
 
-// SnapshotValuesKey is the key in a package's values that asks for scheduled etcd snapshots.
-// It is a contract between a package and cargoship: the names under it are read here, by name.
-const SnapshotValuesKey = "etcdSnapshot"
+// CargoshipValuesKey is the key in a package's values that cargoship itself reads, to turn on
+// things it does on a host. What a package's own templates consume lives beside it, not under it.
+const CargoshipValuesKey = "cargoship"
+
+// SnapshotValuesPath is where a package's values ask for scheduled etcd snapshots. It is a
+// contract between a package and cargoship: the names are read here, by name.
+const SnapshotValuesPath = CargoshipValuesKey + ".etcd.snapshot"
 
 // The schedule a package gets for a setting it leaves out.
 const (
@@ -36,23 +43,36 @@ const (
 )
 
 // ErrInvalidSnapshotSchedule is returned for a schedule cargoship will not write to a host.
-var ErrInvalidSnapshotSchedule = errors.New("invalid " + SnapshotValuesKey + " values")
+var ErrInvalidSnapshotSchedule = errors.New("invalid " + SnapshotValuesPath + " values")
 
 var (
 	// snapshotDirRegex keeps the directory to characters that mean nothing to a shell, since it is sourced by a root script.
 	snapshotDirRegex = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
 )
 
-// SnapshotSchedule is what a cluster's etcdSnapshot values ask for.
+// CargoshipValues is every key cargoship knows under CargoshipValuesKey. A key it does not hold
+// is one this version does not recognise: see UnknownCargoshipValues.
+type CargoshipValues struct {
+	// Etcd holds what cargoship does for the cluster's etcd.
+	Etcd EtcdValues `json:"etcd"`
+}
+
+// EtcdValues is the etcd features a package's values can turn on.
+type EtcdValues struct {
+	// Snapshot schedules etcd snapshots. Nil for a package that declares none.
+	Snapshot *SnapshotSchedule `json:"snapshot"`
+}
+
+// SnapshotSchedule is what a cluster's cargoship.etcd.snapshot values ask for.
 type SnapshotSchedule struct {
 	// Enabled is whether each controller snapshots its etcd member on a schedule.
-	Enabled bool
+	Enabled bool `json:"enabled"`
 	// Dir is the directory on each controller the snapshots are written to.
-	Dir string
+	Dir string `json:"dir"`
 	// Schedule is a cron expression, which CronToCalendar converts for an engine scheduled by a systemd timer.
-	Schedule string
+	Schedule string `json:"schedule"`
 	// Retention is how many scheduled snapshots each controller keeps.
-	Retention int
+	Retention int `json:"retention"`
 }
 
 // SnapshotScheduler is implemented by a distro whose scheduled etcd snapshots cargoship installs
@@ -62,47 +82,88 @@ type SnapshotScheduler interface {
 	SyncSnapshotSchedule(ctx context.Context, host *cluster.Host, schedule SnapshotSchedule) error
 }
 
-// ParseSnapshotSchedule reads the schedule out of a package's resolved values. The second result
-// is false for a package that declares no etcdSnapshot values, whose hosts are then left alone.
-func ParseSnapshotSchedule(values map[string]any) (SnapshotSchedule, bool, error) {
-	raw, declared := values[SnapshotValuesKey]
+// parseCargoshipValues decodes what a package's resolved values hold under CargoshipValuesKey.
+// A key the struct does not name is skipped here, and reported by UnknownCargoshipValues.
+func parseCargoshipValues(values map[string]any) (CargoshipValues, error) {
+	var parsed CargoshipValues
+	raw, declared := values[CargoshipValuesKey]
 	if !declared {
+		return parsed, nil
+	}
+	// A schedule starts from the defaults, so a package may leave any of its settings out.
+	if settings, ok := raw.(map[string]any); ok {
+		if etcd, ok := settings["etcd"].(map[string]any); ok && etcd["snapshot"] != nil {
+			parsed.Etcd.Snapshot = &SnapshotSchedule{
+				Dir:       DefaultSnapshotDir,
+				Schedule:  DefaultSnapshotSchedule,
+				Retention: DefaultSnapshotRetention,
+			}
+		}
+	}
+	// Through JSON, so that the struct tags are the one list of known names and types.
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return CargoshipValues{}, fmt.Errorf("%w: %w", ErrInvalidSnapshotSchedule, err)
+	}
+	if err := json.Unmarshal(encoded, &parsed); err != nil {
+		return CargoshipValues{}, fmt.Errorf("%w: .%s: %w", ErrInvalidSnapshotSchedule, CargoshipValuesKey, err)
+	}
+	return parsed, nil
+}
+
+// ParseSnapshotSchedule reads the schedule out of a package's resolved values. The second result
+// is false for a package that declares no snapshot values, whose hosts are then left alone.
+func ParseSnapshotSchedule(values map[string]any) (SnapshotSchedule, bool, error) {
+	parsed, err := parseCargoshipValues(values)
+	if err != nil {
+		return SnapshotSchedule{}, true, err
+	}
+	if parsed.Etcd.Snapshot == nil {
 		return SnapshotSchedule{}, false, nil
 	}
-	settings, ok := raw.(map[string]any)
-	if !ok {
-		return SnapshotSchedule{}, true, fmt.Errorf("%w: %s is not a mapping", ErrInvalidSnapshotSchedule, SnapshotValuesKey)
-	}
-
-	schedule := SnapshotSchedule{
-		Dir:       DefaultSnapshotDir,
-		Schedule:  DefaultSnapshotSchedule,
-		Retention: DefaultSnapshotRetention,
-	}
-	for key, value := range settings {
-		var ok bool
-		switch key {
-		case "enabled":
-			schedule.Enabled, ok = value.(bool)
-		case "dir":
-			schedule.Dir, ok = value.(string)
-		case "schedule":
-			schedule.Schedule, ok = value.(string)
-		case "retention":
-			// YAML decodes a whole number as an int and JSON as a float64, so go by how it prints.
-			retention, err := strconv.Atoi(fmt.Sprint(value))
-			schedule.Retention, ok = retention, err == nil
-		default:
-			return SnapshotSchedule{}, true, fmt.Errorf("%w: unknown key %s.%s", ErrInvalidSnapshotSchedule, SnapshotValuesKey, key)
-		}
-		if !ok {
-			return SnapshotSchedule{}, true, fmt.Errorf("%w: %s.%s has the wrong type: %v", ErrInvalidSnapshotSchedule, SnapshotValuesKey, key, value)
-		}
-	}
+	schedule := *parsed.Etcd.Snapshot
 	if !schedule.Enabled {
 		return schedule, true, nil
 	}
 	return schedule, true, schedule.Validate()
+}
+
+// UnknownCargoshipValues lists, sorted, the path of every key under CargoshipValuesKey that this
+// version of cargoship does not recognise, such as ".cargoship.foo.bar". They are for a caller to
+// warn about and carry on: a package built for a newer cargoship may set a feature this one does
+// not have, and refusing it would tie every package to the binary that installs it.
+func UnknownCargoshipValues(values map[string]any) []string {
+	unknown := unknownKeys(values[CargoshipValuesKey], reflect.TypeFor[CargoshipValues](), "."+CargoshipValuesKey)
+	sort.Strings(unknown)
+	return unknown
+}
+
+// unknownKeys walks value beside the struct it decodes into, and returns the paths value holds
+// that the struct has no field for. Below an unknown key nothing is listed: its path says it all.
+func unknownKeys(value any, known reflect.Type, path string) []string {
+	for known.Kind() == reflect.Pointer {
+		known = known.Elem()
+	}
+	settings, ok := value.(map[string]any)
+	if !ok || known.Kind() != reflect.Struct {
+		return nil
+	}
+	fields := map[string]reflect.Type{}
+	for i := range known.NumField() {
+		name, _, _ := strings.Cut(known.Field(i).Tag.Get("json"), ",")
+		fields[name] = known.Field(i).Type
+	}
+
+	var unknown []string
+	for key, child := range settings {
+		field, ok := fields[key]
+		if !ok {
+			unknown = append(unknown, path+"."+key)
+			continue
+		}
+		unknown = append(unknown, unknownKeys(child, field, path+"."+key)...)
+	}
+	return unknown
 }
 
 // Validate refuses a schedule whose settings are not plain enough to write into a root script and

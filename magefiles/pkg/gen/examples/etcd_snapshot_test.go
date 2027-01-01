@@ -45,16 +45,16 @@ func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
 
 	// Cargoship checks these again itself; the schema is what tells an operator before an install.
 	for _, dir := range []string{"relative/path", "/var/lib/$(id)", `/var/lib/a"b`, "/var/lib/a b"} {
-		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"dir": dir}})
+		err := schema.Validate(snapshotValues(map[string]any{"dir": dir}))
 		require.Error(t, err, "the schema accepted %q", dir)
 	}
 	// The pattern checks the shape of a cron expression, so an editor flags these while they are typed.
 	for _, schedule := range []string{"0 */12 * * *", "30 3 * * 1-5", "0 8-18/2 * * *", "0 1,13 * * *", "@daily", "@weekly"} {
-		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"schedule": schedule}})
+		err := schema.Validate(snapshotValues(map[string]any{"schedule": schedule}))
 		require.NoError(t, err, "the schema refused %q", schedule)
 	}
 	for _, schedule := range []string{"@every 5m", "@reboot", "0 0 1 JAN *", "0 0 */12 * * *", "0 0 * *", "daily", "0 0 * * *\nUnit=other.service", "0 0 * * $(id)"} {
-		err := schema.Validate(map[string]any{"etcdSnapshot": map[string]any{"schedule": schedule}})
+		err := schema.Validate(snapshotValues(map[string]any{"schedule": schedule}))
 		require.Error(t, err, "the schema accepted %q", schedule)
 	}
 }
@@ -80,5 +80,14 @@ func TestUpstreamEtcdRelease(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			require.Equal(t, tt.want, upstreamEtcdRelease(tt.imageTag))
 		})
+	}
+}
+
+// snapshotValues nests settings where the package's values hold them.
+func snapshotValues(settings map[string]any) map[string]any {
+	return map[string]any{
+		"cargoship": map[string]any{
+			"etcd": map[string]any{"snapshot": settings},
+		},
 	}
 }
