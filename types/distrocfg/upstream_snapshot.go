@@ -138,7 +138,7 @@ func (d *Upstream) removeSnapshotSchedule(host *cluster.Host) error {
 const snapshotGuide = "https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
 
 // ErrNoSnapshotScript is returned for a controller cargoship never installed the snapshot script on.
-var ErrNoSnapshotScript = errors.New("no " + SnapshotScriptPath + " on this host: set etcdSnapshot.enabled in the cluster's values and apply, see " + snapshotGuide)
+var ErrNoSnapshotScript = errors.New("no " + SnapshotScriptPath + " on this host: set cargoship.etcd.snapshot.enabled in the cluster's values and apply, see " + snapshotGuide)
 
 // runSnapshotScript runs the snapshot script on host with one argument of cargoship's choosing.
 func (d *Upstream) runSnapshotScript(ctx context.Context, host *cluster.Host, arg string) (string, error) {

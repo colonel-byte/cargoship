@@ -147,7 +147,7 @@ func TestUpstreamSnapshots(t *testing.T) {
 	host := bareShell.connect(t, bare.attach(&cluster.Host{}))
 	_, err := d.SaveSnapshot(ctx, host, "pre-upgrade")
 	require.ErrorIs(t, err, ErrNoSnapshotScript)
-	require.ErrorContains(t, err, "etcdSnapshot.enabled")
+	require.ErrorContains(t, err, "cargoship.etcd.snapshot.enabled")
 	require.ErrorContains(t, err, "https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html")
 	_, err = d.ListSnapshots(ctx, host)
 	require.ErrorIs(t, err, ErrNoSnapshotScript)
