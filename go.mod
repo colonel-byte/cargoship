@@ -173,7 +173,7 @@ require (
 	github.com/moby/term v0.5.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481 // indirect
-	github.com/nwaples/rardecode/v2 v2.4.7 // indirect
+	github.com/nwaples/rardecode/v2 v2.4.8 // indirect
 	github.com/oklog/ulid/v2 v2.1.2 // indirect
 	github.com/otiai10/mint v1.6.3 // indirect
 	github.com/pb33f/go-yaml v0.2.0 // indirect
