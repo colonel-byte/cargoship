@@ -88,6 +88,16 @@ func TestRenderYAMLValue(t *testing.T) {
 			want:  "42",
 		},
 		{
+			name:  "a whole number read back from JSON",
+			value: float64(22),
+			want:  "22",
+		},
+		{
+			name:  "a fraction read back from JSON",
+			value: 0.5,
+			want:  "0.5",
+		},
+		{
 			name:  "slice",
 			value: []string{"a", "b"},
 			want:  "- a\n- b",

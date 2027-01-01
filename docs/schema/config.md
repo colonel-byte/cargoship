@@ -123,7 +123,7 @@ sets how a restarted node is checked before a rollout moves on.
 | Property   | Type      | Required | Default | Description                                                                                       |
 | ---------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
 | `interval` | `string`  | no       | `10s`   | is the time between two checks, as a Go duration                                                  |
-| `passes`   | `integer` | no       | `3.0`   | is how many checks in a row have to find the node Ready. One that does not starts the count again |
+| `passes`   | `integer` | no       | `3`     | is how many checks in a row have to find the node Ready. One that does not starts the count again |
 
 </div>
 
