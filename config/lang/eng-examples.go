@@ -77,6 +77,16 @@ $ cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstrea
 # Use the distro set in the resolved cargoship config, and the default name
 $ cargoship etcd-snapshot save --config ./cargoship-config.yaml`
 
+	// CmdDistroEtcdSnapshotRestoreExample etcd-snapshot restore example
+	CmdDistroEtcdSnapshotRestoreExample = `# Find the snapshot to restore, and the node that holds it
+$ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
+
+# Restore it on that node of an upstream cluster
+$ cargoship etcd-snapshot restore --config ./cargoship-config.yaml --distro upstream --host kc0 --snapshot /var/lib/etcd-snapshots/pre-upgrade-kc0-1767225600.db --confirm
+
+# Restore one on an RKE2 cluster
+$ cargoship etcd-snapshot restore --config ./cargoship-config.yaml --distro rke2 --host kc0 --snapshot /var/lib/rancher/rke2/server/db/snapshots/pre-upgrade-kc0-1767225600 --confirm`
+
 	// CmdDistroEtcdSnapshotLsExample etcd-snapshot ls example
 	CmdDistroEtcdSnapshotLsExample = `# List the snapshots on every control-plane node of a K3s cluster
 $ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro k3s

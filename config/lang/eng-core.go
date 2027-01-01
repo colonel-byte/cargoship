@@ -134,10 +134,10 @@ const (
 		"The server address is rewritten to the control-plane address the configuration declares, rather than the node the credentials came from, so the context keeps working when that node does not. The context is named after the cluster's metadata.name, and becomes the current one unless --set-current-context=false is given.\n\n" +
 		"This changes no host -- it connects, reads, and writes a file locally -- so it needs no --confirm. The file written to is --kubeconfig, which defaults to KUBECONFIG when that is set and to the standard location otherwise."
 	// CmdDistroEtcdSnapshotShort etcd-snapshot short
-	CmdDistroEtcdSnapshotShort = "Save and list etcd snapshots on the control-plane nodes"
+	CmdDistroEtcdSnapshotShort = "Save, list and restore etcd snapshots on the control-plane nodes"
 	// CmdDistroEtcdSnapshotLong etcd-snapshot long
 	CmdDistroEtcdSnapshotLong = "Takes an etcd snapshot on demand, and lists the snapshots the control-plane nodes hold, with the engine's own tooling: 'etcd-snapshot' on K3s and RKE2, and the script cargoship installs on an upstream cluster that sets cargoship.etcd.snapshot.enabled. k0s is not supported yet.\n\n" +
-		"It loads no package, so --distro names the engine. Snapshots stay on the node that took them, and restoring one is done by hand. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
+		"It loads no package, so --distro names the engine. Snapshots stay on the node that took them. Restoring one is experimental. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
 	// CmdDistroEtcdSnapshotSaveShort etcd-snapshot save short
 	CmdDistroEtcdSnapshotSaveShort = "Save an etcd snapshot on one control-plane node"
 	// CmdDistroEtcdSnapshotSaveLong etcd-snapshot save long
@@ -147,6 +147,12 @@ const (
 	CmdDistroEtcdSnapshotLsShort = "List the etcd snapshots on every control-plane node"
 	// CmdDistroEtcdSnapshotLsLong etcd-snapshot ls long
 	CmdDistroEtcdSnapshotLsLong = "Prints each control-plane node's own listing of the snapshots it holds, one block per node. A snapshot is local to the node that took it, so every one is asked. This changes no host."
+	// CmdDistroEtcdSnapshotRestoreShort etcd-snapshot restore short
+	CmdDistroEtcdSnapshotRestoreShort = "EXPERIMENTAL: restore an etcd snapshot on one control-plane node, in place"
+	// CmdDistroEtcdSnapshotRestoreLong etcd-snapshot restore long
+	CmdDistroEtcdSnapshotRestoreLong = "EXPERIMENTAL. For a production cluster, follow your engine's own restore documentation (K3s, RKE2 or Kubernetes) and not this command.\n\n" +
+		"Replaces the cluster's whole state with a snapshot. It stops etcd and the API server on every control-plane node, restores --snapshot on --host, which must hold the file, and starts that node again as the only etcd member. The old etcd data is kept beside the new.\n\n" +
+		"Every other control-plane node is left stopped, and the command prints how to reset and join them again. It works only on hosts that still exist and answer SSH. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html"
 	// CmdDistroEngineConfigSyncShort engine-config-sync short
 	CmdDistroEngineConfigSyncShort = "Sync engine config (registries, audit, and pod security) to a cluster, draining and restarting the engine service on any node whose config has drifted"
 	// CmdDistroEngineConfigSyncLong engine-config-sync long
@@ -172,6 +178,12 @@ const (
 	CmdInstallFlagEtcdSnapshotDistro = "The engine the cluster runs. Valid options are: 'rke2', 'k3s', 'upstream'."
 	// CmdInstallFlagEtcdSnapshotName etcd-snapshot save flag name
 	CmdInstallFlagEtcdSnapshotName = "What to call the snapshot: lowercase letters, digits and hyphens, starting with a letter or a digit."
+	// CmdInstallFlagEtcdSnapshotHost etcd-snapshot restore flag host
+	CmdInstallFlagEtcdSnapshotHost = "The control-plane node that holds the snapshot and is restored, by hostname or by its address in the configuration."
+	// CmdInstallFlagEtcdSnapshotPath etcd-snapshot restore flag snapshot
+	CmdInstallFlagEtcdSnapshotPath = "`PATH` of the snapshot file on that node, as 'etcd-snapshot ls' shows it."
+	// CmdInstallFlagEtcdSnapshotConfirm etcd-snapshot restore flag confirm
+	CmdInstallFlagEtcdSnapshotConfirm = "Proceed with the restore. Without it nothing is stopped and nothing is restored."
 	// CmdInstallFlagConfirm install flag confirm
 	CmdInstallFlagConfirm = "Proceed with the run. Without it, a command that would change a host reports what it needs and stops."
 	// CmdInstallFlagDryRun install flag dry run

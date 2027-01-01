@@ -2,13 +2,13 @@
 
 ## cargoship etcd-snapshot
 
-Save and list etcd snapshots on the control-plane nodes
+Save, list and restore etcd snapshots on the control-plane nodes
 
 ### Synopsis
 
 Takes an etcd snapshot on demand, and lists the snapshots the control-plane nodes hold, with the engine's own tooling: 'etcd-snapshot' on K3s and RKE2, and the script cargoship installs on an upstream cluster that sets cargoship.etcd.snapshot.enabled. k0s is not supported yet.
 
-It loads no package, so --distro names the engine. Snapshots stay on the node that took them, and restoring one is done by hand. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html
+It loads no package, so --distro names the engine. Snapshots stay on the node that took them. Restoring one is experimental. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html
 
 ### Examples
 
@@ -39,5 +39,6 @@ $ cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro rke2
 
 * [cargoship](./cargoship.md)	 - CLI for cargoship installs
 * [cargoship etcd-snapshot ls](./cargoship_etcd-snapshot_ls.md)	 - List the etcd snapshots on every control-plane node
+* [cargoship etcd-snapshot restore](./cargoship_etcd-snapshot_restore.md)	 - EXPERIMENTAL: restore an etcd snapshot on one control-plane node, in place
 * [cargoship etcd-snapshot save](./cargoship_etcd-snapshot_save.md)	 - Save an etcd snapshot on one control-plane node
 

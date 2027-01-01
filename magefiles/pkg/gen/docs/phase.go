@@ -80,6 +80,14 @@ func phaseDocs() ([]phaseDoc, error) {
 	if err != nil {
 		return nil, err
 	}
+	etcdRestore, err := action.NewEtcdRestore(action.EtcdRestoreOptions{
+		Manager:  genDocsManager,
+		Host:     "kc0",
+		Snapshot: "/var/lib/etcd-snapshots/snapshot.db",
+	})
+	if err != nil {
+		return nil, err
+	}
 	refresh, err := action.NewRefresh(action.RefreshOptions{
 		Manager: genDocsManager,
 	})
@@ -111,6 +119,10 @@ func phaseDocs() ([]phaseDoc, error) {
 		{
 			name:   "etcd-snapshot",
 			phases: etcdSnapshot.Phases,
+		},
+		{
+			name:   "etcd-snapshot-restore",
+			phases: etcdRestore.Phases,
 		},
 		{
 			name:   "prepare",

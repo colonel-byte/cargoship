@@ -47,5 +47,5 @@ $ cargoship etcd-snapshot save --config ./cargoship-config.yaml
 
 ### SEE ALSO
 
-* [cargoship etcd-snapshot](./cargoship_etcd-snapshot.md)	 - Save and list etcd snapshots on the control-plane nodes
+* [cargoship etcd-snapshot](./cargoship_etcd-snapshot.md)	 - Save, list and restore etcd snapshots on the control-plane nodes
 

@@ -288,6 +288,12 @@ cargoship etcd-snapshot ls --config ./cargoship-config.yaml
 
 This works on K3s, RKE2 and upstream clusters, and not yet on k0s. An upstream cluster has to turn snapshots on first; see the [etcd snapshots guide](guides/etcd-snapshots.md).
 
+`cargoship etcd-snapshot restore` puts a snapshot back, in place, on hosts that still exist. It is **experimental**: for a production cluster, follow your engine's own restore documentation (K3s, RKE2 or Kubernetes). It stops etcd on every control-plane node, restores the snapshot on the one node that holds it, and prints how to reset and join the others again. Nothing happens without `--confirm`:
+
+```bash
+cargoship etcd-snapshot restore --config ./cargoship-config.yaml --host kc0 --snapshot /var/lib/etcd-snapshots/pre-upgrade-kc0-1767225600.db --confirm
+```
+
 ### 6. Uninstall or Reset Target Nodes
 
 Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:
