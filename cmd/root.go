@@ -100,6 +100,8 @@ const (
 	InstallUpdateKubeConfig = "update-kubeconfig"
 	// InstallKubeConfigPath flag
 	InstallKubeConfigPath = "kubeconfig"
+	// InstallSnapshotName flag
+	InstallSnapshotName = "name"
 	// InstallSetCurrentContext flag
 	InstallSetCurrentContext = "set-current-context"
 	// InstallVaultPasswordFile flag
@@ -225,6 +227,7 @@ func NewCargoshipCommand() *cobra.Command {
 	rootCmd.AddCommand(newInstallResetCommand())
 	rootCmd.AddCommand(newInstallKubeConfigCommand())
 	rootCmd.AddCommand(newInstallEngineConfigSyncCommand())
+	rootCmd.AddCommand(newInstallEtcdSnapshotCommand())
 	// Misc related
 	rootCmd.AddCommand(newVersionCommand())
 	rootCmd.AddCommand(newValidateCommand())

@@ -74,6 +74,12 @@ func phaseDocs() ([]phaseDoc, error) {
 	if err != nil {
 		return nil, err
 	}
+	etcdSnapshot, err := action.NewEtcdSnapshot(action.EtcdSnapshotOptions{
+		Manager: genDocsManager,
+	})
+	if err != nil {
+		return nil, err
+	}
 	refresh, err := action.NewRefresh(action.RefreshOptions{
 		Manager: genDocsManager,
 	})
@@ -101,6 +107,10 @@ func phaseDocs() ([]phaseDoc, error) {
 		{
 			name:   "kube-config",
 			phases: kubeConfig.Phases,
+		},
+		{
+			name:   "etcd-snapshot",
+			phases: etcdSnapshot.Phases,
 		},
 		{
 			name:   "prepare",

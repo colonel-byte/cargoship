@@ -54,6 +54,9 @@
       - [package](commands/cargoship_dev_zarf_package.md)
       - [yaml](commands/cargoship_dev_zarf_yaml.md)
   - [engine-config-sync](commands/cargoship_engine-config-sync.md)
+  - [etcd-snapshot](commands/cargoship_etcd-snapshot.md)
+    - [ls](commands/cargoship_etcd-snapshot_ls.md)
+    - [save](commands/cargoship_etcd-snapshot_save.md)
   - [import](commands/cargoship_import.md)
   - [inventory](commands/cargoship_inventory.md)
     - [from-ansible](commands/cargoship_inventory_from-ansible.md)
@@ -111,6 +114,7 @@
 
 - [apply](phases/apply.md)
 - [engine-config-sync](phases/engine-config-sync.md)
+- [etcd-snapshot](phases/etcd-snapshot.md)
 - [kube-config](phases/kube-config.md)
 - [prepare](phases/prepare.md)
 - [refresh](phases/refresh.md)
