@@ -122,6 +122,14 @@ var moduleArgs = map[string]string{
 		"log_format": "json",
 		"log_file": true
 	}`,
+	"etcd_snapshot restore": `{
+		"inventory": ` + moduleInventory + `,
+		"command": "restore",
+		"distro": "rke2",
+		"host": "kc0",
+		"snapshot": "/var/lib/rancher/rke2/server/db/snapshots/pre-upgrade-kc0-1",
+		"confirm": true
+	}`,
 	"kube_config": `{
 		"inventory": ` + moduleInventory + `,
 		"distro": "rke2",
@@ -153,6 +161,8 @@ func TestModuleArgsParse(t *testing.T) {
 		confirm string
 		// dryRun is whether check mode should have rendered a dry run.
 		dryRun bool
+		// args names the entry in moduleArgs, when a module has more than one. The module name otherwise.
+		args string
 	}{
 		{
 			module:  "engine_config_sync",
@@ -186,10 +196,19 @@ func TestModuleArgsParse(t *testing.T) {
 			module:  "etcd_snapshot",
 			command: "save",
 		},
+		{
+			module:  "etcd_snapshot",
+			command: "restore",
+			confirm: InstallConfirm,
+			args:    "etcd_snapshot restore",
+		},
 	} {
-		t.Run(tt.module, func(t *testing.T) {
+		if tt.args == "" {
+			tt.args = tt.module
+		}
+		t.Run(tt.args, func(t *testing.T) {
 			argsPath := filepath.Join(t.TempDir(), "args.json")
-			require.NoError(t, os.WriteFile(argsPath, []byte(moduleArgs[tt.module]), 0o600))
+			require.NoError(t, os.WriteFile(argsPath, []byte(moduleArgs[tt.args]), 0o600))
 
 			var argv []string
 			code := withStdout(t, func() int {

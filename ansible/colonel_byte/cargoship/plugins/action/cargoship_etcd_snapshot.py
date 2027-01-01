@@ -30,13 +30,14 @@ __metaclass__ = type
 # docs/agent/choice-ansible-module.md.
 DOCUMENTATION = r"""
 module: cargoship_etcd_snapshot
-short_description: Save an etcd snapshot, or list the ones the controllers hold
+short_description: Save, list or restore etcd snapshots on the controllers
 description:
-  - "Runs C(cargoship etcd-snapshot save) or C(cargoship etcd-snapshot ls) against the fleet described by an Ansible inventory."
+  - "Runs C(cargoship etcd-snapshot save), C(cargoship etcd-snapshot ls) or C(cargoship etcd-snapshot restore) against the fleet described by an Ansible inventory."
   - "C(save) takes a snapshot on the first controller whose engine is running. C(ls) asks every controller, because a snapshot stays on the controller that took it."
   - "What each controller's engine printed is returned as C(cargoship.snapshots), a list of C(host) and C(output). The text is the engine's own and is not parsed."
   - "K3s, RKE2 and upstream clusters are supported. An upstream cluster needs C(cargoship.etcd.snapshot.enabled) set in its values, and k0s is refused."
-  - "C(save) has no dry run, so under C(--check) the module reports C(skipped: true) and runs nothing. C(ls) changes no host and runs as usual."
+  - "C(restore) is experimental. For a production cluster, follow your engine's own restore documentation (K3s, RKE2 or Kubernetes) and not this module. It stops etcd on every controller, restores C(snapshot) on C(host) as the only etcd member, and leaves every other controller stopped, to be reset and joined again. It runs only with C(confirm: true)."
+  - "C(save) and C(restore) have no dry run, so under C(--check) the module reports C(skipped: true) and runs nothing. C(ls) changes no host and runs as usual."
 version_added: "0.51.0"
 author:
   - Allen Conlon (@colonel-byte)
@@ -63,13 +64,14 @@ options:
     cli_flag: None
   command:
     description:
-      - "Which subcommand to run. C(save) takes a snapshot, C(ls) lists them."
+      - "Which subcommand to run. C(save) takes a snapshot, C(ls) lists them, and C(restore) puts one back, which is experimental."
       - "It is the command's positional argument, so it renders no flag."
     type: str
     required: true
     choices:
       - save
       - ls
+      - restore
     cli_flag: None
   distro:
     description:
@@ -84,10 +86,31 @@ options:
   name:
     description:
       - "What to call the snapshot: lowercase letters, digits and hyphens, starting with a letter or a digit. Cargoship's default is C(on-demand)."
-      - "Only C(save) takes it. Given with C(ls) it is an error."
+      - "Only C(save) takes it. Given with C(ls) or C(restore) it is an error."
     type: str
     required: false
     cli_flag: "--name"
+  host:
+    description:
+      - "The controller that holds the snapshot and is restored, by hostname or by its address in the inventory."
+      - "Required by C(restore), and an error with any other command."
+    type: str
+    required: false
+    cli_flag: "--host"
+  snapshot:
+    description:
+      - "The path of the snapshot file on that controller, as C(ls) shows it."
+      - "Required by C(restore), and an error with any other command."
+    type: str
+    required: false
+    cli_flag: "--snapshot"
+  confirm:
+    description:
+      - "Must be C(true) for a C(restore) to run. Unlike the other modules, the task alone is not the confirmation, because a restore replaces the cluster's whole state."
+      - "An error with any other command."
+    type: bool
+    required: false
+    cli_flag: "--confirm"
   inventory_path:
     description:
       - "Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded."
@@ -156,6 +179,21 @@ EXAMPLES = r"""
   run_once: true
   no_log: true
   register: snapshots
+
+- name: Restore a snapshot on the controller that holds it (experimental)
+  colonel_byte.cargoship.cargoship_etcd_snapshot:
+    command: restore
+    distro: rke2
+    host: kc0
+    snapshot: /var/lib/rancher/rke2/server/db/snapshots/pre-upgrade-kc0-1767225600
+    confirm: true
+    inventory:
+      cluster:
+        name: bubbles
+        loadbalancer: bubbles-kc.test.com
+  delegate_to: localhost
+  run_once: true
+  no_log: true
 """
 
 from ansible_collections.colonel_byte.cargoship.plugins.plugin_utils.projection import (

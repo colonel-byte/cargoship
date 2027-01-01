@@ -2,13 +2,13 @@
 
 ## cargoship_etcd_snapshot
 
-Save an etcd snapshot, or list the ones the controllers hold.
+Save, list or restore etcd snapshots on the controllers.
 
 Write it as `colonel_byte.cargoship.cargoship_etcd_snapshot`. It runs on the management node; nothing is installed on the fleet.
 
 Added in `colonel_byte.cargoship` 0.51.0.
 
-Runs `cargoship etcd-snapshot save` or `cargoship etcd-snapshot ls` against the fleet described by an Ansible inventory.
+Runs `cargoship etcd-snapshot save`, `cargoship etcd-snapshot ls` or `cargoship etcd-snapshot restore` against the fleet described by an Ansible inventory.
 
 `save` takes a snapshot on the first controller whose engine is running. `ls` asks every controller, because a snapshot stays on the controller that took it.
 
@@ -16,7 +16,9 @@ What each controller's engine printed is returned as `cargoship.snapshots`, a li
 
 K3s, RKE2 and upstream clusters are supported. An upstream cluster needs `cargoship.etcd.snapshot.enabled` set in its values, and k0s is refused.
 
-`save` has no dry run, so under `--check` the module reports `skipped: true` and runs nothing. `ls` changes no host and runs as usual.
+`restore` is experimental. For a production cluster, follow your engine's own restore documentation (K3s, RKE2 or Kubernetes) and not this module. It stops etcd on every controller, restores `snapshot` on `host` as the only etcd member, and leaves every other controller stopped, to be reset and joined again. It runs only with `confirm: true`.
+
+`save` and `restore` have no dry run, so under `--check` the module reports `skipped: true` and runs nothing. `ls` changes no host and runs as usual.
 
 ### Parameters
 
@@ -24,9 +26,12 @@ K3s, RKE2 and upstream clusters are supported. An upstream cluster needs `cargos
 | --------------------- | --------------- | -------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `inventory`           | `dict`          | yes      | None           | The resolved Ansible inventory the module translates into a Cluster document: `groups`, `hostvars`, and a `cluster` block. The action plugin fills `groups` and `hostvars` in from the play, so a task normally sets only `cluster`. Renders no flag of its own. The translated document is passed to the command as `--config`. |
 | `parameters`          | `dict`          | no       | None           | Further module parameters, merged into the ones given directly. It is how the `cluster` role passes a caller-supplied set without templating a whole task's arguments. A parameter given both directly and inside `parameters` is an error naming it. The action plugin consumes this key; the module never sees it.             |
-| `command`             | `str`           | yes      | None           | Which subcommand to run. `save` takes a snapshot, `ls` lists them. It is the command's positional argument, so it renders no flag. One of `save`, `ls`.                                                                                                                                                                          |
+| `command`             | `str`           | yes      | None           | Which subcommand to run. `save` takes a snapshot, `ls` lists them, and `restore` puts one back, which is experimental. It is the command's positional argument, so it renders no flag. One of `save`, `ls`, `restore`.                                                                                                           |
 | `distro`              | `str`           | no       | `--distro`     | The distro the cluster runs. One of `k3s`, `rke2`, `upstream`.                                                                                                                                                                                                                                                                   |
-| `name`                | `str`           | no       | `--name`       | What to call the snapshot: lowercase letters, digits and hyphens, starting with a letter or a digit. Cargoship's default is `on-demand`. Only `save` takes it. Given with `ls` it is an error.                                                                                                                                   |
+| `name`                | `str`           | no       | `--name`       | What to call the snapshot: lowercase letters, digits and hyphens, starting with a letter or a digit. Cargoship's default is `on-demand`. Only `save` takes it. Given with `ls` or `restore` it is an error.                                                                                                                      |
+| `host`                | `str`           | no       | `--host`       | The controller that holds the snapshot and is restored, by hostname or by its address in the inventory. Required by `restore`, and an error with any other command.                                                                                                                                                              |
+| `snapshot`            | `str`           | no       | `--snapshot`   | The path of the snapshot file on that controller, as `ls` shows it. Required by `restore`, and an error with any other command.                                                                                                                                                                                                  |
+| `confirm`             | `bool`          | no       | `--confirm`    | Must be `true` for a `restore` to run. Unlike the other modules, the task alone is not the confirmation, because a restore replaces the cluster's whole state. An error with any other command.                                                                                                                                  |
 | `inventory_path`      | `str`           | no       | `--config`     | Where to write the generated Cluster document. A private temporary file when unset, removed after a run that succeeded. A run that fails leaves the document on disk either way, because it is the first thing to look at when a failure reads like the wrong cluster.                                                           |
 | `age_recipient`       | `list` of `str` | no       | None           | Age public keys used to encrypt registry credentials written into the generated inventory document. Consumed while that document is written, so it renders no flag.                                                                                                                                                              |
 | `age_recipients_file` | `list` of `str` | no       | None           | Files holding age public keys, read for the same purpose as `age_recipient`.                                                                                                                                                                                                                                                     |
@@ -68,4 +73,19 @@ K3s, RKE2 and upstream clusters are supported. An upstream cluster needs `cargos
   run_once: true
   no_log: true
   register: snapshots
+
+- name: Restore a snapshot on the controller that holds it (experimental)
+  colonel_byte.cargoship.cargoship_etcd_snapshot:
+    command: restore
+    distro: rke2
+    host: kc0
+    snapshot: /var/lib/rancher/rke2/server/db/snapshots/pre-upgrade-kc0-1767225600
+    confirm: true
+    inventory:
+      cluster:
+        name: bubbles
+        loadbalancer: bubbles-kc.test.com
+  delegate_to: localhost
+  run_once: true
+  no_log: true
 ```
