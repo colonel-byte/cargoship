@@ -41,7 +41,7 @@ author:
 notes:
   - "Set C(run_once: true) and C(delegate_to) on the task. Cargoship converges the whole fleet in a single run, so a play over the fleet's own inventory would otherwise converge it once per host."
   - "Set C(no_log: true) on the task. A binary module has no per-parameter C(no_log), so the task-level setting is what suppresses the arguments and the result."
-  - "A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies. That is why C(label_nodes: false) and omitting C(label_nodes) differ."
+  - "A parameter left unset renders no flag, so whatever the cargoship configuration file sets still applies."
 options:
   inventory:
     description:
