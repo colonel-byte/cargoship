@@ -253,7 +253,7 @@ distro:
   upload_limit: 4MiB
 ```
 
-A package's values can hold keys under `cargoship`, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have `apply` refuse such a package before it connects to a host, naming each key, pass `--strict-values` or set it in the config file. See [Values cargoship reads](guides/package-values.md#values-cargoship-reads):
+A package's values can hold keys under `cargoship`, which cargoship reads itself to turn on a host feature such as scheduled etcd snapshots. A key there that this version does not know is warned about and skipped, so a package can be newer than the binary that installs it. To have `apply`, `prepare` and `engine-config-sync` refuse such a package before they connect to a host, naming each key, pass `--strict-values` or set it in the config file. See [Values cargoship reads](guides/package-values.md#values-cargoship-reads):
 
 ```yaml
 distro:

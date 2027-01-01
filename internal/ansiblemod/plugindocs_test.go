@@ -258,8 +258,9 @@ func fullApplyParams() *applyParams {
 }
 
 func fullPrepareParams() *prepareParams {
-	concurrency := 4
+	concurrency, yes := 4, true
 	return &prepareParams{
+		StrictValues: &yes,
 		common:       fullCommon(),
 		verification: fullVerification(),
 		staging:      fullStaging(),
@@ -279,6 +280,7 @@ func fullEngineConfigSyncParams() *engineConfigSyncParams {
 		verification:      fullVerification(),
 		staging:           fullStaging(),
 		AllowDowngrade:    &yes,
+		StrictValues:      &yes,
 		ReceiptPath:       "/srv/staging/receipt.json",
 		Package:           "/srv/staging/rke2.tar.zst",
 		Concurrency:       &concurrency,

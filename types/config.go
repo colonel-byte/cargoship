@@ -118,10 +118,10 @@ type DistroOptions struct {
 	// AllowDowngrade whether a run continues when a host already runs an engine version newer
 	// than the one the package carries
 	AllowDowngrade bool `json:"allow_downgrade,omitempty" mapstructure:"allow_downgrade"`
-	// StrictValues whether apply refuses a package whose values hold a key under cargoship that
-	// this version of cargoship does not know, before any host is touched. When false such a key
-	// is warned about and skipped, so a package can be newer than the binary that installs it.
-	// Honoured by apply and dev apply
+	// StrictValues whether a package whose values hold a key under cargoship that this version of
+	// cargoship does not know is refused, before any host is touched. When false such a key is
+	// skipped, and apply warns about it, so a package can be newer than the binary that installs it.
+	// Honoured by apply, dev apply, prepare and engine-config-sync, the commands that load a package
 	StrictValues bool `json:"strict_values,omitempty" mapstructure:"strict_values"`
 	// LabelNodes whether we will check and add the node-role.kubernetes.io/<profile> label on nodes
 	LabelNodes bool `json:"label_nodes,omitempty" mapstructure:"label_nodes" jsonschema:"default=true"`

@@ -44,6 +44,7 @@ type engineConfigSyncParams struct {
 	NodeReadyPasses   *int     `json:"node_ready_passes"`
 	LabelNodes        *bool    `json:"label_nodes"`
 	AllowDowngrade    *bool    `json:"allow_downgrade"`
+	StrictValues      *bool    `json:"strict_values"`
 	UpdateKubeconfig  *bool    `json:"update_kubeconfig"`
 	Kubeconfig        string   `json:"kubeconfig"`
 	SetCurrentContext *bool    `json:"set_current_context"`
@@ -94,6 +95,7 @@ func buildEngineConfigSyncArgs(p *engineConfigSyncParams, inventory string, cont
 	c.intFlag(flagNodeReadyPasses, p.NodeReadyPasses)
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
 	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
+	c.boolFlag(flagStrictValues, p.StrictValues)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)
 	c.flag(flagKubeConfig, p.Kubeconfig)
 	c.boolFlag(flagSetCurrentContext, p.SetCurrentContext)

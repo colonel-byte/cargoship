@@ -31,6 +31,7 @@ import (
 
 	clusterapi "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
 	"github.com/colonel-byte/cargoship/config"
+	"github.com/colonel-byte/cargoship/config/lang"
 	"github.com/colonel-byte/cargoship/pkg/action"
 	"github.com/colonel-byte/cargoship/pkg/distro"
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
@@ -59,7 +60,7 @@ type InstallCommon struct {
 	// the refusal needs a package version to compare a host against. Reset and kube-config load
 	// none, so the check never fires for them.
 	allowDowngrade bool
-	// strictValues reaches action.ManagerOptions.StrictValues. Only apply and dev apply register the flag.
+	// strictValues reaches action.ManagerOptions.StrictValues. Every command that loads a package registers the flag.
 	strictValues bool
 	// values holds the --values files. They are merged after the cluster config's own
 	// spec.config.values, so the command line wins over the file. Commands that do not
@@ -191,6 +192,11 @@ func managerFromLayout(ctx context.Context, cluster clusterapi.Cluster, distroLa
 		UploadLimit:    opt.uploadLimit,
 		DryRun:         opt.dryRun,
 	})
+}
+
+// registerFlagStrictValues adds --strict-values, defaulting to distro.strict_values, for a command that loads a package.
+func registerFlagStrictValues(cmd *cobra.Command, strict *bool) {
+	cmd.Flags().BoolVar(strict, InstallStrictValues, resolvedConfig.DistroOpts.StrictValues, lang.CmdInstallFlagStrictValues)
 }
 
 // requireConfirm enforces the --confirm gate for a command that changes the hosts it is pointed at.

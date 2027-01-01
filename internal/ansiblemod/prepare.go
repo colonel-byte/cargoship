@@ -32,11 +32,12 @@ type prepareParams struct {
 	// Package is the distro package to read, the positional argument of the command.
 	Package string `json:"package"`
 
-	Concurrency *int     `json:"concurrency"`
-	UploadLimit string   `json:"upload_limit"`
-	Values      []string `json:"values"`
-	Timeout     string   `json:"timeout"`
-	ReceiptPath string   `json:"receipt_path"`
+	Concurrency  *int     `json:"concurrency"`
+	UploadLimit  string   `json:"upload_limit"`
+	Values       []string `json:"values"`
+	StrictValues *bool    `json:"strict_values"`
+	Timeout      string   `json:"timeout"`
+	ReceiptPath  string   `json:"receipt_path"`
 }
 
 // runPrepare readies the fleet described by an Ansible inventory.
@@ -70,6 +71,7 @@ func buildPrepareArgs(p *prepareParams, inventory string, control Control) []str
 	c.intFlag(flagConcurrency, p.Concurrency)
 	c.flag(flagUploadLimit, p.UploadLimit)
 	c.repeated(flagValues, p.Values)
+	c.boolFlag(flagStrictValues, p.StrictValues)
 	c.flag(flagTimeout, p.Timeout)
 	c.flag(flagReceiptPath, p.ReceiptPath)
 	c.staging(p.staging)

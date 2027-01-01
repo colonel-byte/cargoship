@@ -66,6 +66,7 @@ func newInstallEngineConfigSyncCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&o.allowDowngrade, InstallAllowDowngrade, resolvedConfig.DistroOpts.AllowDowngrade, lang.CmdInstallAllowDowngrade)
 	cmd.Flags().StringVar(&o.vaultPasswordFile, InstallVaultPasswordFile, "", lang.CmdInstallFlagVaultPasswordFile)
 	cmd.Flags().StringArrayVar(&o.values, InstallValues, nil, lang.CmdInstallFlagValues)
+	registerFlagStrictValues(cmd, &o.strictValues)
 	addAgeFlags(cmd, &o.keyFlags)
 
 	addVerifyFlags(cmd, &o.packageVerifyFlags)

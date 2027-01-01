@@ -349,7 +349,7 @@ Some rules cannot be written as a pattern, such as the range of each cron field.
 
 ### Refusing a key this version does not know
 
-To stop and not warn, turn on strict values. `cargoship apply` then refuses a package whose resolved values hold any key under `cargoship` this version does not know, names every one, and exits with code 3 before it connects to a host:
+To stop and not warn, turn on strict values. `cargoship apply`, `dev apply`, `prepare` and `engine-config-sync`, the commands that load a package, then refuse one whose resolved values hold any key under `cargoship` this version does not know, name every one, and exit with code 3 before connecting to a host:
 
 ```sh
 cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
@@ -366,7 +366,7 @@ distro:
   strict_values: true
 ```
 
-It is off by default, so that a package can be newer than the binary that installs it. `apply` and `dev apply` honour it; `prepare` and `engine-config-sync` do not read the key. From a playbook it is the `strict_values` parameter of `cargoship_apply`.
+It is off by default, so that a package can be newer than the binary that installs it. Only `apply` logs the warning, as it configures the engine; `prepare` and `engine-config-sync` skip an unknown key without a word when the option is off. `reset`, `kube-config` and `etcd-snapshot` load no package, so they have no values to check and take no such flag. From a playbook it is the `strict_values` parameter of `cargoship_apply`, `cargoship_prepare` and `cargoship_engine_config_sync`.
 
 ## What renders
 
