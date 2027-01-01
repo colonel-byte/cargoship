@@ -6,9 +6,10 @@
 
 # yaml-language-server: $schema=values.schema.json
 # Everything under `cargoship` is read by cargoship itself, to turn on things it does on a host.
-# The package only gates its own files on it. This package's schema lists every key it accepts
-# here, so one it does not list fails the build; cargoship's own check only warns about a key it
-# does not know, which is what lets a package be newer than the binary that installs it.
+# The package only gates its own files on it. This package's schema checks the value of every key
+# it lists here and accepts one it does not list, a misspelt one included; cargoship warns about
+# a key it does not know when it installs, or refuses it under --strict-values. That is what
+# lets a package be newer than the binary that installs it.
 cargoship:
   etcd:
     snapshot:

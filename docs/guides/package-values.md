@@ -324,7 +324,7 @@ A package can be newer than the cargoship that installs it, and set a feature th
 WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
 ```
 
-The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as `cargoship.etcd.snapshot.enabeld` gets the warning and snapshots stay off. Two things catch that earlier: a package schema that closes the block, as the example packages do, and the strict option below.
+The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as `cargoship.etcd.snapshot.enabeld` gets the warning and snapshots stay off. Nothing catches it when the package is built unless the package's own schema closes the block, which the example packages do not. The strict option below turns the warning into a refusal.
 
 ### Cargoship's own schema for the key
 
@@ -343,7 +343,7 @@ The two schemas are both applied, and values have to pass each of them. Cargoshi
 - **does not refuse a key it does not name.** It is written open at every level, so a key from a newer cargoship passes it and gets the warning above.
 - **says nothing about keys outside `cargoship`.** Those are the package's.
 
-A package's own schema may still describe `cargoship`, and may close it. The upstream examples do: their `values.schema.json` holds a copy of the generated block with `"additionalProperties": false` at each level, so a misspelt key fails the package's build. That is the package's choice and it has a cost, which is that a cluster cannot set a key the package's author did not list, even one the installing cargoship knows. The generated schema uses no `$ref`, so it can be pasted into a package's schema, which may not use one.
+A package's own schema may still describe `cargoship`. The upstream examples do: their `values.schema.json` holds a copy of the generated block, left open at each level as it is generated, so that a cluster, or a package built for a newer cargoship, can set a key the copy does not list. What that gives up is the build-time check for a typo: a misspelt key under `cargoship`, such as `cargoship.etcd.snapshot.enabeld`, builds in the examples, and is caught by the warning at install or refused under strict values. A bad value for a key the block does list still fails the build. A package may close the block with `"additionalProperties": false` to catch the typo at build, at the cost that a cluster cannot then set a key the package's author did not list, even one the installing cargoship knows. The generated schema uses no `$ref`, so it can be pasted into a package's schema, which may not use one.
 
 Some rules cannot be written as a pattern, such as the range of each cron field. Cargoship checks those in Go as the engine is configured, whatever either schema says.
 

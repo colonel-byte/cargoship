@@ -109,8 +109,8 @@ func (upstreamVersion) CargoshipSchema() (string, error) {
 }
 
 // cargoshipValuesSchema returns cargoship's generated schema for the cargoship key, as JSON
-// indented to sit in a package's values schema. The example closes it, as it does the rest of
-// its vocabulary, so a misspelt key fails the package's build; the generated schema is open.
+// indented to sit in a package's values schema. It is left open, unlike the rest of the example's
+// vocabulary, so a package built for a newer cargoship still installs on an older one.
 func cargoshipValuesSchema() (string, error) {
 	doc, err := pkgschema.Load(pkgschema.KindValues)
 	if err != nil {
@@ -121,25 +121,8 @@ func cargoshipValuesSchema() (string, error) {
 	if !ok {
 		return "", fmt.Errorf("the generated values schema has no %s property", distrocfg.CargoshipValuesKey)
 	}
-	closeObjects(own)
-	// The generated description speaks for the open schema, which only warns about an unknown key.
-	own["description"] = "Read by cargoship itself, to turn on things it does on a host. This package closes the block at every level, so a key it does not list here - a misspelt one included - fails the build. The schema cargoship applies itself is open, and only warns about a key it does not know."
 	fragment, err := json.MarshalIndent(own, "    ", "  ")
 	return string(fragment), err
-}
-
-// closeObjects sets additionalProperties to false on node and every object nested in it.
-func closeObjects(node map[string]any) {
-	properties, ok := node["properties"].(map[string]any)
-	if !ok {
-		return
-	}
-	node["additionalProperties"] = false
-	for _, property := range properties {
-		if child, ok := property.(map[string]any); ok {
-			closeObjects(child)
-		}
-	}
 }
 
 // fetchUpstreamArch builds one architecture's package file list: every pkgs.k8s.io package as
