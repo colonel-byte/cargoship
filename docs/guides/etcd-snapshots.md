@@ -168,7 +168,7 @@ Set `cargoship.etcd.snapshot.enabled: false` and run `cargoship apply`. The time
 
 A package of `spec.type: upstream` gets scheduled snapshots by doing two things, both of which any `example/upstream-*` `distro.yaml` shows:
 
-- **Declare the `cargoship.etcd.snapshot` values**, with the four keys above, in its values file and schema. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed.
+- **Declare the `cargoship.etcd.snapshot` values**, with the four keys above, in its values file. Cargoship reads them by name. A package that declares none is left alone: nothing is installed and nothing is removed. The package's schema does not have to describe them: cargoship checks them against [its own schema for the key](package-values.md#cargoships-own-schema-for-the-key) when the package is built and again at install. A schema that closes its root still has to list `cargoship`.
 - **Carry `etcdctl` and `etcdutl`**, targeted at `/usr/local/bin`, from the etcd release its Kubernetes version uses. The script runs `/usr/local/bin/etcdctl`.
 
 There is no unit or script to copy, and none to change. An operator who needs a different unit setting adds a systemd drop-in.

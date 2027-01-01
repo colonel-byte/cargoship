@@ -28,6 +28,7 @@ import (
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/distro"
 	"github.com/colonel-byte/cargoship/internal/ansibleinv"
 	"github.com/colonel-byte/cargoship/types"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/invopop/jsonschema"
 	strcase "github.com/stoewer/go-strcase"
 )
@@ -65,6 +66,10 @@ type Target struct {
 	KeyNamer     func(string) string
 	DocTitle     string
 	DocFile      string
+	// Partial is for a schema of the part of a document cargoship reads, in a file somebody else
+	// owns: no key is required, a key it does not name passes, and it is written without $ref, so
+	// it can be nested in another schema or pasted into a package's, which may not use one.
+	Partial bool
 }
 
 // Namer returns the target's key namer, defaulting to lowerCamelCase.
@@ -128,13 +133,24 @@ func Targets() []Target {
 			DocTitle: "Cargoship configuration file",
 			DocFile:  "config.md",
 		},
+		{
+			SchemaStruct: &distrocfg.Values{},
+			SchemaPath:   "package-values-schema.json",
+			StructPath:   []string{"types", "distrocfg"},
+			KeyNamer: func(s string) string {
+				return s
+			},
+			DocTitle: "Package values cargoship reads",
+			DocFile:  "package-values.md",
+			Partial:  true,
+		},
 	}
 }
 
 // GenerateSchemas creates the jsonschema files under schema/ and pkg/schema/embedded/.
 func GenerateSchemas() error {
 	for _, s := range Targets() {
-		b, err := GenerateV1Alpha1Schema(s.SchemaStruct, s.StructPath, s.Namer())
+		b, err := s.generate(jsonschema.Reflector{DoNotReference: s.Partial})
 		if err != nil {
 			return fmt.Errorf("unable to generate %s: %w", s.SchemaPath, err)
 		}
@@ -168,11 +184,18 @@ func rigConfigDefName(t reflect.Type) string {
 
 // GenerateV1Alpha1Schema reflects a struct into JSON Schema bytes.
 func GenerateV1Alpha1Schema(v any, path []string, key func(string) string) ([]byte, error) {
-	reflector := jsonschema.Reflector{
-		ExpandedStruct: true,
-		KeyNamer:       key,
-		Namer:          rigConfigDefName,
-	}
+	return Target{SchemaStruct: v, StructPath: path, KeyNamer: key}.generate(jsonschema.Reflector{})
+}
+
+// generate reflects the target's struct into JSON Schema bytes. The caller's reflector carries
+// only what differs between the published document and the one the docs page is rendered from.
+func (s Target) generate(reflector jsonschema.Reflector) ([]byte, error) {
+	v, path := s.SchemaStruct, s.StructPath
+	reflector.ExpandedStruct = true
+	reflector.KeyNamer = s.Namer()
+	reflector.Namer = rigConfigDefName
+	reflector.AllowAdditionalProperties = s.Partial
+	reflector.RequiredFromJSONSchemaTags = s.Partial
 
 	typePath := filepath.Join(path...)
 
@@ -195,9 +218,9 @@ func GenerateV1Alpha1Schema(v any, path []string, key func(string) string) ([]by
 		}
 	}
 
-	s := reflector.Reflect(v)
+	reflected := reflector.Reflect(v)
 
-	schemaData, err := json.MarshalIndent(s, "", "  ")
+	schemaData, err := json.MarshalIndent(reflected, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("unable to marshal schema: %w", err)
 	}
@@ -207,7 +230,10 @@ func GenerateV1Alpha1Schema(v any, path []string, key func(string) string) ([]by
 		return nil, fmt.Errorf("unable to unmarshal schema: %w", err)
 	}
 
-	addYAMLExtensions(schemaMap)
+	// A partial schema passes every key it does not name, x- ones included.
+	if !s.Partial {
+		addYAMLExtensions(schemaMap)
+	}
 
 	if defObj, ok := schemaMap["$defs"].(map[string]any); ok {
 		if hostDef, ok := defObj["Host"].(map[string]any); ok {

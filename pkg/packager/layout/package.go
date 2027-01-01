@@ -40,8 +40,10 @@ import (
 	"github.com/colonel-byte/cargoship/internal/cfg"
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
 	"github.com/colonel-byte/cargoship/pkg/helpers"
+	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
 	"github.com/colonel-byte/cargoship/pkg/signing"
 	"github.com/colonel-byte/cargoship/pkg/utils"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/k0sproject/dig"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
@@ -262,7 +264,8 @@ func IsContainedPath(s string) bool {
 }
 
 // LoadValues merges the values files a package ships with, in order, then the
-// given overrides, and checks the result against the package's values schema.
+// given overrides, and checks the result against the package's values schema,
+// then against cargoship's own schema for the cargoship key.
 //
 // The file paths are taken from the package's own distro.yaml, so they are
 // resolved against dirPath and validated by validateDistroPaths before they get
@@ -288,15 +291,18 @@ func LoadValues(ctx context.Context, dirPath string, vals distro.Values, overrid
 	for _, o := range overrides {
 		merged = helmvalues.MergeValues(merged, o)
 	}
-	if vals.Schema == "" {
-		return merged, nil
+	if vals.Schema != "" {
+		schema, err := helmvalues.LoadSchema(filepath.Join(dirPath, filepath.FromSlash(vals.Schema)))
+		if err != nil {
+			return nil, fmt.Errorf("unable to read values schema: %w", err)
+		}
+		if err := schema.Validate(merged); err != nil {
+			return nil, fmt.Errorf("values do not satisfy the schema: %w", err)
+		}
 	}
-	schema, err := helmvalues.LoadSchema(filepath.Join(dirPath, filepath.FromSlash(vals.Schema)))
-	if err != nil {
-		return nil, fmt.Errorf("unable to read values schema: %w", err)
-	}
-	if err := schema.Validate(merged); err != nil {
-		return nil, fmt.Errorf("values do not satisfy the schema: %w", err)
+	// Cargoship's own schema for the key it reads, checked whether or not the package has a schema.
+	if err := pkgschema.ValidateValues(merged); err != nil {
+		return nil, fmt.Errorf("values under .%s do not satisfy cargoship's own schema for them: %w", distrocfg.CargoshipValuesKey, err)
 	}
 	return merged, nil
 }

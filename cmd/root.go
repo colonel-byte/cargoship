@@ -96,6 +96,8 @@ const (
 	InstallAllowUnmanagedNodes = "allow-unmanaged-nodes"
 	// InstallAllowDowngrade flag
 	InstallAllowDowngrade = "allow-downgrade"
+	// InstallStrictValues flag
+	InstallStrictValues = "strict-values"
 	// InstallUpdateKubeConfig flag
 	InstallUpdateKubeConfig = "update-kubeconfig"
 	// InstallKubeConfigPath flag

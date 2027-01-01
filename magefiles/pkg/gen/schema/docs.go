@@ -27,13 +27,15 @@ import (
 	"strings"
 
 	"github.com/colonel-byte/cargoship/magefiles/pkg/util"
+	"github.com/invopop/jsonschema"
 	"github.com/nao1215/markdown"
 )
 
 // GenerateDocs renders docs/schema/*.md from the reflected Go structs.
 func GenerateDocs() error {
 	for _, s := range Targets() {
-		raw, err := GenerateV1Alpha1Schema(s.SchemaStruct, s.StructPath, s.Namer())
+		// With references even for a partial schema, so that each nested struct gets its own table.
+		raw, err := s.generate(jsonschema.Reflector{})
 		if err != nil {
 			return fmt.Errorf("unable to generate %s: %w", s.SchemaPath, err)
 		}

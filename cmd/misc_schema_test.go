@@ -120,7 +120,7 @@ func TestSchemaPackageWithoutValuesSchema(t *testing.T) {
 	dir := t.TempDir()
 	writeTestPackage(t, dir)
 	// A package that declares no schema is not an error: it accepts values without describing
-	// them, and the plain inventory schema is the honest answer.
+	// them, so only the key cargoship itself reads gains a description.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "distro.yaml"), []byte(`kind: Distro
 metadata:
   name: test-package
@@ -135,7 +135,9 @@ spec:
 
 	var doc map[string]any
 	require.NoError(t, json.Unmarshal([]byte(stdout), &doc))
-	require.NotContains(t, schemaNode(t, doc, "$defs", "Config", "properties", "values"), "properties")
+	properties := schemaNode(t, doc, "$defs", "Config", "properties", "values", "properties")
+	require.Len(t, properties, 1, "only the key cargoship itself reads is described")
+	require.Contains(t, properties, "cargoship")
 }
 
 func TestSchemaMissingPackage(t *testing.T) {

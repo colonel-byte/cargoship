@@ -30,6 +30,7 @@ import (
 	"github.com/colonel-byte/cargoship/config"
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
 	"github.com/k0sproject/dig"
+	"github.com/stretchr/testify/require"
 )
 
 func TestIsContainedPath(t *testing.T) {
@@ -152,6 +153,75 @@ func TestLoadValues(t *testing.T) {
 	vals.Schema = "values/values.schema.json"
 	if _, err := LoadValues(context.Background(), dir, vals); err == nil {
 		t.Fatal("LoadValues accepted values that violate the schema")
+	}
+}
+
+// TestLoadValuesChecksTheCargoshipKey is merge at build: the key cargoship reads is held to
+// cargoship's own schema whether or not the package's schema describes it, or exists at all, and
+// a key under it this binary does not know is left for the warning.
+func TestLoadValuesChecksTheCargoshipKey(t *testing.T) {
+	tests := []struct {
+		name      string
+		schema    string
+		values    string
+		overrides map[string]any
+		wantErr   string
+	}{
+		{
+			name:    "a bad known value in a package with no schema",
+			values:  "cargoship:\n  etcd:\n    snapshot:\n      retention: 0\n",
+			wantErr: "cargoship.etcd.snapshot.retention",
+		},
+		{
+			name:    "a bad known value in a package whose schema does not describe the key",
+			schema:  `{"type":"object","properties":{"replicas":{"type":"integer"}}}`,
+			values:  "replicas: 1\ncargoship:\n  etcd:\n    snapshot:\n      dir: relative\n",
+			wantErr: "cargoship.etcd.snapshot.dir",
+		},
+		{
+			name:   "a bad known value from a cluster's override",
+			schema: `{"type":"object","properties":{"replicas":{"type":"integer"}}}`,
+			values: "replicas: 1\n",
+			overrides: map[string]any{
+				"cargoship": map[string]any{
+					"etcd": map[string]any{"snapshot": map[string]any{"schedule": "@every 5m"}},
+				},
+			},
+			wantErr: "cargoship.etcd.snapshot.schedule",
+		},
+		{
+			name:   "a key this binary does not know is not refused here",
+			schema: `{"type":"object","properties":{"replicas":{"type":"integer"}}}`,
+			values: "replicas: 1\ncargoship:\n  foo:\n    bar: true\n  etcd:\n    snapshot:\n      compress: true\n",
+		},
+		{
+			name:    "a package that closes the key itself still refuses an unknown one",
+			schema:  `{"type":"object","properties":{"cargoship":{"type":"object","additionalProperties":false}}}`,
+			values:  "cargoship:\n  foo: true\n",
+			wantErr: "values do not satisfy the schema",
+		},
+		{
+			name:   "good values",
+			values: "cargoship:\n  etcd:\n    snapshot:\n      enabled: true\n      schedule: \"@daily\"\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"), []byte(tt.values), 0o644))
+			vals := distro.Values{Files: []string{"values.yaml"}}
+			if tt.schema != "" {
+				require.NoError(t, os.WriteFile(filepath.Join(dir, "values.schema.json"), []byte(tt.schema), 0o644))
+				vals.Schema = "values.schema.json"
+			}
+
+			_, err := LoadValues(context.Background(), dir, vals, tt.overrides)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.wantErr)
+		})
 	}
 }
 

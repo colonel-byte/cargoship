@@ -16,6 +16,8 @@ package schema
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
@@ -157,7 +159,9 @@ func TestComposeInventoryWithoutValues(t *testing.T) {
 
 	v := valuesOf(t, doc)
 	require.Equal(t, "object", v["type"])
-	require.NotContains(t, v, "properties", "a package with no values schema leaves the block untyped")
+	require.Equal(t, []string{"cargoship"}, slices.Collect(maps.Keys(node(t, v, "properties"))),
+		"a package with no values schema leaves the block untyped, but for the key cargoship reads")
+	require.NotContains(t, v, "additionalProperties")
 	require.NotContains(t, v["description"], "ignored")
 }
 
@@ -256,4 +260,129 @@ func TestComposedSchemaValidatesAnInventory(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, res.Valid())
 	})
+}
+
+// TestComposeInventoryDescribesTheCargoshipKey covers the three things a package's schema can say
+// about the key cargoship reads, and what an editor is then told about it.
+func TestComposeInventoryDescribesTheCargoshipKey(t *testing.T) {
+	own, err := cargoshipValuesSchema()
+	require.NoError(t, err)
+
+	t.Run("a schema that does not mention it gains the generated one", func(t *testing.T) {
+		doc := composed(t, `{"type": "object", "properties": {"replicas": {"type": "integer"}}}`, "")
+		require.Equal(t, own, node(t, valuesOf(t, doc), "properties", "cargoship"))
+	})
+
+	t.Run("a schema that describes it is checked as well as the generated one", func(t *testing.T) {
+		doc := composed(t, `{"type": "object", "properties": {"cargoship": {"type": "object", "additionalProperties": false}}}`, "")
+		require.Equal(t,
+			[]any{map[string]any{"type": "object", "additionalProperties": false}, own},
+			node(t, valuesOf(t, doc), "properties", "cargoship")["allOf"])
+	})
+
+	t.Run("a schema closed without it refuses the key, so it is left out", func(t *testing.T) {
+		doc := composed(t, valuesSchema, "")
+		require.NotContains(t, node(t, valuesOf(t, doc), "properties"), "cargoship")
+	})
+}
+
+func snapshotValues(settings map[string]any) map[string]any {
+	return map[string]any{
+		"cargoship": map[string]any{
+			"etcd": map[string]any{"snapshot": settings},
+		},
+	}
+}
+
+// TestValidateValues holds the generated schema to what cargoship accepts under its own key: a
+// bad value for a key it knows is refused, and a key it does not know is not its business.
+func TestValidateValues(t *testing.T) {
+	tests := []struct {
+		name    string
+		values  map[string]any
+		wantErr string
+	}{
+		{
+			name:   "no values at all",
+			values: nil,
+		},
+		{
+			name:   "values with no cargoship key",
+			values: map[string]any{"replicas": 3},
+		},
+		{
+			name: "the example package's defaults",
+			values: snapshotValues(map[string]any{
+				"enabled":   false,
+				"dir":       "/var/lib/etcd-snapshots",
+				"schedule":  "0 */12 * * *",
+				"retention": 5,
+			}),
+		},
+		{
+			name:   "a schedule shorthand",
+			values: snapshotValues(map[string]any{"schedule": "@daily"}),
+		},
+		{
+			name:    "a relative dir",
+			values:  snapshotValues(map[string]any{"dir": "relative/path"}),
+			wantErr: "cargoship.etcd.snapshot.dir",
+		},
+		{
+			name:    "a dir a shell would expand",
+			values:  snapshotValues(map[string]any{"dir": "/var/lib/$(id)"}),
+			wantErr: "cargoship.etcd.snapshot.dir",
+		},
+		{
+			name:    "a retention of zero",
+			values:  snapshotValues(map[string]any{"retention": 0}),
+			wantErr: "cargoship.etcd.snapshot.retention",
+		},
+		{
+			name:    "a schedule that is not a cron expression",
+			values:  snapshotValues(map[string]any{"schedule": "@every 5m"}),
+			wantErr: "cargoship.etcd.snapshot.schedule",
+		},
+		{
+			name:    "a wrong type",
+			values:  snapshotValues(map[string]any{"enabled": "yes"}),
+			wantErr: "cargoship.etcd.snapshot.enabled",
+		},
+		{
+			name:    "a cargoship key that is not a mapping",
+			values:  map[string]any{"cargoship": "on"},
+			wantErr: "cargoship",
+		},
+		{
+			name: "a key this version does not know, at every depth",
+			values: map[string]any{
+				"cargoship": map[string]any{
+					"foo": map[string]any{"bar": true},
+					"etcd": map[string]any{
+						"defrag":   true,
+						"snapshot": map[string]any{"compress": true},
+					},
+				},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateValues(tt.values)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
+// TestValuesSchemaCanBeAPackageSchema is what lets an author paste the generated schema into a
+// package's own: it has to pass the loader that refuses references.
+func TestValuesSchemaCanBeAPackageSchema(t *testing.T) {
+	raw, err := Raw(KindValues)
+	require.NoError(t, err)
+	_, err = helmvalues.ParseSchema("package-values-schema.json", raw)
+	require.NoError(t, err)
 }

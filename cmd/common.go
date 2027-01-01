@@ -59,6 +59,8 @@ type InstallCommon struct {
 	// the refusal needs a package version to compare a host against. Reset and kube-config load
 	// none, so the check never fires for them.
 	allowDowngrade bool
+	// strictValues reaches action.ManagerOptions.StrictValues. Only apply and dev apply register the flag.
+	strictValues bool
 	// values holds the --values files. They are merged after the cluster config's own
 	// spec.config.values, so the command line wins over the file. Commands that do not
 	// load a package never register the flag and carry the field empty.
@@ -184,6 +186,7 @@ func managerFromLayout(ctx context.Context, cluster clusterapi.Cluster, distroLa
 		Cluster:        cluster,
 		Layout:         distroLayout,
 		ValueOverrides: overrides,
+		StrictValues:   opt.strictValues,
 		Concurrency:    opt.concurrency,
 		UploadLimit:    opt.uploadLimit,
 		DryRun:         opt.dryRun,

@@ -18,6 +18,7 @@ import (
 	"fmt"
 
 	"github.com/colonel-byte/cargoship/pkg/helmvalues"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 )
 
 // valuesPath is where a package's own values schema is grafted into the inventory
@@ -32,6 +33,9 @@ var valuesPath = []string{"$defs", "Config", "properties", "values"}
 // note is appended to the grafted node's description - the package name and version, so
 // a generated file left lying around says which package it came from.
 //
+// The cargoship key is described by cargoship's own generated schema as well, whatever the
+// package's schema says about it and even when the package has none: see graftCargoship.
+//
 // The result describes the override subtree on its own, while cargoship validates the
 // package's values merged with the overrides. It therefore catches the mistakes that are
 // wrong in either reading - an unknown key, a wrong type, a name outside an enum or
@@ -41,13 +45,12 @@ func ComposeInventory(values helmvalues.Schema, note string) (map[string]any, er
 	if err != nil {
 		return nil, err
 	}
-	if len(values) == 0 {
-		return doc, nil
-	}
-
 	node, err := valuesNode(doc)
 	if err != nil {
 		return nil, err
+	}
+	if len(values) == 0 {
+		return doc, graftCargoship(node)
 	}
 
 	subtree := prepareSubtree(map[string]any(values))
@@ -72,7 +75,55 @@ func ComposeInventory(values helmvalues.Schema, note string) (map[string]any, er
 	if len(parts) > 0 {
 		node["description"] = joinDescriptions(parts)
 	}
-	return doc, nil
+	return doc, graftCargoship(node)
+}
+
+// cargoshipValuesSchema returns the generated schema for the cargoship key of a package's values.
+func cargoshipValuesSchema() (map[string]any, error) {
+	doc, err := Load(KindValues)
+	if err != nil {
+		return nil, err
+	}
+	properties, _ := doc["properties"].(map[string]any) //nolint:errcheck // a missing node is reported below
+	own, ok := properties[distrocfg.CargoshipValuesKey].(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("values schema has no properties.%s node", distrocfg.CargoshipValuesKey)
+	}
+	return own, nil
+}
+
+// graftCargoship describes the cargoship key of the values node with cargoship's own schema, the
+// way an install checks it: as well as the package's description of the key, where it has one.
+// A package whose schema closes its root without naming the key refuses it, so it is left out.
+func graftCargoship(node map[string]any) error {
+	own, err := cargoshipValuesSchema()
+	if err != nil {
+		return err
+	}
+	properties, _ := node["properties"].(map[string]any) //nolint:errcheck // nil is a values node with no properties yet
+	declared, described := properties[distrocfg.CargoshipValuesKey]
+	switch {
+	case described:
+		properties[distrocfg.CargoshipValuesKey] = map[string]any{"allOf": []any{declared, own}}
+	case node["additionalProperties"] == false:
+	case properties == nil:
+		node["properties"] = map[string]any{distrocfg.CargoshipValuesKey: own}
+	default:
+		properties[distrocfg.CargoshipValuesKey] = own
+	}
+	return nil
+}
+
+// ValidateValues checks the part of a package's resolved values that cargoship itself reads
+// against cargoship's own generated schema, so a package need not copy it into its own. It
+// refuses a known key with a bad value and passes every key it does not name: an unrecognised
+// key under cargoship is for distrocfg.UnknownCargoshipValues to warn about, or refuse.
+func ValidateValues(values map[string]any) error {
+	doc, err := Load(KindValues)
+	if err != nil {
+		return err
+	}
+	return helmvalues.Schema(doc).Validate(values)
 }
 
 // valuesNode walks to the node the values schema is grafted onto. It fails loudly rather

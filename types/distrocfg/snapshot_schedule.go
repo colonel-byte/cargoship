@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
+	"github.com/invopop/jsonschema"
 )
 
 // CargoshipValuesKey is the key in a package's values that cargoship itself reads, to turn on
@@ -45,34 +46,64 @@ const (
 // ErrInvalidSnapshotSchedule is returned for a schedule cargoship will not write to a host.
 var ErrInvalidSnapshotSchedule = errors.New("invalid " + SnapshotValuesPath + " values")
 
-var (
-	// snapshotDirRegex keeps the directory to characters that mean nothing to a shell, since it is sourced by a root script.
-	snapshotDirRegex = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
+// ErrUnknownCargoshipValues is returned, when the operator asked for strict values, for a package
+// whose values hold a key under CargoshipValuesKey this version does not recognise.
+var ErrUnknownCargoshipValues = errors.New("unrecognised ." + CargoshipValuesKey + " values")
+
+// The patterns are written once, here: Validate checks them, and JSONSchemaExtend puts the same
+// strings in the generated schema a package's values are checked against.
+const (
+	// snapshotDirPattern keeps the directory to characters that mean nothing to a shell, since it is sourced by a root script.
+	snapshotDirPattern = `^/[A-Za-z0-9._/-]+$`
+	// cronFieldPattern is one cron field: a list of numbers or "*", each with an optional range and step.
+	cronFieldPattern = cronItemPattern + `(,` + cronItemPattern + `)*`
+	cronItemPattern  = `(\*|[0-9]{1,2})(-[0-9]{1,2})?(/[0-9]{1,2})?`
+	// snapshotSchedulePattern is the shape of a schedule. CronToCalendar checks what a pattern cannot, such as each field's range.
+	snapshotSchedulePattern = `^(@(hourly|daily|midnight|weekly|monthly|yearly|annually)|` + cronFieldPattern + `( ` + cronFieldPattern + `){4})$`
 )
 
-// CargoshipValues is every key cargoship knows under CargoshipValuesKey. A key it does not hold
-// is one this version does not recognise: see UnknownCargoshipValues.
+var (
+	snapshotDirRegex      = regexp.MustCompile(snapshotDirPattern)
+	snapshotScheduleRegex = regexp.MustCompile(snapshotSchedulePattern)
+)
+
+// Values is the part of a package's values that cargoship itself reads. Every other key belongs to the package and its templates, and cargoship does not check it.
+type Values struct {
+	// Cargoship is read by cargoship itself, to turn on things it does on a host. A key under it that the installing cargoship does not know is warned about and skipped, or refused when distro.strict_values is set.
+	Cargoship CargoshipValues `json:"cargoship"`
+}
+
+// CargoshipValues is every key cargoship knows under the cargoship key of a package's values.
 type CargoshipValues struct {
-	// Etcd holds what cargoship does for the cluster's etcd.
+	// Etcd is what cargoship does for the cluster's etcd.
 	Etcd EtcdValues `json:"etcd"`
 }
 
 // EtcdValues is the etcd features a package's values can turn on.
 type EtcdValues struct {
-	// Snapshot schedules etcd snapshots. Nil for a package that declares none.
+	// Snapshot schedules etcd snapshots on the controllers. Experimental. A package that leaves it out has nothing installed and nothing removed.
 	Snapshot *SnapshotSchedule `json:"snapshot"`
 }
 
-// SnapshotSchedule is what a cluster's cargoship.etcd.snapshot values ask for.
+// SnapshotSchedule is the scheduled etcd snapshots a cluster asks for under cargoship.etcd.snapshot. See https://colonel-byte.github.io/cargoship/guides/etcd-snapshots.html
 type SnapshotSchedule struct {
-	// Enabled is whether each controller snapshots its etcd member on a schedule.
+	// Enabled is whether each controller snapshots its etcd member on a schedule. Turning it off again removes the schedule and leaves the snapshots already taken.
 	Enabled bool `json:"enabled"`
-	// Dir is the directory on each controller the snapshots are written to.
-	Dir string `json:"dir"`
-	// Schedule is a cron expression, which CronToCalendar converts for an engine scheduled by a systemd timer.
-	Schedule string `json:"schedule"`
-	// Retention is how many scheduled snapshots each controller keeps.
-	Retention int `json:"retention"`
+	// Dir is the directory on each controller the snapshots are written to, as an absolute path of letters, digits, '.', '_', '-' and '/'. Keep it off the filesystem that holds the etcd data: a full disk there stops etcd.
+	Dir string `json:"dir" jsonschema:"default=/var/lib/etcd-snapshots"`
+	// Schedule is when snapshots are taken, as a cron expression of five fields - minute, hour, day of month, month, day of week - or one of @hourly, @daily, @midnight, @weekly, @monthly, @yearly and @annually. Names, a seconds field and @every are refused. The pattern checks the shape; each field's range is checked at install.
+	Schedule string `json:"schedule" jsonschema:"default=0 */12 * * *"`
+	// Retention is how many scheduled snapshots each controller keeps. The oldest are deleted after a new one is written.
+	Retention int `json:"retention" jsonschema:"minimum=1,default=5"`
+}
+
+// JSONSchemaExtend puts the patterns Validate checks into the generated schema.
+func (SnapshotSchedule) JSONSchemaExtend(schema *jsonschema.Schema) {
+	for name, pattern := range map[string]string{"dir": snapshotDirPattern, "schedule": snapshotSchedulePattern} {
+		if property, ok := schema.Properties.Get(name); ok {
+			property.Pattern = pattern
+		}
+	}
 }
 
 // SnapshotScheduler is implemented by a distro whose scheduled etcd snapshots cargoship installs
@@ -138,6 +169,16 @@ func UnknownCargoshipValues(values map[string]any) []string {
 	return unknown
 }
 
+// RefuseUnknownCargoshipValues is the strict reading of UnknownCargoshipValues: an error naming
+// every unrecognised path, for an operator who would rather stop than install half a package.
+func RefuseUnknownCargoshipValues(values map[string]any) error {
+	unknown := UnknownCargoshipValues(values)
+	if len(unknown) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: %s: this version of cargoship does not know them, and strict values are on", ErrUnknownCargoshipValues, strings.Join(unknown, ", "))
+}
+
 // unknownKeys walks value beside the struct it decodes into, and returns the paths value holds
 // that the struct has no field for. Below an unknown key nothing is listed: its path says it all.
 func unknownKeys(value any, known reflect.Type, path string) []string {
@@ -174,6 +215,8 @@ func (s SnapshotSchedule) Validate() error {
 		return fmt.Errorf("%w: dir must be an absolute path of letters, digits, '.', '_', '-' and '/', got %q", ErrInvalidSnapshotSchedule, s.Dir)
 	case s.Retention < 1:
 		return fmt.Errorf("%w: retention must be at least 1, got %d", ErrInvalidSnapshotSchedule, s.Retention)
+	case !snapshotScheduleRegex.MatchString(s.Schedule):
+		return fmt.Errorf("%w: schedule must be five cron fields of numbers, '*', ',', '-' and '/' separated by single spaces, or an @ shorthand, got %q", ErrInvalidSnapshotSchedule, s.Schedule)
 	}
 	// Converting is the check: an expression that converts holds nothing but numbers and cron's own punctuation.
 	if _, err := CronToCalendar(s.Schedule); err != nil {

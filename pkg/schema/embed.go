@@ -45,6 +45,9 @@ const (
 	// keys it does not know -- a host_vars file carries variables for every role in the play --
 	// while still refusing a misspelled one under the cargoship_ prefix.
 	KindHostVars Kind = "hostvars"
+	// KindValues is the part of a package's values cargoship itself reads, the cargoship key.
+	// It names no other key and refuses none, so a package's own schema can sit beside it.
+	KindValues Kind = "values"
 )
 
 // fileNames maps a kind onto the generated document that describes it. The names are
@@ -55,6 +58,7 @@ var fileNames = map[Kind]string{
 	KindPackage:   "distro-v1alpha1-schema.json",
 	KindConfig:    "config-distro-schema.json",
 	KindHostVars:  "ansible-hostvars-schema.json",
+	KindValues:    "package-values-schema.json",
 }
 
 // Kinds returns every kind that can be served, sorted, for flag validation and shell

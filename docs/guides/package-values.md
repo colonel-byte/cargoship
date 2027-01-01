@@ -308,7 +308,7 @@ cargoship:
       enabled: true
 ```
 
-`cargoship` is loosely owned. It is where cargoship puts the features it adds, scheduled etcd snapshots being the first, and a package should keep values of its own out from under it so that a later feature cannot collide with them. Nothing stops a package declaring the key, and it has to, in its values file and its schema, for a cluster to be able to set it.
+`cargoship` is loosely owned. It is where cargoship puts the features it adds, scheduled etcd snapshots being the first, and a package should keep values of its own out from under it so that a later feature cannot collide with them. A package declares the key in its values file to give it a default. A package with a values schema that closes its root with `"additionalProperties": false` has to list `cargoship` there too, or its own schema refuses the key.
 
 | Path                      | What it turns on                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -324,9 +324,49 @@ A package can be newer than the cargoship that installs it, and set a feature th
 WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
 ```
 
-The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as `cargoship.etcd.snapshot.enabeld` gets the warning and snapshots stay off. The package's schema is what catches that earlier: the example packages close each level with `"additionalProperties": false`, so an editor flags it and the package refuses to build.
+The feature it names is not applied. A misspelt key reads the same as one from a newer version, so a typo such as `cargoship.etcd.snapshot.enabeld` gets the warning and snapshots stay off. Two things catch that earlier: a package schema that closes the block, as the example packages do, and the strict option below.
 
-A key cargoship does know is held to its type and its rules, and a value that breaks them stops the install before a host is touched.
+### Cargoship's own schema for the key
+
+What cargoship knows under `cargoship` is a set of Go structs, and a JSON schema is generated from them: [`schema/package-values-schema.json`](https://github.com/colonel-byte/cargoship/blob/main/schema/package-values-schema.json) in the repository, with a [reference page](../schema/package-values.md). The binary carries the same document, so it is available with no network:
+
+```sh
+cargoship schema values -o ./package-values.schema.json
+cargoship validate --kind values ./values.yaml
+```
+
+A package does not have to copy it. Wherever cargoship checks a package's values against the package's schema, it checks them against this one as well: when the package is built, when an install merges the cluster's `spec.config.values` and any `--values` files in, and in the schema `cargoship schema inventory --package` and `cargoship validate --package` compose. It applies to a package with no values schema too.
+
+The two schemas are both applied, and values have to pass each of them. Cargoship's own one:
+
+- **refuses a known key with a bad value** - a wrong type, a `retention` below 1, a `dir` that is not a plain absolute path, a `schedule` that is not shaped like a cron expression. The install stops before a host is touched.
+- **does not refuse a key it does not name.** It is written open at every level, so a key from a newer cargoship passes it and gets the warning above.
+- **says nothing about keys outside `cargoship`.** Those are the package's.
+
+A package's own schema may still describe `cargoship`, and may close it. The upstream examples do: their `values.schema.json` holds a copy of the generated block with `"additionalProperties": false` at each level, so a misspelt key fails the package's build. That is the package's choice and it has a cost, which is that a cluster cannot set a key the package's author did not list, even one the installing cargoship knows. The generated schema uses no `$ref`, so it can be pasted into a package's schema, which may not use one.
+
+Some rules cannot be written as a pattern, such as the range of each cron field. Cargoship checks those in Go as the engine is configured, whatever either schema says.
+
+### Refusing a key this version does not know
+
+To stop and not warn, turn on strict values. `cargoship apply` then refuses a package whose resolved values hold any key under `cargoship` this version does not know, names every one, and exits with code 3 before it connects to a host:
+
+```sh
+cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
+```
+
+```
+ERR unrecognised .cargoship values: .cargoship.etcd.snapshot.enabeld, .cargoship.foo: this version of cargoship does not know them, and strict values are on
+```
+
+To make it the default on a management node, set it in the cargoship config file:
+
+```yaml
+distro:
+  strict_values: true
+```
+
+It is off by default, so that a package can be newer than the binary that installs it. `apply` and `dev apply` honour it; `prepare` and `engine-config-sync` do not read the key. From a playbook it is the `strict_values` parameter of `cargoship_apply`.
 
 ## What renders
 

@@ -21,6 +21,7 @@ import (
 
 	"github.com/colonel-byte/cargoship/pkg/phase"
 	pkgschema "github.com/colonel-byte/cargoship/pkg/schema"
+	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/spf13/cobra"
 )
 
@@ -96,6 +97,11 @@ func ExitCode(err error) int {
 	// A cluster asking for controllers-only image upload from a package that cannot serve the
 	// workers. Raised before any phase runs, so nothing on any host was touched.
 	case errors.Is(err, phase.ErrImagesControllersOnly):
+		return ExitInvalidInput
+
+	// A package's values holding a cargoship key this version does not know, with strict values
+	// on. Raised as the values are resolved, so nothing on any host was touched.
+	case errors.Is(err, distrocfg.ErrUnknownCargoshipValues):
 		return ExitInvalidInput
 	}
 

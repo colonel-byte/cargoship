@@ -27,7 +27,9 @@ import (
 // TestUpstreamValuesMatchTheirSchema is TestValuesTemplatesMatchTheirSchemas for the upstream
 // flavors, which are rendered from their own data and so are not in exampleDistros.
 func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
-	data := map[string]any{"CNI": map[string]any{"Name": "canal"}}
+	cargoshipSchema, err := cargoshipValuesSchema()
+	require.NoError(t, err)
+	data := map[string]any{"CNI": map[string]any{"Name": "canal"}, "CargoshipSchema": cargoshipSchema}
 
 	var schema helmvalues.Schema
 	values := map[string]any{}
@@ -42,6 +44,10 @@ func TestUpstreamValuesMatchTheirSchema(t *testing.T) {
 		require.NoError(t, yaml.Unmarshal([]byte(rendered), &values), "values %s do not parse", path)
 	}
 	require.NoError(t, schema.Validate(values), "rendered values do not satisfy the rendered schema")
+
+	// The example closes the block it copies from the generated schema, which is open.
+	require.Error(t, schema.Validate(snapshotValues(map[string]any{"enabeld": true})), "the schema accepted a misspelt key")
+	require.Error(t, schema.Validate(map[string]any{"cargoship": map[string]any{"foo": true}}), "the schema accepted an unknown feature")
 
 	// Cargoship checks these again itself; the schema is what tells an operator before an install.
 	for _, dir := range []string{"relative/path", "/var/lib/$(id)", `/var/lib/a"b`, "/var/lib/a b"} {

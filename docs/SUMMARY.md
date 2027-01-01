@@ -91,6 +91,7 @@
 - [cluster](schema/cluster.md)
 - [config](schema/config.md)
 - [distro](schema/distro.md)
+- [package-values](schema/package-values.md)
 
 
 -----------
