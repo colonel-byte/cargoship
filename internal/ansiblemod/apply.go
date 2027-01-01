@@ -41,6 +41,7 @@ type applyParams struct {
 	LabelNodes          *bool    `json:"label_nodes"`
 	AllowUnmanagedNodes *bool    `json:"allow_unmanaged_nodes"`
 	AllowDowngrade      *bool    `json:"allow_downgrade"`
+	StrictValues        *bool    `json:"strict_values"`
 	UpdateKubeconfig    *bool    `json:"update_kubeconfig"`
 	Kubeconfig          string   `json:"kubeconfig"`
 	SetCurrentContext   *bool    `json:"set_current_context"`
@@ -90,6 +91,7 @@ func buildApplyArgs(p *applyParams, inventory string, control Control) []string 
 	c.boolFlag(flagLabelNodes, p.LabelNodes)
 	c.boolFlag(flagAllowUnmanagedNodes, p.AllowUnmanagedNodes)
 	c.boolFlag(flagAllowDowngrade, p.AllowDowngrade)
+	c.boolFlag(flagStrictValues, p.StrictValues)
 	c.boolFlag(flagUpdateKubeConfig, p.UpdateKubeconfig)
 	c.flag(flagKubeConfig, p.Kubeconfig)
 	c.boolFlag(flagSetCurrentContext, p.SetCurrentContext)

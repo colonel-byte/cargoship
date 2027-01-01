@@ -47,6 +47,7 @@ const (
 	flagLabelNodes          = "label-nodes"
 	flagAllowUnmanagedNodes = "allow-unmanaged-nodes"
 	flagAllowDowngrade      = "allow-downgrade"
+	flagStrictValues        = "strict-values"
 	flagTargetHosts         = "target-hosts"
 	flagReceiptPath         = "receipt-path"
 	flagArchitecture        = "architecture"
