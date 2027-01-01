@@ -89,6 +89,7 @@ func TestEtcdSnapshotCommandShape(t *testing.T) {
 		names = append(names, sub.Name())
 	}
 	require.Equal(t, []string{"ls", "save"}, names)
+	require.Equal(t, []string{"etcd"}, newInstallEtcdSnapshotCommand().Aliases, "`cargoship etcd save` is the short form")
 }
 
 func TestPrintSnapshotResults(t *testing.T) {
