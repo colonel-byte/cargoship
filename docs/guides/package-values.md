@@ -318,7 +318,7 @@ A package that declares nothing under `cargoship` gets none of these, and nothin
 
 ### A key this version does not know
 
-A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under `cargoship` that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:
+A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under `cargoship` that the installing version does not recognise is not an error. Each one is logged as a warning, with its full path, as soon as the package's values are resolved and before any host is connected to, and the run carries on. `apply`, `dev apply`, `prepare` and `engine-config-sync`, the commands that load a package, each log it once a run:
 
 ```
 WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
@@ -349,7 +349,7 @@ Some rules cannot be written as a pattern, such as the range of each cron field.
 
 ### Refusing a key this version does not know
 
-To stop and not warn, turn on strict values. `cargoship apply` then refuses a package whose resolved values hold any key under `cargoship` this version does not know, names every one, and exits with code 3 before it connects to a host:
+To stop and not warn, turn on strict values. `cargoship apply`, `dev apply`, `prepare` and `engine-config-sync`, the commands that load a package, then refuse one whose resolved values hold any key under `cargoship` this version does not know, name every one, and exit with code 3 before connecting to a host:
 
 ```sh
 cargoship apply ./package.tar.zst --config ./cluster.yaml --strict-values --confirm
@@ -366,7 +366,7 @@ distro:
   strict_values: true
 ```
 
-It is off by default, so that a package can be newer than the binary that installs it. `apply` and `dev apply` honour it; `prepare` and `engine-config-sync` do not read the key. From a playbook it is the `strict_values` parameter of `cargoship_apply`.
+It is off by default, so that a package can be newer than the binary that installs it. With it off, each of the four commands logs the warning above. `reset`, `kube-config` and `etcd-snapshot` load no package, so they have no values to check and take no such flag. From a playbook it is the `strict_values` parameter of `cargoship_apply`, `cargoship_prepare` and `cargoship_engine_config_sync`.
 
 ## What renders
 

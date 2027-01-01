@@ -30,3 +30,4 @@ _cargoship_reserved_args:
   - inventory_path
   - log_file
   - package
+  - strict_values

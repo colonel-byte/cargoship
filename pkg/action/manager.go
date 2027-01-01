@@ -113,10 +113,8 @@ func NewManager(ctx context.Context, opts ManagerOptions) (*phase.Manager, error
 		if err != nil {
 			return nil, err
 		}
-		if opts.StrictValues {
-			if err := distrocfg.RefuseUnknownCargoshipValues(values); err != nil {
-				return nil, err
-			}
+		if err := checkUnknownCargoshipValues(ctx, values, opts.StrictValues); err != nil {
+			return nil, err
 		}
 		// The cluster facts a package's templates may read, resolved here for the same
 		// reason the values are: both renders have to see the same inputs, and the
@@ -194,4 +192,16 @@ func chartGate(values map[string]any, path string) (bool, error) {
 		return false, fmt.Errorf("the when path %s holds %T rather than a boolean", path, v)
 	}
 	return enabled, nil
+}
+
+// checkUnknownCargoshipValues warns about each cargoship key this binary does not know and carries
+// on, since a package may be newer than the binary; with strict it refuses them and warns of none.
+func checkUnknownCargoshipValues(ctx context.Context, values map[string]any, strict bool) error {
+	if strict {
+		return distrocfg.RefuseUnknownCargoshipValues(values)
+	}
+	for _, path := range distrocfg.UnknownCargoshipValues(values) {
+		logger.From(ctx).Warn(path+" is not recognised by this version of cargoship and may need a newer version to work as intended; continuing", "value", path)
+	}
+	return nil
 }

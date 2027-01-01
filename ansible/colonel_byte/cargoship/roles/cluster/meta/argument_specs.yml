@@ -163,6 +163,12 @@ argument_specs:
         description:
           - "Whether to always write a full-verbosity debug log to a file, regardless of log level."
           - "Unset by default. The module then renders no flag and whatever C(cargoship-config.yaml) says still applies; a literal C(false) is a decision that overrules a config file asking for the log."
+      cargoship_strict_values:
+        type: bool
+        description:
+          - "Whether to refuse a package whose values hold a key under C(cargoship) that this cargoship does not know, before any host is touched."
+          - "Unset by default. The module then renders no flag and whatever C(cargoship-config.yaml) says still applies; without either, such a key is warned about and skipped."
+          - "Only C(apply), C(engine_config_sync) and C(prepare) load a package, so only those three are passed it, which makes setting this fleet-wide in C(group_vars) safe whichever action a play runs."
       cargoship_args:
         type: dict
         default: {}

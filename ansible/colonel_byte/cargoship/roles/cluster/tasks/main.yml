@@ -66,8 +66,8 @@
       cargoship_args sets
       {{ cargoship_args.keys() | list | intersect(_cargoship_reserved_args) | sort | join(', ') }},
       which the role assembles from its own variables. Set the matching role variable instead --
-      cargoship_package, cargoship_inventory_path, cargoship_log_file, cargoship_age_recipients,
-      or cargoship_age_identity_files.
+      cargoship_package, cargoship_inventory_path, cargoship_log_file, cargoship_strict_values,
+      cargoship_age_recipients, or cargoship_age_identity_files.
   run_once: true
   delegate_to: "{{ cargoship_delegate_to }}"
 
@@ -90,6 +90,7 @@
         | combine({'inventory_path': cargoship_inventory_path} if cargoship_inventory_path else {})
         | combine({'package': cargoship_package} if cargoship_action in _cargoship_package_actions else {})
         | combine({'log_file': cargoship_log_file | bool} if cargoship_log_file is defined and cargoship_log_file is not none else {})
+        | combine({'strict_values': cargoship_strict_values | bool} if cargoship_strict_values is defined and cargoship_strict_values is not none and cargoship_action in _cargoship_package_actions else {})
         | combine({'age_recipient': ([cargoship_age_recipients] if cargoship_age_recipients is string else cargoship_age_recipients)} if cargoship_age_recipients else {})
         | combine({'age_identity_file': ([cargoship_age_identity_files] if cargoship_age_identity_files is string else cargoship_age_identity_files)} if cargoship_age_identity_files and cargoship_action in _cargoship_identity_actions else {})
         | combine(cargoship_args)

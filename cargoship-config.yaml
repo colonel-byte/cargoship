@@ -47,8 +47,9 @@ distro:
   # Uncomment to continue when a host already runs an engine newer than the one the
   # package carries. Left off, that host fails the run rather than being rolled back.
   # allow_downgrade: true
-  # Uncomment to have apply refuse a package whose values hold a key under `cargoship`
-  # that this version does not know. Left off, such a key is warned about and skipped.
+  # Uncomment to have apply, prepare and engine-config-sync refuse a package whose values
+  # hold a key under `cargoship` that this version does not know. Left off, they warn
+  # about it and carry on.
   # strict_values: true
   # Uncomment to continue when the cluster holds a node no host in this config accounts
   # for. Left off, an apply stops rather than acting on a cluster it does not describe.

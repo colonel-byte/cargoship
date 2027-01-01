@@ -61,6 +61,7 @@ func newInstallPrepareCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&o.dryRun, InstallDryRun, false, lang.CmdInstallFlagDryRun)
 	registerFlagReceiptPath(cmd, &o.receiptPath)
 	cmd.Flags().StringArrayVar(&o.values, InstallValues, nil, lang.CmdInstallFlagValues)
+	registerFlagStrictValues(cmd, &o.strictValues)
 
 	addVerifyFlags(cmd, &o.packageVerifyFlags)
 
