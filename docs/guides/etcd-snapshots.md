@@ -126,7 +126,7 @@ sudo etcdutl snapshot status /var/lib/etcd-snapshots/<file>.db
 
 ## From the management node
 
-`cargoship etcd-snapshot` does the same over SSH, on K3s, RKE2 and upstream clusters. It takes the cluster's inventory and no package, so `--distro` names the engine unless the cargoship config file already does:
+`cargoship etcd-snapshot` does the same over SSH, on K3s, RKE2 and upstream clusters. `cargoship etcd` is a shorter name for the same command, so `cargoship etcd save` and `cargoship etcd ls` work too. It takes the cluster's inventory and no package, so `--distro` names the engine unless the cargoship config file already does:
 
 ```sh
 cargoship etcd-snapshot save --config ./cargoship-config.yaml --distro upstream --name pre-upgrade

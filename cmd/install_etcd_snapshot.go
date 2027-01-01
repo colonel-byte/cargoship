@@ -38,6 +38,7 @@ type installEtcdSnapshotOptions struct {
 func newInstallEtcdSnapshotCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "etcd-snapshot",
+		Aliases: []string{"etcd"},
 		Short:   lang.CmdDistroEtcdSnapshotShort,
 		Long:    lang.CmdDistroEtcdSnapshotLong,
 		Example: lang.CmdDistroEtcdSnapshotExample,
