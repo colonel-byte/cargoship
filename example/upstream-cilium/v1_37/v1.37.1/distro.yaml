@@ -42,7 +42,7 @@ spec:
         target: /etc/kubernetes/manifests-cni/cilium-1.20.2.yaml
         selector:
           profile: controller
-      # etcdctl and etcdutl, for a cluster that sets etcdSnapshot.enabled. Cargoship itself
+      # etcdctl and etcdutl, for a cluster that sets cargoship.etcd.snapshot.enabled. Cargoship itself
       # installs the timer and the script that take the snapshots; the package brings the two
       # binaries because they have to match the etcd it installs, which is the release kubeadm
       # pins for this Kubernetes version. They are on the host rather than run inside the etcd
@@ -54,7 +54,7 @@ spec:
         shasum: d7e58d1585e10434b1b1bbb47a9beae34e845a0b10dc6e6f65d51d4e2280f885
         selector:
           profile: controller
-          when: .etcdSnapshot.enabled
+          when: .cargoship.etcd.snapshot.enabled
           arch:
             - amd64
       - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-amd64.tar.gz
@@ -64,7 +64,7 @@ spec:
         shasum: 07462076a744fa347e2e408c877449f8219add4133446b9a0ee0aff387f29abe
         selector:
           profile: controller
-          when: .etcdSnapshot.enabled
+          when: .cargoship.etcd.snapshot.enabled
           arch:
             - amd64
       - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz
@@ -74,7 +74,7 @@ spec:
         shasum: ffd7253b82241bcd87aa40b0e0e7eacc1bc6f6d5f706ae7fc253ca77ba415c5e
         selector:
           profile: controller
-          when: .etcdSnapshot.enabled
+          when: .cargoship.etcd.snapshot.enabled
           arch:
             - arm64
       - source: https://github.com/etcd-io/etcd/releases/download/v3.7.0/etcd-v3.7.0-linux-arm64.tar.gz
@@ -84,7 +84,7 @@ spec:
         shasum: b1d85e86f1a14a66b94817d91a2480ea914ed3d43fa311726c446798bb6c923a
         selector:
           profile: controller
-          when: .etcdSnapshot.enabled
+          when: .cargoship.etcd.snapshot.enabled
           arch:
             - arm64
     manifests:
