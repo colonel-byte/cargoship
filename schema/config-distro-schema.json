@@ -160,7 +160,7 @@
           "type": "boolean"
         },
         "strict_values": {
-          "description": "whether a package whose values hold a key under cargoship that this version of\ncargoship does not know is refused, before any host is touched. When false such a key is\nskipped, and apply warns about it, so a package can be newer than the binary that installs it.\nHonoured by apply, dev apply, prepare and engine-config-sync, the commands that load a package",
+          "description": "whether a package whose values hold a key under cargoship that this version of\ncargoship does not know is refused, before any host is touched. When false such a key is\nwarned about and skipped, so a package can be newer than the binary that installs it.\nHonoured by apply, dev apply, prepare and engine-config-sync, the commands that load a package",
           "type": "boolean"
         },
         "type": {

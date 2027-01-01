@@ -15,9 +15,12 @@
 package action
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,6 +29,7 @@ import (
 	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
 // TestNewManagerBare covers the no-package path: the manager reset and kube-config build, and the
@@ -143,8 +147,12 @@ func TestNewManagerConfigIsTheGivenInventory(t *testing.T) {
 
 // TestNewManagerStrictValues is the strict option end to end: a package whose values hold a
 // cargoship key this binary does not know is refused as the manager is built, which is before any
-// phase exists to touch a host, and is installable when the option is off.
+// phase exists to touch a host, and is installable when the option is off. Off, each unknown key
+// is named in one warning; on, the refusal is not preceded by warnings for the same keys.
 func TestNewManagerStrictValues(t *testing.T) {
+	var logs bytes.Buffer
+	ctx := logger.WithContext(context.Background(),
+		slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"),
 		[]byte("cargoship:\n  foo:\n    bar: true\n  etcd:\n    defrag: true\n"), 0o644))
@@ -152,16 +160,37 @@ func TestNewManagerStrictValues(t *testing.T) {
 	pkg.Spec.Type = "k3s"
 	pkg.Spec.Values.Files = []string{"values.yaml"}
 
-	_, err := NewManager(context.Background(), ManagerOptions{
+	_, err := NewManager(ctx, ManagerOptions{
 		Layout:       layout.NewDistroLayout(dir, pkg),
 		StrictValues: true,
 	})
 	require.ErrorIs(t, err, distrocfg.ErrUnknownCargoshipValues)
 	require.ErrorContains(t, err, ".cargoship.etcd.defrag, .cargoship.foo")
+	require.Empty(t, logs.String(), "a strict refusal warns about nothing")
 
-	manager, err := NewManager(context.Background(), ManagerOptions{
+	manager, err := NewManager(ctx, ManagerOptions{
 		Layout: layout.NewDistroLayout(dir, pkg),
 	})
 	require.NoError(t, err)
 	require.Contains(t, manager.Values, "cargoship")
+	require.Equal(t, 2, strings.Count(logs.String(), "level=WARN"), "one warning for each unknown key")
+	require.Contains(t, logs.String(), ".cargoship.etcd.defrag is not recognised by this version of cargoship")
+	require.Contains(t, logs.String(), ".cargoship.foo is not recognised by this version of cargoship")
+}
+
+// TestNewManagerKnownValuesWarnNothing is the quiet case: a package this binary knows all of.
+func TestNewManagerKnownValuesWarnNothing(t *testing.T) {
+	var logs bytes.Buffer
+	ctx := logger.WithContext(context.Background(),
+		slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"),
+		[]byte("cargoship:\n  etcd:\n    snapshot:\n      enabled: false\n"), 0o644))
+	pkg := distro.Distro{}
+	pkg.Spec.Type = "k3s"
+	pkg.Spec.Values.Files = []string{"values.yaml"}
+
+	_, err := NewManager(ctx, ManagerOptions{Layout: layout.NewDistroLayout(dir, pkg)})
+	require.NoError(t, err)
+	require.Empty(t, logs.String())
 }

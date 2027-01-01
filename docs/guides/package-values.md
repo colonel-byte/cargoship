@@ -318,7 +318,7 @@ A package that declares nothing under `cargoship` gets none of these, and nothin
 
 ### A key this version does not know
 
-A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under `cargoship` that the installing version does not recognise is not an error. Each one is logged as a warning when the engine is configured, with its full path, and the install carries on:
+A package can be newer than the cargoship that installs it, and set a feature that binary does not have. So a key under `cargoship` that the installing version does not recognise is not an error. Each one is logged as a warning, with its full path, as soon as the package's values are resolved and before any host is connected to, and the run carries on. `apply`, `dev apply`, `prepare` and `engine-config-sync`, the commands that load a package, each log it once a run:
 
 ```
 WRN .cargoship.foo.bar is not recognised by this version of cargoship and may need a newer version to work as intended; continuing
@@ -366,7 +366,7 @@ distro:
   strict_values: true
 ```
 
-It is off by default, so that a package can be newer than the binary that installs it. Only `apply` logs the warning, as it configures the engine; `prepare` and `engine-config-sync` skip an unknown key without a word when the option is off. `reset`, `kube-config` and `etcd-snapshot` load no package, so they have no values to check and take no such flag. From a playbook it is the `strict_values` parameter of `cargoship_apply`, `cargoship_prepare` and `cargoship_engine_config_sync`.
+It is off by default, so that a package can be newer than the binary that installs it. With it off, each of the four commands logs the warning above. `reset`, `kube-config` and `etcd-snapshot` load no package, so they have no values to check and take no such flag. From a playbook it is the `strict_values` parameter of `cargoship_apply`, `cargoship_prepare` and `cargoship_engine_config_sync`.
 
 ## What renders
 

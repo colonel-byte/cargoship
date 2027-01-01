@@ -15,10 +15,13 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	clusterapi "github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -27,6 +30,7 @@ import (
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
+	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
 
 // TestStrictValuesFlagFollowsTheConfig holds every command that loads a package to the same
@@ -69,20 +73,28 @@ func TestStrictValuesFlagFollowsTheConfig(t *testing.T) {
 }
 
 // TestManagerFromLayoutStrictValues is the other half of that seam, the one path those commands
-// share to the manager: the option refuses an unknown cargoship key, and off, the package loads.
+// share to the manager: the option refuses an unknown cargoship key without warning about it, and
+// off, the package loads and the key is warned about once. It is the closest test to prepare and
+// engine-config-sync, whose RunE needs a package archive and an inventory to reach this call.
 func TestManagerFromLayoutStrictValues(t *testing.T) {
+	var logs bytes.Buffer
+	ctx := logger.WithContext(context.Background(),
+		slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.yaml"), []byte("cargoship:\n  foo: true\n"), 0o600))
 	pkg := distro.Distro{}
 	pkg.Spec.Type = "k3s"
 	pkg.Spec.Values.Files = []string{"values.yaml"}
 
-	_, err := managerFromLayout(context.Background(), clusterapi.Cluster{}, layout.NewDistroLayout(dir, pkg), InstallCommon{strictValues: true})
+	_, err := managerFromLayout(ctx, clusterapi.Cluster{}, layout.NewDistroLayout(dir, pkg), InstallCommon{strictValues: true})
 	require.ErrorIs(t, err, distrocfg.ErrUnknownCargoshipValues)
 	require.ErrorContains(t, err, ".cargoship.foo")
 	require.Equal(t, ExitInvalidInput, ExitCode(err))
+	require.Empty(t, logs.String(), "a strict refusal warns about nothing")
 
-	manager, err := managerFromLayout(context.Background(), clusterapi.Cluster{}, layout.NewDistroLayout(dir, pkg), InstallCommon{})
+	manager, err := managerFromLayout(ctx, clusterapi.Cluster{}, layout.NewDistroLayout(dir, pkg), InstallCommon{})
 	require.NoError(t, err)
 	require.Contains(t, manager.Values, "cargoship")
+	require.Equal(t, 1, strings.Count(logs.String(), "level=WARN"))
+	require.Contains(t, logs.String(), ".cargoship.foo is not recognised by this version of cargoship")
 }
