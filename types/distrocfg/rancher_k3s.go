@@ -32,7 +32,10 @@ type K3S struct {
 	RancherCommon
 }
 
-var _ Distro = (*K3S)(nil)
+var (
+	_ Distro      = (*K3S)(nil)
+	_ Snapshotter = (*K3S)(nil)
+)
 
 func init() {
 	registry.RegisterDistroModule(

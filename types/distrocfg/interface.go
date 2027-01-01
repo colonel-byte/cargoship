@@ -169,3 +169,13 @@ type MemberRemover interface {
 	// RemoveMember takes host out of the etcd cluster through leader. A host that has already left is not an error.
 	RemoveMember(ctx context.Context, leader, host *cluster.Host) error
 }
+
+// Snapshotter is implemented by a distro cargoship can take an etcd snapshot of on demand. k0s does
+// not implement it yet. Same optional-interface pattern as MemberRemover.
+type Snapshotter interface {
+	// SaveSnapshot saves a snapshot of host's etcd member under name, which must pass
+	// ValidateSnapshotName, and returns the engine's own output.
+	SaveSnapshot(ctx context.Context, host *cluster.Host, name string) (string, error)
+	// ListSnapshots returns the engine's own listing of the snapshots host holds. It changes nothing.
+	ListSnapshots(ctx context.Context, host *cluster.Host) (string, error)
+}
