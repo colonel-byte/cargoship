@@ -671,6 +671,7 @@ func TestRunKubeConfigRunsOutsideCheckMode(t *testing.T) {
 }
 
 func TestBuildEtcdSnapshotArgs(t *testing.T) {
+	yes := true
 	tests := []struct {
 		name   string
 		params etcdSnapshotParams
@@ -689,6 +690,25 @@ func TestBuildEtcdSnapshotArgs(t *testing.T) {
 				"--no-color",
 				"--distro", "k3s",
 				"--name", "pre-upgrade",
+			},
+		},
+		{
+			name: "restore renders its confirmation from the parameter",
+			params: etcdSnapshotParams{
+				Command:  "restore",
+				Distro:   "upstream",
+				Host:     "kc0",
+				Snapshot: "/var/lib/etcd-snapshots/a.db",
+				Confirm:  &yes,
+			},
+			want: []string{
+				"etcd-snapshot", "restore",
+				"--config", "/tmp/inventory.yaml",
+				"--no-color",
+				"--distro", "upstream",
+				"--host", "kc0",
+				"--snapshot", "/var/lib/etcd-snapshots/a.db",
+				"--confirm=true",
 			},
 		},
 		{
@@ -742,8 +762,38 @@ func TestRunEtcdSnapshot(t *testing.T) {
 		},
 		{
 			name:       "a command that is not one",
-			args:       `"command": "restore"`,
-			wantFailed: `got "restore"`,
+			args:       `"command": "delete"`,
+			wantFailed: `got "delete"`,
+		},
+		{
+			name:    "restore runs when it is confirmed",
+			args:    `"command": "restore", "host": "kc0", "snapshot": "/var/lib/etcd-snapshots/a.db", "confirm": true`,
+			wantRan: true,
+		},
+		{
+			name:        "restore is skipped under check mode",
+			args:        `"command": "restore", "host": "kc0", "snapshot": "/var/lib/etcd-snapshots/a.db", "confirm": true, "_ansible_check_mode": true`,
+			wantSkipped: true,
+		},
+		{
+			name:       "restore without confirm",
+			args:       `"command": "restore", "host": "kc0", "snapshot": "/var/lib/etcd-snapshots/a.db"`,
+			wantFailed: `set the "confirm" parameter to true`,
+		},
+		{
+			name:       "restore with confirm false",
+			args:       `"command": "restore", "host": "kc0", "snapshot": "/var/lib/etcd-snapshots/a.db", "confirm": false`,
+			wantFailed: `set the "confirm" parameter to true`,
+		},
+		{
+			name:       "restore without a snapshot",
+			args:       `"command": "restore", "host": "kc0", "confirm": true`,
+			wantFailed: `needs both the "host" and "snapshot" parameters`,
+		},
+		{
+			name:       "a restore parameter given to save",
+			args:       `"command": "save", "confirm": true`,
+			wantFailed: `belong to a restore`,
 		},
 		{
 			name:       "a name given to ls",

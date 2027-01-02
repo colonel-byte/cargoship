@@ -310,12 +310,18 @@ func fullResetParams() *resetParams {
 	}
 }
 
+// fullEtcdSnapshotParams sets the parameters of every subcommand at once, which validate would
+// refuse: it is rendered and never run.
 func fullEtcdSnapshotParams() *etcdSnapshotParams {
+	yes := true
 	return &etcdSnapshotParams{
-		common:  fullCommon(),
-		Command: "save",
-		Distro:  "rke2",
-		Name:    "pre-upgrade",
+		common:   fullCommon(),
+		Command:  "save",
+		Distro:   "rke2",
+		Name:     "pre-upgrade",
+		Host:     "kc0",
+		Snapshot: "/var/lib/etcd-snapshots/pre-upgrade-kc0-1.db",
+		Confirm:  &yes,
 	}
 }
 

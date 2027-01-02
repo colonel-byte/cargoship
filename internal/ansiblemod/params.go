@@ -57,6 +57,8 @@ const (
 	flagKubeConfig          = "kubeconfig"
 	flagSetCurrentContext   = "set-current-context"
 	flagName                = "name"
+	flagHost                = "host"
+	flagSnapshot            = "snapshot"
 	flagVaultPasswordFile   = "vault-password-file"
 	flagAgeIdentityFile     = "age-identity-file"
 	flagValues              = "values"
