@@ -123,7 +123,6 @@ func initManager(ctx context.Context, distroPath string, opt InstallCommon) (*ph
 	loadOpts := distro.LoadOptions{
 		CachePath:            cachePath,
 		Architecture:         config.CLIArch,
-		Output:               config.CommonOptions.TempDirectory,
 		VerificationStrategy: opt.verify.toStrategy(),
 		VerifyBlobOptions:    opt.buildVerifyBlobOptions(),
 	}

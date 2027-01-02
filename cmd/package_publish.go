@@ -113,7 +113,6 @@ func (o *packagePublishOptions) run(ctx context.Context, _ *cobra.Command, args 
 	loadOpts := distro.LoadOptions{
 		CachePath:            cachePath,
 		Architecture:         config.CLIArch,
-		Output:               config.CommonOptions.TempDirectory,
 		VerificationStrategy: o.verify.toStrategy(),
 		VerifyBlobOptions:    o.buildVerifyBlobOptions(),
 	}
@@ -122,6 +121,11 @@ func (o *packagePublishOptions) run(ctx context.Context, _ *cobra.Command, args 
 	if err != nil {
 		return err
 	}
+	defer func() {
+		if cleanupErr := distroLayout.Cleanup(); cleanupErr != nil {
+			l.Warn("failed to cleanup package layout", "error", cleanupErr)
+		}
+	}()
 
 	// Overwrite=true because Publish always (re-)signs on publish; without it, a
 	// package that already carries a signature bundle (e.g. re-publishing after a

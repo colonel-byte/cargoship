@@ -41,7 +41,9 @@ import (
 type LoadOptions struct {
 	Shasum       string
 	Architecture string
-	Output       string
+	// Output is a directory to also write the package archive to, which only a pull wants. It is
+	// never a scratch directory: the archive written there is not removed.
+	Output string
 	// number of layers to pull in parallel
 	OCIConcurrency int
 	// CachePath is used to cache layers from OCI package pulls

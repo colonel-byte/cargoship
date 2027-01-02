@@ -128,7 +128,6 @@ func (o *packageSignOptions) run(ctx context.Context, _ *cobra.Command, args []s
 	loadOpts := distro.LoadOptions{
 		CachePath:            cachePath,
 		Architecture:         config.CLIArch,
-		Output:               config.CommonOptions.TempDirectory,
 		VerificationStrategy: layout.VerifyNever,
 	}
 
