@@ -28,10 +28,19 @@ import (
 	"github.com/magefile/mage/sh"
 )
 
-// RunE2E builds the binary the suite drives, then runs go test against pkg.
-func RunE2E(timeout string, pkg string, extra ...string) error {
-	if err := build.Binary(runtime.GOOS, runtime.GOARCH, false); err != nil {
+// FIPSEnv tells the suites that the binary under test is the FIPS 140-3 variant.
+const FIPSEnv = "CARGOSHIP_E2E_FIPS"
+
+// RunE2E builds the binary the suite drives, as the FIPS variant when fips is set, then runs
+// go test against pkg.
+func RunE2E(fips bool, timeout string, pkg string, extra ...string) error {
+	if err := build.Binary(runtime.GOOS, runtime.GOARCH, fips); err != nil {
 		return err
+	}
+	if fips {
+		if err := os.Setenv(FIPSEnv, "1"); err != nil {
+			return err
+		}
 	}
 	return RunE2ENoBuild(timeout, pkg, extra...)
 }

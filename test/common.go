@@ -16,6 +16,7 @@
 package test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -50,11 +51,25 @@ func (e2e *CargoE2ETest) Cargoship(t *testing.T, args ...string) (_ string, _ st
 // fails argument parsing on the ones that do not (version, vault, ...). The environment
 // variable is read by viper for all of them, and is ignored where nothing stages.
 func (e2e *CargoE2ETest) CargoInDir(t *testing.T, dir string, args ...string) (_ string, _ string, err error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	return e2e.cargo(ctx, dir, nil, args...)
+}
+
+// CargoshipEnv executes a Cargoship command with env, a list of KEY=value, added to its environment.
+//
+// The command is killed when ctx ends, so a caller that expects a hang can bound it.
+func (e2e *CargoE2ETest) CargoshipEnv(ctx context.Context, env []string, args ...string) (string, string, error) {
+	return e2e.cargo(ctx, "", env, args...)
+}
+
+func (e2e *CargoE2ETest) cargo(ctx context.Context, dir string, env []string, args ...string) (_ string, _ string, err error) {
 	if !slices.Contains(args, "--no-color") {
 		args = append(args, "--no-color")
 	}
 	cfg := exec.PrintCfg()
 	cfg.Dir = dir
+	cfg.Env = env
 	if !slices.Contains(args, "--tmpdir") {
 		tmpdir, mkErr := os.MkdirTemp(os.Getenv("CARGOSHIP_E2E_TMPDIR"), utils.TmpPathPrefix)
 		if mkErr != nil {
@@ -65,7 +80,7 @@ func (e2e *CargoE2ETest) CargoInDir(t *testing.T, dir string, args ...string) (_
 		}(tmpdir)
 		cfg.Env = append(cfg.Env, "DISTRO_TMP_DIR="+tmpdir)
 	}
-	return exec.CmdWithTesting(t, cfg, e2e.CargoBinPath, args...)
+	return exec.CmdWithContext(ctx, cfg, e2e.CargoBinPath, args...)
 }
 
 // GetCLIName looks at the OS and CPU architecture to determine which Cargoship binary needs to be run.

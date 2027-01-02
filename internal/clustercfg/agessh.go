@@ -75,6 +75,12 @@ func ParseRecipient(key string) (age.Recipient, error) {
 	// post-quantum replacement rejects X25519 recipients, which every existing configuration
 	// holds, so the deprecated parser is the upgrade path rather than a leftover.
 	if strings.HasPrefix(key, "age1") {
+		// Without this a hybrid key is reported as invalid, when it is the mode that refused it.
+		if strings.HasPrefix(key, "age1pq1") {
+			if err := refuseAgeKeysInFIPSOnly(); err != nil {
+				return nil, err
+			}
+		}
 		recipients, err := age.ParseRecipients(strings.NewReader(key)) //nolint:staticcheck // legacy recipients stay accepted; see above
 		if err != nil {
 			return nil, err
@@ -141,6 +147,9 @@ func ParseRecipients(r io.Reader) ([]age.Recipient, []string, error) {
 // in errors and to find the ".pub" file beside an encrypted key; contents is what was read from it.
 func parseIdentityFile(path string, contents []byte, passphrase PassphraseFunc) ([]age.Identity, error) {
 	if !bytes.HasPrefix(bytes.TrimLeft(contents, " \t\r\n"), []byte(pemHeaderPrefix)) {
+		if err := refuseAgeKeysInFIPSOnly(); err != nil {
+			return nil, err
+		}
 		return age.ParseIdentities(bytes.NewReader(contents))
 	}
 

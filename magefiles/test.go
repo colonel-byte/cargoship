@@ -33,12 +33,15 @@ func (Test) EndToEnd() error {
 	if err := testrunner.StopBootlooseContainers(); err != nil {
 		return err
 	}
-	return testrunner.RunE2E("1h", "github.com/colonel-byte/cargoship/test/e2e/...")
+	return testrunner.RunE2E(false, "1h", "github.com/colonel-byte/cargoship/test/e2e/...")
 }
 
 // EndToEndNonCluster runs the group that needs no cluster: misc and package command groups.
-func (Test) EndToEndNonCluster() error {
-	return testrunner.RunE2E("30m", "github.com/colonel-byte/cargoship/test/e2e/noncluster/...", "-short")
+func (Test) EndToEndNonCluster(
+	// run against the FIPS 140-3 variant of the binary (defaults to false, the stock-crypto binary)
+	fips *bool,
+) error {
+	return testrunner.RunE2E(fips != nil && *fips, "30m", "github.com/colonel-byte/cargoship/test/e2e/noncluster/...", "-short")
 }
 
 // EndToEndCluster runs the full install-command-group suite.
