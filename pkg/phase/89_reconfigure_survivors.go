@@ -88,6 +88,11 @@ func (p *ReconfigureSurvivors) Prepare(ctx context.Context, _ *cluster.Cluster, 
 			p.removed = append(p.removed, h)
 			continue
 		}
+		// A controller an earlier reset already took the engine off has no config to repoint.
+		if !engineInstalled(h, p.Distro) {
+			logger.From(ctx).Debug("not repointing a controller with no engine on it", "host", h)
+			continue
+		}
 		p.survivors = append(p.survivors, h)
 	}
 
