@@ -399,6 +399,8 @@ const (
 	CmdPackagePublishFlagConfirm = "Publish the package without asking for confirmation first."
 	// CmdPackageCreateFlagReproducible create flag reproducible
 	CmdPackageCreateFlagReproducible = "Pin the recorded build time, so one cargoship version builds identical inputs into a byte-identical package."
+	// CmdPackageCreateFlagZarf create flag zarf
+	CmdPackageCreateFlagZarf = "Write the package as a Zarf package. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html"
 	// CmdSchemaShort schema short
 	CmdSchemaShort = "Writes out a JSON Schema for one of cargoship's own file formats"
 	// CmdSchemaLong schema long

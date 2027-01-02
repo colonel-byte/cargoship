@@ -62,6 +62,7 @@ $ cargoship create ./distro-defs --reproducible
       --signing-key-pass string                 Password to the private key used for signing packages
       --tag string                              The tag or version to override the package metadata version with.
       --tmpdir string                           Specify the temporary directory to use for intermediate files (default "/tmp")
+      --zarf[=true|false]                       Write the package as a Zarf package. See https://colonel-byte.github.io/cargoship/guides/mirror-registry.html
 ```
 
 ### Options inherited from parent commands

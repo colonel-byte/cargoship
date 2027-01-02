@@ -135,6 +135,11 @@ func (d *DistroLayout) Resolve(_ context.Context, reference string) (ocispec.Des
 	return ocispec.Descriptor{}, errdef.ErrNotFound
 }
 
+// ComputeManifest makes a layout that was assembled, not loaded, usable as a push source.
+func (d *DistroLayout) ComputeManifest(ctx context.Context) error {
+	return d.computeManifest(ctx)
+}
+
 // computeManifest builds the OCI manifest for this layout, caches the result,
 // and sets d.digest.
 //

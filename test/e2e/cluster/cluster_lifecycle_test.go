@@ -17,6 +17,9 @@ package cluster
 import (
 	"context"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -84,6 +87,16 @@ func installedVersion() string {
 	return exampleDefinitions[definitionKey()].version
 }
 
+// zarfPackageEnvVar makes the apply walk build its package as a Zarf package, as `create --zarf`
+// does, so every step of the walk installs from one.
+const zarfPackageEnvVar = "CARGOSHIP_E2E_ZARF_PACKAGE"
+
+// zarfPackage reports whether the run was asked for that.
+func zarfPackage() bool {
+	on, err := strconv.ParseBool(os.Getenv(zarfPackageEnvVar))
+	return err == nil && on
+}
+
 // Test_00_CreatePackage builds the distro package every later step installs. It builds it
 // from a copy of the example definition with the sysctls a container cannot apply removed:
 // see test.ContainerSafeDefinition.
@@ -97,9 +110,12 @@ func (s *ApplyPhaseSuite) Test_00_CreatePackage() {
 	pkgPath, err := distro.Create(s.ctx, definition, s.pkgDir, distro.CreateOptions{
 		Architecture: config.CLIArch,
 		CachePath:    cache,
+		Zarf:         zarfPackage(),
 	})
 	s.Require().NoError(err)
 	s.Require().FileExists(pkgPath)
+	// Asserted, so a run that asked for a Zarf package cannot pass having installed an ordinary one.
+	s.Require().Equal(zarfPackage(), strings.HasPrefix(filepath.Base(pkgPath), "zarf-package-"), pkgPath)
 	s.pkgPath = pkgPath
 }
 

@@ -217,6 +217,22 @@ It uses no registry, no network and no `zarf` binary, so it runs on a disconnect
 - **It has been tried against a prune.** With Zarf 1.2.0, a package deployed this way was kept and could still be pulled, while one published to the same registry and listed nowhere was deleted.
 - **It needs temporary space** for about twice the size of the unpacked distro package. `--tmpdir` says where.
 
+#### One archive for both tools
+
+A Zarf package written this way is also a cargoship archive. The commands that load a package archive read one - `prepare`, `apply`, `publish`, `mirror`, `sign` and `verify` - so there is no need to keep the `cargoship-*.tar.zst` beside it. `cargoship create --zarf` writes the Zarf package and nothing else:
+
+```bash
+cargoship create . --zarf
+zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst
+cargoship publish ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst oci://registry.example.com/distros
+```
+
+- **It is the package `dev zarf package` writes**, so everything above holds for it. The architecture in its name is the first the package covers; to name another, build the ordinary archive and convert it with `dev zarf package --architecture`.
+- **A cargoship older than this flag cannot read one.** It reports that `distro.yaml` is missing. Keep the ordinary archive where an older binary still has to load it.
+- **Two commands do not follow.** `cargoship sign` reads one and writes the ordinary `cargoship-*.tar.zst`, since the signature belongs to the distro package, and `cargoship dev sha256sum --extract-path` looks inside the Zarf package, where there is no `distro.yaml`.
+- **Nothing is lost by it.** The distro package comes back out file for file, with its own checksums and signature checked as they are for any archive, and `cargoship pull` writes the ordinary `cargoship-*.tar.zst`, whether from a registry it was published to or from an `https://` address serving the Zarf package itself.
+- **The two files could not simply be merged.** Zarf refuses a package holding a file its `checksums.txt` does not list, and `distro.yaml` records the digest of that same `checksums.txt`, so neither could be written first.
+
 [Turning a cargoship package into a Zarf package](../dev/zarf-package.md) describes how the conversion works.
 
 #### What to check in the file

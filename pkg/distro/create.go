@@ -68,6 +68,9 @@ type CreateOptions struct {
 	SigningKeyPassword string
 	// Tag overrides the package metadata version.
 	Tag string
+	// Zarf makes Create write the package as a Zarf package, which cargoship reads like any other
+	// archive and `zarf package deploy` puts in a Zarf registry. Build ignores it.
+	Zarf bool
 	types.RemoteOptions
 }
 
@@ -151,6 +154,13 @@ func Create(ctx context.Context, distroPath string, output string, opts CreateOp
 		err = errors.Join(err, distroLayout.Cleanup())
 	}()
 
+	if opts.Zarf {
+		if err := distroLayout.ComputeManifest(ctx); err != nil {
+			return "", err
+		}
+		// No architecture: one the operator named has already narrowed the package to itself.
+		return ArchiveZarfPackage(ctx, distroLayout, "", output)
+	}
 	return distroLayout.Archive(ctx, output, 0)
 }
 

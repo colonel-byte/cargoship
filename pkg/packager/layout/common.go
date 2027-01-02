@@ -33,7 +33,9 @@ type DistroLayout struct {
 	dirPath string
 	digest  string
 	cache   *manifestCache
-	Distro  distro.Distro
+	// fromZarf is set by LoadFromTar. See FromZarf.
+	fromZarf bool
+	Distro   distro.Distro
 }
 
 // DistroLayoutOptions struct

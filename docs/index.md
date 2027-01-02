@@ -437,6 +437,9 @@ cargoship dev zarf yaml oci://ghcr.io/my-org/my-package:1.0.0 > zarf.yaml
 
 # Or write a whole Zarf package from an archive that was never published, with no network
 cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
+
+# Or build the package as a Zarf package from the start: cargoship reads it like any other archive
+cargoship create . --zarf -o ./build
 ```
 
 ### 12. Record a Run for Audit
