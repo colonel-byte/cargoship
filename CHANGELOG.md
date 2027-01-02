@@ -1,5 +1,66 @@
 # Changelog
 
+## [0.51.0](https://github.com/colonel-byte/cargoship/compare/v0.50.0...v0.51.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **distro:** check the cargoship values against a generated schema ([#1578](https://github.com/colonel-byte/cargoship/issues/1578))
+* **distrocfg:** use a host's private address on upstream clusters ([#1568](https://github.com/colonel-byte/cargoship/issues/1568))
+* **dev:** write a zarf package from a package archive ([#1548](https://github.com/colonel-byte/cargoship/issues/1548))
+
+### Features
+
+* **ansible:** add the cargoship_etcd_snapshot module ([#1565](https://github.com/colonel-byte/cargoship/issues/1565)) ([6116ac0](https://github.com/colonel-byte/cargoship/commit/6116ac010bab6057279723fa7b0e2ccefd1d3972))
+* **ansible:** restore an etcd snapshot from the cargoship_etcd_snapshot module ([#1601](https://github.com/colonel-byte/cargoship/issues/1601)) ([c580d3f](https://github.com/colonel-byte/cargoship/commit/c580d3f84946c19748d5cd55b7768aa968c70d21))
+* **cli:** accept etcd as a shorter name for etcd-snapshot ([#1584](https://github.com/colonel-byte/cargoship/issues/1584)) ([e33947e](https://github.com/colonel-byte/cargoship/commit/e33947e43125087f85a5a0906599386f30607f95))
+* **cli:** add the etcd-snapshot save and ls commands ([#1564](https://github.com/colonel-byte/cargoship/issues/1564)) ([aced5ed](https://github.com/colonel-byte/cargoship/commit/aced5eddfc2c7ef05b88f49e3e2b933d6bb4d7b1))
+* **cli:** add the experimental etcd-snapshot restore command ([#1600](https://github.com/colonel-byte/cargoship/issues/1600)) ([a5217a0](https://github.com/colonel-byte/cargoship/commit/a5217a0b576704d3a375bbf2e6417616275946cf))
+* **dev:** write a zarf package from a package archive ([#1548](https://github.com/colonel-byte/cargoship/issues/1548)) ([c7d6206](https://github.com/colonel-byte/cargoship/commit/c7d6206af67b7b584e1ab41f9ee66cdd8f95077b))
+* **distrocfg:** use a host's private address on upstream clusters ([#1568](https://github.com/colonel-byte/cargoship/issues/1568)) ([536ce82](https://github.com/colonel-byte/cargoship/commit/536ce82ab2f2beb7dbe61c37725d60fc97904f24))
+* **distro:** check the cargoship values against a generated schema ([#1578](https://github.com/colonel-byte/cargoship/issues/1578)) ([789c1f7](https://github.com/colonel-byte/cargoship/commit/789c1f762f1c174c8154e5e51be7ec77a5aa148a))
+* **distro:** honour strict values on prepare and engine-config-sync ([#1582](https://github.com/colonel-byte/cargoship/issues/1582)) ([f83337b](https://github.com/colonel-byte/cargoship/commit/f83337bc93f68a8ff2f3a6696e29dcb46326763d))
+* **distro:** restore an etcd snapshot on an upstream controller ([#1598](https://github.com/colonel-byte/cargoship/issues/1598)) ([67e20ce](https://github.com/colonel-byte/cargoship/commit/67e20ce1700d92bd803d4f37345e1ab28e281189))
+* **distro:** restore an etcd snapshot through the K3s and RKE2 engines ([#1597](https://github.com/colonel-byte/cargoship/issues/1597)) ([4c52a60](https://github.com/colonel-byte/cargoship/commit/4c52a60981e308daef8f5e826d0fa9c1faef7937))
+* **distro:** save and list etcd snapshots through the engine ([#1563](https://github.com/colonel-byte/cargoship/issues/1563)) ([c44f93e](https://github.com/colonel-byte/cargoship/commit/c44f93e5868e75adb462512310ec7e482e3c4d44))
+* **distro:** schedule etcd snapshots on upstream controllers ([#1560](https://github.com/colonel-byte/cargoship/issues/1560)) ([4757574](https://github.com/colonel-byte/cargoship/commit/4757574427a4331b34fbe2a1143d973d97bb33a4))
+* **phase:** restore an etcd snapshot on one controller ([#1599](https://github.com/colonel-byte/cargoship/issues/1599)) ([db4f95c](https://github.com/colonel-byte/cargoship/commit/db4f95cbb4c83ec6d0092c166286d4478860bf74))
+
+
+### Bug Fixes
+
+* **docs:** show whole-number schema defaults as integers ([#1580](https://github.com/colonel-byte/cargoship/issues/1580)) ([44605bb](https://github.com/colonel-byte/cargoship/commit/44605bb29e5b67f21df16649912070a523c9dbd2))
+* **layout:** keep files executable in a pulled package ([#1549](https://github.com/colonel-byte/cargoship/issues/1549)) ([7ad393e](https://github.com/colonel-byte/cargoship/commit/7ad393e56be2c055d94b8761404c1c5d0d3d30cf))
+* **phase:** leave a controller with no engine out of the survivors a reset repoints ([#1596](https://github.com/colonel-byte/cargoship/issues/1596)) ([9b04195](https://github.com/colonel-byte/cargoship/commit/9b041959db299e6b302133ab566bd46f1843a331))
+* **skills:** open the zellij pane in the bottom right corner ([#1575](https://github.com/colonel-byte/cargoship/issues/1575)) ([a7a4475](https://github.com/colonel-byte/cargoship/commit/a7a44755f608337d83320cce5c39bf8239ffc123))
+
+
+### Documentation
+
+* **agents:** say that an agent never merges a pull request ([#1571](https://github.com/colonel-byte/cargoship/issues/1571)) ([f6efd57](https://github.com/colonel-byte/cargoship/commit/f6efd57ffb908a5bacc99ea5900023e2df10cf71))
+* **agents:** zero-pad the layer number in stack branch names ([#1588](https://github.com/colonel-byte/cargoship/issues/1588)) ([a0d896b](https://github.com/colonel-byte/cargoship/commit/a0d896b710a857942aff3dc8fc7e97767cacc728))
+* **ansible:** drop a label_nodes note from modules that have no such parameter ([#1567](https://github.com/colonel-byte/cargoship/issues/1567)) ([d90c30c](https://github.com/colonel-byte/cargoship/commit/d90c30c4746f997c148b9480ea8518e447365d47))
+* **guides:** document the experimental etcd restore and drill it end to end ([#1602](https://github.com/colonel-byte/cargoship/issues/1602)) ([cfe1d48](https://github.com/colonel-byte/cargoship/commit/cfe1d4862b2612ab5416c825e50bd1dc68cffcf9))
+* **guides:** explain comparing package archive checksums ([#1550](https://github.com/colonel-byte/cargoship/issues/1550)) ([38dc7ff](https://github.com/colonel-byte/cargoship/commit/38dc7ff2e30cd817104f729a34f961435dfcc07c))
+
+
+### Miscellaneous
+
+* **build:** ignore built binaries and logs in build/ ([#1569](https://github.com/colonel-byte/cargoship/issues/1569)) ([7332aa1](https://github.com/colonel-byte/cargoship/commit/7332aa1662df306019ca66f5d0c2134e050c7666))
+* **deps:** update commitlint to v21.4.0 ([#1605](https://github.com/colonel-byte/cargoship/issues/1605)) ([e342e35](https://github.com/colonel-byte/cargoship/commit/e342e3536a932d5ea2af800fd8b4afc44dc537d4))
+* **deps:** update module github.com/bodgit/sevenzip to v1.6.10 ([#1572](https://github.com/colonel-byte/cargoship/issues/1572)) ([60505fe](https://github.com/colonel-byte/cargoship/commit/60505fe310b43605b7c8b9df465199475314f91a))
+* **deps:** update module github.com/bodgit/sevenzip to v1.6.9 ([#1552](https://github.com/colonel-byte/cargoship/issues/1552)) ([635695f](https://github.com/colonel-byte/cargoship/commit/635695f83b4fe54c6f6db0cebad6ee5a4015082f))
+* **deps:** update module github.com/nwaples/rardecode/v2 to v2.4.8 ([#1585](https://github.com/colonel-byte/cargoship/issues/1585)) ([3e969bb](https://github.com/colonel-byte/cargoship/commit/3e969bb962f5fffa0a37c7ae7f91b65d0a28b773))
+* **deps:** update openapi ([#1586](https://github.com/colonel-byte/cargoship/issues/1586)) ([c81d5c7](https://github.com/colonel-byte/cargoship/commit/c81d5c7616d7cbc45a5785ad0199d6548ba2408d))
+* **deps:** update openapi to v0.32.0 ([#1573](https://github.com/colonel-byte/cargoship/issues/1573)) ([49a3698](https://github.com/colonel-byte/cargoship/commit/49a3698e58dd5e9b2b0263d5d99e9ee07e668120))
+* **example:** render the upstream snapshot values ([#1561](https://github.com/colonel-byte/cargoship/issues/1561)) ([2c8ea6b](https://github.com/colonel-byte/cargoship/commit/2c8ea6bdb7ae7b66574e36c4aa61c53046b4d0c3))
+* **example:** render the upstream values schemas from the generated schema ([#1579](https://github.com/colonel-byte/cargoship/issues/1579)) ([b1e7bad](https://github.com/colonel-byte/cargoship/commit/b1e7bad6db88caa9ae02e96e9a7f7df63cece298))
+
+
+### CI/CD
+
+* **renovate:** batch go-openapi weekly and hold gomod and action releases for three days ([#1587](https://github.com/colonel-byte/cargoship/issues/1587)) ([a44d07c](https://github.com/colonel-byte/cargoship/commit/a44d07c191ea3aa967dd5cdf5bfc6fa7b7a24bd9))
+
 ## [0.50.0](https://github.com/colonel-byte/cargoship/compare/v0.49.4...v0.50.0) (2026-12-31)
 
 
