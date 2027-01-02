@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -143,7 +144,7 @@ func watchIncusOOB(ctx context.Context, f incus.Fleet) {
 		return
 	}
 	for _, n := range f.Nodes {
-		if err := m.WatchCmd(n.Name, "oob-journal", incus.JournalCmd(ctx, f, n)); err != nil {
+		if err := m.WatchCmd(n.Name, "oob-journal", func() *exec.Cmd { return incus.JournalCmd(ctx, f, n) }); err != nil {
 			fmt.Fprintf(os.Stderr, "not watching %s out of band: %v\n", n.Name, err)
 		}
 	}

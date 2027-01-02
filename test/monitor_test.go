@@ -15,8 +15,10 @@
 package test
 
 import (
+	"fmt"
 	"os/exec"
 	"regexp"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -98,8 +100,12 @@ func TestMonitorWatchCmd(t *testing.T) {
 	m, err := StartMonitor(t.TempDir())
 	require.NoError(t, err)
 
-	cmd := exec.Command("sh", "-c", `printf '2026-03-14T10:00:00+0000 vm0 kernel: eth0 link is up\n'`)
-	require.NoError(t, m.WatchCmd("vm0", "oob-journal", cmd))
+	// Long enough that the command is not started a second time before Stop.
+	m.followAgain = time.Hour
+
+	require.NoError(t, m.WatchCmd("vm0", "oob-journal", func() *exec.Cmd {
+		return exec.Command("sh", "-c", `printf '2026-03-14T10:00:00+0000 vm0 kernel: eth0 link is up\n'`)
+	}))
 
 	// The stream writes from a goroutine, so poll for the line before stopping - Stop would
 	// kill a command that had not run yet.
@@ -117,4 +123,33 @@ func TestMonitorWatchCmd(t *testing.T) {
 	ended, err := m.Grep("vm0", since, since, regexp.MustCompile(`stream ended`))
 	require.NoError(t, err)
 	require.Len(t, ended, 1)
+}
+
+// TestMonitorWatchCmdFollowsAgain checks that a stream whose command exits, as one does when
+// the node it follows reboots, is started again and keeps writing to the same file.
+func TestMonitorWatchCmdFollowsAgain(t *testing.T) {
+	m, err := StartMonitor(t.TempDir())
+	require.NoError(t, err)
+	m.followAgain = 10 * time.Millisecond
+
+	var runs atomic.Int32
+	require.NoError(t, m.WatchCmd("vm0", "oob-journal", func() *exec.Cmd {
+		line := fmt.Sprintf("2026-03-14T10:00:0%d+0000 vm0 kernel: boot %d", runs.Load(), runs.Add(1))
+		return exec.Command("printf", `%s\n`, line)
+	}))
+
+	since := time.Date(2026, 3, 14, 10, 0, 0, 0, time.UTC)
+	require.Eventually(t, func() bool {
+		got, err := m.Grep("vm0", since, since, regexp.MustCompile(`kernel: boot 2$`))
+		return err == nil && len(got) == 1
+	}, 5*time.Second, 10*time.Millisecond)
+	m.Stop()
+
+	first, err := m.Grep("vm0", since, since, regexp.MustCompile(`kernel: boot 1$`))
+	require.NoError(t, err)
+	require.Len(t, first, 1)
+
+	resumed, err := m.Grep("vm0", since, since, regexp.MustCompile(`stream resumed`))
+	require.NoError(t, err)
+	require.NotEmpty(t, resumed)
 }

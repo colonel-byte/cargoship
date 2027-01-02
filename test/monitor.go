@@ -16,6 +16,7 @@ package test
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -36,6 +37,9 @@ import (
 // across hosts should not be built on Grep.
 const grepSkew = 30 * time.Second
 
+// followAgainAfter is how long a stream that ended waits before it is started again.
+const followAgainAfter = 5 * time.Second
+
 // journalFollow is the stream every watched source produces: followed journal lines with a
 // guest-stamped short-iso timestamp leading each line, which is what Grep parses.
 const journalFollow = "journalctl -f -o short-iso"
@@ -47,6 +51,9 @@ const journalFollow = "journalctl -f -o short-iso"
 type Monitor struct {
 	// Dir is where the capture files land, as <name>.<suffix>.log.
 	Dir string
+
+	// followAgain overrides followAgainAfter, for tests.
+	followAgain time.Duration
 
 	mu      sync.Mutex
 	streams []*stream
@@ -74,67 +81,108 @@ func StartMonitor(dir string) (*Monitor, error) {
 // host's: phases disconnect and reconnect the suite's connection deliberately (the
 // prepare-hosts environment update), and a stream riding it would die there by design.
 //
-// shortcut: a stream that dies (host reboot, connection reset) is marked in the file and not
-// reconnected; add reconnection only if a backend without an out-of-band channel shows gaps
-// in practice.
+// A stream that dies is started again: the walks reboot nodes on purpose, and a capture that
+// ended at the first reboot has nothing to say about a failure after it.
 func (m *Monitor) WatchHost(ctx context.Context, name string, h *apicluster.Host) error {
-	client, err := rig.NewClient(rig.WithConnectionFactory(&h.ConnectionConfig))
-	if err != nil {
-		return fmt.Errorf("monitor client for %s: %w", name, err)
-	}
-	if err := client.Connect(ctx); err != nil {
-		return fmt.Errorf("monitor connect to %s: %w", name, err)
-	}
-
 	f, err := m.createFile(name, "journal")
 	if err != nil {
-		client.Disconnect()
 		return err
 	}
-	waiter, err := client.StartProcess(ctx, journalFollow, nil, f, f)
-	if err != nil {
-		client.Disconnect()
-		f.Close() //nolint:errcheck // nothing was written to it
-		return fmt.Errorf("monitor journal stream on %s: %w", name, err)
-	}
-
-	s := &stream{file: f, stop: client.Disconnect, done: make(chan struct{})}
-	go func() {
-		defer close(s.done)
-		err := waiter.Wait()
-		fmt.Fprintf(f, "-- stream ended: %v --\n", err)
-	}()
-	m.add(s)
-	return nil
+	return m.follow(f, func() (func() error, func(), error) {
+		client, err := rig.NewClient(rig.WithConnectionFactory(&h.ConnectionConfig))
+		if err != nil {
+			return nil, nil, fmt.Errorf("monitor client for %s: %w", name, err)
+		}
+		if err := client.Connect(ctx); err != nil {
+			return nil, nil, fmt.Errorf("monitor connect to %s: %w", name, err)
+		}
+		waiter, err := client.StartProcess(ctx, journalFollow, nil, f, f)
+		if err != nil {
+			client.Disconnect()
+			return nil, nil, fmt.Errorf("monitor journal stream on %s: %w", name, err)
+		}
+		return waiter.Wait, client.Disconnect, nil
+	})
 }
 
-// WatchCmd starts cmd and streams its stdout and stderr into <dir>/<name>.<suffix>.log. The
-// command should follow its source until killed - Stop kills it. Used for out-of-band
-// channels like `incus exec <vm> -- journalctl -f`, which reach the guest without touching
-// its network.
-func (m *Monitor) WatchCmd(name, suffix string, cmd *exec.Cmd) error {
+// WatchCmd streams the stdout and stderr of the command newCmd returns into
+// <dir>/<name>.<suffix>.log. The command should follow its source until killed - Stop kills
+// it. Used for out-of-band channels like `incus exec <vm> -- journalctl -f`, which reach the
+// guest without touching its network.
+//
+// newCmd is called again each time the command exits, since a command cannot be run twice,
+// so that the stream comes back after the node it follows reboots.
+func (m *Monitor) WatchCmd(name, suffix string, newCmd func() *exec.Cmd) error {
 	f, err := m.createFile(name, suffix)
 	if err != nil {
 		return err
 	}
-	cmd.Stdout = f
-	cmd.Stderr = f
-	if err := cmd.Start(); err != nil {
-		f.Close() //nolint:errcheck // nothing was written to it
-		return fmt.Errorf("monitor command for %s.%s: %w", name, suffix, err)
-	}
-
-	s := &stream{
-		file: f,
+	return m.follow(f, func() (func() error, func(), error) {
+		cmd := newCmd()
+		cmd.Stdout = f
+		cmd.Stderr = f
+		if err := cmd.Start(); err != nil {
+			return nil, nil, fmt.Errorf("monitor command for %s.%s: %w", name, suffix, err)
+		}
 		// Killing an already-exited process returns an error that means the stream is
 		// already stopped, which is the goal.
-		stop: func() { _ = cmd.Process.Kill() }, //nolint:errcheck
+		return cmd.Wait, func() { _ = cmd.Process.Kill() }, nil //nolint:errcheck
+	})
+}
+
+// follow starts a stream into f and keeps it going until Stop: each time the stream ends it
+// is marked in the file and started again, quietly retrying while the host is down.
+//
+// start returns the running stream's wait and stop. A first start that fails is returned,
+// so a host that cannot be watched at all is reported once rather than retried forever.
+func (m *Monitor) follow(f *os.File, start func() (wait func() error, stop func(), err error)) error {
+	wait, stop, err := start()
+	if err != nil {
+		f.Close() //nolint:errcheck // nothing was written to it
+		return err
+	}
+	again := cmp.Or(m.followAgain, followAgainAfter)
+
+	var mu sync.Mutex // guards stop, which is replaced each time the stream is started again
+	quit := make(chan struct{})
+	s := &stream{
+		file: f,
 		done: make(chan struct{}),
+		stop: func() {
+			close(quit)
+			mu.Lock()
+			defer mu.Unlock()
+			stop()
+		},
 	}
 	go func() {
 		defer close(s.done)
-		err := cmd.Wait()
-		fmt.Fprintf(f, "-- stream ended: %v --\n", err)
+		for {
+			fmt.Fprintf(f, "-- stream ended: %v --\n", wait())
+			for restarted := false; !restarted; {
+				select {
+				case <-quit:
+					return
+				case <-time.After(again):
+				}
+				nextWait, nextStop, err := start()
+				if err != nil {
+					continue
+				}
+				mu.Lock()
+				wait, stop = nextWait, nextStop
+				mu.Unlock()
+				restarted = true
+			}
+			select {
+			case <-quit:
+				// Stop ran while this stream was starting, and stopped the one before it.
+				stop()
+				return
+			default:
+			}
+			fmt.Fprintln(f, "-- stream resumed --")
+		}
 	}()
 	m.add(s)
 	return nil

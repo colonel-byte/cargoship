@@ -275,3 +275,36 @@ func TestIPv4(t *testing.T) {
 	require.Equal(t, []string{"10.3.10.52", "enp5s0"}, ipv4.FindStringSubmatch("10.3.10.52 (enp5s0)\n")[1:])
 	require.Nil(t, ipv4.FindStringSubmatch("\n"))
 }
+
+// TestCloudInitWaitingOn tells a guest agent that is not answering from a cloud-init that is
+// still running, which a wait that timed out has to report differently.
+func TestCloudInitWaitingOn(t *testing.T) {
+	cases := []struct {
+		name string
+		out  string
+		want string
+	}{
+		{
+			name: "no output, the exec never reached the guest",
+			out:  "",
+			want: agentNotAnswering,
+		},
+		{
+			name: "cloud-init answered that it is running",
+			out:  "status: running\n",
+			want: "cloud-init is still running",
+		},
+		{
+			name: "cloud-init answered with extra lines",
+			out:  "\nstatus: running\nextended_status: running\n",
+			want: "cloud-init is still running",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := cloudInitWaitingOn(tc.out); got != tc.want {
+				t.Errorf("cloudInitWaitingOn(%q) = %q, want %q", tc.out, got, tc.want)
+			}
+		})
+	}
+}
