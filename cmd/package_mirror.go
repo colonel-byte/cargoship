@@ -98,7 +98,6 @@ func (o *packageMirrorOptions) run(ctx context.Context, args []string) error {
 	distroLayout, err := distro.Load(ctx, args[0], distro.LoadOptions{
 		CachePath:            cachePath,
 		Architecture:         config.CLIArch,
-		Output:               config.CommonOptions.TempDirectory,
 		VerificationStrategy: o.verify.toStrategy(),
 		VerifyBlobOptions:    o.buildVerifyBlobOptions(),
 	})

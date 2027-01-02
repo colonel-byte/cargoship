@@ -194,7 +194,7 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 	}
 	_, err = remote.PullDistro(ctx, dirPath, opts.OCIConcurrency, layersToPull...)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, os.RemoveAll(dirPath))
 	}
 
 	layoutOpts := layout.DistroLayoutOptions{
@@ -203,7 +203,8 @@ func pullOCI(ctx context.Context, opts pullOCIOptions) (*layout.DistroLayout, er
 	}
 	disLayout, err := layout.LoadFromDir(ctx, dirPath, layoutOpts)
 	if err != nil {
-		return nil, err
+		// A pulled package that is refused is removed, as LoadFromTar removes an unpacked one.
+		return nil, errors.Join(err, os.RemoveAll(dirPath))
 	}
 	// Use the digest resolved from the registry rather than recomputing from local
 	// files. This is cheaper and accurate even for partial pulls where file-based

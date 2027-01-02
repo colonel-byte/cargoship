@@ -259,6 +259,73 @@ func TestCargoshipDevZarfPackage(t *testing.T) {
 	})
 }
 
+// TestCargoshipLoadLeavesNothing covers the commands that read a package: none may leave a copy of
+// the archive, or the package it unpacked, in the temporary directory.
+func TestCargoshipLoadLeavesNothing(t *testing.T) {
+	addr := test.SetupInMemoryRegistry(t)
+	dst, _ := ociRefs(addr, "e2e-test")
+	privPath, _ := cosignKeyPair(t)
+	signedPkg, pubPath := signedPackage(t)
+	// Published up front, for the pull below to be refused.
+	_, published := ociRefs(addr, "e2e-published")
+	_, _, err := e2e.Cargoship(t, "publish", minimalPackage(t), strings.TrimSuffix(published, "/"+minimalPackageName+":"+minimalPackageVersion), "--plain-http", "--confirm")
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr bool
+	}{
+		{
+			name: "publish",
+			args: []string{"publish", minimalPackage(t), dst, "--plain-http", "--confirm"},
+		},
+		{
+			name:    "publish that cannot reach the registry",
+			args:    []string{"publish", minimalPackage(t), "oci://127.0.0.1:1/e2e-test", "--plain-http", "--confirm", "--retries", "1"},
+			wantErr: true,
+		},
+		{
+			name: "verify a signed package",
+			args: []string{"verify", signedPkg, "--key", pubPath},
+		},
+		{
+			name:    "verify an unsigned package",
+			args:    []string{"verify", minimalPackage(t)},
+			wantErr: true,
+		},
+		{
+			name: "sign",
+			args: []string{"sign", minimalPackage(t), "--signing-key", privPath, "--signing-key-pass", cosignKeyPassword, "-o", t.TempDir()},
+		},
+		{
+			name: "mirror",
+			args: []string{"mirror", minimalPackage(t), dst, "--images", "--plain-http"},
+		},
+		{
+			name:    "pull refusing an unsigned package from a registry",
+			args:    []string{"pull", published, "--plain-http", "--verify=always", "-o", t.TempDir()},
+			wantErr: true,
+		},
+		{
+			name:    "apply refusing an unsigned package",
+			args:    []string{"apply", minimalPackage(t), "--config", clusterFixture, "--confirm", "--verify=always"},
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			_, _, err := e2e.Cargoship(t, append(tt.args, "--tmpdir", tmpDir)...)
+			require.Equal(t, tt.wantErr, err != nil, "%v", err)
+
+			left, err := os.ReadDir(tmpDir)
+			require.NoError(t, err)
+			require.Empty(t, left, "everything written to the temporary directory must be removed")
+		})
+	}
+}
+
 func TestCargoshipPublishPullTagOverride(t *testing.T) {
 	pkgPath := minimalPackage(t)
 

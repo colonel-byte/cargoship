@@ -56,11 +56,17 @@ func (d *DistroLayout) Digest() string {
 }
 
 // LoadFromTar unpacks the given archive (any compress/format) and loads it.
-func LoadFromTar(ctx context.Context, tarPath string, opts DistroLayoutOptions) (*DistroLayout, error) {
+func LoadFromTar(ctx context.Context, tarPath string, opts DistroLayoutOptions) (_ *DistroLayout, err error) {
 	dirPath, err := utils.MakeTempDir(config.CommonOptions.TempDirectory)
 	if err != nil {
 		return nil, err
 	}
+	// A layout that is returned is the caller's to clean up; one that is refused is nobody's.
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, os.RemoveAll(dirPath))
+		}
+	}()
 	// Decompress the archive
 	err = archive.Decompress(ctx, tarPath, dirPath, archive.DecompressOpts{})
 	if err != nil {
