@@ -179,3 +179,18 @@ type Snapshotter interface {
 	// ListSnapshots returns the engine's own listing of the snapshots host holds. It changes nothing.
 	ListSnapshots(ctx context.Context, host *cluster.Host) (string, error)
 }
+
+// Restorer is implemented by a distro cargoship can restore an etcd snapshot on, in place, as a
+// one-member cluster. Experimental. k0s does not implement it. Same optional-interface pattern as Snapshotter.
+type Restorer interface {
+	// CheckSnapshot reports whether host can restore the snapshot file at path. It changes nothing,
+	// and is run before anything is stopped.
+	CheckSnapshot(ctx context.Context, host *cluster.Host, path string) error
+	// StopDatastore stops etcd and the API server on host, so that no controller serves the state
+	// being replaced. It is run on every controller before RestoreSnapshot is run on one of them.
+	StopDatastore(ctx context.Context, host *cluster.Host) error
+	// RestoreSnapshot replaces host's etcd data with the snapshot file at path on that host, which
+	// must pass ValidateSnapshotPath, and returns the engine's own output. The host is left as the
+	// only etcd member; every other controller has to be reset and joined again.
+	RestoreSnapshot(ctx context.Context, host *cluster.Host, path string) (string, error)
+}

@@ -15,6 +15,7 @@
 package distrocfg
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 
@@ -86,4 +87,9 @@ func (d *RKE2) StopControllerService(h *cluster.Host) error {
 // StopWorkerService implements Distro.
 func (d *RKE2) StopWorkerService(h *cluster.Host) error {
 	return d.stopService(h, d.GetWorkerService(), "rke2-killall.sh")
+}
+
+// StopDatastore stops the server and everything it started, which is where etcd and the API server run.
+func (d *RKE2) StopDatastore(_ context.Context, h *cluster.Host) error {
+	return d.StopControllerService(h)
 }
