@@ -227,6 +227,8 @@ zarf package deploy ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.ta
 cargoship publish ./zarf-package-distro-rancher-k3s-multi-amd64-1.36.4-k3s1.tar.zst oci://registry.example.com/distros
 ```
 
+`distro.create.zarf: true` in the config file does the same for every `create`, and `--zarf=false` overrides it for one.
+
 - **It is the package `dev zarf package` writes**, so everything above holds for it. The architecture in its name is the first the package covers; to name another, build the ordinary archive and convert it with `dev zarf package --architecture`.
 - **A cargoship older than this flag cannot read one.** It reports that `distro.yaml` is missing. Keep the ordinary archive where an older binary still has to load it.
 - **Two commands do not follow.** `cargoship sign` reads one and writes the ordinary `cargoship-*.tar.zst`, since the signature belongs to the distro package, and `cargoship dev sha256sum --extract-path` looks inside the Zarf package, where there is no `distro.yaml`.

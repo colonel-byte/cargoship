@@ -346,6 +346,7 @@ func setDefaults() {
 	v.SetDefault(configPath("DistroOpts", "KubeConfig"), "")
 	v.SetDefault(configPath("DistroOpts", "CreateOpts", "ContentStore"), []string{})
 	v.SetDefault(configPath("DistroOpts", "CreateOpts", "HaulerStore"), "")
+	v.SetDefault(configPath("DistroOpts", "CreateOpts", "Zarf"), false)
 	v.SetDefault(configPath("DistroOpts", "ReceiptPath"), "")
 	v.SetDefault(configPath("DistroOpts", "Type"), "")
 	v.SetDefault(configPath("DistroOpts", "Retry"), 0)

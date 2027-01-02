@@ -126,6 +126,21 @@ func TestCargoshipCreateZarf(t *testing.T) {
 		require.Equal(t, zarfIndex(t, requireSinglePackage(t, convertedDir)), zarfIndex(t, created))
 	})
 
+	t.Run("the config key turns it on and the flag turns it off again", func(t *testing.T) {
+		// The environment form of distro.create.zarf, which is read through the same key.
+		t.Setenv("DISTRO_DISTRO_CREATE_ZARF", "true")
+
+		outDir := t.TempDir()
+		_, _, err := e2e.Cargoship(t, "create", minimalDistroDir, "-o", outDir)
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(filepath.Base(requireSinglePackage(t, outDir)), "zarf-package-distro-"))
+
+		outDir = t.TempDir()
+		_, _, err = e2e.Cargoship(t, "create", minimalDistroDir, "-o", outDir, "--zarf=false")
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(filepath.Base(requireSinglePackage(t, outDir)), "cargoship-"))
+	})
+
 	t.Run("zarf loads it", func(t *testing.T) {
 		zarf, err := exec.LookPath("zarf")
 		if err != nil {

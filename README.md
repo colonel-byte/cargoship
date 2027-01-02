@@ -440,6 +440,14 @@ cargoship dev zarf package ./build/cargoship-distro-amd64.tar.zst -o ./build
 cargoship create . --zarf -o ./build
 ```
 
+To build every package that way, set it in the config file:
+
+```yaml
+distro:
+  create:
+    zarf: true
+```
+
 ### 12. Record a Run for Audit
 
 ```bash

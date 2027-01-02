@@ -189,6 +189,10 @@ type DistroCreateOptions struct {
 	// architecture. A file entry is answered by the first bundle holding that entry's
 	// architecture, and an image reference by every bundle holding it at once.
 	ContentStore []string `json:"content_store,omitempty" mapstructure:"content_store" jsonschema:"example=/opt/hauls/haul.tar.zst,example=~/packages/zarf-package-foo-amd64.tar.zst"`
+	// Zarf writes the package as a Zarf package, which `zarf package deploy` puts in a Zarf
+	// registry and cargoship reads like any other package archive. No ordinary archive is
+	// written beside it. Honoured by `cargoship create`.
+	Zarf bool `json:"zarf,omitempty" mapstructure:"zarf"`
 	// HaulerStore is the former spelling of ContentStore, which reads a hauler store and
 	// nothing else.
 	//
