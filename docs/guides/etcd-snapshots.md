@@ -201,6 +201,8 @@ cargoship apply --config ./cargoship-config.yaml <the package and flags the clus
 
 Each reset removes the engine and its data from that one controller, and the apply joins them all again as new members. Until then the cluster runs on one etcd member, with no tolerance for losing it.
 
+**Restore on the controller the inventory lists first, where you can.** Every restore run so far was on the first controller, and restoring on a later one is untested. A reset runs its `kubectl` commands on the first controller in the inventory that it is not removing and whose engine service is running. On an upstream cluster that service is the kubelet, which keeps running on a controller the restore stopped, so a reset after a restore on a later controller may choose one that has no API server and fail. If the snapshot you need is on a later controller, expect to work through that by hand, and follow your engine's own documentation.
+
 ### When it fails part way
 
 A failure before step 3 has changed nothing. A failure from step 3 on says the cluster is down, because etcd is stopped on the controllers, and the engine's own output is printed above the error.
