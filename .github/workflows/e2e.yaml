@@ -43,11 +43,13 @@ jobs:
         env:
           CGO_ENABLED: 0
           # Everything the build needs is vendored, so make any accidental network
-          # access fail fast. Matches magefiles/utils.go.
+          # access fail fast.
           GOFLAGS: -mod=vendor
           GOPROXY: "off"
           GOSUMDB: "off"
           GOTOOLCHAIN: local
+          # Build with Go's native FIPS 140-3 crypto module enabled.
+          GOFIPS140: latest
 
       - name: Upload binary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

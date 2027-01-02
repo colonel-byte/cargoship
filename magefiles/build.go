@@ -37,6 +37,8 @@ func (Build) Binary(
 	os *string,
 	// target architecture (defaults to host runtime.GOARCH)
 	arch *string,
+	// build with the FIPS 140-3 crypto module (defaults to false, the stock-crypto binary)
+	fips *bool,
 ) error {
 	targetOS := runtime.GOOS
 	if os != nil && *os != "" {
@@ -46,7 +48,7 @@ func (Build) Binary(
 	if arch != nil && *arch != "" {
 		targetArch = *arch
 	}
-	return build.Binary(targetOS, targetArch)
+	return build.Binary(targetOS, targetArch, fips != nil && *fips)
 }
 
 // All builds all cargoship binaries, on the host

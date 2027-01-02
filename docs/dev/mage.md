@@ -21,13 +21,14 @@ Mage targets are organized into logical Go namespaces to group related operation
 
 The `Build` namespace is the default target and the build path for the Cargoship binary. It compiles natively with the host's Go toolchain:
 
-*   `Binary` - Compiles the binary for the host's platform by default, or for a specified OS and architecture via `-os` and `-arch` flags.
+*   `Binary` - Compiles the binary for the host's platform by default, or for a specified OS and architecture via `-os` and `-arch` flags. Builds stock crypto by default; `-fips=true` sets `GOFIPS140=latest` for the FIPS 140-3 variant.
 *   `All` - Compiles all release binaries into `build/`.
 *   `Examples` - Builds a package from every example definition using the cargoship binary on `PATH` (not a binary built here), exercising the same path a release user would take. Gigabytes per package and hours in total; one failure does not stop the run.
 
 ```sh
 mage build:binary                        # build for this host's OS/arch
 mage build:binary -os=darwin -arch=arm64 # build build/cargoship_darwin_arm64
+mage build:binary -fips=true             # FIPS 140-3 variant, with GOFIPS140=latest
 mage build:all                           # build every release binary into build/
 mage build:examples                      # build every example package with cargoship on PATH
 mage                                     # same as `mage build:all` -- it is the default target

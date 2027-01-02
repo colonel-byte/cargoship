@@ -136,6 +136,7 @@
 - [e2e-incus](dev/e2e-incus.md)
 - [e2e-phase-tests](dev/e2e-phase-tests.md)
 - [e2e-tests](dev/e2e-tests.md)
+- [fips-build](dev/fips-build.md)
 - [fuzz-tests](dev/fuzz-tests.md)
 - [goreleaser](dev/goreleaser.md)
 - [mage-test-manual](dev/mage-test-manual.md)

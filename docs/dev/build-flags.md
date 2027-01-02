@@ -2,7 +2,7 @@
 
 This document explains the compiler flags, linker flags, and environment variables used when compiling the `cargoship` binary, and why each one is set. They are defined in `pkg/utils/build/utils.go`, which the Mage host build path (`magefiles/pkg/build/build.go`) uses.
 
-That package exposes two functions, `LDFlags(version, commit string) string` and `GCFLags() string`. The build site additionally sets `CGO_ENABLED=0` and passes `-trimpath` directly in its `go build` invocation rather than through these shared helpers. `.goreleaser.yaml` and `.github/workflows/e2e.yaml` spell the same flags out inline, so a change here has to be made in those two files as well.
+That package exposes two functions, `LDFlags(version, commit string) string` and `GCFLags() string`. The build site additionally sets `CGO_ENABLED=0` and passes `-trimpath` directly in its `go build` invocation rather than through these shared helpers. `mage build:binary -fips=true` also sets `GOFIPS140=latest`; see [fips-build](fips-build.md). `.goreleaser.yaml` and `.github/workflows/e2e.yaml` spell the same flags out inline, so a change here has to be made in those two files as well.
 
 ## Why this matters
 

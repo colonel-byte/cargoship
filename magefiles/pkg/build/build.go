@@ -31,7 +31,7 @@ import (
 //
 // The source is ./cmd/cargoship rather than the root ./main.go: the root entry point is for
 // `go run .` during development and leaves out the Ansible module dispatch. See main.go.
-func Binary(oper, arch string) error {
+func Binary(oper, arch string, fips bool) error {
 	bin := fmt.Sprintf("build/cargoship_%s_%s", oper, arch)
 	fmt.Println("building: " + bin)
 
@@ -43,6 +43,10 @@ func Binary(oper, arch string) error {
 		"GOOS":        oper,
 		"GOARCH":      arch,
 		"CGO_ENABLED": "0",
+	}
+	if fips {
+		// Build with Go's native FIPS 140-3 crypto module enabled.
+		env["GOFIPS140"] = "latest"
 	}
 
 	gc := buildutil.GCFLags()
@@ -63,7 +67,7 @@ func All() error {
 		{"darwin", "arm64"},
 	}
 	for _, t := range targets {
-		if err := Binary(t[0], t[1]); err != nil {
+		if err := Binary(t[0], t[1], false); err != nil {
 			fmt.Printf("got an error: %v\n", err)
 		}
 	}
