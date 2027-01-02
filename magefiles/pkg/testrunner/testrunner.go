@@ -30,7 +30,7 @@ import (
 
 // RunE2E builds the binary the suite drives, then runs go test against pkg.
 func RunE2E(timeout string, pkg string, extra ...string) error {
-	if err := build.Binary(runtime.GOOS, runtime.GOARCH); err != nil {
+	if err := build.Binary(runtime.GOOS, runtime.GOARCH, false); err != nil {
 		return err
 	}
 	return RunE2ENoBuild(timeout, pkg, extra...)

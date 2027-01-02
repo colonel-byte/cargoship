@@ -4,7 +4,7 @@
 
 Three jobs, "Basic build":
 
-1. **build-e2e** - builds the `cargoship` binary (`CGO_ENABLED=0`, fully vendored/offline build) and uploads it as an artifact.
+1. **build-e2e** - builds the `cargoship` binary (`CGO_ENABLED=0`, `GOFIPS140=latest`, fully vendored/offline build) and uploads it as an artifact.
 2. **e2e-noncluster** (needs build-e2e) - downloads that binary and runs the non-cluster e2e test groups (misc and package commands), which need no Docker/bootloose infrastructure. Uses `-short` to additionally skip example packages, which would otherwise pull ~1.5GB of engine artifacts and images.
 3. **binary-size** (needs build-e2e) - compares the PR's binary size against the latest release's binary and posts the diff as a sticky PR comment. Pull requests only; there is no pull request to comment on in a merge group.
 
