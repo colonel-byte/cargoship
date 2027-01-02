@@ -17,6 +17,7 @@ package phase
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/colonel-byte/cargoship/api/colonel-byte.dev/v1alpha1/cluster"
@@ -34,6 +35,8 @@ func controllerHosts(names ...string) cluster.Hosts {
 			Role:     cluster.RoleController,
 		}
 		h.SetServices(fakeRunningServices{})
+		// An engine version is what marks the engine as installed, which a survivor has to be.
+		h.Metadata.DistroVersion = "v1.36.4+rke2r1"
 		hosts = append(hosts, h)
 		_ = i
 	}
@@ -47,13 +50,26 @@ func TestReconfigureSurvivorsElectsTheFirstHostThatStays(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		hosts       []string
-		targets     []string
+		name    string
+		hosts   []string
+		targets []string
+		// uninstalled names controllers an earlier reset already took the engine off.
+		uninstalled []string
 		wantLeader  string
 		wantRemoved int
+		wantKept    int
 		wantRun     bool
 	}{
+		{
+			name:        "a controller reset by an earlier run is not a survivor to repoint",
+			hosts:       []string{"kc0", "kc1", "kc2"},
+			targets:     []string{"kc2"},
+			uninstalled: []string{"kc1"},
+			wantLeader:  "kc0",
+			wantRemoved: 1,
+			wantKept:    1,
+			wantRun:     true,
+		},
 		{
 			name:        "the first controller is removed",
 			hosts:       []string{"kc0", "kc1", "kc2"},
@@ -92,6 +108,11 @@ func TestReconfigureSurvivorsElectsTheFirstHostThatStays(t *testing.T) {
 			t.Parallel()
 
 			hosts := controllerHosts(tt.hosts...)
+			for _, h := range hosts {
+				if slices.Contains(tt.uninstalled, h.Hostname) {
+					h.Metadata.DistroVersion = ""
+				}
+			}
 			m := &Manager{
 				Config: &cluster.Cluster{
 					Spec: cluster.Spec{
@@ -105,6 +126,9 @@ func TestReconfigureSurvivorsElectsTheFirstHostThatStays(t *testing.T) {
 			require.NoError(t, p.Prepare(context.Background(), m.Config, nil))
 
 			require.Len(t, p.removed, tt.wantRemoved)
+			if tt.wantKept != 0 {
+				require.Len(t, p.survivors, tt.wantKept)
+			}
 			require.Equal(t, tt.wantRun, p.ShouldRun(),
 				"a teardown has nothing to repoint, and neither does a run that kept every controller")
 			if tt.wantLeader != "" {
