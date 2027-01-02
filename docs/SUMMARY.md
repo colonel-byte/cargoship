@@ -56,6 +56,7 @@
   - [engine-config-sync](commands/cargoship_engine-config-sync.md)
   - [etcd-snapshot](commands/cargoship_etcd-snapshot.md)
     - [ls](commands/cargoship_etcd-snapshot_ls.md)
+    - [restore](commands/cargoship_etcd-snapshot_restore.md)
     - [save](commands/cargoship_etcd-snapshot_save.md)
   - [import](commands/cargoship_import.md)
   - [inventory](commands/cargoship_inventory.md)
@@ -116,6 +117,7 @@
 
 - [apply](phases/apply.md)
 - [engine-config-sync](phases/engine-config-sync.md)
+- [etcd-snapshot-restore](phases/etcd-snapshot-restore.md)
 - [etcd-snapshot](phases/etcd-snapshot.md)
 - [kube-config](phases/kube-config.md)
 - [prepare](phases/prepare.md)

@@ -33,7 +33,7 @@ cargoship COMMAND [flags]
 * [cargoship create](./cargoship_create.md)	 - Creates a Cargoship Package from a given directory or the current directory
 * [cargoship dev](./cargoship_dev.md)	 - Commands for working on a definition or on cargoship itself
 * [cargoship engine-config-sync](./cargoship_engine-config-sync.md)	 - Sync engine config (registries, audit, and pod security) to a cluster, draining and restarting the engine service on any node whose config has drifted
-* [cargoship etcd-snapshot](./cargoship_etcd-snapshot.md)	 - Save and list etcd snapshots on the control-plane nodes
+* [cargoship etcd-snapshot](./cargoship_etcd-snapshot.md)	 - Save, list and restore etcd snapshots on the control-plane nodes
 * [cargoship import](./cargoship_import.md)	 - Converts an OCI Image Layout archive into a native Cargoship package
 * [cargoship inventory](./cargoship_inventory.md)	 - Generates a cluster inventory from another source of truth
 * [cargoship kube-config](./cargoship_kube-config.md)	 - Get the admin kube-config for a control-plane node

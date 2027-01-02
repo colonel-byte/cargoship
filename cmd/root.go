@@ -104,6 +104,10 @@ const (
 	InstallKubeConfigPath = "kubeconfig"
 	// InstallSnapshotName flag
 	InstallSnapshotName = "name"
+	// InstallSnapshotHost flag
+	InstallSnapshotHost = "host"
+	// InstallSnapshotPath flag
+	InstallSnapshotPath = "snapshot"
 	// InstallSetCurrentContext flag
 	InstallSetCurrentContext = "set-current-context"
 	// InstallVaultPasswordFile flag

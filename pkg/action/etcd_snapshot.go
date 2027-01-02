@@ -167,7 +167,15 @@ func (a EtcdRestore) Results() []phase.SnapshotResult {
 func (a EtcdRestore) Stopped() []string {
 	var names []string
 	for _, h := range a.restore.Stopped() {
-		names = append(names, h.String())
+		// A hostname, configured or reported, is what reset's --target-hosts matches.
+		switch {
+		case h.Hostname != "":
+			names = append(names, h.Hostname)
+		case h.Metadata.Hostname != "":
+			names = append(names, h.Metadata.Hostname)
+		default:
+			names = append(names, h.String())
+		}
 	}
 	return names
 }
