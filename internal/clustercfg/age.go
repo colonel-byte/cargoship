@@ -16,6 +16,7 @@ package clustercfg
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"errors"
 	"fmt"
 	"io"
@@ -106,12 +107,29 @@ func explainNoIdentityMatch(err error) error {
 	return fmt.Errorf("none of the configured age identities can decrypt this value; it is encrypted to %s recipients", strings.Join(noMatch.StanzaTypes, ", "))
 }
 
+// errAgeKeysInFIPSOnly is the answer to a native age key under GODEBUG=fips140=only.
+var errAgeKeysInFIPSOnly = errors.New("age keys use X25519, which is not allowed in FIPS 140-only mode")
+
+// refuseAgeKeysInFIPSOnly returns an error where generating or parsing a native age key would hang.
+//
+// Under GODEBUG=fips140=only the runtime refuses X25519, and the hybrid KEM behind an age1pq1 key
+// answers a refused key by drawing another, forever. Refusing first turns that into an error.
+func refuseAgeKeysInFIPSOnly() error {
+	if fips140.Enforced() {
+		return errAgeKeysInFIPSOnly
+	}
+	return nil
+}
+
 // GenerateAgeIdentity returns a new post-quantum hybrid key pair.
 //
 // Hybrid rather than a choice of algorithms because it is the one age-keygen generates: since age
 // v1.4.0 X25519 keys are deprecated as not post-quantum, and there is nothing to pick between
 // here. Existing X25519 identities still decrypt; only generation moved.
 func GenerateAgeIdentity() (*age.HybridIdentity, error) {
+	if err := refuseAgeKeysInFIPSOnly(); err != nil {
+		return nil, fmt.Errorf("generating an age key pair: %w", err)
+	}
 	id, err := age.GenerateHybridIdentity()
 	if err != nil {
 		return nil, fmt.Errorf("generating an age key pair: %w", err)
@@ -159,6 +177,9 @@ func AgeRecipientsIn(r io.Reader) ([]string, error) {
 		return nil, errors.New("that is an SSH private key, whose public key this cannot print: use the \".pub\" file ssh-keygen wrote beside it, or run 'ssh-keygen -y -f' against it")
 	}
 
+	if err := refuseAgeKeysInFIPSOnly(); err != nil {
+		return nil, fmt.Errorf("reading age identities: %w", err)
+	}
 	identities, err := age.ParseIdentities(bytes.NewReader(contents))
 	if err != nil {
 		return nil, fmt.Errorf("reading age identities: %w", err)

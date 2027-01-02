@@ -79,7 +79,7 @@ $ GODEBUG=fips140=only ./build/cargoship_linux_amd64 version
 unset-development-only
 ```
 
-`version` does no crypto, so on its own it shows only that the module's self-tests pass. A command that reaches a non-approved primitive is refused with an error naming `FIPS 140-only mode`.
+`version` does no crypto, so on its own it shows only that the module's self-tests pass. A command that reaches a non-approved primitive is refused with an error naming `FIPS 140-only mode`. In cargoship that is all of age and nothing else that has been tried: its keys are X25519, alone or in a post-quantum hybrid, and its payload cipher is ChaCha20-Poly1305, so `vault keygen` and age encryption and decryption fail under `only` with any kind of key, while Ansible Vault passwords and cosign signing and verification keep working. The [age guide](../guides/age-encryption.md#age-and-fips-140-3) says what an operator should do about it. They still work in the binary's default `on` mode, where the FIPS variant runs the same non-approved age primitives the stock one does.
 
 ### Verifying a container image was built FIPS-enabled
 
@@ -145,3 +145,23 @@ f1c536bbfc8657a46e6579f64308a06dee26436c345d807e7f3d6baa7c57a04f  /tmp/from-ubi-
 ```
 
 The FIPS and stock hashes must differ from each other; if they match, the two `dockers_v2` entries are pointing at the same build id and the variants are not really distinct.
+### Testing the FIPS variant
+
+`mage test:endToEndNonCluster -fips=true` builds the FIPS variant and runs the whole non-cluster suite against it. Two tests in `test/e2e/noncluster/23_fips_test.go` are about the variant itself: `TestCargoshipFIPSVariant` reads the binary's build settings and fails if they do not match what the run asked for, and `TestCargoshipFIPSOnlyMode` runs commands under `GODEBUG=fips140=only` and pins which are refused. The second runs against either variant, since the setting and not the build draws that line.
+
+The cluster suite can be driven by the FIPS variant as well. Its targets do not build a binary, they use the one under `build/`, so build the variant first and then run a walk - the [Incus backend](e2e-incus.md) is the one to use, since it is real virtual machines of both OS families with a reachable cluster API:
+
+```sh
+mage build:binary -fips=true
+CARGOSHIP_E2E_DISTRO=rke2 mage test:endToEndClusterIncus
+```
+
+That run covers the FIPS binary on the management node and nothing about the nodes. As of this writing the fleet's hosts are not FIPS-enabled - the Rocky nodes boot with `fips_enabled=0`, Ubuntu has no such switch, and no backend has an option to change that - and rke2 is installed on them in its ordinary mode. So what it shows is that the binary's SSH client, package handling and Kubernetes client work through Go's validated module against hosts running stock crypto. It does not show that cargoship connects to a host whose `sshd` accepts only approved algorithms, or that what it installs works on a FIPS-mode kernel; neither has been tested.
+
+### Still to be tested
+
+None of the following has been run, so treat each as unknown rather than as working. They need a fleet whose hosts are FIPS-enabled, which no e2e backend can bring up yet - it would be an option on the Incus or microvm fleet that boots the Enterprise Linux nodes with `fips=1` and the `FIPS` crypto policy.
+
+- **cargoship against FIPS-enabled hosts.** A FIPS-mode `sshd` drops the key exchanges, ciphers and key types outside the approved set, and those are the ones most SSH clients prefer. Whether cargoship's client negotiates with such a host is untested, and so is the fleet's own SSH key, which the harness generates as `ssh-ed25519`.
+- **The engines on FIPS-enabled hosts.** Whether the rke2, k3s, kubeadm and k0s installs cargoship performs come up on a FIPS-mode kernel, and whether rke2 then runs in its own FIPS mode, is untested.
+- **cargoship under `GODEBUG=fips140=only` against a fleet.** `TestCargoshipFIPSOnlyMode` covers local commands only. No walk has been run with the setting, so what the runtime refuses in the SSH and Kubernetes clients is not known.

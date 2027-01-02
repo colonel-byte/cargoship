@@ -88,18 +88,19 @@ The `Test` namespace hosts the integration and validation suites:
 *   `Fuzz` - Replays the fuzz seed corpus (the `f.Add` values in each target plus anything committed under `fuzz/testdata/fuzz/<Target>/`). Calls the packages in process; needs no binary, cluster, or network. See [fuzz-tests](fuzz-tests.md).
 
 ```sh
-mage test:endToEnd              # build the binary, then run both e2e groups (needs Docker)
-mage test:endToEndNonCluster    # run the misc/package command suites, no cluster needed
-mage test:endToEndCluster       # run the install command suite against a bootloose cluster
-mage test:endToEndClusterStage  # same, but stop at the pre-engine staging boundary
-mage test:endToEndClusterDryRun # run only the --dry-run walk against the staging cluster
-mage test:endToEndClusterVM     # same suite against local VMs -- the only backend that runs SELinux/fapolicyd/firewalld
-mage test:endToEndClusterIncus  # same suite against Incus VMs -- real VMs and mixed OS families at once
-mage test:endToEndClusterLXC  # same suite against Incus system containers -- quick, no SELinux/firewall/reboot
-mage test:endToEndClusterUpgrade # same, with the upgrade walk turned on
+mage test:endToEnd                                      # build the binary, then run both e2e groups (needs Docker)
+mage test:endToEndNonCluster                            # run the misc/package command suites, no cluster needed
+mage test:endToEndNonCluster -fips=true                 # same, against the FIPS 140-3 variant of the binary
+mage test:endToEndCluster                               # run the install command suite against a bootloose cluster
+mage test:endToEndClusterStage                          # same, but stop at the pre-engine staging boundary
+mage test:endToEndClusterDryRun                         # run only the --dry-run walk against the staging cluster
+mage test:endToEndClusterVM                             # same suite against local VMs -- the only backend that runs SELinux/fapolicyd/firewalld
+mage test:endToEndClusterIncus                          # same suite against Incus VMs -- real VMs and mixed OS families at once
+mage test:endToEndClusterLXC                            # same suite against Incus system containers -- quick, no SELinux/firewall/reboot
+mage test:endToEndClusterUpgrade                        # same, with the upgrade walk turned on
 mage test:endToEndClusterInventory -path ./cluster.yaml # against hosts that already exist
-mage test:cleanCluster          # remove bootloose containers left behind by a killed run
-mage test:fuzz                  # replay the fuzz seed corpus
+mage test:cleanCluster                                  # remove bootloose containers left behind by a killed run
+mage test:fuzz                                          # replay the fuzz seed corpus
 ```
 
 ### `Generate` Namespace

@@ -476,6 +476,21 @@ printf hunter2 | age --encrypt --armor --recipient age1ql3z... > ct.txt
 cargoship vault decrypt --age-identity-file ~/.age/cargoship.key < ct.txt
 ```
 
+## age and FIPS 140-3
+
+age is not built from FIPS 140-3 approved algorithms, and no build of Cargoship changes that. Its own keys and `ssh-ed25519` keys are X25519, alone or paired with ML-KEM in the post-quantum form, and whatever the key, the value itself is encrypted with ChaCha20-Poly1305. Neither X25519 nor ChaCha20-Poly1305 is approved.
+
+What that means depends on how the binary is run:
+
+| How Cargoship runs                                           | What age does                                                     |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| The stock binary, or the FIPS variant in its default mode    | Works. The FIPS variant runs the same age code the stock one does |
+| Either binary with `GODEBUG=fips140=only` in the environment | Refused. Every age command fails, naming `FIPS 140-only mode`     |
+
+So the FIPS variant does not make an age-encrypted value FIPS-protected: it only moves the approved algorithms Cargoship uses elsewhere into Go's validated module. `GODEBUG=fips140=only` is the setting that refuses everything outside the approved set, and under it `vault keygen`, and encrypting or decrypting with any age recipient or identity - a native key, an `ssh-ed25519` key or an `ssh-rsa` key - stops with an error before anything is written.
+
+Where a configuration has to stay inside the approved set, encrypt it with Ansible Vault instead, which is AES-256 and HMAC-SHA-256 and keeps working under `GODEBUG=fips140=only`: see [vault-encryption](vault-encryption.md). A document already holding age values moves across with the age-to-Vault `rekey` at the end of [Migrating from Ansible Vault](#migrating-from-ansible-vault), run before `fips140=only` is set, since reading the age values is what that setting refuses. Signing and verifying a package with a cosign key is unaffected either way. See [FIPS builds](../dev/fips-build.md) for what the variant is and how to check a binary.
+
 ## What Is Not Supported
 
 * **`ssh-agent`.** A passphrase-protected SSH key is prompted for directly; a key held in an agent is not reachable, because age's SSH support needs the private key itself rather than a signing oracle.

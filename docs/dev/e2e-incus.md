@@ -12,6 +12,8 @@ CARGOSHIP_E2E_DISTRO=k0s mage test:endToEndClusterIncus # k0s rather than k3s
 CARGOSHIP_E2E_FROM_RELEASE=latest CARGOSHIP_E2E_UPGRADE=1 mage test:endToEndClusterIncus # take over a cluster the last release installed
 ```
 
+The suite drives whatever binary is under `build/`, so `mage build:binary -fips=true` beforehand runs any of these with the FIPS 140-3 variant. The nodes are not FIPS-enabled and neither is the rke2 installed on them, so that run is about the binary alone - see [Testing the FIPS variant](fips-build.md#testing-the-fips-variant).
+
 The suite brings the fleet up itself, at the size the join walk needs - a Rocky controller, an Ubuntu worker, and two Rocky workers, the last held out of the apply walk as the join machine - and tears it down afterward. Nothing needs root; everything goes through the `incus` CLI, so the only prerequisites are that CLI on `PATH` and a reachable daemon (a remote one already added with `incus remote add`).
 
 The mage target defaults `CARGOSHIP_E2E_DISTRO=k3s`, and `rke2` is there to ask for: its packages carry RPMs for the Rocky nodes and a tarball for the Ubuntu one, which joins from the binary - see [microvm](microvm.md). The k3s walk installs k3s on SELinux-enforcing Rocky nodes and an Ubuntu worker in one cluster, loading the k3s policy module through `spec.config.os.selinux.modules`. `upstream` installs `example/upstream-cilium` with kubeadm, from RPMs on the Rocky nodes and debs on the Ubuntu one. `k0s` installs `example/k0s-kuberouter`, the same binary on every node.
