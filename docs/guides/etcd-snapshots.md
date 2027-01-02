@@ -4,7 +4,7 @@ K3s and RKE2 snapshot their embedded etcd on a schedule of their own. Upstream K
 
 It is off by default. A cluster that leaves it off has no etcd backup from cargoship.
 
-**Experimental: do not make this a cluster's only backup yet.** Installing the timer and taking snapshots are covered by the upstream end-to-end walk. Turning snapshots off again on a live cluster is not: the removal has only been run against a stand-in for `systemctl`. Restoring a snapshot is done by hand, and cargoship does not yet document it.
+**Experimental: do not make this a cluster's only backup yet.** Installing the timer and taking snapshots are covered by the upstream end-to-end walk. Turning snapshots off again on a live cluster is not: the removal has only been run against a stand-in for `systemctl`. Restoring one with `cargoship etcd-snapshot restore` is newer and less tested than any of that: see [Restoring a snapshot](#restoring-a-snapshot) before you use it.
 
 ## Turning it on
 
@@ -155,6 +155,68 @@ On K3s and RKE2 the snapshot lands where the engine keeps its own, `<data-dir>/s
 ### From a playbook
 
 The `colonel_byte.cargoship.cargoship_etcd_snapshot` module runs the same two commands, and returns what each controller printed as `cargoship.snapshots`. See [its reference page](../ansible/cargoship/module_etcd_snapshot.md).
+
+## Restoring a snapshot
+
+**Experimental. For a production cluster, follow your engine's own restore documentation and not this command:** [K3s](https://docs.k3s.io/cli/etcd-snapshot), [RKE2](https://docs.rke2.io/datastore/backup_restore) or [Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/). `cargoship etcd-snapshot restore` has been run on test fleets only. Use it on a cluster you can afford to rebuild, until it has earned more trust than that.
+
+It restores in place: on the hosts the cluster already runs on, which must still exist and answer SSH. It does not rebuild a cluster on new hosts, does not move a snapshot from one host to another, and does not support k0s.
+
+```sh
+cargoship etcd-snapshot ls --config ./cargoship-config.yaml --distro upstream
+cargoship etcd-snapshot restore --config ./cargoship-config.yaml --distro upstream --host kc0 --snapshot /var/lib/etcd-snapshots/pre-upgrade-kc0-1767225600.db --confirm
+```
+
+`--host` is the controller that holds the snapshot, by hostname or by its address in the inventory, and `--snapshot` is the file's path on that controller, as `ls` shows it. Without `--confirm` nothing is stopped and nothing is restored, and the command exits with code 4.
+
+What it does, in order:
+
+1. **Checks the snapshot, and stops nothing yet.** The engine must be one it can restore, the host a controller in the inventory, and the file readable on it. On upstream that check is `etcdutl snapshot status`.
+2. **Takes the cluster lock**, so that no `apply` or `reset` runs against the controllers meanwhile.
+3. **Stops etcd and the API server on every controller**, so that none keeps serving the state being replaced. The cluster's API is down from here until the restored controller is back.
+4. **Restores the snapshot on `--host`**, as an etcd cluster of one member. The old data is kept, not deleted.
+5. **Starts that controller again** and waits up to ten minutes for its API server to answer.
+6. **Prints what is left to do.** Every other controller is still stopped.
+
+| Engine   | How every controller is stopped                                                                                 | What restores the snapshot on `--host`                                           | Where the old data is kept                 |
+| -------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| K3s      | The `k3s` service is stopped, then `k3s-killall.sh` is run                                                      | `k3s server --cluster-reset --cluster-reset-restore-path=<snapshot>`             | By the engine, under `<data-dir>/server`   |
+| RKE2     | The `rke2-server` service is stopped, then `rke2-killall.sh` is run                                             | `rke2 server --cluster-reset --cluster-reset-restore-path=<snapshot>`            | By the engine, under `<data-dir>/server`   |
+| upstream | The `etcd.yaml` and `kube-apiserver.yaml` static pod manifests are moved to `/etc/kubernetes/cargoship-restore` | `etcdutl snapshot restore`, with the member's name and peer URL from `etcd.yaml` | `/var/lib/etcd.before-restore-<unix time>` |
+| k0s      | Not supported                                                                                                   | Not supported                                                                    |                                            |
+
+On K3s and RKE2 the kill script stops every pod on each controller, not only etcd. On upstream the kubelet and the other pods on a controller keep running. Workers are not connected to and are not changed on any engine.
+
+The two scripts that run on an upstream controller are plain files in the source tree, [`stop-datastore.sh` and `restore-member.sh`](https://github.com/colonel-byte/cargoship/tree/main/types/distrocfg/etcd-snapshot), so they can be read before they are run. Neither is installed on a host. On upstream the restore also moves etcd's revision far forward, where the controller's `etcdutl` supports it, so that every client lists again and none trusts a cache newer than the restored state.
+
+### The other controllers
+
+A restore leaves one etcd member. On a cluster with more controllers, the others still hold data for a cluster that no longer exists, and stay stopped. The command prints the commands that bring them back, naming them: one reset for each, because a reset refuses to remove more than one controller in a run, then one apply:
+
+```sh
+cargoship reset --config ./cargoship-config.yaml --distro upstream --target-hosts kc1 --confirm
+cargoship reset --config ./cargoship-config.yaml --distro upstream --target-hosts kc2 --confirm
+cargoship apply --config ./cargoship-config.yaml <the package and flags the cluster was installed with> --confirm
+```
+
+Each reset removes the engine and its data from that one controller, and the apply joins them all again as new members. Until then the cluster runs on one etcd member, with no tolerance for losing it.
+
+**Restore on the controller the inventory lists first, where you can.** Every restore run so far was on the first controller, and restoring on a later one is untested. A reset runs its `kubectl` commands on the first controller in the inventory that it is not removing and whose engine service is running. On an upstream cluster that service is the kubelet, which keeps running on a controller the restore stopped, so a reset after a restore on a later controller may choose one that has no API server and fail. If the snapshot you need is on a later controller, expect to work through that by hand, and follow your engine's own documentation.
+
+### When it fails part way
+
+A failure before step 3 has changed nothing. A failure from step 3 on says the cluster is down, because etcd is stopped on the controllers, and the engine's own output is printed above the error.
+
+- **K3s and RKE2.** Start the engine's service on a controller to bring it back on the data it has: `systemctl start k3s` or `systemctl start rke2-server`.
+- **upstream.** Move the two manifests back, and the kubelet starts etcd and the API server again on the data in `/var/lib/etcd`: `mv /etc/kubernetes/cargoship-restore/*.yaml /etc/kubernetes/manifests/`. If the data directory had already been renamed, move `/var/lib/etcd.before-restore-<unix time>` back to `/var/lib/etcd` first.
+
+Running the restore again is also safe: a controller that is already stopped is left as it is.
+
+### Afterwards
+
+The old etcd data is never deleted by cargoship, and on a large cluster it is large. Delete it by hand once the restored cluster has been checked. Anything created after the snapshot was taken is gone, and anything deleted after it is back, so expect controllers to reconcile for a few minutes.
+
+From a playbook, the `cargoship_etcd_snapshot` module takes `command: restore` with `host`, `snapshot` and `confirm: true`. Unlike the other modules, the task alone is not the confirmation.
 
 ## Turning it off again
 
