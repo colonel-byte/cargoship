@@ -9,7 +9,7 @@ Six modules ship, one per fleet action. Package creation is not among them -- it
 | [`cargoship_engine_config_sync`](module_engine_config_sync.md) | Converges engine configuration across the fleet.                     |
 | [`cargoship_reset`](module_reset.md)                           | Removes the cluster from the fleet.                                  |
 | [`cargoship_kube_config`](module_kube_config.md)               | Fetches the cluster kubeconfig onto the management node.             |
-| [`cargoship_etcd_snapshot`](module_etcd_snapshot.md)           | Saves an etcd snapshot, or lists the ones the controllers hold.      |
+| [`cargoship_etcd_snapshot`](module_etcd_snapshot.md)           | Saves, lists or restores etcd snapshots. Restore is experimental.    |
 
 ## The surfaces differ because the commands do
 
