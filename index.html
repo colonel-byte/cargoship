@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f77ee338.js";
+            window.path_to_searchindex_js = "searchindex-752ade35.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-2120a803.js"></script>
+        <script src="toc-bf1fe0e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -380,6 +380,9 @@ sudo touch /var/lib/rancher/k3s/agent/images/cargoship-keep-images
 cargoship etcd-snapshot ls --config ./cargoship-config.yaml
 </code></pre>
 <p>This works on K3s, RKE2 and upstream clusters, and not yet on k0s. An upstream cluster has to turn snapshots on first; see the <a href="guides/etcd-snapshots.html">etcd snapshots guide</a>.</p>
+<p><code>cargoship etcd-snapshot restore</code> puts a snapshot back, in place, on hosts that still exist. It is <strong>experimental</strong>: for a production cluster, follow your engine’s own restore documentation (K3s, RKE2 or Kubernetes). It stops etcd on every control-plane node, restores the snapshot on the one node that holds it, and prints how to reset and join the others again. Nothing happens without <code>--confirm</code>:</p>
+<pre><code class="language-bash">cargoship etcd-snapshot restore --config ./cargoship-config.yaml --host kc0 --snapshot /var/lib/etcd-snapshots/pre-upgrade-kc0-1767225600.db --confirm
+</code></pre>
 <h3 id="6-uninstall-or-reset-target-nodes"><a class="header" href="#6-uninstall-or-reset-target-nodes">6. Uninstall or Reset Target Nodes</a></h3>
 <p>Stop, uninstall, and completely purge the Kubernetes distro and its state from the target hosts:</p>
 <pre><code class="language-bash">cargoship reset --config ./cargoship-config.yaml --distro rke2 --confirm

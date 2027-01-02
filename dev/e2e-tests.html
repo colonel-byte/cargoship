@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f77ee338.js";
+            window.path_to_searchindex_js = "../searchindex-752ade35.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-2120a803.js"></script>
+        <script src="../toc-bf1fe0e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -241,6 +241,9 @@ $ go test -mod=vendor -count=1 -v -run 'TestCargoshipSign/re-signing_requires_ov
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_STORAGE_POOL</code></strong> - with <code>CARGOSHIP_E2E_BACKEND=incus</code>, the Incus storage pool to put the root disks on, the bastion’s included. Unset means the default profile’s; see <a href="e2e-incus.html#choosing-the-storage-pool">e2e-incus</a>.</p>
+</li>
+<li>
+<p><strong><code>CARGOSHIP_E2E_ETCD_RESTORE</code></strong> - set to a truthy value to run <code>Test_ZZ9_EtcdRestore</code> at the end of the apply walk. It restores the snapshot the walk saved with <code>cargoship etcd-snapshot restore</code>, asserts an object made after the snapshot is gone, and on a fleet with more than one controller resets the controllers the restore left stopped and applies again to join them. It is opt-in because the restore is experimental and takes the cluster down; it skips on k0s, on the <code>inventory</code> backend, and on a K3s fleet that runs on sqlite.</p>
 </li>
 <li>
 <p><strong><code>CARGOSHIP_E2E_EMBEDDED_REGISTRY</code></strong> - turn on the engine’s embedded registry mirror in the package and set <code>images.controllersOnly</code> in the inventory, so the workers get no image tarballs and have to pull through the mirror. The upstream registries are pointed at <code>127.0.0.1</code> in <code>/etc/hosts</code> on every node, so a pull that falls back to them fails. This run does not pass on RKE2 v1.37.4, because of the mirror fault described in <a href="../guides/image-tarballs.html#uploading-images-to-controllers-only-experimental">Image Tarballs</a>; use it to check whether a newer engine has fixed that.</p>
