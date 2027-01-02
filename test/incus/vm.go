@@ -238,18 +238,21 @@ func launch(ctx context.Context, spec Spec, f Fleet, n Node, publicKey, member s
 // not ride the guest's network.
 //
 // The agent itself takes a while to come up inside a fresh VM, so an exec that fails is a
-// node still booting rather than an error.
+// node still booting rather than an error. An agent that never answers is reported as that,
+// because cloud-init may well have finished behind it.
 func waitForCloudInit(ctx context.Context, f Fleet, n Node) error {
 	started := time.Now()
 	nextReport := progressEvery
+	waitingOn := agentNotAnswering
 
 	for {
 		if elapsed := time.Since(started); elapsed > nextReport {
-			progressf("  waiting: %-5s cloud-init is still running (%s)\n", n.Name, elapsed.Round(time.Second))
+			progressf("  waiting: %-5s %s (%s)\n", n.Name, waitingOn, elapsed.Round(time.Second))
 			nextReport += progressEvery
 		}
 		out, err := exec.CommandContext(ctx, "incus", "exec", f.instanceName(n), "--", "cloud-init", "status").Output()
 		status := parseCloudInitStatus(string(out))
+		waitingOn = cloudInitWaitingOn(string(out))
 		switch {
 		case err == nil && status == "done":
 			return nil
@@ -259,6 +262,10 @@ func waitForCloudInit(ctx context.Context, f Fleet, n Node) error {
 		}
 		select {
 		case <-ctx.Done():
+			if waitingOn == agentNotAnswering {
+				return fmt.Errorf("the Incus guest agent on %s was not answering when the fleet's %s budget ran out, so whether cloud-init finished is not known; the fleet is still up so it can be read -- `incus console --show-log %s` shows how far the node got -- and `mage dev:incusDown` removes it",
+					n.Name, readyTimeout, f.instanceName(n))
+			}
 			return fmt.Errorf("cloud-init did not finish on %s within the fleet's %s budget; the fleet is still up so it can be read -- `incus exec %s -- cloud-init status --long` -- and `mage dev:incusDown` removes it",
 				n.Name, readyTimeout, f.instanceName(n))
 		case <-time.After(pollInterval):
@@ -300,6 +307,19 @@ func enforceSELinux(ctx context.Context, f Fleet) error {
 		}
 	}
 	return nil
+}
+
+// agentNotAnswering is what a wait reports while `incus exec` cannot reach the guest.
+const agentNotAnswering = "the Incus guest agent is not answering"
+
+// cloudInitWaitingOn says what a wait that has not finished is waiting on, from the output of
+// `cloud-init status`. Output with no status line never came from cloud-init: the exec did
+// not reach the guest, which is the agent's doing and not a slow cloud-init.
+func cloudInitWaitingOn(out string) string {
+	if !strings.Contains(out, "status:") {
+		return agentNotAnswering
+	}
+	return "cloud-init is still running"
 }
 
 // parseCloudInitStatus pulls the status out of `cloud-init status` output. An unparseable or
