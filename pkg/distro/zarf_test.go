@@ -15,9 +15,12 @@
 package distro
 
 import (
+	"io/fs"
 	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/colonel-byte/cargoship/pkg/packager/layout"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/require"
 )
@@ -35,4 +38,40 @@ func TestZarfPackageFor(t *testing.T) {
 	got, err := goyaml.Marshal(pkg)
 	require.NoError(t, err)
 	require.YAMLEq(t, string(want), string(got))
+}
+
+// TestLoadZarfPackageKeepsModes holds a package read out of a Zarf package to the file modes the
+// ordinary archive gives. A blob records none, and an upload can copy the mode of the file it sends.
+func TestLoadZarfPackageKeepsModes(t *testing.T) {
+	const definition = "../../test/e2e/noncluster/testdata/minimal-executable"
+
+	modes := func(zarf bool) map[string]fs.FileMode {
+		pkgPath, err := Create(t.Context(), definition, t.TempDir(), CreateOptions{
+			Reproducible: true,
+			Zarf:         zarf,
+		})
+		require.NoError(t, err)
+		disLayout, err := Load(t.Context(), pkgPath, LoadOptions{VerificationStrategy: layout.VerifyNever})
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, disLayout.Cleanup()) })
+
+		got := map[string]fs.FileMode{}
+		require.NoError(t, filepath.WalkDir(disLayout.DirPath(), func(path string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			rel, err := filepath.Rel(disLayout.DirPath(), path)
+			got[rel] = info.Mode()
+			return err
+		}))
+		return got
+	}
+
+	want := modes(false)
+	require.Equal(t, fs.FileMode(0o755), want["files/0/files-tool"], "the fixture has an executable to lose")
+	require.Equal(t, want, modes(true))
 }

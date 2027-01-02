@@ -41,6 +41,12 @@ The package is unpacked in step 1 and copied in step 2, so `--tmpdir` needs abou
 - **The layout is written here, not by Zarf's own packager.** Those packages are not vendored, and they link Zarf's image, signing and config trees. `pkg/zarfpackage` avoids them for the same reason.
 - **The timestamp is the distro package's**, so converting an archive again does not change the `zarf.yaml`.
 
+## Reading one back
+
+`unwrapZarf` in `pkg/packager/layout/package.go` is the inverse, and `LoadFromTar` calls it on every archive. A directory with a `zarf.yaml` and no `distro.yaml` is taken as a Zarf package: the first manifest in `images/index.json` whose config is `application/vnd.cargoship.config.v1+json` is the distro package, and each of its layers is moved to the path its title names. `LoadFromDir` then checks the result like any unpacked archive, which is why `unwrapZarf` verifies nothing itself and does not read Zarf's `checksums.txt`.
+
+The blobs are moved, not copied, so reading a Zarf package needs no more temporary space than reading the archive it was made from. `cargoship create --zarf` is `Build`, then `ArchiveZarfPackage` in place of `Archive`.
+
 ## What it relies on in Zarf
 
 These were read in, and tested against, Zarf 1.2.0. None is checked by a compiler, so look at them again when Zarf changes its package format.
@@ -62,6 +68,14 @@ Zarf also pushes each image under a `-zarf-CHECKSUM` tag for its agent. Those ta
 ```sh
 go run ./magefiles/core build:binary
 go test -count=1 -run TestCargoshipDevZarfPackage ./test/e2e/noncluster/
+```
+
+`TestCargoshipCreateZarf`, `TestCargoshipReadsZarfShapedPackage` and `TestCargoshipRefusesBrokenZarfShapedPackage`, in `23_cargoship_create_zarf_test.go` of the same suite, cover the way back: each command that loads a package archive is given a Zarf package in its place, and a Zarf package with a changed, missing or absent distro package is refused. One case runs `zarf package inspect definition` on the result and is skipped where `zarf` is not on `PATH`. `TestUnwrapZarf` in `pkg/packager/layout` covers a layer whose title or digest would leave the package.
+
+None of those installs anything. To install a cluster from a Zarf package, run the cluster suite's apply walk with it:
+
+```sh
+CARGOSHIP_E2E_ZARF_PACKAGE=1 go run ./magefiles/core test:endToEndCluster
 ```
 
 After a Zarf upgrade, check it against the real thing on a cluster you can throw away:

@@ -77,6 +77,10 @@
         "registry_override": {
           "$ref": "#/$defs/RegistryOverrideMap",
           "description": "maps a source registry to the registry cargoship uses instead\nwhen pulling images, for example {\"docker.io\": \"mirror.example.com\"}"
+        },
+        "zarf": {
+          "description": "writes the package as a Zarf package, which `zarf package deploy` puts in a Zarf\nregistry and cargoship reads like any other package archive. No ordinary archive is\nwritten beside it. Honoured by `cargoship create`.",
+          "type": "boolean"
         }
       },
       "type": "object"

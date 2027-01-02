@@ -58,6 +58,7 @@ type packageCreateOptions struct {
 	tag                string
 	contentStore       []string
 	haulerStore        string
+	zarf               bool
 }
 
 func newPackageCreateCommand() *cobra.Command {
@@ -105,6 +106,7 @@ func newPackageCreateCommand() *cobra.Command {
 	cmd.Flags().StringVar(&o.signingKeyPath, "signing-key", resolvedConfig.DistroOpts.PublishOpts.SigningKey, lang.CmdPackageFlagSigningKey)
 	cmd.Flags().StringVar(&o.signingKeyPassword, "signing-key-pass", resolvedConfig.DistroOpts.PublishOpts.SigningKeyPassword, zlang.CmdPackageCreateFlagSigningKeyPassword)
 	cmd.Flags().StringVar(&o.tag, PackageTag, "", lang.CmdPackageCreateFlagTag)
+	cmd.Flags().BoolVar(&o.zarf, "zarf", resolvedConfig.DistroOpts.CreateOpts.Zarf, lang.CmdPackageCreateFlagZarf)
 
 	// --content-store reads a hauler store as well as a zarf package, so --hauler-store is the
 	// same flag under a name that is now too narrow. MarkDeprecated hides it from the help and
@@ -204,6 +206,7 @@ func (o *packageCreateOptions) run(ctx context.Context, args []string) error {
 		SigningKeyPath:     o.signingKeyPath,
 		SigningKeyPassword: o.signingKeyPassword,
 		Tag:                o.tag,
+		Zarf:               o.zarf,
 	}
 
 	disPath, err := distro.Create(ctx, basePath, o.output, opt)

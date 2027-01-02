@@ -88,6 +88,8 @@ distro:
   #   Deprecated: the former name for content_store, reading a hauler store and nothing else.
   #   Still honoured when content_store is unset.
   #   hauler_store: ~/hauls/haul.tar.zst
+  #   Write the package as a Zarf package, which cargoship reads like any other archive.
+  #   zarf: true
   # publish:
   #   The private key create, publish and sign use. A file path, or env://ENV_VAR to
   #   read the key from an environment variable rather than leave it on disk.

@@ -136,6 +136,13 @@ func Load(ctx context.Context, source string, opts LoadOptions) (*layout.DistroL
 		return nil, err
 	}
 
+	if opts.Output != "" && distroLayout.FromZarf() {
+		// A copy of the source would be a Zarf package under a distro package's name.
+		if _, err := distroLayout.Archive(ctx, opts.Output, 0); err != nil {
+			return nil, err
+		}
+		return distroLayout, nil
+	}
 	if opts.Output != "" {
 		filename, err := distroLayout.FileName()
 		if err != nil {

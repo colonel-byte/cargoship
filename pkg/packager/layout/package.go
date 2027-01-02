@@ -22,6 +22,7 @@ package layout
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -46,6 +47,8 @@ import (
 	"github.com/colonel-byte/cargoship/types/distrocfg"
 	goyaml "github.com/goccy/go-yaml"
 	"github.com/k0sproject/dig"
+	godigest "github.com/opencontainers/go-digest"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/zarf-dev/zarf/src/pkg/archive"
 	"github.com/zarf-dev/zarf/src/pkg/logger"
 )
@@ -73,8 +76,112 @@ func LoadFromTar(ctx context.Context, tarPath string, opts DistroLayoutOptions) 
 		return nil, err
 	}
 
+	distroDir, err := unwrapZarf(dirPath)
+	if err != nil {
+		return nil, err
+	}
+
 	// 3) Delegate to the existing LoadFromDir
-	return LoadFromDir(ctx, dirPath, opts)
+	disLayout, err := LoadFromDir(ctx, distroDir, opts)
+	if err != nil {
+		return nil, errors.Join(err, os.RemoveAll(distroDir))
+	}
+	disLayout.fromZarf = distroDir != dirPath
+	if disLayout.fromZarf {
+		// A blob carries no mode, and an upload can copy a file's. Archive sets the same modes.
+		// The directory itself stays private, as MakeTempDir made it.
+		if err := errors.Join(disLayout.normalizePermissions(), os.Chmod(distroDir, helpers.ReadWriteExecuteUser)); err != nil {
+			return nil, errors.Join(err, os.RemoveAll(distroDir))
+		}
+	}
+	return disLayout, nil
+}
+
+// FromZarf reports whether the archive this was loaded from was a Zarf package holding the distro
+// package, so a copy of that archive is not a distro package archive.
+func (d *DistroLayout) FromZarf() bool {
+	return d.fromZarf
+}
+
+// unwrapZarf turns an unpacked Zarf package that holds a distro package as an image, which is what
+// ArchiveZarfPackage writes, back into that distro package. Any other directory is returned as is.
+//
+// Nothing here is trusted: LoadFromDir checks every file this lays out against distro.yaml.
+func unwrapZarf(zarfDir string) (_ string, err error) {
+	if _, err := os.Stat(filepath.Join(zarfDir, config.DistroYAML)); err == nil {
+		return zarfDir, nil
+	}
+	if _, err := os.Stat(filepath.Join(zarfDir, "zarf.yaml")); err != nil {
+		return zarfDir, nil
+	}
+	defer func() {
+		err = errors.Join(err, os.RemoveAll(zarfDir))
+	}()
+
+	// A digest names a file here, so one that is not a digest is refused before it is a path.
+	blob := func(desc ocispec.Descriptor) (string, error) {
+		if err := desc.Digest.Validate(); err != nil {
+			return "", fmt.Errorf("zarf package names an invalid digest %q: %w", desc.Digest, err)
+		}
+		return filepath.Join(zarfDir, config.ImagesBlobsDir, desc.Digest.Encoded()), nil
+	}
+	readJSON := func(path string, into any) error {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(b, into)
+	}
+
+	var index ocispec.Index
+	if err := readJSON(filepath.Join(zarfDir, config.IndexPath), &index); err != nil {
+		return "", fmt.Errorf("reading the zarf package's image index: %w", err)
+	}
+	for _, desc := range index.Manifests {
+		if desc.MediaType != ocispec.MediaTypeImageManifest {
+			continue
+		}
+		manifestPath, err := blob(desc)
+		if err != nil {
+			return "", err
+		}
+		var manifest ocispec.Manifest
+		if err := readJSON(manifestPath, &manifest); err != nil {
+			return "", fmt.Errorf("reading an image manifest from the zarf package: %w", err)
+		}
+		if manifest.Config.MediaType != CargoshipConfigMediaType {
+			continue
+		}
+
+		distroDir, err := utils.MakeTempDir(config.CommonOptions.TempDirectory)
+		if err != nil {
+			return "", err
+		}
+		// Each blob is moved, not copied, so unwrapping needs no second copy of the package on disk.
+		moved := map[godigest.Digest]string{}
+		for _, layer := range manifest.Layers {
+			title := layer.Annotations[ocispec.AnnotationTitle]
+			if !IsContainedPath(title) {
+				return "", errors.Join(fmt.Errorf("layer %s declares the title %q, which does not stay inside the package", layer.Digest, title), os.RemoveAll(distroDir))
+			}
+			target := filepath.Join(distroDir, filepath.FromSlash(title))
+			source, repeat := moved[layer.Digest]
+			if repeat {
+				// Two files holding the same bytes share one blob.
+				err = helpers.CreatePathAndCopy(source, target)
+			} else if source, err = blob(layer); err == nil {
+				if err = helpers.CreateParentDirectory(target); err == nil {
+					err = os.Rename(source, target)
+				}
+				moved[layer.Digest] = target
+			}
+			if err != nil {
+				return "", errors.Join(fmt.Errorf("laying out %s from the zarf package: %w", title, err), os.RemoveAll(distroDir))
+			}
+		}
+		return distroDir, nil
+	}
+	return "", errors.New("the zarf package does not hold a cargoship package")
 }
 
 // LoadFromDir loads and validates a package from the given directory path.
