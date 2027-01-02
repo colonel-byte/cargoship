@@ -50,6 +50,10 @@ podman run --rm ghcr.io/colonel-byte/cargoship:${VERSION} version
 
 The `-ubi` name is historical: that image was based on Red Hat UBI and is now built on AlmaLinux 10, but the published image name has not changed.
 
+### FIPS 140-3 builds
+
+Every archive, every package, and the `cargoship` and `cargoship-ubi` images also ship built against Go's native FIPS 140-3 crypto module: `cargoship_fips_Linux_x86_64.tar.gz`, the `cargoship-fips` package, and the `:${VERSION}-fips` image tag. The `cargoship-fips` package conflicts with `cargoship` and carries the same shell completions and Ansible collection. See [FIPS builds](docs/dev/fips-build.md) for how to tell the two apart.
+
 ### From source
 
 Building needs Go 1.27 or newer.

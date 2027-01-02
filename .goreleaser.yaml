@@ -26,32 +26,41 @@ before:
 
 builds:
   - id: cargoship
-    main: ./cmd/cargoship
-    binary: cargoship
-    ldflags:
-      - -s
-      - -w
-      - -X github.com/colonel-byte/cargoship/config.CLIVersion={{ .Version }}
-      - -X github.com/colonel-byte/cargoship/config.CLICommit={{ .ShortCommit }}
-    # Keep in step with pkg/utils/build.GCFLags(); -B and -C were removed
-    # deliberately -- see docs/dev/build-flags.md.
-    gcflags:
-      - all=-l
     env:
       - CGO_ENABLED=0
-    goos:
-      - linux
-      - darwin
-      - windows
-    goarch:
-      - arm64
-      - amd64
-      - riscv64
-    goamd64:
-      - v1
-    flags:
-      - -trimpath
-    mod_timestamp: "{{ .CommitTimestamp }}"
+    <<: &builds
+      main: ./cmd/cargoship
+      binary: cargoship
+      ldflags:
+        - -s
+        - -w
+        - -X github.com/colonel-byte/cargoship/config.CLIVersion={{ .Version }}
+        - -X github.com/colonel-byte/cargoship/config.CLICommit={{ .ShortCommit }}
+      # Keep in step with pkg/utils/build.GCFLags(); -B and -C were removed
+      # deliberately -- see docs/dev/build-flags.md.
+      gcflags:
+        - all=-l
+      goos:
+        - linux
+        - darwin
+        - windows
+      goarch:
+        - arm64
+        - amd64
+        - riscv64
+      goamd64:
+        - v1
+      flags:
+        - -trimpath
+      mod_timestamp: "{{ .CommitTimestamp }}"
+
+  # The cargoship build above, compiled against Go's native FIPS 140-3 crypto module. Only
+  # `env` differs; the rest is the shared `builds` anchor. See docs/dev/fips-build.md.
+  - id: cargoship-fips
+    env:
+      - CGO_ENABLED=0
+      - GOFIPS140=latest
+    <<: *builds
 
 archives:
   # Pinned to the cargoship binary. Without ids, every build lands in this archive, and
@@ -72,55 +81,79 @@ archives:
         formats:
           - zip
 
+  - id: cargoship-fips
+    ids:
+      - cargoship-fips
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_fips_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else }}{{ .Arch }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
 # Writes pkgs/cargoship/package.nix, and a pinned pkgs/cargoship_<version>/package.nix beside
 # it, to colonel-byte/nur-packages from the archives above.
+# The FIPS archives get the same pair, as pkgs/cargoship_fips and pkgs/cargoship_fips_<version>.
 # No token means no upload: release.yaml mints one and tolerates the mint failing, and a
 # local run has none. auto also skips a prerelease tag.
 nix:
   - name: cargoship
     ids:
       - cargoship
-    homepage: https://github.com/colonel-byte/cargoship
-    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
-    license: asl20
-    main_program: cargoship
     # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
     # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
     path: pkgs/cargoship/package.nix
-    # The app whose token makes the commit, so the author matches the pusher. The number is
-    # the bot user's id, which GitHub needs in the address to link the commit to it.
-    commit_author:
-      name: colonel-byte-release-please[bot]
-      email: 269297074+colonel-byte-release-please[bot]@users.noreply.github.com
-    skip_upload: '{{ if eq (index .Env "NUR_PACKAGES_TOKEN") "" }}true{{ else }}auto{{ end }}'
-    repository:
-      owner: colonel-byte
-      name: nur-packages
-      # Must be exactly {{ .Env.NAME }}: goreleaser rejects any other template in a token.
-      token: "{{ .Env.NUR_PACKAGES_TOKEN }}"
+    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
+    <<: &nix
+      homepage: https://github.com/colonel-byte/cargoship
+      license: asl20
+      main_program: cargoship
+      # The app whose token makes the commit, so the author matches the pusher. The number is
+      # the bot user's id, which GitHub needs in the address to link the commit to it.
+      commit_author:
+        name: colonel-byte-release-please[bot]
+        email: 269297074+colonel-byte-release-please[bot]@users.noreply.github.com
+      skip_upload: '{{ if eq (index .Env "NUR_PACKAGES_TOKEN") "" }}true{{ else }}auto{{ end }}'
+      repository:
+        owner: colonel-byte
+        name: nur-packages
+        # Must be exactly {{ .Env.NAME }}: goreleaser rejects any other template in a token.
+        token: "{{ .Env.NUR_PACKAGES_TOKEN }}"
   - name: cargoship-version
     ids:
       - cargoship
-    homepage: https://github.com/colonel-byte/cargoship
-    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
-    license: asl20
-    main_program: cargoship
-    commit_msg_template: |-
-      {{ .ProjectName }}: {{ .Tag }}
     # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
     # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
     path: pkgs/cargoship_{{ replace .Version "." "_" }}/package.nix
-    # The app whose token makes the commit, so the author matches the pusher. The number is
-    # the bot user's id, which GitHub needs in the address to link the commit to it.
-    commit_author:
-      name: colonel-byte-release-please[bot]
-      email: 269297074+colonel-byte-release-please[bot]@users.noreply.github.com
-    skip_upload: '{{ if eq (index .Env "NUR_PACKAGES_TOKEN") "" }}true{{ else }}auto{{ end }}'
-    repository:
-      owner: colonel-byte
-      name: nur-packages
-      # Must be exactly {{ .Env.NAME }}: goreleaser rejects any other template in a token.
-      token: "{{ .Env.NUR_PACKAGES_TOKEN }}"
+    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH
+    commit_msg_template: |-
+      {{ .ProjectName }}: {{ .Tag }}
+    <<: *nix
+  - name: cargoship-fips
+    ids:
+      - cargoship-fips
+    # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
+    # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
+    path: pkgs/cargoship_fips/package.nix
+    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH, built with the Go FIPS 140-3 crypto module
+    commit_msg_template: |-
+      {{ .ProjectName }}-fips: {{ .Tag }}
+    <<: *nix
+  - name: cargoship-fips-version
+    ids:
+      - cargoship-fips
+    # package.nix, not goreleaser's default.nix: nur-packages discovers packages with
+    # packagesFromDirectoryRecursive, which only treats a directory holding that name as one.
+    path: pkgs/cargoship_fips_{{ replace .Version "." "_" }}/package.nix
+    description: Build offline Kubernetes distro packages and run the cluster lifecycle over SSH, built with the Go FIPS 140-3 crypto module
+    commit_msg_template: |-
+      {{ .ProjectName }}-fips: {{ .Tag }}
+    <<: *nix
 
 checksum:
   name_template: "checksums.txt"
@@ -138,73 +171,91 @@ nfpms:
     # this package.
     ids:
       - cargoship
-    license: Apache 2.0
-    maintainer: |-
-      Allen Conlon <software@conlon.dev>
-    formats:
-      - apk
-      - deb
-      - rpm
-    goamd64:
-      - v1
-    mtime: "{{ .CommitDate }}"
-    contents:
-      # The Ansible collection. /usr/share/ansible/collections is on ansible-core's default
-      # collections path, so installing the package is all a management node needs.
-      - src: ansible/colonel_byte/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship
-        type: tree
-        # Explicit, and not a tidiness preference.
-        file_info:
-          mode: 0755
-      # The module files. There is no Python module behind any of them: the binary answers
-      # Ansible when it is invoked under a cargoship_ name. See
-      # docs/agent/choice-ansible-module.md.
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_apply
-        type: symlink
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_engine_config_sync
-        type: symlink
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_etcd_snapshot
-        type: symlink
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_kube_config
-        type: symlink
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_prepare
-        type: symlink
-      - src: /usr/bin/cargoship
-        dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_reset
-        type: symlink
-      # Shell completion
-      - src: hack/completion/{{ .ProjectName }}.bash
-        dst: /etc/bash_completion.d/{{ .ProjectName }}
-        file_info:
-          mode: 0644
-      - src: hack/completion/{{ .ProjectName }}.fish
-        dst: /usr/share/fish/vendor_completions.d/{{ .ProjectName }}.fish
-        file_info:
-          mode: 0644
-      - src: hack/completion/{{ .ProjectName }}.zsh
-        dst: /usr/local/share/zsh/site-functions/_{{ .ProjectName }}
-        file_info:
-          mode: 0644
-    rpm:
-      compression: gzip
-      prefixes:
-        - /usr/bin
-      signature:
-        key_file: '{{ if ne (index .Env "GPG_KEY_PATH") "" }}{{ .Env.GPG_KEY_PATH }}{{ else }}{{ end }}'
-    deb:
-      compression: zstd
-      signature:
-        key_file: '{{ if ne (index .Env "GPG_KEY_PATH") "" }}{{ .Env.GPG_KEY_PATH }}{{ else }}{{ end }}'
-    apk:
-      signature:
-        key_file: '{{ if ne (index .Env "APK_RSA_KEY_PATH") "" }}{{ .Env.APK_RSA_KEY_PATH }}{{ else }}{{ end }}'
+    conflicts:
+      - cargoship-fips
+    <<: &nfpms
+      license: Apache 2.0
+      maintainer: |-
+        Allen Conlon <software@conlon.dev>
+      provides:
+        - cargoship
+      formats:
+        - apk
+        - deb
+        - rpm
+      goamd64:
+        - v1
+      mtime: "{{ .CommitDate }}"
+      contents:
+        # The Ansible collection. /usr/share/ansible/collections is on ansible-core's default
+        # collections path, so installing the package is all a management node needs.
+        - src: ansible/colonel_byte/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship
+          type: tree
+          # Explicit, and not a tidiness preference.
+          file_info:
+            mode: 0755
+        # The module files. There is no Python module behind any of them: the binary answers
+        # Ansible when it is invoked under a cargoship_ name. See
+        # docs/agent/choice-ansible-module.md.
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_apply
+          type: symlink
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_engine_config_sync
+          type: symlink
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_etcd_snapshot
+          type: symlink
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_kube_config
+          type: symlink
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_prepare
+          type: symlink
+        - src: /usr/bin/cargoship
+          dst: /usr/share/ansible/collections/ansible_collections/colonel_byte/cargoship/plugins/modules/cargoship_reset
+          type: symlink
+        # Shell completion
+        - src: hack/completion/{{ .ProjectName }}.bash
+          dst: /etc/bash_completion.d/{{ .ProjectName }}
+          file_info:
+            mode: 0644
+        - src: hack/completion/{{ .ProjectName }}.fish
+          dst: /usr/share/fish/vendor_completions.d/{{ .ProjectName }}.fish
+          file_info:
+            mode: 0644
+        - src: hack/completion/{{ .ProjectName }}.zsh
+          dst: /usr/local/share/zsh/site-functions/_{{ .ProjectName }}
+          file_info:
+            mode: 0644
+      rpm:
+        compression: gzip
+        prefixes:
+          - /usr/bin
+        signature:
+          key_file: '{{ if ne (index .Env "GPG_KEY_PATH") "" }}{{ .Env.GPG_KEY_PATH }}{{ else }}{{ end }}'
+      deb:
+        compression: zstd
+        signature:
+          key_file: '{{ if ne (index .Env "GPG_KEY_PATH") "" }}{{ .Env.GPG_KEY_PATH }}{{ else }}{{ end }}'
+      apk:
+        signature:
+          key_file: '{{ if ne (index .Env "APK_RSA_KEY_PATH") "" }}{{ .Env.APK_RSA_KEY_PATH }}{{ else }}{{ end }}'
 
+  - id: packagers-fips
+    ids:
+      - cargoship-fips
+    package_name: cargoship-fips
+    conflicts:
+      - cargoship
+    <<: *nfpms
+
+# Each image ships in a stock-crypto and a FIPS 140-3 variant. The two halves of a
+# pair share a Dockerfile and differ only in `ids:` -- which selects the stock or the
+# GOFIPS140 artifact from the build above -- and in the tag suffix. The FIPS binary
+# installs under the same name and path, so neither Dockerfile needs to know which
+# one it is handed. See docs/dev/fips-build.md.
 dockers_v2:
   - id: cargoship
     ids:
@@ -241,6 +292,27 @@ dockers_v2:
           Apache-2.0
         "index,manifest:org.opencontainers.image.description": |-
           Airgapped Kubernetes distribution packaging and deployment
+      # Stated on both variants on purpose: absent would be ambiguous between a
+      # non-FIPS image and one built before the variant existed.
+      io.github.colonel-byte.cargoship.fips140: "false"
+
+  - id: cargoship-fips
+    ids:
+      - cargoship-fips
+    dockerfile: containers/base/Dockerfile
+    images:
+      - "ghcr.io/colonel-byte/cargoship"
+    tags:
+      - "{{ .Tag }}-fips"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    flags:
+      - "--pull"
+    labels:
+      <<: *labels
+      io.github.colonel-byte.cargoship.fips140: "true"
+
   - id: cargoship-ubi
     ids:
       - packagers
@@ -259,6 +331,7 @@ dockers_v2:
       BASH_COMPLETION_VERSION: 2.11-16.el10
     labels:
       <<: *labels
+      io.github.colonel-byte.cargoship.fips140: "false"
     extra_files:
       - crypto/software@conlon.dev.gpg
 
@@ -280,6 +353,7 @@ dockers_v2:
       - "--pull"
     labels:
       <<: *labels
+      io.github.colonel-byte.cargoship.fips140: "false"
     extra_files:
       - crypto/software@conlon.dev.gpg
 
@@ -307,9 +381,34 @@ dockers_v2:
       "index,manifest:org.opencontainers.image.description": |-
         Airgapped Kubernetes distribution packaging and deployment, with the Ansible collection
       <<: *labels
+      io.github.colonel-byte.cargoship.fips140: "false"
     extra_files:
       - crypto/software@conlon.dev.gpg
       - ansible/colonel_byte/cargoship/requirements.yml
+
+  - id: cargoship-ubi-fips
+    # Installs the `cargoship-fips` rpm. It conflicts with `cargoship` at the package
+    # level, but nothing else is installed here, so the two never meet in one image.
+    ids:
+      - packagers-fips
+    dockerfile: containers/ubi/Dockerfile
+    images:
+      - "ghcr.io/colonel-byte/cargoship-ubi"
+    tags:
+      - "{{ .Tag }}-fips"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    flags:
+      - "--pull"
+    build_args:
+      # renovate: datasource=rpm depName=bash-completion versioning=rpm
+      BASH_COMPLETION_VERSION: 2.11-16.el10
+    labels:
+      <<: *labels
+      io.github.colonel-byte.cargoship.fips140: "true"
+    extra_files:
+      - crypto/software@conlon.dev.gpg
 
 changelog:
   sort: asc

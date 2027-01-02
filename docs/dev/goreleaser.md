@@ -12,11 +12,11 @@ The workflow runs on any pushed tag. Tags are normally created by release-please
 
 A single `goreleaser release` run produces:
 
-*   **Archives** - `tar.gz` per OS/arch, named after `uname` conventions (`cargoship_Linux_x86_64.tar.gz`).
-*   **Packages** - `apk`, `deb`, and `rpm`, from the `nfpms` section. Packages can be signed when the corresponding signing keys are configured.
-*   **Container images** - four multi-platform manifests covering `linux/amd64` and `linux/arm64`: `ghcr.io/colonel-byte/cargoship:<tag>` (Chainguard static, bare binary), `ghcr.io/colonel-byte/cargoship-ubi:<tag>` (AlmaLinux, installs the RPM), `ghcr.io/colonel-byte/cargoship-deb:<tag>` (Debian slim, installs the DEB), and `ghcr.io/colonel-byte/cargoship-ansible:<tag>` (AlmaLinux, installs the RPM and Ansible dependencies). Only the release tag is pushed: there is no `latest`.
+*   **Archives** - `tar.gz` per OS/arch, named after `uname` conventions (`cargoship_Linux_x86_64.tar.gz`), plus a FIPS 140-3 counterpart per OS/arch (`cargoship_fips_Linux_x86_64.tar.gz`). See [FIPS Variants](#fips-variants).
+*   **Packages** - `apk`, `deb`, and `rpm`, from the `nfpms` section, in a `cargoship` and a `cargoship-fips` flavour that conflict with each other at the package level. Packages can be signed when the corresponding signing keys are configured.
+*   **Container images** - six multi-platform manifests covering `linux/amd64` and `linux/arm64`: `ghcr.io/colonel-byte/cargoship:<tag>` (Chainguard static, bare binary), `ghcr.io/colonel-byte/cargoship-ubi:<tag>` (AlmaLinux, installs the RPM), `ghcr.io/colonel-byte/cargoship-deb:<tag>` (Debian slim, installs the DEB), `ghcr.io/colonel-byte/cargoship-ansible:<tag>` (AlmaLinux, installs the RPM and Ansible dependencies), and the FIPS 140-3 counterparts of the first two at `ghcr.io/colonel-byte/cargoship:<tag>-fips` and `ghcr.io/colonel-byte/cargoship-ubi:<tag>-fips`. Only the release tag is pushed: there is no `latest`.
 *   **Ansible collection** - a tarball, `colonel_byte-cargoship-<version>.tar.gz`, built from `ansible/colonel_byte/cargoship` and attached to the release with its own cosign bundle. It is not published to Galaxy: the management node that runs the playbooks is inside the airlock and installs it from the tarball.
-*   **Nix package** - `pkgs/cargoship/package.nix`, a derivation over the released archives, and `pkgs/cargoship_<version>/package.nix`, the same derivation kept per release so an older version stays installable, both committed to [`colonel-byte/nur-packages`](https://github.com/colonel-byte/nur-packages) by the `nix` section. Skipped for a prerelease tag, and whenever `NUR_PACKAGES_TOKEN` is empty.
+*   **Nix package** - `pkgs/cargoship/package.nix`, a derivation over the released archives, and `pkgs/cargoship_<version>/package.nix`, the same derivation kept per release so an older version stays installable, plus the FIPS pair `pkgs/cargoship_fips/package.nix` and `pkgs/cargoship_fips_<version>/package.nix` over the FIPS archives, all committed to [`colonel-byte/nur-packages`](https://github.com/colonel-byte/nur-packages) by the `nix` section. Skipped for a prerelease tag, and whenever `NUR_PACKAGES_TOKEN` is empty.
 *   **SBOMs** - one per archive, via Syft.
 *   **Signatures** - cosign `sigstore.json` bundles over the checksums file and every archive, plus registry signatures over every container image. Package signatures are configured separately through nfpm.
 
@@ -36,7 +36,7 @@ cosign verify-blob --key cosign.pub \
 
 ## Build Matrix
 
-The `builds` section has one entry. `cargoship` (`./cmd/cargoship`) compiles `linux`, `darwin` and `windows` against `amd64`, `arm64` and `riscv64`. Three settings there matter more than they look:
+The `builds` section has two entries. `cargoship` (`./cmd/cargoship`) compiles `linux`, `darwin` and `windows` against `amd64`, `arm64` and `riscv64`, and `cargoship-fips` is the same build with `GOFIPS140=latest` added to its environment - see [FIPS Variants](#fips-variants). Three settings there matter more than they look:
 
 *   **`CGO_ENABLED=0`** - produces a statically linked binary. This is what lets the default image sit on `cgr.dev/chainguard/static`, which ships no libc, no shell, and no package manager; a dynamically linked binary fails there with a confusing `no such file or directory` on exec.
 *   **`ldflags -X`** - stamps `config.CLIVersion` and `config.CLICommit`, which is what `cargoship version` prints.
@@ -56,7 +56,7 @@ Three consequences are worth internalizing:
 
 ### The Dockerfile Contract
 
-All four Dockerfiles live under `containers/` - `containers/base/Dockerfile`, `containers/ubi/Dockerfile`, `containers/deb/Dockerfile`, and `containers/ansible/Dockerfile` - and each is named explicitly by its `dockers_v2` entry's `dockerfile:` key. None compiles anything: GoReleaser has already built the binaries and packages by the time they run. The static image copies the binary; the UBI and Ansible images install the RPM, while the Debian image installs the DEB. Adding a *compiling* stage to any of them would duplicate that work and break the guarantee described under [Binary Identity](#binary-identity).
+All four Dockerfiles live under `containers/` - `containers/base/Dockerfile`, `containers/ubi/Dockerfile`, `containers/deb/Dockerfile`, and `containers/ansible/Dockerfile` - and each is named explicitly by its `dockers_v2` entry's `dockerfile:` key. There are four Dockerfiles but six entries: `containers/base` and `containers/ubi` are each built twice, once per crypto variant, with only `ids:` differing. See [FIPS Variants](#fips-variants). None compiles anything: GoReleaser has already built the binaries and packages by the time they run. The static image copies the binary; the UBI and Ansible images install the RPM, while the Debian image installs the DEB. Adding a *compiling* stage to any of them would duplicate that work and break the guarantee described under [Binary Identity](#binary-identity).
 
 The directory name is deliberately generic: `containers/base/` is the plain-binary image whatever base it happens to sit on, so a future base swap does not force another rename. If it is ever renamed anyway, three other files have to move with it in the same commit - the `dockerfile:` key in `.goreleaser.yaml`, and the lint matrix in `.github/workflows/scan-lint.yaml` (Renovate's docker manager discovers Dockerfiles by pattern, so it needs no edit).
 
@@ -192,9 +192,34 @@ docker run --rm \
   ansible-playbook -i inventory.yml site.yml
 ```
 
+### FIPS Variants
+
+The `base` and `ubi` images each ship twice: once against stock Go crypto and once against the `cargoship-fips` build, which sets `GOFIPS140=latest`. The `deb` and `ansible` images ship stock only. That yields six `dockers_v2` entries and six published manifests.
+
+| Entry id             | Dockerfile           | `ids:`           | Tags                             | `fips140` |
+| :------------------- | :------------------- | :--------------- | :------------------------------- | :-------- |
+| `cargoship`          | `containers/base`    | `cargoship`      | `:<tag>` on `cargoship`          | `false`   |
+| `cargoship-fips`     | `containers/base`    | `cargoship-fips` | `:<tag>-fips` on `cargoship`     | `true`    |
+| `cargoship-ubi`      | `containers/ubi`     | `packagers`      | `:<tag>` on `cargoship-ubi`      | `false`   |
+| `cargoship-ubi-fips` | `containers/ubi`     | `packagers-fips` | `:<tag>-fips` on `cargoship-ubi` | `true`    |
+| `cargoship-deb`      | `containers/deb`     | `packagers`      | `:<tag>` on `cargoship-deb`      | `false`   |
+| `cargoship-ansible`  | `containers/ansible` | `packagers`      | `:<tag>` on `cargoship-ansible`  | `false`   |
+
+`cargoship-ubi-fips` installs the `cargoship-fips` rpm, which lays down the same `colonel_byte.cargoship` collection and shell completions as the stock `packagers` rpm, so the two UBI images differ only in the crypto module.
+
+**The Dockerfiles are shared, not forked.** The FIPS binary is still named `cargoship` and its rpm still installs under `/usr/bin`, so a Dockerfile cannot tell which variant it was handed and does not need to. `ids:` is the entire difference - it selects which upstream artifact lands in the build context.
+
+Keeping them shared is deliberate and worth preserving. A forked `containers/base-fips/Dockerfile` would double the hadolint matrix in `.github/workflows/scan-lint.yaml` and split the base-image pins across two files for Renovate to move separately - for zero difference in content.
+
+**The FIPS-ness is declared with a label**, `io.github.colonel-byte.cargoship.fips140`, set in `.goreleaser.yaml` rather than in a `Dockerfile`. It has to live there: it varies per entry, and the paired entries read the same file. It is set on all six images - `"true"` on the two FIPS entries, `"false"` on the four stock ones - because an absent label cannot be distinguished from an image built before the variants existed. The key is a custom reverse-DNS one, not an `org.opencontainers.*` key, so it never collides with the `LABEL` block in either Dockerfile; see [OCI Labels](#oci-labels) for why a collision would matter.
+
+Nothing sets `GODEBUG` in the image. A `GOFIPS140` build already defaults to `fips140=on`, so the binary arrives in FIPS mode on its own, and pinning `fips140=only` in `ENV` would be a policy decision better left to the deployment. Callers who want the stricter mode pass it at `docker run` time, which is also how you verify the image - see [Verifying a container image](fips-build.md#verifying-a-container-image-was-built-fips-enabled).
+
+No workflow changes are needed for any of this. `docker_signs` leaves `artifacts` unset and so covers all six images, and the release job's existing QEMU and buildx setup already handles them.
+
 ### Image Runtime Layout
 
-*   Runs as uid/gid `65532`, which has a real `/etc/passwd` entry named `nonroot` with home `/home/nonroot` in all four images, so `os/user` lookups and `$HOME` agree with each other and across variants. The static image inherits that account from its base; the package-installing images create it to match. The `USER` line stays numeric (`65532:65532`) so the image still runs correctly under a `runAsUser` that ignores names.
+*   Runs as uid/gid `65532`, which has a real `/etc/passwd` entry named `nonroot` with home `/home/nonroot` in all six images, so `os/user` lookups and `$HOME` agree with each other and across variants. The static image inherits that account from its base; the package-installing images create it to match. The `USER` line stays numeric (`65532:65532`) so the image still runs correctly under a `runAsUser` that ignores names.
 *   `HOME=/home/nonroot`, which backs viper's `$HOME/.zarf` config search path (`cmd/viper.go`) and the default cache path `~/.cargoship-cache` (`config/common.go`). Both directories are pre-created and owned by `65532`, as is `~/.ssh` at 0700.
 *   `WORKDIR /workspace`. Since `.` is viper's first config search path, bind-mounting a package directory there picks up `cargoship-config.yaml` with no extra flags:
 
@@ -294,6 +319,8 @@ This pipe only runs on a real publish. A `--snapshot` run pushes nothing, so it 
 
 The binary is byte-identical everywhere it ships: the release archive, the apk/deb/rpm packages, the static image, the UBI image (where it arrives via `rpm --install`), the Debian image (`dpkg --install`), and the Ansible image (`rpm --install`). GoReleaser compiles once per target and reuses that one artifact downstream.
 
+The property holds *per crypto variant*, not across them: the stock binary is identical across stock artifacts and the FIPS binary across FIPS artifacts, and the two necessarily differ from each other. Compare like with like when checking it.
+
 This means a cosign verification against the released archive transitively covers the binary shipped in the image. Verify it yourself after a snapshot run:
 
 ```sh
@@ -335,7 +362,7 @@ TMPDIR=/home/$USER/.cache/goreleaser-tmp \
 
 Three gotchas:
 
-*   **Set `TMPDIR` to a path on a real disk.** The default `/run/user/<uid>/tmp` is a small tmpfs, and the Go build cache for the full matrix - nine `cargoship` targets - will overrun it. The failure is a flood of `no space left on device` from the compiler.
+*   **Set `TMPDIR` to a path on a real disk.** The default `/run/user/<uid>/tmp` is a small tmpfs, and the Go build cache for the full matrix - twelve targets across the two builds - will overrun it. The failure is a flood of `no space left on device` from the compiler.
 *   **Do not add `--skip=publish`** if you want images. Under `dockers_v2` that skips image builds entirely.
 *   **`--skip=sign` also disables package signing**, not just cosign. GoReleaser's nfpm pipe zeroes all three `Signature` structs when that skip is set (`internal/pipe/nfpm/nfpm.go`), so a run that skips signing produces unsigned packages no matter what `GPG_KEY_PATH` and `APK_RSA_KEY_PATH` say. To exercise package signing locally, drop `sign` from the skip list and supply cosign keys too.
 
