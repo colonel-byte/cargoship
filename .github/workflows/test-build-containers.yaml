@@ -11,7 +11,7 @@ name: Test build containers
 # containers/ansible, containers/deb, and containers/ubi COPY nfpm-produced *.rpm/*.deb out
 # of a ${TARGETPLATFORM} directory that only goreleaser stages, and containers/ansible/ubi
 # also pull extra_files goreleaser injects. That pipe has no per-image build flag, so a
-# snapshot release builds all four images together in one pass -- there is no cheaper way to
+# snapshot release builds all six images together in one pass -- there is no cheaper way to
 # build "just the one that changed" without reimplementing goreleaser's context staging.
 on:
   pull_request:
@@ -63,7 +63,7 @@ jobs:
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
       # --snapshot implies skipping publish/validate/announce: nfpm still builds the
-      # rpm/deb/apk packages and the dockers_v2 pipe still runs buildx build for all four
+      # rpm/deb/apk packages and the dockers_v2 pipe still runs buildx build for all six
       # images, but nothing is pushed. --skip=sign,sbom avoids failing on the absent cosign
       # key, which this workflow has no reason to hold.
       - name: Run GoReleaser (snapshot build only)

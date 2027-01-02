@@ -31,12 +31,35 @@ This was chosen over the older, Google-internal `GOEXPERIMENT=boringcrypto` mech
 *   It's explicitly documented upstream as unsupported outside Google, with no compatibility guarantees between Go versions.
 *   `GOFIPS140` is native (no cgo, no C toolchain needed, no prebuilt platform-specific blob), works identically across every OS/arch Cargoship targets, and is the path Go's own documentation now recommends.
 
-`GOFIPS140=latest` is opt-in for the development build, and set unconditionally in the CI e2e build:
+`GOFIPS140=latest` is opt-in for the development build, and set unconditionally in the CI e2e build and in the FIPS half of the release build:
 
-| Build path         | File                                      | Notes                                                   |
-| :----------------- | :---------------------------------------- | :------------------------------------------------------ |
-| Dev-box host build | `magefiles/pkg/build/build.go` (`Binary`) | Off by default; `mage build:binary -fips=true` sets it. |
-| CI e2e build       | `.github/workflows/e2e.yaml`              | Set alongside the network-isolation env vars above.     |
+| Build path         | File                                        | Notes                                                   |
+| :----------------- | :------------------------------------------ | :------------------------------------------------------ |
+| Dev-box host build | `magefiles/pkg/build/build.go` (`Binary`)   | Off by default; `mage build:binary -fips=true` sets it. |
+| CI e2e build       | `.github/workflows/e2e.yaml`                | Set alongside the network-isolation env vars above.     |
+| Release build      | `.goreleaser.yaml` (`cargoship-fips` build) | Set alongside the existing `CGO_ENABLED=0`.             |
+
+### Release artifacts: FIPS and non-FIPS
+
+Releases ship every target twice, from two GoReleaser build definitions that are identical except for `GOFIPS140`. A Windows archive is a `.zip` in both variants:
+
+| Variant      | Build id         | Archive                             | Package          |
+| :----------- | :--------------- | :---------------------------------- | :--------------- |
+| Stock crypto | `cargoship`      | `cargoship_<Os>_<Arch>.tar.gz`      | `cargoship`      |
+| FIPS 140-3   | `cargoship-fips` | `cargoship_fips_<Os>_<Arch>.tar.gz` | `cargoship-fips` |
+
+Both install the binary as `cargoship`, so the two packages declare `provides: cargoship` and conflict with each other - only one can be installed at a time. Use the verification steps below to confirm which variant an artifact is.
+
+Container images are paired the same way for two of the four image flavours. The static and UBI images ([see the goreleaser doc](goreleaser.md#container-images)) ship in both crypto variants; the `cargoship-deb` and `cargoship-ansible` images are stock-crypto only. So a release publishes these four manifests, the static pair on `ghcr.io/colonel-byte/cargoship` and the UBI pair on `ghcr.io/colonel-byte/cargoship-ubi`:
+
+| Variant      | Static image           | UBI image                  |
+| :----------- | :--------------------- | :------------------------- |
+| Stock crypto | `cargoship:<tag>`      | `cargoship-ubi:<tag>`      |
+| FIPS 140-3   | `cargoship:<tag>-fips` | `cargoship-ubi:<tag>-fips` |
+
+The two halves of a pair share one Dockerfile and differ only in which build artifact GoReleaser feeds them - the FIPS binary installs under the same name and path, so entrypoint, user, `$HOME`, and `/workspace` are identical across all four. Picking the FIPS variant is a pure tag swap.
+
+The packages match as well: the `cargoship-fips` rpm lays down the same `colonel_byte.cargoship` Ansible collection and shell completions as the stock `cargoship` rpm, so the FIPS UBI image has both.
 
 ### Verifying a binary was built with FIPS 140-3 enabled
 
@@ -57,3 +80,68 @@ unset-development-only
 ```
 
 `version` does no crypto, so on its own it shows only that the module's self-tests pass. A command that reaches a non-approved primitive is refused with an error naming `FIPS 140-only mode`.
+
+### Verifying a container image was built FIPS-enabled
+
+The image adds no FIPS machinery of its own - it carries the binary verified above, so these checks are the same checks reached through the image. Examples use the snapshot tags a local `--snapshot` run produces (`:<tag>-fips-amd64`); against a real release, drop the `-amd64` platform suffix and use the published tag.
+
+**1. The `fips140` label** - the cheapest triage, and the only check that works without pulling layers or running anything:
+
+```sh
+$ docker image inspect ghcr.io/colonel-byte/cargoship:<tag>-fips \
+    --format '{{ index .Config.Labels "io.github.colonel-byte.cargoship.fips140" }}'
+true
+```
+
+Set from `.goreleaser.yaml` on all six images, `"true"` on the two FIPS entries and `"false"` on the four stock ones. It is stated on both sides on purpose: a missing label is ambiguous between a stock image and one built before the variants existed, so treat absence as "unknown", not "no".
+
+Being a label, it records what the release config *claimed*, not what the binary *is*. It is a routing signal for scanners and admission policy; use checks 2-4 when you need the actual property.
+
+**2. Runtime enforcement (`GODEBUG=fips140=only`)** - the strongest check, and the one to reach for first, since it needs nothing but `docker run`. As with the bare binary, `only` makes the runtime refuse any crypto operation outside the FIPS-approved set, so a clean run is real evidence:
+
+```sh
+$ docker run --rm -e GODEBUG=fips140=only ghcr.io/colonel-byte/cargoship:<tag>-fips version
+<version>
+```
+
+A stock image under the same variable does not necessarily fail on `version` alone - it fails once it reaches a non-approved primitive. Exercise a code path that actually does crypto for a conclusive negative.
+
+**3. Build metadata of the shipped binary (`go version -m`)** - proves `GOFIPS140` was set at compile time for the binary that is genuinely inside the image. Neither image has a shell, `go`, or (for the static one) any way to introspect itself, so copy the binary out and inspect it on the host. Note the two variants keep the binary at different paths, per the packaging difference described in the [goreleaser doc](goreleaser.md#rpm-variant):
+
+```sh
+$ cid=$(docker create ghcr.io/colonel-byte/cargoship:<tag>-fips)   # static: /usr/local/bin
+$ docker cp "$cid:/usr/local/bin/cargoship" /tmp/from-image && docker rm "$cid"
+$ go version -m /tmp/from-image | grep -i fips
+	build	DefaultGODEBUG=fips140=on
+	build	GOFIPS140=latest
+```
+
+```sh
+$ cid=$(docker create ghcr.io/colonel-byte/cargoship-ubi:<tag>-fips)   # UBI: /usr/bin
+$ docker cp "$cid:/usr/bin/cargoship" /tmp/from-ubi-image && docker rm "$cid"
+$ go version -m /tmp/from-ubi-image | grep -i fips
+	build	DefaultGODEBUG=fips140=on
+	build	GOFIPS140=latest
+```
+
+Run against a stock image, `grep` matches nothing - that empty result is the expected negative, and is what distinguishes the pair.
+
+**4. The installed package (UBI only)** - the UBI image installs the rpm rather than copying the binary, so the rpm database names the variant directly:
+
+```sh
+$ docker run --rm --entrypoint rpm ghcr.io/colonel-byte/cargoship-ubi:<tag>-fips -q cargoship-fips
+cargoship-fips-<version>-1.x86_64
+```
+
+The stock image answers to `-q cargoship` instead. Since the two packages conflict, exactly one of the two queries succeeds on any given image, which makes this an unambiguous variant check on its own.
+
+**Cross-checking image against archive.** The [binary identity](goreleaser.md#binary-identity) property holds per variant: GoReleaser compiles each variant once and reuses that artifact for its archive, its packages, and both of its images. So the FIPS binary is byte-identical in all three places, and a signature verified against the FIPS archive transitively covers the FIPS images:
+
+```sh
+$ sha256sum dist/cargoship-fips_linux_amd64_v1/cargoship /tmp/from-image /tmp/from-ubi-image
+f1c536bbfc8657a46e6579f64308a06dee26436c345d807e7f3d6baa7c57a04f  dist/cargoship-fips_linux_amd64_v1/cargoship
+f1c536bbfc8657a46e6579f64308a06dee26436c345d807e7f3d6baa7c57a04f  /tmp/from-image
+f1c536bbfc8657a46e6579f64308a06dee26436c345d807e7f3d6baa7c57a04f  /tmp/from-ubi-image
+```
+
+The FIPS and stock hashes must differ from each other; if they match, the two `dockers_v2` entries are pointing at the same build id and the variants are not really distinct.
